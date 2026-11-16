@@ -46,6 +46,8 @@ export interface Unit {
   speed: number;
   /** Direction of the unit's last action. */
   facing: Direction;
+  /** Actions this unit can use (AI picks from these; a 'move' skill is how it walks). */
+  skills: ActionDef[];
   /** null = idle, free to start an action. */
   current: RunningAction | null;
 }
@@ -57,6 +59,7 @@ export interface UnitSpec {
   hp: number;
   speed?: number;
   facing?: Direction;
+  skills?: ActionDef[];
 }
 
 export interface Battle {
@@ -86,6 +89,7 @@ export function createBattle(tiles: Hex[], units: UnitSpec[]): Battle {
       maxHp: u.hp,
       speed: u.speed ?? 0,
       facing: u.facing ?? 0,
+      skills: u.skills ?? [],
       current: null,
     });
   }
@@ -140,6 +144,18 @@ export function battleResult(battle: Battle): 'won' | 'lost' | null {
   return null;
 }
 
+/** Board tiles a hit from `pos` in direction `dir` would land on. Empty for non-hits. */
+export function hitTiles(battle: Battle, pos: Hex, action: ActionDef, dir: Direction): Hex[] {
+  const effect = action.effect;
+  if (effect?.type !== 'hit') return [];
+  return effect.pattern.map((o) => hexAdd(pos, hexRotate(o, dir))).filter((h) => inArena(battle, h));
+}
+
+/** True if a step from the unit's tile in `dir` is allowed right now. */
+export function canStep(battle: Battle, unit: Unit, dir: Direction): boolean {
+  return isFree(battle, hexAdd(unit.pos, HEX_DIRECTIONS[dir]!));
+}
+
 /**
  * The action begins in the current tick, facing `dir` (default: current facing).
  * Its effect happens when its first active tick resolves.
@@ -154,15 +170,11 @@ export function startAction(battle: Battle, unitId: string, action: ActionDef, d
   validateKeywords(action.keywords);
   const facing = dir ?? unit.facing;
   const effect = action.effect;
-  if (effect?.type === 'move' && !isFree(battle, hexAdd(unit.pos, HEX_DIRECTIONS[facing]!))) {
+  if (effect?.type === 'move' && !canStep(battle, unit, facing)) {
     throw new Error(`Invalid move target for ${unitId}`);
   }
-  const tiles =
-    effect?.type === 'hit'
-      ? effect.pattern.map((o) => hexAdd(unit.pos, hexRotate(o, facing))).filter((h) => inArena(battle, h))
-      : [];
   unit.facing = facing;
-  unit.current = { action: structuredClone(action), elapsed: 0, dir: facing, tiles };
+  unit.current = { action: structuredClone(action), elapsed: 0, dir: facing, tiles: hitTiles(battle, unit.pos, action, facing) };
 }
 
 /** Player first, then enemies by speed (higher first); ties keep unit order. */
@@ -171,41 +183,70 @@ function resolutionOrder(battle: Battle): Unit[] {
   return [...battle.units].sort((a, b) => rank(a) - rank(b) || b.speed - a.speed);
 }
 
-function hit(battle: Battle, attacker: Unit, victim: Unit, damage: number): void {
-  victim.hp = Math.max(0, victim.hp - damage);
-  if (victim.hp === 0) {
-    battle.units.splice(battle.units.indexOf(victim), 1);
-    return;
-  }
-  if (phaseOf(victim) === 'windup' && interrupts(attacker.current?.action.keywords, victim.current?.action.keywords)) {
-    victim.current = null; // cancelled; idle from the next tick
-  }
+export interface HitResult {
+  unitId: string;
+  /** Where the unit stood when hit (it is gone from the board if killed). */
+  pos: Hex;
+  damage: number;
+  interrupted: boolean;
+  killed: boolean;
 }
 
-function resolveEffect(battle: Battle, unit: Unit): void {
+/** One unit's action taking effect during a tick. Views play these in order (later: animations). */
+export type TickEvent =
+  | { type: 'move'; unitId: string; actionId: string; from: Hex; to: Hex; moved: boolean }
+  | { type: 'hit'; unitId: string; actionId: string; tiles: Hex[]; hits: HitResult[] };
+
+function hit(battle: Battle, attacker: Unit, victim: Unit, damage: number): HitResult {
+  victim.hp = Math.max(0, victim.hp - damage);
+  const result = { unitId: victim.id, pos: { ...victim.pos }, damage, interrupted: false, killed: victim.hp === 0 };
+  if (result.killed) {
+    battle.units.splice(battle.units.indexOf(victim), 1);
+  } else if (
+    phaseOf(victim) === 'windup' &&
+    interrupts(attacker.current?.action.keywords, victim.current?.action.keywords)
+  ) {
+    victim.current = null; // cancelled; idle from the next tick
+    result.interrupted = true;
+  }
+  return result;
+}
+
+function resolveEffect(battle: Battle, unit: Unit): TickEvent | null {
   const run = unit.current!;
   const effect = run.action.effect;
+  const base = { unitId: unit.id, actionId: run.action.id };
   if (effect?.type === 'move') {
+    const from = { ...unit.pos };
     const to = hexAdd(unit.pos, HEX_DIRECTIONS[run.dir]!);
-    if (isFree(battle, to)) unit.pos = to; // blocked: stays put, time is still spent
-  } else if (effect?.type === 'hit') {
+    const moved = isFree(battle, to); // blocked: stays put, time is still spent
+    if (moved) unit.pos = to;
+    return { ...base, type: 'move', from, to, moved };
+  }
+  if (effect?.type === 'hit') {
+    const hits: HitResult[] = [];
     for (const tile of run.tiles) {
       const victim = unitAt(battle, tile);
       // ponytail: hits only the opposing team; friendly fire is a later keyword if wanted.
-      if (victim && victim.team !== unit.team) hit(battle, unit, victim, effect.damage);
+      if (victim && victim.team !== unit.team) hits.push(hit(battle, unit, victim, effect.damage));
     }
+    return { ...base, type: 'hit', tiles: run.tiles.map((t) => ({ ...t })), hits };
   }
+  return null;
 }
 
 /**
- * Resolves and ends the current tick. Units go one at a time in resolution order; an action's
- * effect happens on its first active tick. Then every action advances one tick. Idle units wait.
+ * Resolves and ends the current tick, one step at a time. Units go in resolution order; an
+ * action's effect happens on its first active tick, and each effect is yielded as an event
+ * with the battle already updated up to that point. After the last event, every action
+ * advances one tick. The tick only completes when the generator is run to the end.
  */
-export function tick(battle: Battle): void {
+export function* tickSteps(battle: Battle): Generator<TickEvent, void, void> {
   for (const unit of resolutionOrder(battle)) {
     // Skip units killed or interrupted earlier in this tick.
     if (unit.hp > 0 && unit.current && unit.current.elapsed === unit.current.action.windup) {
-      resolveEffect(battle, unit);
+      const event = resolveEffect(battle, unit);
+      if (event) yield event;
     }
   }
   for (const unit of battle.units) {
@@ -214,4 +255,9 @@ export function tick(battle: Battle): void {
     if (unit.current.elapsed >= totalTicks(unit.current.action)) unit.current = null;
   }
   battle.tick++;
+}
+
+/** Resolves and ends the current tick in one go. Returns what happened, in order. */
+export function tick(battle: Battle): TickEvent[] {
+  return [...tickSteps(battle)];
 }

@@ -1,7 +1,7 @@
 // Draws a Battle. Reads state only; never changes it.
 
 import { BlurFilter, Container, Graphics, Text } from 'pixi.js';
-import { type Battle, type Phase, phaseOf, ticksLeft } from '../logic/battle.ts';
+import { type Battle, type Phase, type TickEvent, phaseOf, ticksLeft } from '../logic/battle.ts';
 import { HEX_DIRECTIONS, type Hex } from '../logic/hex.ts';
 
 const SQRT3 = Math.sqrt(3);
@@ -25,6 +25,8 @@ export interface TileInput {
   kind: 'move' | 'attack';
   tiles: Hex[];
   onTap: (tile: Hex) => void;
+  /** Tiles to glow while `tile` is hovered (e.g. everything an attack in that direction would hit). Default: the tile itself. */
+  preview?: (tile: Hex) => Hex[];
 }
 
 /** Ground position of a tile center for hex size 1, before the camera tilt. */
@@ -66,8 +68,31 @@ function fit(tiles: Hex[], width: number, height: number) {
   };
 }
 
-/** Redraws everything into `root`, fitted to a width x height screen. */
-export function drawBattle(root: Container, battle: Battle, width: number, height: number, input?: TileInput): void {
+/** Screen position of a tile center for hex size 1 (after the camera tilt). */
+function tileCenter(h: Hex): { x: number; y: number } {
+  const g = hexToGround(h);
+  return { x: g.x, y: g.y * SQUASH };
+}
+
+/** Text in board units that stays crisp at the board's scale. */
+function boardText(text: string, size: number, fill: number, scale = 0.28): Text {
+  const t = new Text({ text, style: { fill, fontSize: Math.max(10, size * scale), fontFamily: 'monospace', align: 'center' } });
+  t.scale.set(1 / size);
+  return t;
+}
+
+/**
+ * Redraws everything into `root`, fitted to a width x height screen.
+ * `event` is the action being shown right now (one step of a tick), drawn on top.
+ */
+export function drawBattle(
+  root: Container,
+  battle: Battle,
+  width: number,
+  height: number,
+  input?: TileInput,
+  event?: TickEvent,
+): void {
   root.removeChildren().forEach((c) => c.destroy({ children: true }));
   const { size, x: ox, y: oy } = fit(battle.tiles, width, height);
   root.position.set(ox, oy);
@@ -93,6 +118,19 @@ export function drawBattle(root: Container, battle: Battle, width: number, heigh
   }
   root.addChild(threats);
 
+  // ponytail: the event being shown is a flash and text popups; sprite animations replace this later.
+  if (event?.type === 'hit') {
+    const flash = new Graphics();
+    for (const tile of event.tiles) {
+      flash.poly(tileCorners(tile, 0.95)).fill({ color: 0xffffff, alpha: 0.55 }).stroke({ width: 3 / size, color: 0xffffff });
+    }
+    root.addChild(flash);
+  } else if (event?.type === 'move' && event.moved) {
+    const a = tileCenter(event.from);
+    const b = tileCenter(event.to);
+    root.addChild(new Graphics().moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width: 0.12, color: 0xffffff, alpha: 0.5 }));
+  }
+
   // Glows sit above all targets so a neighbor tile can't cover them; they never take input.
   const glows = new Container();
   glows.eventMode = 'none';
@@ -108,16 +146,19 @@ export function drawBattle(root: Container, battle: Battle, width: number, heigh
     target.on('pointertap', () => input?.onTap(tile));
     root.addChild(target);
 
-    const halo = new Graphics().poly(corners).stroke({ width: 0.2, color: colors.glow });
-    halo.filters = [GLOW_BLUR];
     const glow = new Container();
-    glow.addChild(
-      halo,
-      new Graphics()
-        .poly(corners)
-        .fill({ color: colors.glow, alpha: 0.35 })
-        .stroke({ width: 2 / size, color: 0xffffff }),
-    );
+    for (const lit of input?.preview?.(tile) ?? [tile]) {
+      const litCorners = tileCorners(lit, 0.95);
+      const halo = new Graphics().poly(litCorners).stroke({ width: 0.2, color: colors.glow });
+      halo.filters = [GLOW_BLUR];
+      glow.addChild(
+        halo,
+        new Graphics()
+          .poly(litCorners)
+          .fill({ color: colors.glow, alpha: 0.35 })
+          .stroke({ width: 2 / size, color: 0xffffff }),
+      );
+    }
     glow.visible = false;
     glows.addChild(glow);
     target.on('pointerover', () => (glow.visible = true));
@@ -139,7 +180,11 @@ export function drawBattle(root: Container, battle: Battle, width: number, heigh
     const [ux, uy] = [f.x / len, f.y / len];
     const ground = (along: number, side: number) => [x + ux * along - uy * side, y + (uy * along + ux * side) * SQUASH];
 
-    const body = new Graphics()
+    const body = new Graphics();
+    if (unit.id === event?.unitId) {
+      body.ellipse(x, y, 0.62, 0.62 * SQUASH).stroke({ width: 0.08, color: 0xffffff }); // who is acting
+    }
+    body
       .ellipse(x, y, 0.45, 0.45 * SQUASH)
       .fill({ color: 0x000000, alpha: 0.35 })
       .poly([...ground(0.85, 0), ...ground(0.5, 0.2), ...ground(0.5, -0.2)])
@@ -149,14 +194,32 @@ export function drawBattle(root: Container, battle: Battle, width: number, heigh
     if (phase) body.stroke({ width: 0.1, color: PHASE_COLOR[phase] });
     root.addChild(body);
 
-    const label = new Text({
-      text: `hp ${unit.hp}/${unit.maxHp}\n${phase ? `${unit.current?.action.id}: ${phase} ${ticksLeft(unit)}` : 'idle'}`,
-      style: { fill: 0xffffff, fontSize: Math.max(10, size * 0.28), fontFamily: 'monospace' },
-    });
-    label.scale.set(1 / size); // keep text crisp at the board's scale
-    label.style.align = 'center';
+    const status = phase ? `${unit.current?.action.id}: ${phase} ${ticksLeft(unit)}` : 'idle';
+    const label = boardText(`hp ${unit.hp}/${unit.maxHp}\n${status}`, size, 0xffffff);
     label.anchor.set(0.5, 0);
     label.position.set(x, y + 0.3);
     root.addChild(label);
+  }
+
+  // Popups go last so nothing covers them.
+  const popups: [string, Hex, number][] = [];
+  if (event?.type === 'hit') {
+    for (const h of event.hits) {
+      const text = h.killed ? `-${h.damage}  KO` : h.interrupted ? `-${h.damage}\ninterrupted!` : `-${h.damage}`;
+      popups.push([text, h.pos, h.interrupted || h.killed ? 0xffd34d : 0xff6b6b]);
+    }
+    if (event.hits.length === 0) {
+      const actor = battle.units.find((u) => u.id === event.unitId);
+      if (actor) popups.push(['miss', actor.pos, 0xaaaaaa]);
+    }
+  } else if (event?.type === 'move' && !event.moved) {
+    popups.push(['blocked', event.from, 0xaaaaaa]);
+  }
+  for (const [text, at, color] of popups) {
+    const c = tileCenter(at);
+    const t = boardText(text, size, color, 0.4);
+    t.anchor.set(0.5, 1);
+    t.position.set(c.x, c.y - UNIT_LIFT - 0.55);
+    root.addChild(t);
   }
 }

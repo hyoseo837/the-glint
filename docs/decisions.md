@@ -200,3 +200,18 @@ Status: Active
 Status: Active
 - **Decision:** units have HP and are removed at 0. Hit patterns are tiles relative to facing, fixed when the action starts (tile-locked). Effects happen on the first active tick, resolved one unit at a time when the tick ends (player first, then speed). Hits only hurt the opposing team. Only windups can be interrupted; an interrupted action is cancelled and the unit is idle next tick. Chip and breaker together are invalid.
 - **Why:** smallest model that makes dodging, interrupting and same-tick order work. Resolving at tick end (instead of when an action starts) keeps "player first" true even for actions with no windup.
+
+### D-038 · 2026-11-15 · Basic enemy AI: attack if it lands, else approach
+Status: Active
+- **Decision:** units carry their skills as content data (`src/content/units.ts`); encounters place them (`src/content/encounters.ts`). An idle enemy uses the first skill that would hit the nearest foe, otherwise steps closer, otherwise waits. Deterministic. Enemies decide before the player each tick.
+- **Why:** smallest AI that makes a fight playable; deterministic behavior fits the "read and commit" pillar.
+
+### D-039 · 2026-11-15 · Some rooms have obstacles
+Status: Active
+- **Decision:** boards can contain obstacles in some rooms. Not built yet; enemy approach must become pathfinding when they land.
+- **Why:** the user wants terrain to vary fights between rooms.
+
+### D-040 · 2026-11-15 · Ticks play back one action at a time
+Status: Active
+- **Decision:** the logic resolves a tick as a sequence of events (one per unit whose effect fires, in resolution order). The view shows each in turn with a pause, and will play sprite animations there later. Automatic ticks slowed to 0.5 s.
+- **Why:** the user wants to see who acted, in what order, so same-tick resolution is readable.

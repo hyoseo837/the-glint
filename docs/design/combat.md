@@ -10,6 +10,7 @@
 ## Clock and arena (built)
 
 - The arena is a hexagon-shaped board with sides of 4, 4 and 6 tiles (51 tiles), the long sides stretching it diagonally (bottom-left to top-right). Arena shape is data: any side lengths work.
+- **Obstacles:** some rooms will have obstacles on the board (not built yet). Enemy movement will then need real pathfinding.
 - **Starting positions:** the player starts at the bottom-left end of the board and enemies at the top-right, for a Pokémon-battle framing.
 - An action starts in the current tick. Its phase lengths are whole ticks: windup and recovery may be 0 (skipped), active is at least 1.
 - Ending a tick first **resolves** units one at a time in resolution order (below): an action's effect happens on its first active tick. Then every action advances one tick. Idle units just wait.
@@ -21,7 +22,8 @@
 - The unit changes tile when the step's first active tick resolves. If the tile is taken by then, the unit stays put (the time is still spent).
 - Two units stepping into the same tile on the same tick: the one that resolves first gets it (see Resolution order).
 - Placeholder step timing: windup 0, active 1, recovery 0 (one tick per tile).
-- **Player input:** while the player is idle, the clock waits. The player taps a highlighted tile to step, or waits one tick. Keyboard: ←/→ step left/right; hold ↑ or ↓ first and press ←/→ for the diagonals (↑+← = up-left, ↓+→ = down-right, etc.). ↑/↓ alone do nothing. Space waits. Skills: press A (slash) or S (bash), or tap the button, then pick a direction with an orange tile or the arrows; Esc cancels. While the player is committed to an action, ticks advance on their own.
+- **Player input:** while the player is idle, the clock waits. The player taps a highlighted tile to step, or waits one tick. Keyboard: ←/→ step left/right; hold ↑ or ↓ first and press ←/→ for the diagonals (↑+← = up-left, ↓+→ = down-right, etc.). ↑/↓ alone do nothing. Space waits. Skills: press A (slash) or S (bash), or tap the button, then pick a direction with an orange tile or the arrows; Esc cancels. Hovering a direction tile glows every tile the skill would hit that way. While the player is committed to an action, ticks advance on their own (0.5 s apart).
+- **Playback:** each tick is shown one action at a time, in resolution order (player first, then enemies by speed): the acting unit is ringed, hit tiles flash, and damage / interrupted / KO / blocked / miss pop up. Input waits until playback ends. Placeholder visuals; sprite animations will play here.
 
 ## Resolution order
 
@@ -42,6 +44,13 @@
 - Hits are **tile-locked**: the tiles are fixed when the action starts, so stepping out during the windup dodges.
 - A hit lands once, on its first active tick, and only hurts the opposing team.
 - A unit killed or interrupted earlier in the tick doesn't act that tick.
+
+## Enemy AI (built)
+
+- Each unit has a list of **skills** in its content data; walking is just a skill with a move effect.
+- An idle enemy picks, in order: (1) the first skill that would hit the nearest foe from where it stands, turning to face it (current facing tried first); (2) otherwise a step that gets closer; (3) otherwise it waits.
+- No randomness, so behavior can be read and learned. Enemies decide at the start of a tick, before the player, so the player always sees enemy windups before choosing.
+- Placeholder: enemies walk at half the player's pace (2 ticks per tile). Approach is greedy (no pathfinding around blockers); replace with pathfinding when obstacles arrive.
 
 ## Interrupts and keywords
 

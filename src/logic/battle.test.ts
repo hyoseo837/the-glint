@@ -11,6 +11,7 @@ import {
   phaseOf,
   startAction,
   tick,
+  tickSteps,
   ticksLeft,
 } from './battle.ts';
 
@@ -207,4 +208,31 @@ test('a unit killed by the player does not act that tick; the battle is won', ()
   assert.equal(getUnit(b, 'hero').hp, 10);
   assert.equal(b.units.length, 1);
   assert.equal(battleResult(b), 'won');
+});
+
+test('tick reports each effect in resolution order, with state updated step by step', () => {
+  const b = createBattle(hexBoard(4, 4, 4), [
+    { id: 'goblin', team: 'enemy', pos: { q: 3, r: 3 }, hp: 2, facing: 3 },
+    { id: 'hero', team: 'player', pos: { q: 2, r: 3 }, hp: 10 },
+    { id: 'archer', team: 'enemy', pos: { q: 4, r: 3 }, hp: 5, speed: 1 },
+  ]);
+  startAction(b, 'archer', step, 1);
+  startAction(b, 'goblin', jab(5));
+  startAction(b, 'hero', jab(2));
+
+  const steps = tickSteps(b);
+  const first = steps.next().value;
+  assert.deepEqual(first, {
+    type: 'hit',
+    unitId: 'hero',
+    actionId: 'jab',
+    tiles: [{ q: 3, r: 3 }],
+    hits: [{ unitId: 'goblin', pos: { q: 3, r: 3 }, damage: 2, interrupted: false, killed: true }],
+  });
+  assert.equal(b.tick, 0); // mid-tick: goblin already gone, archer not yet moved
+  assert.deepEqual(getUnit(b, 'archer').pos, { q: 4, r: 3 });
+
+  const rest = [...steps];
+  assert.deepEqual(rest.map((e) => [e.unitId, e.type]), [['archer', 'move']]); // dead goblin never acts
+  assert.equal(b.tick, 1);
 });

@@ -1,24 +1,30 @@
 // Browser entry point: wires the battle logic to the view and to player input.
 
 import { Application, Container, Text } from 'pixi.js';
-import { AIMED_SHOT, BASH, SLASH, SMASH, STEP } from './content/actions.ts';
+import { BASH, SLASH, STEP } from './content/actions.ts';
+import { DEMO_FIGHT } from './content/encounters.ts';
+import { chooseAction } from './logic/ai.ts';
 import {
   type ActionDef,
   battleResult,
   createBattle,
   getUnit,
+  hitTiles,
   idleUnits,
   inArena,
   moveTargets,
   startAction,
-  tick,
+  type TickEvent,
+  tickSteps,
 } from './logic/battle.ts';
 import { type Direction, type Hex, HEX_DIRECTIONS, hexAdd, hexBoard, hexDirection, hexEquals } from './logic/hex.ts';
 import { drawBattle, type TileInput } from './render/battleView.ts';
 
 const PLAYER_ID = 'hero';
-/** Delay between ticks while the player is committed to an action. */
-const TICK_MS = 150;
+/** Pause between automatic ticks while the player is committed to an action. */
+const TICK_MS = 500;
+/** How long each unit's action is shown before the next one resolves. Later: animation length. */
+const EVENT_MS = 450;
 
 /** Player skills: press the key (or tap the button), then pick a direction. */
 const SKILLS = [
@@ -45,24 +51,17 @@ function arrowDirection(code: string): Direction | undefined {
   return ARROW_DIRS[vertical + side];
 }
 
-// ponytail: demo only. Idle enemies repeat one attack in their facing direction.
-// Replaced by enemy AI next.
-const DEMO_ACTIONS: Record<string, ActionDef> = { goblin: SMASH, archer: AIMED_SHOT };
-
-const battle = createBattle(hexBoard(4, 4, 6), [
-  // Player starts bottom-left, enemies top-right (Pokémon-battle framing), facing each other.
-  { id: PLAYER_ID, team: 'player', pos: { q: 1, r: 7 }, hp: 10, facing: 1 },
-  { id: 'goblin', team: 'enemy', pos: { q: 7, r: 1 }, hp: 6, speed: 2, facing: 4 },
-  { id: 'archer', team: 'enemy', pos: { q: 8, r: 2 }, hp: 4, speed: 1, facing: 4 },
-]);
+const battle = createBattle(hexBoard(...DEMO_FIGHT.board), DEMO_FIGHT.units);
 const hero = getUnit(battle, PLAYER_ID);
 /** Skill waiting for a direction, or null when the next direction input is a step. */
 let aiming: ActionDef | null = null;
 
+/** Idle enemies decide before the player does, so the player can read and react. */
 function startEnemyActions(): void {
   for (const unit of idleUnits(battle)) {
-    const action = DEMO_ACTIONS[unit.id];
-    if (action) startAction(battle, unit.id, action);
+    if (unit.team !== 'enemy') continue;
+    const choice = chooseAction(battle, unit);
+    if (choice) startAction(battle, unit.id, choice.action, choice.dir);
   }
 }
 
@@ -89,22 +88,30 @@ const buttons = [
 ];
 app.stage.addChild(arena, hud, ...buttons);
 
+/** True while a tick is being played back; input waits until it's done. */
+let playing = false;
+/** The action being shown right now, if any. */
+let shownEvent: TickEvent | undefined;
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
 function canAct(): boolean {
-  return !hero.current && !battleResult(battle);
+  return !playing && !hero.current && !battleResult(battle);
 }
 
 function render(): void {
   let input: TileInput | undefined;
+  const skill = aiming;
   if (canAct()) {
-    input = aiming
+    input = skill
       ? {
           kind: 'attack',
           tiles: HEX_DIRECTIONS.map((d) => hexAdd(hero.pos, d)).filter((h) => inArena(battle, h)),
           onTap: tapTile,
+          preview: (tile) => hitTiles(battle, hero.pos, skill, hexDirection(hero.pos, tile)!),
         }
       : { kind: 'move', tiles: moveTargets(battle, PLAYER_ID), onTap: tapTile };
   }
-  drawBattle(arena, battle, app.screen.width, app.screen.height, input);
+  drawBattle(arena, battle, app.screen.width, app.screen.height, input, shownEvent);
 
   const result = battleResult(battle);
   const help = result
@@ -116,12 +123,26 @@ function render(): void {
   for (const b of buttons) b.visible = canAct();
 }
 
-/** Ends the current tick, then keeps going on its own while the player is committed. */
-function advance(): void {
-  tick(battle);
-  startEnemyActions();
+/**
+ * Plays the current tick one action at a time (player first, then enemies by speed), then
+ * keeps ticking on its own while the player is committed.
+ */
+async function advance(): Promise<void> {
+  playing = true;
+  for (;;) {
+    for (const event of tickSteps(battle)) {
+      shownEvent = event;
+      render();
+      await sleep(EVENT_MS); // ponytail: fixed delay; await the event's animation once sprites exist
+    }
+    shownEvent = undefined;
+    startEnemyActions();
+    render();
+    if (!hero.current || battleResult(battle)) break;
+    await sleep(TICK_MS);
+  }
+  playing = false;
   render();
-  if (hero.current && !battleResult(battle)) setTimeout(advance, TICK_MS);
 }
 
 /** Starts the aimed skill, or a step, in `dir`. Blocked steps are ignored. */
@@ -132,7 +153,7 @@ function act(dir: Direction): void {
   if (action === STEP && !moveTargets(battle, PLAYER_ID).some((h) => hexEquals(h, to))) return;
   aiming = null;
   startAction(battle, PLAYER_ID, action, dir);
-  advance();
+  void advance();
 }
 
 function tapTile(tile: Hex): void {
@@ -143,7 +164,7 @@ function tapTile(tile: Hex): void {
 function wait(): void {
   if (!canAct()) return;
   aiming = null;
-  advance();
+  void advance();
 }
 
 function toggleAim(action: ActionDef): void {

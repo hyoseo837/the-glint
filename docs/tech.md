@@ -27,9 +27,10 @@
 
 ## Architecture rules
 
-- **Code layout:** `src/logic/` holds game rules (no PixiJS or DOM); `src/content/` holds content data (actions for now); `src/render/` draws state with PixiJS; `src/main.ts` wires them to the page.
+- **Code layout:** `src/logic/` holds game rules (no PixiJS or DOM); `src/content/` holds content data (actions, units, encounters); `src/render/` draws state with PixiJS; `src/main.ts` wires them to the page.
 - **Game logic is plain TypeScript** with no PixiJS or DOM imports. It must run and be tested in Node.
 - Rendering (PixiJS) only reads game state and sends player input; it never owns rules.
+- **Ticks yield events:** `tickSteps` resolves a tick one unit at a time and yields a `TickEvent` (move, hit) after each, with state updated up to that point. The view plays events in order; animations hook in there. `tick` runs it all at once (tests, simulations).
 - **Data-driven:** skills, units, augments, nodes, rooms and encounters are plain data. Add content as data, not as special-case code.
 
 ## Persistence

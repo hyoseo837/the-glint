@@ -4,7 +4,7 @@ Collected from the design docs. When one is answered, update the relevant design
 
 ## Next topics
 
-- Combat slice: arena, clock, movement, hits, interrupts and facing are built. Next: one enemy AI, then showing threats (postures, glint).
+- Combat slice: arena, clock, movement, hits, interrupts, facing and a basic enemy AI are built. Next: showing threats (postures, glint), then playtest the fight.
 
 ## Open questions
 
@@ -12,6 +12,7 @@ Collected from the design docs. When one is answered, update the relevant design
 - Combat: what do back attacks do (bonus damage, guaranteed interrupt, ...)?
 - Combat: should some hits track their target instead of being tile-locked? Should long active phases hit every tick?
 - Combat: friendly fire (e.g. a keyword for hits that hurt everyone)?
+- Combat: what do obstacles do: block movement only, or also block hits and projectiles? Can they be destroyed?
 - Combat: movement timing and range: one tile per step, or multi-tile moves? What do movement stats change?
 - Run: how many augments per run?
 - Run: is equipment run-only or kept on the account?

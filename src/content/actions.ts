@@ -6,6 +6,9 @@ import type { ActionDef } from '../logic/battle.ts';
 
 export const STEP: ActionDef = { id: 'step', windup: 0, active: 1, recovery: 0, effect: { type: 'move' } };
 
+/** Enemies walk at half the player's pace (2 ticks per tile). */
+export const SLOW_STEP: ActionDef = { ...STEP, recovery: 1 };
+
 /** Player: quick sweep across the three front tiles. */
 export const SLASH: ActionDef = {
   id: 'slash',
