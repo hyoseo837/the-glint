@@ -162,3 +162,20 @@ Status: Active
 Status: Active
 - **Decision:** fights open with the player at the bottom-left end of the long diagonal and enemies at the top-right.
 - **Why:** the user wants the feel of a Pokémon battle: you in the near corner facing the enemy across the board. The 45° camera and the bottom-left to top-right stretch support it.
+
+### D-031 · 2026-11-15 · Movement is a one-tile step action
+Status: Active
+- **Decision:** moving is an action on the shared clock: one step to an adjacent free tile, applied when the active phase starts; blocked steps leave the unit in place. The clock waits while the player is idle (step or wait); committed ticks advance automatically. Placeholder step timing is 0/1/0.
+- **Why:** keeps movement inside the windup → active → recovery model, so movement speed becomes a time stat like the others, and step timing can be read and punished.
+- **Note:** same-tick conflicts use unit order for now; see open questions.
+
+### D-032 · 2026-11-15 · Keyboard: hexagon of keys around K
+Status: Superseded by D-033
+- **Decision:** I O J L M , step in the six hex directions (matching their positions around K); K or Space waits. Physical key codes, so it works with any keyboard layout or IME.
+- **Why:** the keys around K already form a hexagon, so each key maps to a direction with nothing to learn.
+
+### D-033 · 2026-11-15 · Keyboard: arrow keys with Up/Down as diagonal modifiers
+Status: Active
+- **Decision:** ←/→ step left/right. Holding ↑ or ↓ turns ←/→ into the matching diagonal. ↑/↓ alone do nothing. Space waits.
+- **Why:** the user found the I O J L M , hexagon uncomfortable. Only ←/→ trigger a step, so pressing ↑ while holding ← can't cause a second step.
+- **Replaces:** the I O J L M , layout from D-032.

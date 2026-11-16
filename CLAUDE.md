@@ -1,6 +1,6 @@
 # The Glint: A Turn-Based Roguelike (working title)
 
-A hobby turn-based roguelike for the web. Stage: **early combat slice** (hex arena and tick clock built).
+A hobby turn-based roguelike for the web. Stage: **early combat slice** (hex arena, tick clock and player movement built).
 Stack: TypeScript + PixiJS (see `docs/tech.md`).
 Dev environment: WSL + nvm (`nvm use`), project on the WSL filesystem, dev server opened from the Windows browser via localhost (see `docs/tech.md`).
 

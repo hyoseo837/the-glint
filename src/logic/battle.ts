@@ -1,6 +1,6 @@
 // Battle state and the shared tick clock. Plain data, no rendering.
 
-import { type Hex, hexEquals } from './hex.ts';
+import { type Hex, hexEquals, hexNeighbors } from './hex.ts';
 
 export type Team = 'player' | 'enemy';
 export type Phase = 'windup' | 'active' | 'recovery';
@@ -11,6 +11,8 @@ export interface ActionDef {
   windup: number;
   active: number;
   recovery: number;
+  /** What happens when the active phase starts. 'move' = step to the target tile. */
+  effect?: 'move';
 }
 
 export interface RunningAction {
@@ -18,6 +20,7 @@ export interface RunningAction {
   action: ActionDef;
   /** Ticks already spent in this action. */
   elapsed: number;
+  target?: Hex;
 }
 
 export interface Unit {
@@ -78,15 +81,35 @@ export function idleUnits(battle: Battle): Unit[] {
   return battle.units.filter((u) => !u.current);
 }
 
-/** The action begins in the current tick. */
-export function startAction(battle: Battle, unitId: string, action: ActionDef): void {
+function isFree(battle: Battle, h: Hex): boolean {
+  return inArena(battle, h) && !battle.units.some((u) => hexEquals(u.pos, h));
+}
+
+/** Tiles the unit can step to right now: adjacent, on the board, unoccupied. */
+export function moveTargets(battle: Battle, unitId: string): Hex[] {
+  return hexNeighbors(getUnit(battle, unitId).pos).filter((h) => isFree(battle, h));
+}
+
+// ponytail: same-tick conflicts resolve in unit order (first mover wins the tile).
+// Revisit with the simultaneous-resolution open question.
+function resolveEffect(battle: Battle, unit: Unit): void {
+  const target = unit.current?.target;
+  if (unit.current?.action.effect === 'move' && target && isFree(battle, target)) unit.pos = { ...target };
+}
+
+/** The action begins in the current tick. A 'move' action needs a target from moveTargets. */
+export function startAction(battle: Battle, unitId: string, action: ActionDef, target?: Hex): void {
   const unit = getUnit(battle, unitId);
   if (unit.current) throw new Error(`Unit ${unitId} is busy`);
   const phases = [action.windup, action.active, action.recovery];
   if (!phases.every((n) => Number.isInteger(n) && n >= 0) || action.active < 1) {
     throw new Error(`Invalid timing for action ${action.id}`);
   }
-  unit.current = { action: { ...action }, elapsed: 0 };
+  if (action.effect === 'move' && !(target && moveTargets(battle, unitId).some((h) => hexEquals(h, target)))) {
+    throw new Error(`Invalid move target for ${unitId}`);
+  }
+  unit.current = { action: { ...action }, elapsed: 0, ...(target && { target: { ...target } }) };
+  if (action.windup === 0) resolveEffect(battle, unit);
 }
 
 /** Ends the current tick for everyone. Idle units simply wait. */
@@ -94,7 +117,9 @@ export function tick(battle: Battle): void {
   battle.tick++;
   for (const unit of battle.units) {
     if (!unit.current) continue;
-    unit.current.elapsed++;
-    if (unit.current.elapsed >= totalTicks(unit.current.action)) unit.current = null;
+    const run = unit.current;
+    run.elapsed++;
+    if (run.elapsed >= totalTicks(run.action)) unit.current = null;
+    else if (run.elapsed === run.action.windup) resolveEffect(battle, unit);
   }
 }

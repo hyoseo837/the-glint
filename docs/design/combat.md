@@ -15,6 +15,14 @@
 - Ending a tick advances every unit at once. Idle units just wait.
 - Example: windup 2, active 1, recovery 1, started at tick 0 → windup on ticks 0–1, active on tick 2, recovery on tick 3, idle again at tick 4.
 
+## Movement (built)
+
+- Moving is an action like any other: one **step** to an adjacent, free board tile.
+- The unit changes tile when the step's active phase starts. If the tile is taken by then, the unit stays put (the time is still spent).
+- Two units stepping into the same tile on the same tick: the first in unit order gets it (placeholder rule).
+- Placeholder step timing: windup 0, active 1, recovery 0 (one tick per tile).
+- **Player input:** while the player is idle, the clock waits. The player taps a highlighted tile to step, or waits one tick. Keyboard: ←/→ step left/right; hold ↑ or ↓ first and press ←/→ for the diagonals (↑+← = up-left, ↓+→ = down-right, etc.). ↑/↓ alone do nothing. Space waits. While the player is committed to an action, ticks advance on their own.
+
 ## Reading enemies
 
 - Enemy intent is not shown directly. The player reads **postures**.

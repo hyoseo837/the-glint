@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { hexBoard } from './hex.ts';
-import { createBattle, getUnit, idleUnits, phaseOf, startAction, tick, ticksLeft } from './battle.ts';
+import { createBattle, getUnit, idleUnits, moveTargets, phaseOf, startAction, tick, ticksLeft } from './battle.ts';
 
 const strike = { id: 'strike', windup: 2, active: 1, recovery: 1 };
 
@@ -66,4 +66,49 @@ test('createBattle validates placement', () => {
       ]),
     /occupied/,
   );
+});
+
+const step = { id: 'step', windup: 0, active: 1, recovery: 0, effect: 'move' as const };
+
+test('moveTargets are free adjacent board tiles', () => {
+  // hexBoard(4, 4, 4) corner (3, 0): 3 neighbors on the board; put a unit on one.
+  const b = createBattle(hexBoard(4, 4, 4), [
+    { id: 'hero', team: 'player', pos: { q: 3, r: 0 } },
+    { id: 'goblin', team: 'enemy', pos: { q: 4, r: 0 } },
+  ]);
+  assert.deepEqual(moveTargets(b, 'hero'), [{ q: 2, r: 1 }, { q: 3, r: 1 }]);
+});
+
+test('a step with no windup moves at once; with windup it moves when active starts', () => {
+  const b = duel();
+  const hero = getUnit(b, 'hero');
+  startAction(b, 'hero', step, { q: 3, r: 4 });
+  assert.deepEqual(hero.pos, { q: 3, r: 4 });
+  tick(b);
+  assert.equal(phaseOf(hero), null);
+
+  startAction(b, 'hero', { ...step, windup: 1 }, { q: 3, r: 3 });
+  assert.deepEqual(hero.pos, { q: 3, r: 4 });
+  tick(b);
+  assert.deepEqual(hero.pos, { q: 3, r: 3 });
+});
+
+test('startAction rejects bad move targets', () => {
+  const b = duel();
+  assert.throws(() => startAction(b, 'hero', step), /move target/);
+  assert.throws(() => startAction(b, 'hero', step, { q: 3, r: 3 }), /move target/); // not adjacent
+  assert.throws(() => startAction(b, 'hero', step, { q: 3, r: 7 }), /move target/); // off the board
+});
+
+test('two units stepping into the same tile: first in unit order wins, the other stays', () => {
+  const b = createBattle(hexBoard(4, 4, 4), [
+    { id: 'hero', team: 'player', pos: { q: 3, r: 4 } },
+    { id: 'goblin', team: 'enemy', pos: { q: 3, r: 2 } },
+  ]);
+  const slow = { ...step, windup: 1 };
+  startAction(b, 'hero', slow, { q: 3, r: 3 });
+  startAction(b, 'goblin', slow, { q: 3, r: 3 });
+  tick(b);
+  assert.deepEqual(getUnit(b, 'hero').pos, { q: 3, r: 3 });
+  assert.deepEqual(getUnit(b, 'goblin').pos, { q: 3, r: 2 });
 });

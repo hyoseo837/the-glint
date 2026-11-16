@@ -1,6 +1,6 @@
 // Draws a Battle. Reads state only; never changes it.
 
-import { Container, Graphics, Text } from 'pixi.js';
+import { BlurFilter, Container, Graphics, Text } from 'pixi.js';
 import { type Battle, type Phase, phaseOf, ticksLeft } from '../logic/battle.ts';
 import type { Hex } from '../logic/hex.ts';
 
@@ -16,6 +16,16 @@ const UNIT_LIFT = 0.55;
 // ponytail: placeholder colors; real postures come with sprites.
 const TEAM_COLOR = { player: 0x4f8cff, enemy: 0xe05a47 } as const;
 const PHASE_COLOR: Record<Phase, number> = { windup: 0xf2c94c, active: 0xffffff, recovery: 0x6b6b7a };
+const TARGET_COLOR = 0x4f8cff;
+const GLOW_COLOR = 0x9cc4ff;
+/** Shared by every hover glow, so redraws don't create new filters. */
+const GLOW_BLUR = new BlurFilter({ strength: 8, quality: 3 });
+
+/** Tiles the player can tap right now, and what to do when one is tapped. */
+export interface TileInput {
+  tiles: Hex[];
+  onTap: (tile: Hex) => void;
+}
 
 /** Ground position of a tile center for hex size 1, before the camera tilt. */
 function hexToGround(h: Hex): { x: number; y: number } {
@@ -57,8 +67,8 @@ function fit(tiles: Hex[], width: number, height: number) {
 }
 
 /** Redraws everything into `root`, fitted to a width x height screen. */
-export function drawBattle(root: Container, battle: Battle, width: number, height: number): void {
-  root.removeChildren().forEach((c) => c.destroy());
+export function drawBattle(root: Container, battle: Battle, width: number, height: number, input?: TileInput): void {
+  root.removeChildren().forEach((c) => c.destroy({ children: true }));
   const { size, x: ox, y: oy } = fit(battle.tiles, width, height);
   root.position.set(ox, oy);
   root.scale.set(size);
@@ -68,6 +78,37 @@ export function drawBattle(root: Container, battle: Battle, width: number, heigh
     field.poly(tileCorners(tile, 0.95)).fill(0x2a2a35).stroke({ width: 1 / size, color: 0x3d3d4d });
   }
   root.addChild(field);
+
+  // Glows sit above all targets so a neighbor tile can't cover them; they never take input.
+  const glows = new Container();
+  glows.eventMode = 'none';
+  for (const tile of input?.tiles ?? []) {
+    const corners = tileCorners(tile, 0.95);
+    const target = new Graphics()
+      .poly(corners)
+      .fill({ color: TARGET_COLOR, alpha: 0.3 })
+      .stroke({ width: 2 / size, color: TARGET_COLOR });
+    target.eventMode = 'static';
+    target.cursor = 'pointer';
+    target.on('pointertap', () => input?.onTap(tile));
+    root.addChild(target);
+
+    const halo = new Graphics().poly(corners).stroke({ width: 0.2, color: GLOW_COLOR });
+    halo.filters = [GLOW_BLUR];
+    const glow = new Container();
+    glow.addChild(
+      halo,
+      new Graphics()
+        .poly(corners)
+        .fill({ color: GLOW_COLOR, alpha: 0.35 })
+        .stroke({ width: 2 / size, color: 0xffffff }),
+    );
+    glow.visible = false;
+    glows.addChild(glow);
+    target.on('pointerover', () => (glow.visible = true));
+    target.on('pointerout', () => (glow.visible = false));
+  }
+  root.addChild(glows);
 
   // Back rows first, so nearer units overlap farther ones.
   const units = [...battle.units].sort((a, b) => a.pos.r - b.pos.r);
