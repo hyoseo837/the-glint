@@ -13,6 +13,7 @@ Use these terms consistently in code, docs and conversation.
 - **Facing**: the hex direction a unit points, set by its last action. **Front** = facing ± one direction (180°); the rest is the back.
 - **Speed**: unit stat that orders enemy resolution within a tick (the player always resolves first).
 - **Interrupt**: a hit during windup that cancels the action. Keywords decide whether it happens.
+- **Status**: a lasting condition on a unit with a duration in ticks (bleed, weak, vulnerable, stun, rooted). See `design/keywords.md`.
 - **Keyword**: a tag on an action with a rule attached (e.g. unflinching, chip, breaker). See `design/keywords.md`.
 - **Feint**: an action whose posture looks identical to another's but punishes the expected response.
 - **Augment**: a random, in-run build modifier, offered every few levels.

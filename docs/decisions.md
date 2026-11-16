@@ -220,3 +220,19 @@ Status: Active
 Status: Active
 - **Decision:** combat text (damage, interrupted, KO, ...) is bold and outlined, and lives in its own layer for 1 s (hold, then fade) regardless of ticks. Three encounters (lone goblin, goblin + archer, brute) with restart (R) and next fight (N).
 - **Why:** the user found popups hard to read and too short-lived; quick restarts and varied fights make playtesting the combat easy.
+
+### D-042 · 2026-11-15 · Status system with rule hooks; knockback as a hit parameter
+Status: Active
+- **Decision:** statuses (bleed, weak, vulnerable, stun, rooted) are lasting conditions with duration and potency, applied by hits as data. Each is a rule built from optional hooks (tick damage, damage dealt, damage taken, prevents actions, prevents moving), so new ones such as frozen are one entry. Knockback is a one-off hit parameter. Stun cancels any action, even unflinching.
+- **Why:** the user wants many conditions that act on units over time and must stay easy to extend.
+
+### D-043 · 2026-11-15 · Mid-run save between rooms, not mid-battle
+Status: Active
+- **Decision:** the run is saved between rooms. Battles aren't saved; returning mid-fight restarts that fight from its start.
+- **Why:** the user doesn't need mid-battle saves, and saving at room boundaries is much simpler (battle state never has to be stored or migrated).
+
+### D-044 · 2026-11-15 · No fog of war
+Status: Active
+- **Decision:** no sight or fog system. The whole board and all units are always visible.
+- **Why:** the idea was scouting first, then fighting, with meta-tree info skills (e.g. "sending bird": reveal a radius-3 circle around a chosen tile) and enemies also needing sight to attack. The user judged it too complicated and likely to make the game boring.
+- **Rejected:** fog of war with symmetric sight and scouting skills.

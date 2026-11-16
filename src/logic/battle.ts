@@ -2,6 +2,15 @@
 
 import { type Direction, type Hex, HEX_DIRECTIONS, hexAdd, hexEquals, hexNeighbors, hexRotate } from './hex.ts';
 import { type Keyword, interrupts, validateKeywords } from './keywords.ts';
+import {
+  STATUS_RULES,
+  type Status,
+  type StatusApplication,
+  type StatusId,
+  applyStatus,
+  hasRule,
+  modifiedDamage,
+} from './statuses.ts';
 
 export type Team = 'player' | 'enemy';
 export type Phase = 'windup' | 'active' | 'recovery';
@@ -14,6 +23,10 @@ export type Effect =
       damage: number;
       /** Tiles hit, as offsets from the attacker facing direction 0 (right); rotated to the action's direction. */
       pattern: Hex[];
+      /** Statuses put on each unit hit (that survives). */
+      statuses?: StatusApplication[];
+      /** Pushes each unit hit this many tiles along the hit's direction; stops at anything in the way. */
+      knockback?: number;
     };
 
 /** An action: timing in ticks, effect, keywords. Content data. */
@@ -48,6 +61,8 @@ export interface Unit {
   facing: Direction;
   /** Actions this unit can use (AI picks from these; a 'move' skill is how it walks). */
   skills: ActionDef[];
+  /** Lasting effects (bleed, stun, ...). See statuses.ts. */
+  statuses: Status[];
   /** null = idle, free to start an action. */
   current: RunningAction | null;
 }
@@ -90,6 +105,7 @@ export function createBattle(tiles: Hex[], units: UnitSpec[]): Battle {
       speed: u.speed ?? 0,
       facing: u.facing ?? 0,
       skills: u.skills ?? [],
+      statuses: [],
       current: null,
     });
   }
@@ -128,13 +144,24 @@ export function idleUnits(battle: Battle): Unit[] {
   return battle.units.filter((u) => !u.current);
 }
 
+/** Idle and not prevented by a status (e.g. stun) from starting an action. */
+export function isFreeToAct(unit: Unit): boolean {
+  return !unit.current && !hasRule(unit.statuses, 'preventsActions');
+}
+
+function removeUnit(battle: Battle, unit: Unit): void {
+  battle.units.splice(battle.units.indexOf(unit), 1);
+}
+
 function isFree(battle: Battle, h: Hex): boolean {
   return inArena(battle, h) && !unitAt(battle, h);
 }
 
-/** Tiles the unit can step to right now: adjacent, on the board, unoccupied. */
+/** Tiles the unit can step to right now: adjacent, on the board, unoccupied. None while rooted. */
 export function moveTargets(battle: Battle, unitId: string): Hex[] {
-  return hexNeighbors(getUnit(battle, unitId).pos).filter((h) => isFree(battle, h));
+  const unit = getUnit(battle, unitId);
+  if (hasRule(unit.statuses, 'preventsMoving')) return [];
+  return hexNeighbors(unit.pos).filter((h) => isFree(battle, h));
 }
 
 /** 'won' when no enemies are left, 'lost' when no player is left, otherwise null. */
@@ -153,7 +180,7 @@ export function hitTiles(battle: Battle, pos: Hex, action: ActionDef, dir: Direc
 
 /** True if a step from the unit's tile in `dir` is allowed right now. */
 export function canStep(battle: Battle, unit: Unit, dir: Direction): boolean {
-  return isFree(battle, hexAdd(unit.pos, HEX_DIRECTIONS[dir]!));
+  return !hasRule(unit.statuses, 'preventsMoving') && isFree(battle, hexAdd(unit.pos, HEX_DIRECTIONS[dir]!));
 }
 
 /**
@@ -163,6 +190,7 @@ export function canStep(battle: Battle, unit: Unit, dir: Direction): boolean {
 export function startAction(battle: Battle, unitId: string, action: ActionDef, dir?: Direction): void {
   const unit = getUnit(battle, unitId);
   if (unit.current) throw new Error(`Unit ${unitId} is busy`);
+  if (hasRule(unit.statuses, 'preventsActions')) throw new Error(`Unit ${unitId} can't act (status)`);
   const phases = [action.windup, action.active, action.recovery];
   if (!phases.every((n) => Number.isInteger(n) && n >= 0) || action.active < 1) {
     throw new Error(`Invalid timing for action ${action.id}`);
@@ -190,25 +218,57 @@ export interface HitResult {
   damage: number;
   interrupted: boolean;
   killed: boolean;
+  /** Statuses applied by this hit. */
+  statuses: StatusId[];
+  /** Where knockback pushed the unit, or null if it didn't move. */
+  knockedTo: Hex | null;
 }
 
-/** One unit's action taking effect during a tick. Views play these in order (later: animations). */
+/** One step of a tick, in order. Views play these one by one (later: animations). */
 export type TickEvent =
   | { type: 'move'; unitId: string; actionId: string; from: Hex; to: Hex; moved: boolean }
-  | { type: 'hit'; unitId: string; actionId: string; tiles: Hex[]; hits: HitResult[] };
+  | { type: 'hit'; unitId: string; actionId: string; tiles: Hex[]; hits: HitResult[] }
+  /** A status doing something at tick end (e.g. bleed damage). */
+  | { type: 'status'; unitId: string; status: StatusId; pos: Hex; damage: number; killed: boolean };
 
-function hit(battle: Battle, attacker: Unit, victim: Unit, damage: number): HitResult {
+type HitEffect = Extract<Effect, { type: 'hit' }>;
+
+function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, dir: Direction): HitResult {
+  const damage = modifiedDamage(effect.damage, attacker.statuses, victim.statuses);
   victim.hp = Math.max(0, victim.hp - damage);
-  const result = { unitId: victim.id, pos: { ...victim.pos }, damage, interrupted: false, killed: victim.hp === 0 };
+  const result: HitResult = {
+    unitId: victim.id,
+    pos: { ...victim.pos },
+    damage,
+    interrupted: false,
+    killed: victim.hp === 0,
+    statuses: [],
+    knockedTo: null,
+  };
   if (result.killed) {
-    battle.units.splice(battle.units.indexOf(victim), 1);
-  } else if (
-    phaseOf(victim) === 'windup' &&
-    interrupts(attacker.current?.action.keywords, victim.current?.action.keywords)
-  ) {
+    removeUnit(battle, victim);
+    return result;
+  }
+  if (phaseOf(victim) === 'windup' && interrupts(attacker.current?.action.keywords, victim.current?.action.keywords)) {
     victim.current = null; // cancelled; idle from the next tick
     result.interrupted = true;
   }
+  for (const app of effect.statuses ?? []) {
+    applyStatus(victim.statuses, app, battle.tick);
+    result.statuses.push(app.id);
+    if (STATUS_RULES[app.id].preventsActions && victim.current) {
+      victim.current = null; // e.g. stun cancels any action, unflinching or not
+      result.interrupted = true;
+    }
+  }
+  let pushed = 0;
+  while (pushed < (effect.knockback ?? 0)) {
+    const next = hexAdd(victim.pos, HEX_DIRECTIONS[dir]!);
+    if (!isFree(battle, next)) break; // ponytail: no collision damage yet
+    victim.pos = next;
+    pushed++;
+  }
+  if (pushed > 0) result.knockedTo = { ...victim.pos };
   return result;
 }
 
@@ -219,7 +279,8 @@ function resolveEffect(battle: Battle, unit: Unit): TickEvent | null {
   if (effect?.type === 'move') {
     const from = { ...unit.pos };
     const to = hexAdd(unit.pos, HEX_DIRECTIONS[run.dir]!);
-    const moved = isFree(battle, to); // blocked: stays put, time is still spent
+    // Blocked (or rooted since it started): stays put, time is still spent.
+    const moved = !hasRule(unit.statuses, 'preventsMoving') && isFree(battle, to);
     if (moved) unit.pos = to;
     return { ...base, type: 'move', from, to, moved };
   }
@@ -228,18 +289,35 @@ function resolveEffect(battle: Battle, unit: Unit): TickEvent | null {
     for (const tile of run.tiles) {
       const victim = unitAt(battle, tile);
       // ponytail: hits only the opposing team; friendly fire is a later keyword if wanted.
-      if (victim && victim.team !== unit.team) hits.push(hit(battle, unit, victim, effect.damage));
+      if (victim && victim.team !== unit.team) hits.push(hit(battle, unit, victim, effect, run.dir));
     }
     return { ...base, type: 'hit', tiles: run.tiles.map((t) => ({ ...t })), hits };
   }
   return null;
 }
 
+/** Tick end for one unit's statuses: tick damage, then count down (skipping the tick they were applied in). */
+function* tickStatuses(battle: Battle, unit: Unit): Generator<TickEvent, void, void> {
+  for (const s of unit.statuses) {
+    if (s.appliedTick >= battle.tick) continue;
+    const damage = STATUS_RULES[s.id].tickDamage?.(s) ?? 0;
+    if (damage > 0) {
+      unit.hp = Math.max(0, unit.hp - damage);
+      const killed = unit.hp === 0;
+      if (killed) removeUnit(battle, unit);
+      yield { type: 'status', unitId: unit.id, status: s.id, pos: { ...unit.pos }, damage, killed };
+      if (killed) return;
+    }
+    s.ticks--;
+  }
+  unit.statuses = unit.statuses.filter((s) => s.ticks > 0);
+}
+
 /**
  * Resolves and ends the current tick, one step at a time. Units go in resolution order; an
  * action's effect happens on its first active tick, and each effect is yielded as an event
- * with the battle already updated up to that point. After the last event, every action
- * advances one tick. The tick only completes when the generator is run to the end.
+ * with the battle already updated up to that point. Then statuses tick (bleed, durations), and
+ * every action advances one tick. The tick only completes when the generator is run to the end.
  */
 export function* tickSteps(battle: Battle): Generator<TickEvent, void, void> {
   for (const unit of resolutionOrder(battle)) {
@@ -249,6 +327,7 @@ export function* tickSteps(battle: Battle): Generator<TickEvent, void, void> {
       if (event) yield event;
     }
   }
+  for (const unit of resolutionOrder(battle)) yield* tickStatuses(battle, unit);
   for (const unit of battle.units) {
     if (!unit.current) continue;
     unit.current.elapsed++;

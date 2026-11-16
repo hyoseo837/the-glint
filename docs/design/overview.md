@@ -21,7 +21,7 @@ A turn-based roguelike for the web. Placeholder setting: fantasy dungeon crawl.
 | Topic | File |
 |---|---|
 | Combat rules and feel | `combat.md` |
-| Action keywords and interrupt rules | `keywords.md` |
+| Action keywords, statuses, interrupt rules | `keywords.md` |
 | Run map, rooms, in-run growth (levels, augments, upgrades, shop) | `run.md` |
 | Meta tree, points, account identity | `progression.md` |
 | Co-op (postponed) | `coop.md` |

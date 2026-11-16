@@ -22,7 +22,7 @@
 - The unit changes tile when the step's first active tick resolves. If the tile is taken by then, the unit stays put (the time is still spent).
 - Two units stepping into the same tile on the same tick: the one that resolves first gets it (see Resolution order).
 - Placeholder step timing: windup 0, active 1, recovery 0 (one tick per tile).
-- **Player input:** while the player is idle, the clock waits. The player taps a highlighted tile to step, or waits one tick. Keyboard: ←/→ step left/right; hold ↑ or ↓ first and press ←/→ for the diagonals (↑+← = up-left, ↓+→ = down-right, etc.). ↑/↓ alone do nothing. Space waits. Skills: press A (slash) or S (bash), or tap the button, then pick a direction with an orange tile or the arrows; Esc cancels. Hovering a direction tile glows every tile the skill would hit that way. While the player is committed to an action, ticks advance on their own (0.3 s apart).
+- **Player input:** while the player is idle, the clock waits. The player taps a highlighted tile to step, or waits one tick. Keyboard: ←/→ step left/right; hold ↑ or ↓ first and press ←/→ for the diagonals (↑+← = up-left, ↓+→ = down-right, etc.). ↑/↓ alone do nothing. Space waits. Skills: press A (slash), S (bash) or D (rend), or tap the button, then pick a direction with an orange tile or the arrows; Esc cancels. Hovering a direction tile glows every tile the skill would hit that way. While the player is committed to an action, ticks advance on their own (0.3 s apart).
 - **Playback:** each tick is shown one action at a time, in resolution order (player first, then enemies by speed): the acting unit is ringed and hit tiles flash. Damage / interrupted / KO / blocked / miss pop up as bold outlined text that lives on its own clock (not the tick's): it rises, holds, and fades out over 1 s. Input waits until playback ends. Placeholder visuals; sprite animations will play here.
 
 ## Resolution order
@@ -44,6 +44,7 @@
 - Hits are **tile-locked**: the tiles are fixed when the action starts, so stepping out during the windup dodges.
 - A hit lands once, on its first active tick, and only hurts the opposing team.
 - A unit killed or interrupted earlier in the tick doesn't act that tick.
+- Hits can also apply **statuses** and **knockback**; see `keywords.md`. At tick end, after all actions, statuses tick (bleed damage, durations count down).
 
 ## Playtest fights (built)
 

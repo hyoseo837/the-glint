@@ -1,7 +1,7 @@
 // Browser entry point: wires the battle logic to the view and to player input.
 
 import { Application, Container, Text } from 'pixi.js';
-import { BASH, SLASH, STEP } from './content/actions.ts';
+import { BASH, REND, SLASH, STEP } from './content/actions.ts';
 import { ENCOUNTERS } from './content/encounters.ts';
 import { arrowDirection } from './input/arrows.ts';
 import { chooseAction } from './logic/ai.ts';
@@ -14,6 +14,7 @@ import {
   hitTiles,
   idleUnits,
   inArena,
+  isFreeToAct,
   moveTargets,
   startAction,
   type TickEvent,
@@ -33,7 +34,8 @@ const EVENT_MS = 450;
 /** Player skills: press the key (or tap the button), then pick a direction. */
 const SKILLS = [
   { key: 'KeyA', label: 'A: slash', action: SLASH },
-  { key: 'KeyS', label: 'S: bash (breaker)', action: BASH },
+  { key: 'KeyS', label: 'S: bash (breaker, knockback)', action: BASH },
+  { key: 'KeyD', label: 'D: rend (chip, bleed)', action: REND },
 ];
 
 let encounterIndex = 0;
@@ -99,7 +101,7 @@ function startEncounter(index: number): void {
 }
 
 function canAct(): boolean {
-  return !playing && !hero.current && !battleResult(battle);
+  return !playing && isFreeToAct(hero) && !battleResult(battle);
 }
 
 function render(): void {
@@ -124,7 +126,7 @@ function render(): void {
     ? `${result === 'won' ? 'Victory!' : 'Defeated.'}  R: restart   N: next fight`
     : aiming
       ? `${aiming.id}: pick a direction (orange tile or arrows), Esc to cancel`
-      : 'move: blue tile or ←/→ (hold ↑/↓ for diagonals)   wait: space   skills: A, S';
+      : 'move: blue tile or ←/→ (hold ↑/↓ for diagonals)   wait: space   skills: A, S, D';
   hud.text = `${ENCOUNTERS[encounterIndex]!.name}   tick ${battle.tick}   ${help}`;
   for (const b of actionButtons) b.visible = canAct();
   for (const b of fightButtons) b.visible = !playing;
@@ -146,7 +148,8 @@ async function advance(): Promise<void> {
     shownEvent = undefined;
     startEnemyActions();
     render();
-    if (!hero.current || battleResult(battle)) break;
+    // Keep going while the player is committed or can't act (e.g. stunned).
+    if (battleResult(battle) || isFreeToAct(hero)) break;
     await sleep(TICK_MS);
   }
   playing = false;

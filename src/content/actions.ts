@@ -18,23 +18,33 @@ export const SLASH: ActionDef = {
   effect: { type: 'hit', damage: 2, pattern: [{ q: 1, r: 0 }, { q: 1, r: -1 }, { q: 0, r: 1 }] },
 };
 
-/** Player: slow, weak, but breaks even unflinching windups. */
+/** Player: slow, weak, but breaks even unflinching windups and shoves the target back. */
 export const BASH: ActionDef = {
   id: 'bash',
   windup: 2,
   active: 1,
   recovery: 1,
   keywords: ['breaker'],
-  effect: { type: 'hit', damage: 1, pattern: [{ q: 1, r: 0 }] },
+  effect: { type: 'hit', damage: 1, pattern: [{ q: 1, r: 0 }], knockback: 1 },
 };
 
-/** Goblin: slow heavy blow on the front tile. Any hit interrupts it. */
+/** Player: quick chip cut that never interrupts, but leaves the target bleeding. */
+export const REND: ActionDef = {
+  id: 'rend',
+  windup: 1,
+  active: 1,
+  recovery: 0,
+  keywords: ['chip'],
+  effect: { type: 'hit', damage: 1, pattern: [{ q: 1, r: 0 }], statuses: [{ id: 'bleed', ticks: 3, potency: 1 }] },
+};
+
+/** Goblin: slow heavy blow on the front tile that leaves you weakened. Any hit interrupts it. */
 export const SMASH: ActionDef = {
   id: 'smash',
   windup: 3,
   active: 1,
   recovery: 2,
-  effect: { type: 'hit', damage: 3, pattern: [{ q: 1, r: 0 }] },
+  effect: { type: 'hit', damage: 3, pattern: [{ q: 1, r: 0 }], statuses: [{ id: 'weak', ticks: 3, potency: 1 }] },
 };
 
 /** Archer: a line of three, unflinching, so only a breaker stops it. */
@@ -44,7 +54,12 @@ export const AIMED_SHOT: ActionDef = {
   active: 1,
   recovery: 3,
   keywords: ['unflinching'],
-  effect: { type: 'hit', damage: 2, pattern: [{ q: 1, r: 0 }, { q: 2, r: 0 }, { q: 3, r: 0 }] },
+  effect: {
+    type: 'hit',
+    damage: 2,
+    pattern: [{ q: 1, r: 0 }, { q: 2, r: 0 }, { q: 3, r: 0 }],
+    statuses: [{ id: 'vulnerable', ticks: 3, potency: 1 }],
+  },
 };
 
 /** Brute: very slow, wide, heavy, and unflinching. Dodge it or break it. */
@@ -54,5 +69,11 @@ export const CRUSH: ActionDef = {
   active: 1,
   recovery: 2,
   keywords: ['unflinching'],
-  effect: { type: 'hit', damage: 5, pattern: [{ q: 1, r: 0 }, { q: 1, r: -1 }, { q: 0, r: 1 }] },
+  effect: {
+    type: 'hit',
+    damage: 5,
+    pattern: [{ q: 1, r: 0 }, { q: 1, r: -1 }, { q: 0, r: 1 }],
+    knockback: 1,
+    statuses: [{ id: 'stun', ticks: 1 }],
+  },
 };

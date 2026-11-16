@@ -227,7 +227,7 @@ test('tick reports each effect in resolution order, with state updated step by s
     unitId: 'hero',
     actionId: 'jab',
     tiles: [{ q: 3, r: 3 }],
-    hits: [{ unitId: 'goblin', pos: { q: 3, r: 3 }, damage: 2, interrupted: false, killed: true }],
+    hits: [{ unitId: 'goblin', pos: { q: 3, r: 3 }, damage: 2, interrupted: false, killed: true, statuses: [], knockedTo: null }],
   });
   assert.equal(b.tick, 0); // mid-tick: goblin already gone, archer not yet moved
   assert.deepEqual(getUnit(b, 'archer').pos, { q: 4, r: 3 });
@@ -235,4 +235,73 @@ test('tick reports each effect in resolution order, with state updated step by s
   const rest = [...steps];
   assert.deepEqual(rest.map((e) => [e.unitId, e.type]), [['archer', 'move']]); // dead goblin never acts
   assert.equal(b.tick, 1);
+});
+
+const withStatus = (app: import('./statuses.ts').StatusApplication, extra: object = {}): ActionDef => ({
+  ...jab(1),
+  effect: { type: 'hit', damage: 1, pattern: [{ q: 1, r: 0 }], statuses: [app], ...extra },
+});
+
+test('bleed: damage at each tick end after the hit, then it wears off', () => {
+  const b = faceOff();
+  startAction(b, 'hero', withStatus({ id: 'bleed', ticks: 2, potency: 2 }));
+  const first = tick(b); // hit lands (-1); bleed doesn't count the tick it was applied in
+  assert.deepEqual(first.map((e) => e.type), ['hit']);
+  assert.equal(getUnit(b, 'goblin').hp, 9);
+  const second = tick(b);
+  assert.deepEqual(second.map((e) => e.type), ['status']);
+  tick(b);
+  assert.equal(getUnit(b, 'goblin').hp, 5);
+  tick(b);
+  assert.equal(getUnit(b, 'goblin').hp, 5);
+  assert.deepEqual(getUnit(b, 'goblin').statuses, []);
+});
+
+test('bleed can kill', () => {
+  const b = faceOff(2);
+  startAction(b, 'hero', withStatus({ id: 'bleed', ticks: 3, potency: 1 }));
+  tick(b);
+  const events = tick(b);
+  assert.deepEqual(events, [{ type: 'status', unitId: 'goblin', status: 'bleed', pos: { q: 3, r: 3 }, damage: 1, killed: true }]);
+  assert.equal(battleResult(b), 'won');
+});
+
+test('stun cancels even an unflinching windup and blocks actions for its duration', () => {
+  const b = faceOff();
+  startAction(b, 'goblin', { ...strike, keywords: ['unflinching'] });
+  startAction(b, 'hero', withStatus({ id: 'stun', ticks: 1 }));
+  const [event] = tick(b);
+  assert.equal(event?.type === 'hit' && event.hits[0]?.interrupted, true);
+  const goblin = getUnit(b, 'goblin');
+  assert.equal(goblin.current, null);
+  assert.throws(() => startAction(b, 'goblin', strike), /can't act/); // stunned during the next tick
+  tick(b);
+  startAction(b, 'goblin', strike); // free again
+});
+
+test('rooted: no steps, and a step already under way is blocked', () => {
+  const b = faceOff();
+  startAction(b, 'goblin', { ...step, windup: 1 }, 1);
+  startAction(b, 'hero', withStatus({ id: 'rooted', ticks: 2 }));
+  tick(b);
+  tick(b);
+  assert.deepEqual(getUnit(b, 'goblin').pos, { q: 3, r: 3 });
+  assert.deepEqual(moveTargets(b, 'goblin'), []);
+});
+
+test('knockback pushes along the hit direction and stops at the board edge', () => {
+  const b = faceOff();
+  startAction(b, 'hero', { ...jab(1), effect: { type: 'hit', damage: 1, pattern: [{ q: 1, r: 0 }], knockback: 5 } });
+  const [event] = tick(b);
+  assert.deepEqual(getUnit(b, 'goblin').pos, { q: 6, r: 3 }); // q = 6 is the edge
+  assert.deepEqual(event?.type === 'hit' && event.hits[0]?.knockedTo, { q: 6, r: 3 });
+});
+
+test('weak attacker and vulnerable victim change hit damage', () => {
+  const b = faceOff();
+  getUnit(b, 'hero').statuses.push({ id: 'weak', ticks: 5, potency: 1, appliedTick: 0 });
+  getUnit(b, 'goblin').statuses.push({ id: 'vulnerable', ticks: 5, potency: 3, appliedTick: 0 });
+  startAction(b, 'hero', jab(2));
+  tick(b);
+  assert.equal(getUnit(b, 'goblin').hp, 6); // 2 - 1 + 3
 });

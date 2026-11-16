@@ -1,6 +1,9 @@
-# Keywords & interrupts
+# Keywords, statuses & interrupts
 
-Keywords are tags on actions (data, not special-case code). Each keyword's effect is a rule here; new keywords are added as data plus a rule.
+Three kinds of tags, all data:
+- **Keywords** are flags on an action (unflinching, chip, breaker) with a rule attached.
+- **Statuses** are lasting conditions a hit puts on a unit (bleed, weak, vulnerable, stun, rooted).
+- **Effect parameters** are one-off extras on a hit (knockback).
 
 ## Interrupts (built)
 
@@ -21,6 +24,28 @@ A hit on a unit that is in its **windup** interrupts (disturbs) that action, dep
 - **chip** (on the hit): deals damage but never interrupts.
 - **breaker** (on the hit): interrupts even an unflinching windup.
 
-## Planned keywords
+## Statuses (built)
 
-To be defined: **knockback**, **weaken**, **vulnerable**, **bleed**, **stun**. Actions and hits must be able to carry any number of keywords, and status effects (weaken, vulnerable, bleed, stun) need to last on a unit over ticks.
+A hit can apply any number of statuses, each with a duration in ticks and a potency. Each status is a rule made of optional hooks, so new ones (frozen, ...) are one entry in `src/logic/statuses.ts`.
+
+| Status | Effect |
+|---|---|
+| **bleed** | lose *potency* HP at each tick end |
+| **weak** | deals *potency* less damage per hit |
+| **vulnerable** | takes *potency* more damage per hit |
+| **stun** | can't act; applying it cancels the current action (even unflinching) |
+| **rooted** | can't step (forced movement still works); a step already under way is blocked |
+
+- **Duration:** counts tick ends, starting after the tick it was applied in. Stun 1 = the unit loses its next tick.
+- **Reapplying** refreshes to the longest duration and the highest potency (placeholder).
+- Weak/vulnerable are flat ±potency for now (damage numbers are small); may become percentages.
+- Windup and recovery are phases of an action, not statuses, but statuses act on them: stun cancels the action, rooted blocks a step.
+
+## Knockback (built)
+
+- `knockback: n` on a hit pushes each surviving unit hit up to *n* tiles along the hit's direction, stopping at a unit or the board edge. No collision damage yet.
+- A pushed unit's own tile-locked attack still lands on its original tiles.
+
+## Planned
+
+- **frozen** and more statuses; collision damage for knockback; possibly percentage weak/vulnerable.

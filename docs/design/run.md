@@ -5,7 +5,7 @@
 - Slay the Spire-style branching map of **rooms**, fully visible (no fog or hidden rooms). Route planning is part of the strategy.
 - Room types: fight, elite, boss, heal, upgrade, shop, event. No augment room.
 - **Length (target):** 3 acts × ~30 minutes ≈ 1.5 hours per full run, with ~10 rooms per act. This is an estimate to revisit once real fight lengths are known.
-- **Mid-run save/resume** is required from the start.
+- **Mid-run save/resume** is required from the start. Saves happen between rooms; quitting mid-battle restarts that battle on return.
 
 ## Levels and augments
 

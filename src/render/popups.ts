@@ -3,6 +3,7 @@
 
 import { type Container, type Ticker, Text } from 'pixi.js';
 import type { TickEvent } from '../logic/battle.ts';
+import type { StatusId } from '../logic/statuses.ts';
 import type { Hex } from '../logic/hex.ts';
 import { UNIT_LIFT, tileCenter } from './battleView.ts';
 
@@ -21,15 +22,36 @@ const STYLE = {
   quiet: { fill: 0xd0d0d0, size: 0.4 },
 } as const;
 
+type Popup = [text: string, at: Hex, kind: keyof typeof STYLE];
+
+/** Text shown when a hit applies a status. */
+const STATUS_TEXT: Record<StatusId, string> = {
+  bleed: 'bleeding',
+  weak: 'weakened',
+  vulnerable: 'vulnerable',
+  stun: 'stunned!',
+  rooted: 'rooted',
+};
+
 /** The popups one event produces: text, where, and how it looks. */
-function popupsFor(event: TickEvent, actorPos: Hex | undefined): [string, Hex, keyof typeof STYLE][] {
+function popupsFor(event: TickEvent, actorPos: Hex | undefined): Popup[] {
   if (event.type === 'move') return event.moved ? [] : [['blocked', event.from, 'quiet']];
+  if (event.type === 'status') {
+    const out: Popup[] = [[`-${event.damage} ${event.status}`, event.pos, 'damage']];
+    if (event.killed) out.push(['KO', event.pos, 'status']);
+    return out;
+  }
   if (event.hits.length === 0) return actorPos ? [['miss', actorPos, 'quiet']] : [];
-  return event.hits.flatMap((h): [string, Hex, keyof typeof STYLE][] => [
-    [`-${h.damage}`, h.pos, 'damage'],
-    ...(h.killed ? [['KO', h.pos, 'status'] as [string, Hex, 'status']] : []),
-    ...(h.interrupted ? [['interrupted!', h.pos, 'status'] as [string, Hex, 'status']] : []),
-  ]);
+  return event.hits.flatMap((h) => {
+    // Text goes where the unit ends up, so knocked-back units carry their popups.
+    const at = h.knockedTo ?? h.pos;
+    const out: Popup[] = [[`-${h.damage}`, at, 'damage']];
+    if (h.killed) out.push(['KO', at, 'status']);
+    if (h.interrupted) out.push(['interrupted!', at, 'status']);
+    for (const s of h.statuses) out.push([STATUS_TEXT[s], at, 'status']);
+    if (h.knockedTo) out.push(['knocked back', at, 'quiet']);
+    return out;
+  });
 }
 
 /**

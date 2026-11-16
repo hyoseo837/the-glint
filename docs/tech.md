@@ -35,7 +35,7 @@
 
 ## Persistence
 
-- Mid-run save/resume from the start.
+- **Mid-run save:** progress is saved between rooms. A battle itself is not saved: quitting mid-fight resumes at the start of that fight.
 - Browser storage can be wiped, which is fatal for a long-term meta tree. Cloud save will be needed eventually.
 
 ## Versioning

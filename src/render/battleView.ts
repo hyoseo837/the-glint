@@ -194,8 +194,10 @@ export function drawBattle(
     if (phase) body.stroke({ width: 0.1, color: PHASE_COLOR[phase] });
     root.addChild(body);
 
-    const status = phase ? `${unit.current?.action.id}: ${phase} ${ticksLeft(unit)}` : 'idle';
-    const label = boardText(`hp ${unit.hp}/${unit.maxHp}\n${status}`, size, 0xffffff);
+    const doing = phase ? `${unit.current?.action.id}: ${phase} ${ticksLeft(unit)}` : 'idle';
+    // ponytail: statuses as text for now; icons come with the visual pass.
+    const statuses = unit.statuses.map((s) => `${s.id} ${s.ticks}`).join(' ');
+    const label = boardText(`hp ${unit.hp}/${unit.maxHp}\n${doing}${statuses ? `\n${statuses}` : ''}`, size, 0xffffff);
     label.anchor.set(0.5, 0);
     label.position.set(x, y + 0.3);
     root.addChild(label);

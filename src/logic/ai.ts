@@ -1,6 +1,6 @@
 // Enemy decision-making. Deterministic, so enemies stay readable.
 
-import { type ActionDef, type Battle, type Unit, canStep, hitTiles } from './battle.ts';
+import { type ActionDef, type Battle, type Unit, canStep, hitTiles, isFreeToAct } from './battle.ts';
 import { type Direction, HEX_DIRECTIONS, hexAdd, hexDistance, hexEquals } from './hex.ts';
 
 const DIRECTIONS: Direction[] = [0, 1, 2, 3, 4, 5];
@@ -17,6 +17,7 @@ export interface Choice {
  * 3. otherwise nothing (wait a tick).
  */
 export function chooseAction(battle: Battle, unit: Unit): Choice | null {
+  if (!isFreeToAct(unit)) return null;
   const foes = battle.units.filter((u) => u.team !== unit.team);
   if (foes.length === 0) return null;
   const foe = foes.reduce((a, b) => (hexDistance(unit.pos, b.pos) < hexDistance(unit.pos, a.pos) ? b : a));
