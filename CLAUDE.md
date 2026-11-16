@@ -10,6 +10,7 @@ Dev environment: WSL + nvm (`nvm use`), project on the WSL filesystem, dev serve
 |---|---|
 | The pitch, pillars, and which design doc covers what | `docs/design/overview.md` |
 | Combat rules | `docs/design/combat.md` |
+| Stats, damage, crits, cooldowns, Haste, effect system | `docs/design/stats.md` |
 | Action keywords, statuses, interrupts | `docs/design/keywords.md` |
 | Battle controls, playback, feedback, encounters | `docs/design/battle-ui.md` |
 | Run map, rooms, levels, augments, shop | `docs/design/run.md` |

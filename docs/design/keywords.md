@@ -32,13 +32,13 @@ A hit can apply any number of statuses, each with a duration in ticks and a pote
 |---|---|
 | **bleed** | lose *potency* HP at each tick end |
 | **weak** | deals *potency* less damage per hit |
-| **vulnerable** | takes *potency* more damage per hit |
+| **vulnerable** | hits against it are **crits** (120% damage by default, `stats.md`). *Built as a placeholder: takes potency more damage per hit.* |
 | **stun** | can't act; applying it cancels the current action (even unflinching) |
 | **rooted** | can't step (forced movement still works); a step already under way is blocked |
 
 - **Duration:** counts tick ends, starting after the tick it was applied in. Stun 1 = the unit loses its next tick.
 - **Reapplying** refreshes to the longest duration and the highest potency (placeholder).
-- Weak/vulnerable are flat ±potency for now (damage numbers are small); may become percentages.
+- Statuses are debuffs, not stats. Bleed is flat damage per tick. Weak reduces the damage the unit deals by a percentage (Power stays the same); the built placeholder is still flat −potency. Vulnerable changes to the crit rule when stats are built.
 - Windup and recovery are phases of an action, not statuses, but statuses act on them: stun cancels the action, rooted blocks a step.
 
 ## Knockback (built)
@@ -48,4 +48,6 @@ A hit can apply any number of statuses, each with a duration in ticks and a pote
 
 ## Planned
 
-- **frozen** and more statuses; collision damage for knockback; possibly percentage weak/vulnerable.
+- **frozen** and more statuses; collision damage for knockback; Tenacity shortening debuffs (`stats.md`).
+- **swift**: actions with no windup or recovery that don't advance time; limited by charges; players only (`stats.md`).
+- **committed**: the skill's cooldown starts even when the action is interrupted (`stats.md` → Cooldowns).

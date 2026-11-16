@@ -21,6 +21,7 @@ A turn-based roguelike for the web. Placeholder setting: fantasy dungeon crawl.
 | Topic | File |
 |---|---|
 | Combat rules and feel | `combat.md` |
+| Stats, damage, crits, cooldowns, Haste, effect system | `stats.md` |
 | Action keywords, statuses, interrupt rules | `keywords.md` |
 | Battle controls, playback, on-screen feedback, encounters | `battle-ui.md` |
 | Run map, rooms, in-run growth (levels, augments, upgrades, shop) | `run.md` |

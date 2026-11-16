@@ -25,13 +25,14 @@
 - The unit changes tile when the step's first active tick resolves. If the tile is taken by then, the unit stays put (the time is still spent).
 - Two units stepping into the same tile on the same tick: the one that resolves first gets it (see Resolution order).
 - Placeholder step timing: windup 0, active 1, recovery 0 (one tick per tile).
+- No Move stat: a move action is always one tile. Extra mobility comes from Swift steps and dash/leap skills (`stats.md`).
 - Controls, playback and on-screen feedback: see `battle-ui.md`.
 
 ## Resolution order
 
 - Within a tick, units resolve **one at a time**: the **player always first**, then enemies in **speed** order (higher first).
 - Same-tick conflicts (two steps into one tile, two hits on the same tick) are settled by this order. An enemy interrupted by the player's hit on that tick never gets to act.
-- Speed is a unit stat.
+- Speed is a fixed unit property used only for this order. There is no Speed stat.
 
 ## Facing
 
@@ -46,6 +47,7 @@
 - Hits are **tile-locked**: the tiles are fixed when the action starts, so stepping out during the windup dodges.
 - A hit lands once, on its first active tick, and only hurts the opposing team.
 - A unit killed or interrupted earlier in the tick doesn't act that tick.
+- Damage, Defense, crits and cooldowns: `stats.md`.
 - Hits can also apply **statuses** and **knockback**; see `keywords.md`. At tick end, after all actions, statuses tick (bleed damage, durations count down).
 
 ## Enemy AI (built)
@@ -70,13 +72,12 @@
 ## Length and pacing
 
 - Fights must be **short**: roughly 2–4 minutes for a normal fight.
-- Levers: small arenas, few enemies (1–3 in normal fights), small HP/damage numbers, fast skipping of ticks the player is committed to.
+- Levers: small arenas, few enemies (1–3 in normal fights), fast skipping of ticks the player is committed to.
 
 ## Stats
 
-- Time-related stats are the game's signature knobs: windup speed, recovery, interrupt resistance, movement. They matter more than plain HP/attack.
+- All unit stats (Max HP, Power, Defense, Haste, ...), damage, crits, cooldowns, Swift actions and the effect system: `stats.md`.
 
 ## Open questions
 
 - How much posture information to reveal by default, and how much to unlock through meta progression (e.g. a scouting branch)?
-- What do back attacks do (bonus damage, guaranteed interrupt, ...)?

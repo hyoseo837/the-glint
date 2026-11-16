@@ -164,7 +164,7 @@ Status: Active
 - **Why:** the user wants the feel of a Pokémon battle: you in the near corner facing the enemy across the board. The 45° camera and the bottom-left to top-right stretch support it.
 
 ### D-031 · 2026-11-15 · Movement is a one-tile step action
-Status: Active
+Status: Active ("movement speed becomes a time stat" superseded by D-056)
 - **Decision:** moving is an action on the shared clock: one step to an adjacent free tile, applied when the active phase starts; blocked steps leave the unit in place. The clock waits while the player is idle (step or wait); committed ticks advance automatically. Placeholder step timing is 0/1/0.
 - **Why:** keeps movement inside the windup → active → recovery model, so movement speed becomes a time stat like the others, and step timing can be read and punished.
 - **Note:** same-tick conflicts use unit order for now; see open questions.
@@ -222,7 +222,7 @@ Status: Active (next fight key N superseded by D-051)
 - **Why:** the user found popups hard to read and too short-lived; quick restarts and varied fights make playtesting the combat easy.
 
 ### D-042 · 2026-11-15 · Status system with rule hooks; knockback as a hit parameter
-Status: Active
+Status: Active (vulnerable's effect superseded by D-054)
 - **Decision:** statuses (bleed, weak, vulnerable, stun, rooted) are lasting conditions with duration and potency, applied by hits as data. Each is a rule built from optional hooks (tick damage, damage dealt, damage taken, prevents actions, prevents moving), so new ones such as frozen are one entry. Knockback is a one-off hit parameter. Stun cancels any action, even unflinching.
 - **Why:** the user wants many conditions that act on units over time and must stay easy to extend.
 
@@ -272,3 +272,45 @@ Status: Active
 Status: Active
 - **Decision:** one act of 9 floors + a boss, generated Slay the Spire-style (4 non-crossing routes on a 5-wide grid, merging where they meet, at least two starting rooms). Only working room types for now: fight, elite, heal, boss; shop, upgrade and event come when they're built. Floors 1–2 are fights, the floor before the boss is a heal, the rest weighted 6 : 2 : 2. HP carries over between fights; a heal room restores 30% of max HP. Encounters are tagged fight/elite/boss; a placeholder boss (Warband) was added. Randomness is seeded. R restarts a fight from the HP it was entered with; the N (next fight) key is gone. Numbers are in `src/content/acts.ts`.
 - **Why:** the user chose one act, HP carry-over and working rooms only. Carry-over makes route choice (elite vs heal) matter. Heal before the boss, fights first and seeded randomness are Claude's defaults: they follow Slay the Spire and keep maps reproducible for tests and the coming mid-run save.
+
+### D-052 · 2026-11-16 · Stat list and effect system
+Status: Active
+- **Decision:** stats are Max HP (~100 baseline), Power (the one damage stat; also scales healing and summons), Defense (damage × 100 / (100 + Defense)), Haste, Cooldown Reduction, Lifesteal, Tenacity (shortens debuffs; unrelated to interrupts), Crit Damage and Healing Bonus. Start with few stats; a number used by two or more sources becomes a stat. Augments, nodes, equipment and potions all change things through three shared layers: stats, modifiers, triggered effects (event → condition → effect). An augment is modifiers plus triggered effects; common ones mostly modifiers, rare and legendary ones triggers. All of it lives in `design/stats.md`.
+- **Why:** the user consolidated the stat design before building levels, gold and potions, which all need something to raise. One shared modifier path keeps every source as data.
+- **Replaces:** all earlier partial notes on stats, including "time-related stats (windup speed, recovery, interrupt resistance, movement) are the signature knobs" in `combat.md` and the "small HP/damage numbers" pacing lever.
+
+### D-053 · 2026-11-16 · Haste: stepwise windup reduction
+Status: Active (the 1-tick minimum superseded by D-058)
+- **Decision:** effective windup = ceil(base × (100 − Haste) / 100), minimum 1, in integer math. Never reaches 0 (a 0-base windup such as a step stays 0). Doesn't affect recovery. Tooltips show base and effective windup.
+- **Why:** breakpoints are a feature: players calculate them per skill and tree builds can aim for them (3 ticks need 34%, 4 need 25%, 5 need 20%). Reaching 0 would turn an action into a Swift action.
+
+### D-054 · 2026-11-16 · One damage type; crits only from conditions
+Status: Active (resistances confirmed as enemy specs by D-058)
+- **Decision:** no physical/magic split. Attacks carry tags (melee, ranged, spell, fire, ...) used only for synergies and enemy mechanics. No crit chance or other random-chance stats: crits come from hitting a vulnerable target, back attacks, hitting a target mid-windup, or skills that say they crit. Vulnerable now means "hits against this target are crits" (the built placeholder still adds flat damage). Enemy resistances are proposed (not final) as rare, visible, conditional enemy mechanics rather than a stat system.
+- **Why:** keeps combat readable and free of coin flips, in line with the deterministic AI. Answers the open question of what back attacks do.
+
+### D-055 · 2026-11-16 · Cooldowns
+Status: Active
+- **Decision:** every skill has a cooldown, default 0; only strong skills get a real one. It starts when the action fires; cancelled or interrupted actions don't trigger it. Other timing changes come from upgrade rooms (per-skill windup/recovery) and augments.
+- **Why:** gives strong skills a cost without adding resources, and an interrupt doesn't also punish the victim with a cooldown.
+
+### D-056 · 2026-11-16 · No Move stat; Swift actions
+Status: Active (swift limited by charges, name final, per D-058)
+- **Decision:** basic movement is always 1 tile per move action; there is no Move stat. Mobility comes from Swift steps and dash/leap skills with charges and cooldowns. Swift actions (name tentative) have no windup or recovery, resolve without advancing time, and let the player act again in the same tick; at most one per tick, limited by cooldown or charges, players only, mainly utility.
+- **Why:** keeps the step readable and fixed while still letting builds buy mobility. Enemies never use Swift actions, so enemy timing always stays readable.
+- **Replaces:** movement as a time stat (D-031's note) and the open question about multi-tile moves and movement stats.
+
+### D-057 · 2026-11-16 · Stats before growth; augments postponed
+Status: Active
+- **Decision:** the stat system comes before XP, levels, gold and potions. Augments are postponed until there's a draft for them.
+- **Why:** level-ups and potions need stats to raise; the user has no augment draft yet.
+
+### D-058 · 2026-11-16 · Stat details: percentages, caps, crit 120%, swift
+Status: Active
+- **Decision:** every stat except Max HP, Power and Defense is a percentage. Haste, Cooldown Reduction and Tenacity cap at 100% and are deliberately hard to get; Lifesteal and Healing Bonus have no cap. A crit deals Crit Damage % of the hit (base 120%). Haste has no 1-tick minimum: windup can reach 0, but the action still spends its active tick, so it can't be reused in the same tick (it isn't swift). Speed stays a fixed unit property with no stat. Cooldowns start when the action fires; a keyword (name open) makes a skill's cooldown start even when interrupted. Swift actions use charges, and the keyword is **swift**. Weak is a debuff on damage dealt, not a stat. Enemy resistances are adopted as enemy specs, not stats.
+- **Why:** the user's answers to the stat questions from D-052–D-056. Everything stays open to change.
+
+### D-059 · 2026-11-16 · Rounding, committed keyword, bleed flat, weak percentage
+Status: Active
+- **Decision:** cooldowns and debuff durations shortened by Cooldown Reduction and Tenacity round up, like Haste. The keyword that starts a cooldown even when the action is interrupted is **committed**. Bleed is flat damage per tick; weak reduces damage dealt by a percentage. Both are debuffs (statuses), not stats.
+- **Why:** the user's answers; rounding up matches Haste, so all time reductions behave the same.

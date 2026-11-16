@@ -13,7 +13,12 @@ Use these terms consistently in code, docs and conversation.
 - **Windup / active / recovery**: the three phases of every action, counted in ticks.
 - **Tick**: one step of the shared combat clock (a "turn").
 - **Facing**: the hex direction a unit points, set by its last action. **Front** = facing ± one direction (180°); the rest is the back.
-- **Speed**: unit stat that orders enemy resolution within a tick (the player always resolves first).
+- **Speed**: fixed unit property that orders enemy resolution within a tick (the player always resolves first). There is no Speed stat.
+- **Stat**: a number on a unit that sources can change (Max HP, Power, Defense, Haste, ...). See `design/stats.md`.
+- **Modifier**: the one shared way any source (augment, node, equipment, potion) changes a stat.
+- **Triggered effect**: event → condition → effect (e.g. on interrupt, heal). For one-off or conditional effects.
+- **Crit**: a hit that deals Crit Damage % of its damage (base 120%). Never random: only from conditions (vulnerable target, back attack, mid-windup target) or skills that say so.
+- **Swift action**: a player action with the swift keyword: no windup or recovery, doesn't advance time, limited by charges.
 - **Interrupt**: a hit during windup that cancels the action. Keywords decide whether it happens.
 - **Status**: a lasting condition on a unit with a duration in ticks (bleed, weak, vulnerable, stun, rooted). See `design/keywords.md`.
 - **Obstacle**: terrain on a tile that blocks movement and/or projectiles (rock: both; pond: movement only).
