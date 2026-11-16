@@ -7,6 +7,14 @@
 - Every action is **windup → active → recovery**, counted in ticks on one shared clock.
 - Actions trade off: cancelable = weaker, uncancelable = stronger. Actions also differ in interruptibility and in being tile-locked or tracking.
 
+## Clock and arena (built)
+
+- The arena is a hexagon-shaped board with sides of 4, 4 and 6 tiles (51 tiles), the long sides stretching it diagonally (bottom-left to top-right). Arena shape is data: any side lengths work.
+- **Starting positions:** the player starts at the bottom-left end of the board and enemies at the top-right, for a Pokémon-battle framing.
+- An action starts in the current tick. Its phase lengths are whole ticks: windup and recovery may be 0 (skipped), active is at least 1.
+- Ending a tick advances every unit at once. Idle units just wait.
+- Example: windup 2, active 1, recovery 1, started at tick 0 → windup on ticks 0–1, active on tick 2, recovery on tick 3, idle again at tick 4.
+
 ## Reading enemies
 
 - Enemy intent is not shown directly. The player reads **postures**.

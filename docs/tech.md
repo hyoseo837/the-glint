@@ -23,9 +23,11 @@
 - **Vite** for the dev server and build. **TypeScript** (`tsc`) for type checking only; it emits nothing.
 - **Tests:** Node's built-in `node:test`, run with `npm test`. Node runs `.ts` directly, so only erasable TS syntax is allowed (no enums or namespaces) and relative imports use the `.ts` extension.
 - Scripts: `dev`, `build`, `preview`, `typecheck`, `test`.
+- TypeScript 7 doesn't load `@types/*` automatically, so `tsconfig.json` lists `"types": ["node"]` (needed for `node:test` in tests).
 
 ## Architecture rules
 
+- **Code layout:** `src/logic/` holds game rules (no PixiJS or DOM); `src/render/` draws state with PixiJS; `src/main.ts` wires them to the page.
 - **Game logic is plain TypeScript** with no PixiJS or DOM imports. It must run and be tested in Node.
 - Rendering (PixiJS) only reads game state and sends player input; it never owns rules.
 - **Data-driven:** skills, units, augments, nodes, rooms and encounters are plain data. Add content as data, not as special-case code.

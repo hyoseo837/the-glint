@@ -4,12 +4,13 @@ Collected from the design docs. When one is answered, update the relevant design
 
 ## Next topics
 
-- Start building game logic (the repo is set up; no game code yet).
+- Combat slice: hex arena and tick clock are built. Next: movement, player input, hits and interrupts, one enemy AI.
 
 ## Open questions
 
 - Combat: how much posture information to reveal by default, and how much to unlock through meta progression (e.g. a scouting branch)?
 - Combat: add facing direction (back attacks, turning)?
+- Combat: does the clock pause whenever the player is idle, and how are actions that land on the same tick resolved (order, simultaneous hits)?
 - Run: how many augments per run?
 - Run: is equipment run-only or kept on the account?
 - Progression: what do extra points do once a character is capped?

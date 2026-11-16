@@ -139,3 +139,26 @@ Status: Active
 Status: Active
 - **Decision:** MAJOR = save-breaking change (needs a migration), MINOR = new features or content, PATCH = bug fixes and balance tweaks. Stay on 0.x.y during development, bumping MINOR for save-breaking changes; 1.0.0 is the first public release. `package.json` holds the version. Save data carries a save-format version.
 - **Why:** players' saves (runs and the long-term meta tree) are what a version bump can break, so MAJOR tracks save compatibility. A save-format version lets old saves be detected and migrated.
+
+### D-027 · 2026-11-15 · Battle clock and hex arena model
+Status: Active (arena shape superseded by D-028)
+- **Decision:** hexagon-shaped arena in axial coordinates. Each unit runs at most one action, tracked as ticks elapsed. Phases are derived from elapsed ticks; zero-length windup/recovery is skipped, active is at least 1 tick. One `tick` advances every unit; idle units wait.
+- **Why:** smallest model that matches windup → active → recovery on a shared clock. Phase derived from one counter means no phase state to get out of sync. Running actions keep their own copy of the timing, so augments and upgrades can change it per use.
+- **Also:** added `@types/node` (dev) so tests type-check.
+
+### D-028 · 2026-11-15 · Arena 4×4×6 board; quarter-view camera at ~60°
+Status: Superseded by D-029
+- **Decision:** the arena is a hexagon-shaped board with sides of 4, 4 and 6 tiles (51 tiles), stretched diagonally. A battle stores its tile list, so arena shape is data. The battle view uses a quarter-view camera pitched about 60° instead of straight top-down.
+- **Why:** the user wanted a more three-dimensional view and a longer, diagonal board.
+- **Replaces:** the regular hexagon of radius 3 from D-027.
+
+### D-029 · 2026-11-15 · Camera at 45°; board stretched bottom-left to top-right
+Status: Active
+- **Decision:** quarter-view camera pitched 45°. The 4×4×6 board's long sides now run bottom-left to top-right. Board shape stays data (a battle stores its tiles).
+- **Why:** the user compared 30°, 45°, 50° and 60° and chose 45°, and preferred the other diagonal.
+- **Replaces:** the ~60° camera and top-left to bottom-right stretch from D-028.
+
+### D-030 · 2026-11-15 · Starting positions: player bottom-left, enemies top-right
+Status: Active
+- **Decision:** fights open with the player at the bottom-left end of the long diagonal and enemies at the top-right.
+- **Why:** the user wants the feel of a Pokémon battle: you in the near corner facing the enemy across the board. The 45° camera and the bottom-left to top-right stretch support it.
