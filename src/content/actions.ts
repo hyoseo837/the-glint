@@ -46,3 +46,13 @@ export const AIMED_SHOT: ActionDef = {
   keywords: ['unflinching'],
   effect: { type: 'hit', damage: 2, pattern: [{ q: 1, r: 0 }, { q: 2, r: 0 }, { q: 3, r: 0 }] },
 };
+
+/** Brute: very slow, wide, heavy, and unflinching. Dodge it or break it. */
+export const CRUSH: ActionDef = {
+  id: 'crush',
+  windup: 4,
+  active: 1,
+  recovery: 2,
+  keywords: ['unflinching'],
+  effect: { type: 'hit', damage: 5, pattern: [{ q: 1, r: 0 }, { q: 1, r: -1 }, { q: 0, r: 1 }] },
+};

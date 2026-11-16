@@ -215,3 +215,8 @@ Status: Active
 Status: Active
 - **Decision:** the logic resolves a tick as a sequence of events (one per unit whose effect fires, in resolution order). The view shows each in turn with a pause, and will play sprite animations there later. Automatic ticks slowed to 0.5 s.
 - **Why:** the user wants to see who acted, in what order, so same-tick resolution is readable.
+
+### D-041 · 2026-11-15 · Popups outlive ticks; playtest fights with restart
+Status: Active
+- **Decision:** combat text (damage, interrupted, KO, ...) is bold and outlined, and lives in its own layer for 1 s (hold, then fade) regardless of ticks. Three encounters (lone goblin, goblin + archer, brute) with restart (R) and next fight (N).
+- **Why:** the user found popups hard to read and too short-lived; quick restarts and varied fights make playtesting the combat easy.

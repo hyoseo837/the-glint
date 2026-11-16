@@ -11,7 +11,7 @@ const CAMERA_PITCH_DEG = 45;
 /** Ground depth is foreshortened by this factor. */
 const SQUASH = Math.sin((CAMERA_PITCH_DEG * Math.PI) / 180);
 /** How far a unit's body floats above its tile, in hex sizes. */
-const UNIT_LIFT = 0.55;
+export const UNIT_LIFT = 0.55;
 
 // ponytail: placeholder colors; real postures come with sprites.
 const TEAM_COLOR = { player: 0x4f8cff, enemy: 0xe05a47 } as const;
@@ -69,7 +69,7 @@ function fit(tiles: Hex[], width: number, height: number) {
 }
 
 /** Screen position of a tile center for hex size 1 (after the camera tilt). */
-function tileCenter(h: Hex): { x: number; y: number } {
+export function tileCenter(h: Hex): { x: number; y: number } {
   const g = hexToGround(h);
   return { x: g.x, y: g.y * SQUASH };
 }
@@ -118,7 +118,7 @@ export function drawBattle(
   }
   root.addChild(threats);
 
-  // ponytail: the event being shown is a flash and text popups; sprite animations replace this later.
+  // ponytail: the event being shown is a flash (text popups live in popups.ts); sprite animations replace this later.
   if (event?.type === 'hit') {
     const flash = new Graphics();
     for (const tile of event.tiles) {
@@ -199,27 +199,5 @@ export function drawBattle(
     label.anchor.set(0.5, 0);
     label.position.set(x, y + 0.3);
     root.addChild(label);
-  }
-
-  // Popups go last so nothing covers them.
-  const popups: [string, Hex, number][] = [];
-  if (event?.type === 'hit') {
-    for (const h of event.hits) {
-      const text = h.killed ? `-${h.damage}  KO` : h.interrupted ? `-${h.damage}\ninterrupted!` : `-${h.damage}`;
-      popups.push([text, h.pos, h.interrupted || h.killed ? 0xffd34d : 0xff6b6b]);
-    }
-    if (event.hits.length === 0) {
-      const actor = battle.units.find((u) => u.id === event.unitId);
-      if (actor) popups.push(['miss', actor.pos, 0xaaaaaa]);
-    }
-  } else if (event?.type === 'move' && !event.moved) {
-    popups.push(['blocked', event.from, 0xaaaaaa]);
-  }
-  for (const [text, at, color] of popups) {
-    const c = tileCenter(at);
-    const t = boardText(text, size, color, 0.4);
-    t.anchor.set(0.5, 1);
-    t.position.set(c.x, c.y - UNIT_LIFT - 0.55);
-    root.addChild(t);
   }
 }

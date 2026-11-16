@@ -2,10 +2,12 @@
 
 import { Application, Container, Text } from 'pixi.js';
 import { BASH, SLASH, STEP } from './content/actions.ts';
-import { DEMO_FIGHT } from './content/encounters.ts';
+import { ENCOUNTERS } from './content/encounters.ts';
+import { arrowDirection } from './input/arrows.ts';
 import { chooseAction } from './logic/ai.ts';
 import {
   type ActionDef,
+  type Battle,
   battleResult,
   createBattle,
   getUnit,
@@ -16,13 +18,15 @@ import {
   startAction,
   type TickEvent,
   tickSteps,
+  type Unit,
 } from './logic/battle.ts';
 import { type Direction, type Hex, HEX_DIRECTIONS, hexAdd, hexBoard, hexDirection, hexEquals } from './logic/hex.ts';
 import { drawBattle, type TileInput } from './render/battleView.ts';
+import { spawnPopups } from './render/popups.ts';
 
 const PLAYER_ID = 'hero';
 /** Pause between automatic ticks while the player is committed to an action. */
-const TICK_MS = 500;
+const TICK_MS = 300;
 /** How long each unit's action is shown before the next one resolves. Later: animation length. */
 const EVENT_MS = 450;
 
@@ -32,29 +36,16 @@ const SKILLS = [
   { key: 'KeyS', label: 'S: bash (breaker)', action: BASH },
 ];
 
-// Arrow keys: Left/Right pick a direction; hold Up or Down first to make it diagonal.
-// Up/Down alone do nothing (pointy-top hexes have no straight up/down neighbor).
-const ARROW_DIRS: Record<string, Direction> = {
-  right: 0,
-  'up-right': 1,
-  'up-left': 2,
-  left: 3,
-  'down-left': 4,
-  'down-right': 5,
-};
-const heldKeys = new Set<string>();
-
-function arrowDirection(code: string): Direction | undefined {
-  const side = code === 'ArrowLeft' ? 'left' : code === 'ArrowRight' ? 'right' : null;
-  if (!side) return undefined;
-  const vertical = heldKeys.has('ArrowUp') ? 'up-' : heldKeys.has('ArrowDown') ? 'down-' : '';
-  return ARROW_DIRS[vertical + side];
-}
-
-const battle = createBattle(hexBoard(...DEMO_FIGHT.board), DEMO_FIGHT.units);
-const hero = getUnit(battle, PLAYER_ID);
+let encounterIndex = 0;
+let battle: Battle;
+let hero: Unit;
 /** Skill waiting for a direction, or null when the next direction input is a step. */
 let aiming: ActionDef | null = null;
+/** True while a tick is being played back; input waits until it's done. */
+let playing = false;
+/** The action being shown right now, if any. */
+let shownEvent: TickEvent | undefined;
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /** Idle enemies decide before the player does, so the player can read and react. */
 function startEnemyActions(): void {
@@ -71,6 +62,9 @@ document.body.appendChild(app.canvas);
 
 const style = { fill: 0xcccccc, fontSize: 16, fontFamily: 'monospace' };
 const arena = new Container();
+/** Floating combat text; not cleared on redraw, so popups outlive ticks. */
+const popupLayer = new Container();
+popupLayer.eventMode = 'none';
 const hud = new Text({ text: '', style });
 hud.position.set(12, 12);
 
@@ -82,17 +76,27 @@ function button(label: string, y: number, onTap: () => void): Text {
   b.on('pointertap', onTap);
   return b;
 }
-const buttons = [
+const actionButtons = [
   button('wait', 40, wait),
   ...SKILLS.map((s, i) => button(s.label, 66 + i * 26, () => toggleAim(s.action))),
 ];
-app.stage.addChild(arena, hud, ...buttons);
+const fightButtons = [
+  button('R: restart', 66 + SKILLS.length * 26 + 16, () => startEncounter(encounterIndex)),
+  button('N: next fight', 66 + SKILLS.length * 26 + 42, () => startEncounter(encounterIndex + 1)),
+];
+app.stage.addChild(arena, popupLayer, hud, ...actionButtons, ...fightButtons);
 
-/** True while a tick is being played back; input waits until it's done. */
-let playing = false;
-/** The action being shown right now, if any. */
-let shownEvent: TickEvent | undefined;
-const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+function startEncounter(index: number): void {
+  if (playing) return;
+  encounterIndex = ((index % ENCOUNTERS.length) + ENCOUNTERS.length) % ENCOUNTERS.length;
+  const encounter = ENCOUNTERS[encounterIndex]!;
+  battle = createBattle(hexBoard(...encounter.board), encounter.units);
+  hero = getUnit(battle, PLAYER_ID);
+  aiming = null;
+  popupLayer.removeChildren().forEach((c) => c.destroy());
+  startEnemyActions();
+  render();
+}
 
 function canAct(): boolean {
   return !playing && !hero.current && !battleResult(battle);
@@ -112,15 +116,18 @@ function render(): void {
       : { kind: 'move', tiles: moveTargets(battle, PLAYER_ID), onTap: tapTile };
   }
   drawBattle(arena, battle, app.screen.width, app.screen.height, input, shownEvent);
+  popupLayer.position.copyFrom(arena.position);
+  popupLayer.scale.copyFrom(arena.scale);
 
   const result = battleResult(battle);
   const help = result
-    ? `${result === 'won' ? 'Victory!' : 'Defeated.'}  (reload to restart)`
+    ? `${result === 'won' ? 'Victory!' : 'Defeated.'}  R: restart   N: next fight`
     : aiming
       ? `${aiming.id}: pick a direction (orange tile or arrows), Esc to cancel`
       : 'move: blue tile or ←/→ (hold ↑/↓ for diagonals)   wait: space   skills: A, S';
-  hud.text = `tick ${battle.tick}   ${help}`;
-  for (const b of buttons) b.visible = canAct();
+  hud.text = `${ENCOUNTERS[encounterIndex]!.name}   tick ${battle.tick}   ${help}`;
+  for (const b of actionButtons) b.visible = canAct();
+  for (const b of fightButtons) b.visible = !playing;
 }
 
 /**
@@ -133,6 +140,7 @@ async function advance(): Promise<void> {
     for (const event of tickSteps(battle)) {
       shownEvent = event;
       render();
+      spawnPopups(popupLayer, app.ticker, event, battle.units.find((u) => u.id === event.unitId)?.pos);
       await sleep(EVENT_MS); // ponytail: fixed delay; await the event's animation once sprites exist
     }
     shownEvent = undefined;
@@ -173,13 +181,9 @@ function toggleAim(action: ActionDef): void {
   render();
 }
 
-startEnemyActions();
-render();
+startEncounter(0);
 app.renderer.on('resize', render);
-window.addEventListener('keyup', (e) => heldKeys.delete(e.code));
-window.addEventListener('blur', () => heldKeys.clear()); // keyup is lost if focus leaves mid-press
 window.addEventListener('keydown', (e) => {
-  heldKeys.add(e.code);
   if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
   if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
   const dir = arrowDirection(e.code);
@@ -189,5 +193,7 @@ window.addEventListener('keydown', (e) => {
   else if (e.code === 'Escape' && aiming) {
     aiming = null;
     render();
-  } else if (skill) toggleAim(skill.action);
+  } else if (e.code === 'KeyR') startEncounter(encounterIndex);
+  else if (e.code === 'KeyN') startEncounter(encounterIndex + 1);
+  else if (skill) toggleAim(skill.action);
 });
