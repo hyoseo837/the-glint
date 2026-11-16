@@ -246,3 +246,8 @@ Status: Active
 Status: Active
 - **Decision:** controls, playback, on-screen feedback and playtest fights moved from `combat.md` to `design/battle-ui.md`. `tech.md` gained a code map, commands, testing notes and the workflow. `open-questions.md` Next topics now records where things stand and a suggested order. The Godot note now says a switch means rewriting code (only design, data and tests carry over).
 - **Why:** keep `combat.md` about rules, and let a new session pick up without re-reading the conversation.
+
+### D-047 · 2026-11-15 · Public repo under the MIT license
+Status: Active
+- **Decision:** the project is public on GitHub (`hyoseo837/the-glint`) under the MIT license, with a README. Commits from here on use the GitHub no-reply email; the first 8 commits keep the original email (already pushed, and rewriting `main` would need a force-push).
+- **Why:** the user wants it public; MIT lets others reuse the code. Art and music, when they exist, may get a separate license.
