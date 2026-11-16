@@ -1,0 +1,141 @@
+# Decision log
+
+Lightweight decision records: what was decided, why, and what was rejected. They stop anyone (human or agent) from silently undoing a deliberate choice, and they also record when the user changed their mind.
+
+**How to use**
+- Add a new entry at the bottom for each meaningful decision or change of direction. Use the next number.
+- Never delete or rewrite an old entry. When a decision changes, add a new entry and mark the old one `Superseded by D-0xx`.
+- Keep entries short. Skip minor, easily reversible details.
+- Statuses: `Active`, `Superseded by D-0xx`, `Dropped`.
+
+---
+
+### D-001 · 2026-11-15 · Core hypothesis: multi-turn actions for both sides
+Status: Active
+- **Decision:** every action is windup → active → recovery on a shared clock. Enemy intent is read from postures, not UI. Feints exist but must stay readable.
+- **Why:** turns "read and react" into a mind game about *when* to commit.
+
+### D-002 · 2026-11-15 · Hex-grid arena
+Status: Active
+- **Decision:** combat on a small hex grid.
+- **Why:** uniform distances make ring areas ("be 2+ tiles away") fair.
+- **Rejected:** a 1D line (too few dodge options); a square grid (awkward diagonals).
+
+### D-003 · 2026-11-15 · Meta progression via predefined "engines"
+Status: Superseded by D-004
+- **Decision:** the meta tree unlocks playstyle "engines" (mobility, traps, counter, charge, summon).
+
+### D-004 · 2026-11-15 · One large free-roaming tree; emergent playstyles
+Status: Active
+- **Decision:** no class lock. ~6 broad directions, mixed as main + sub (like dual Pokémon types). Minor nodes = stats, major nodes = rules.
+- **Why:** identity should come from where the player invests; mixing multiplies variety without adding classes.
+
+### D-005 · 2026-11-15 · Augments amplify builds rather than change them
+Status: Active
+- **Decision:** augments twist or strengthen the tree's build; only rare ones change playstyle. Think Slay the Spire relics, but more impactful.
+- **Why:** augments are random; playstyle identity belongs to the tree.
+
+### D-006 · 2026-11-15 · Account identity
+Status: Active
+- **Decision:** usage-based node evolution, plus random account-specific cosmetic palettes. Gameplay-meaning colors are never randomized.
+- **Why:** tree choices can be copied; play history and cosmetics can't. Cosmetic randomness has no balance cost.
+- **Rejected:** random *performance* traits per account (unfair bad rolls).
+
+### D-007 · 2026-11-15 · Game language: English
+Status: Active
+- **Decision:** all in-game text, logs, docs and code comments in English.
+
+### D-008 · 2026-11-15 · v0.1 web prototype dropped
+Status: Active
+- **Decision:** the single-file v0.1 combat prototype won't be used; no code is kept.
+- **Lesson kept:** postures need visual readability; text labels are too hard to read.
+
+### D-009 · 2026-11-15 · Run map: Slay the Spire-style room map, fully visible
+Status: Active
+- **Decision:** branching map of rooms, no fog or hidden rooms.
+- **Why:** route planning as strategy, predictable run length, low dev cost.
+- **Rejected:** free exploration (Dungreed-style), because movement becomes filler in a turn-based game and it costs more to build. Also rejected: fog/hidden rooms (not needed).
+
+### D-010 · 2026-11-15 · Terminology: rooms vs nodes
+Status: Active
+- **Decision:** map stops are "rooms"; meta tree points are "nodes". See `glossary.md`.
+
+### D-011 · 2026-11-15 · In-run levels; augments only from level-ups
+Status: Active
+- **Decision:** start each run at level 0. Level-ups raise growth stats; pick an augment every 3 levels. No augment room.
+- **Why:** augment timing isn't left to map luck; many tunable stats give meta nodes knobs.
+
+### D-012 · 2026-11-15 · Shop: stat-only equipment + instant potions
+Status: Active
+- **Decision:** equipment affects stats only. Potions are drunk on purchase and buff the next few rooms; no permanent upgrades from potions.
+- **Why:** keeps equipment a light layer; mechanics belong to the tree.
+
+### D-013 · 2026-11-15 · Skill upgrades: numbers only
+Status: Active
+- **Decision:** the upgrade room only raises numbers. Level-gated new effects live in meta tree nodes.
+- **Rejected:** fixed new effects per skill level (too much content; overlaps tree and augments).
+
+### D-014 · 2026-11-15 · Run length: 3 acts × ~1 hour
+Status: Superseded by D-015
+
+### D-015 · 2026-11-15 · Run length: 3 acts × ~30 minutes
+Status: Active
+- **Decision:** ~1.5 hours per full run; short fights (2–4 min) are a design constraint. Mid-run save required.
+- **Why:** the game should feel light.
+
+### D-016 · 2026-11-15 · Meta points: generous
+Status: Superseded by D-017
+
+### D-017 · 2026-11-15 · Meta points: stingy
+Status: Active
+- **Decision:** points per room cleared; lean stingy. Placeholder numbers: 1 point per room, minor node 2, major node 5.
+- **Why:** time invested in your own tree builds attachment.
+
+### D-018 · 2026-11-15 · Co-op postponed
+Status: Active
+- **Decision:** low priority; don't design around it yet. Scaling idea: double enemies or HP. Combos via debuff nodes.
+
+### D-019 · 2026-11-15 · Placeholder world: fantasy dungeon, goblins; pixel art idea
+Status: Active
+- **Decision:** temporary setting and enemies, expected to change. Pixel art is the leading art idea.
+
+### D-020 · 2026-11-15 · Tech: web, TypeScript + PixiJS
+Status: Active
+- **Decision:** browser game, no install. TypeScript + PixiJS for now.
+- **Why:** instant loading on desktop and mobile; strong agent support; full control over UI-heavy screens.
+- **Rejected for now:** Godot. Its web export is heavy and GDScript-only, and its editor makes text-based agent work harder. Revisit if the project gets serious (Steam/app).
+
+### D-021 · 2026-11-15 · Documentation restructured
+Status: Active
+- **Decision:** `CLAUDE.md` became a short index plus rules. The design was split by topic into `docs/design/`. Added a glossary, an open-questions list, a tech doc, and this decision log (which replaces `PLAN.md` and `CHANGELOG.md`).
+- **Why:** shorter files, so only relevant docs need to be read; decisions keep their "why".
+
+### D-022 · 2026-11-15 · Project name: Tellers (working title)
+Status: Superseded by D-023
+- **Decision:** the project and game are called "Tellers" for now.
+- **Why:** a "tell" is the giveaway you read in an opponent, which is the core of the game. It also echoes "fortune tellers" (predicting what comes next).
+- **Note:** possible confusion with bank tellers (e.g. the game *Teller's Duty*). Can be renamed later.
+
+### D-023 · 2026-11-15 · Project name: The Glint: A Turn-Based Roguelike (working title)
+Status: Active
+- **Decision:** the title is "The Glint", with the subtitle "A Turn-Based Roguelike".
+- **Why:** the glint is the flash of a blade right before it strikes, the exact moment players learn to read. It matches the "read postures visually" pillar and could become the in-game signature effect. The subtitle states the genre.
+- **Rejected:** Tellers, because of the bank-teller association and because it is less visual.
+- **Note:** several unrelated small games are named "Glint"; no "The Glint" was found.
+
+### D-024 · 2026-11-15 · Tooling: npm, Vite, tsc, node:test
+Status: Active
+- **Decision:** npm with three dependencies: `pixi.js`, plus `typescript` and `vite` as dev dependencies. Tests use Node's built-in `node:test`.
+- **Why:** smallest working setup. Node 24 runs TypeScript directly, so game logic tests need no test library.
+- **Rejected for now:** Vitest. Add it if watch mode or nicer output becomes worth a dependency.
+
+### D-025 · 2026-11-15 · Dev environment: WSL + nvm
+Status: Active
+- **Decision:** develop in WSL (Linux) with Claude Code. Node is managed with nvm and pinned in `.nvmrc`. The project lives on the WSL filesystem, not `/mnt/c`. The dev server runs in WSL and is opened from the Windows browser via `localhost`.
+- **Why:** Linux tooling with no path or shell mismatch; the WSL filesystem keeps installs and file watching fast and reliable.
+- **Rejected:** keeping the project under `/mnt/c`, which makes installs and file watching slow and unreliable.
+
+### D-026 · 2026-11-15 · Versioning: SemVer 2.0.0, adapted for a game
+Status: Active
+- **Decision:** MAJOR = save-breaking change (needs a migration), MINOR = new features or content, PATCH = bug fixes and balance tweaks. Stay on 0.x.y during development, bumping MINOR for save-breaking changes; 1.0.0 is the first public release. `package.json` holds the version. Save data carries a save-format version.
+- **Why:** players' saves (runs and the long-term meta tree) are what a version bump can break, so MAJOR tracks save compatibility. A save-format version lets old saves be detected and migrated.
