@@ -217,7 +217,7 @@ Status: Active
 - **Why:** the user wants to see who acted, in what order, so same-tick resolution is readable.
 
 ### D-041 · 2026-11-15 · Popups outlive ticks; playtest fights with restart
-Status: Active
+Status: Active (next fight key N superseded by D-051)
 - **Decision:** combat text (damage, interrupted, KO, ...) is bold and outlined, and lives in its own layer for 1 s (hold, then fade) regardless of ticks. Three encounters (lone goblin, goblin + archer, brute) with restart (R) and next fight (N).
 - **Why:** the user found popups hard to read and too short-lived; quick restarts and varied fights make playtesting the combat easy.
 
@@ -262,3 +262,13 @@ Status: Active
 Status: Active
 - **Decision:** during tick playback a step is shown for 0.25 s instead of the 0.45 s other actions get (`MOVE_EVENT_MS` in `src/main.ts`). Game timing (ticks per step) is unchanged.
 - **Why:** the user found movement playback slow, especially on the bigger board; a step needs less reading time than a hit.
+
+### D-050 · 2026-11-16 · Postures and the glint wait for the art
+Status: Active
+- **Decision:** the posture/glint work (Next topics #1 until now) is deferred until the theme, art style and sprites exist. Run structure comes first.
+- **Why:** the user sees it as an art-side problem; designing windup visuals with placeholder circles would have to be redone once sprites exist.
+
+### D-051 · 2026-11-16 · Run map, first slice
+Status: Active
+- **Decision:** one act of 9 floors + a boss, generated Slay the Spire-style (4 non-crossing routes on a 5-wide grid, merging where they meet, at least two starting rooms). Only working room types for now: fight, elite, heal, boss; shop, upgrade and event come when they're built. Floors 1–2 are fights, the floor before the boss is a heal, the rest weighted 6 : 2 : 2. HP carries over between fights; a heal room restores 30% of max HP. Encounters are tagged fight/elite/boss; a placeholder boss (Warband) was added. Randomness is seeded. R restarts a fight from the HP it was entered with; the N (next fight) key is gone. Numbers are in `src/content/acts.ts`.
+- **Why:** the user chose one act, HP carry-over and working rooms only. Carry-over makes route choice (elite vs heal) matter. Heal before the boss, fights first and seeded randomness are Claude's defaults: they follow Slay the Spire and keep maps reproducible for tests and the coming mid-run save.

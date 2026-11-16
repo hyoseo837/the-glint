@@ -22,7 +22,7 @@ A turn-based roguelike for the web. Placeholder setting: fantasy dungeon crawl.
 |---|---|
 | Combat rules and feel | `combat.md` |
 | Action keywords, statuses, interrupt rules | `keywords.md` |
-| Battle controls, playback, on-screen feedback, playtest fights | `battle-ui.md` |
+| Battle controls, playback, on-screen feedback, encounters | `battle-ui.md` |
 | Run map, rooms, in-run growth (levels, augments, upgrades, shop) | `run.md` |
 | Meta tree, points, account identity | `progression.md` |
 | Co-op (postponed) | `coop.md` |

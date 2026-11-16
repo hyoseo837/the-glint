@@ -2,7 +2,9 @@
 
 import { Application, Container, Text } from 'pixi.js';
 import { BASH, REND, SLASH, STEP } from './content/actions.ts';
+import { ACT_1 } from './content/acts.ts';
 import { ENCOUNTERS } from './content/encounters.ts';
+import { HERO } from './content/units.ts';
 import { arrowDirection } from './input/arrows.ts';
 import { chooseAction } from './logic/ai.ts';
 import {
@@ -22,7 +24,10 @@ import {
   type Unit,
 } from './logic/battle.ts';
 import { type Direction, type Hex, HEX_DIRECTIONS, hexAdd, hexBoard, hexDirection, hexEquals } from './logic/hex.ts';
+import { createRng } from './logic/random.ts';
+import { currentRoom, enterRoom, finishFight, newRun, nextRooms, type Run } from './logic/run.ts';
 import { drawBattle, type TileInput } from './render/battleView.ts';
+import { drawMap } from './render/mapView.ts';
 import { spawnPopups } from './render/popups.ts';
 
 const PLAYER_ID = 'hero';
@@ -40,7 +45,10 @@ const SKILLS = [
   { key: 'KeyD', label: 'D: rend (chip, bleed)', action: REND },
 ];
 
-let encounterIndex = 0;
+let run: Run;
+/** HP restored by the last heal room, shown on the map until the next room. */
+let healed = 0;
+/** The current room's fight; only meaningful while run.state is 'fight'. */
 let battle: Battle;
 let hero: Unit;
 /** Skill waiting for a direction, or null when the next direction input is a step. */
@@ -66,6 +74,7 @@ document.body.appendChild(app.canvas);
 
 const style = { fill: 0xcccccc, fontSize: 16, fontFamily: 'monospace' };
 const arena = new Container();
+const mapLayer = new Container();
 /** Floating combat text; not cleared on redraw, so popups outlive ticks. */
 const popupLayer = new Container();
 popupLayer.eventMode = 'none';
@@ -84,17 +93,45 @@ const actionButtons = [
   button('wait', 40, wait),
   ...SKILLS.map((s, i) => button(s.label, 66 + i * 26, () => toggleAim(s.action))),
 ];
-const fightButtons = [
-  button('R: restart', 66 + SKILLS.length * 26 + 16, () => startEncounter(encounterIndex)),
-  button('N: next fight', 66 + SKILLS.length * 26 + 42, () => startEncounter(encounterIndex + 1)),
-];
-app.stage.addChild(arena, popupLayer, hud, ...actionButtons, ...fightButtons);
+// Restarting resumes the fight from its start, like quitting mid-fight will (HP as on entry).
+const restartButton = button('R: restart fight', 66 + SKILLS.length * 26 + 16, startFight);
+const continueButton = button('Enter: continue', 40, continueRun);
+const newRunButton = button('new run', 40, startNewRun);
+app.stage.addChild(arena, mapLayer, popupLayer, hud, ...actionButtons, restartButton, continueButton, newRunButton);
 
-function startEncounter(index: number): void {
+function startNewRun(): void {
   if (playing) return;
-  encounterIndex = ((index % ENCOUNTERS.length) + ENCOUNTERS.length) % ENCOUNTERS.length;
-  const encounter = ENCOUNTERS[encounterIndex]!;
-  battle = createBattle(hexBoard(...encounter.board), encounter.units, encounter.obstacles);
+  run = newRun(ACT_1, createRng(Date.now()), HERO.hp);
+  healed = 0;
+  render();
+}
+
+function pickRoom(id: number): void {
+  if (playing || run.state !== 'map') return;
+  const hpBefore = run.hp;
+  enterRoom(run, id);
+  healed = run.hp - hpBefore;
+  if (run.rooms[id]!.type !== 'heal') startFight();
+  else render();
+}
+
+/** After a fight ends: back to the map (or the end of the run) with the HP left. */
+function continueRun(): void {
+  const result = run.state === 'fight' ? battleResult(battle) : null;
+  if (playing || !result) return;
+  finishFight(run, result === 'won' ? hero.hp : 0);
+  popupLayer.removeChildren().forEach((c) => c.destroy());
+  render();
+}
+
+/** Starts (or restarts) the current room's fight, with the hero's HP from the run. */
+function startFight(): void {
+  if (playing || run.state !== 'fight') return;
+  const name = currentRoom(run)!.encounter;
+  const encounter = ENCOUNTERS.find((e) => e.name === name);
+  if (!encounter) throw new Error(`Unknown encounter: ${name}`);
+  const units = encounter.units.map((u) => (u.id === PLAYER_ID ? { ...u, hp: run.hp, maxHp: run.maxHp } : u));
+  battle = createBattle(hexBoard(...encounter.board), units, encounter.obstacles);
   hero = getUnit(battle, PLAYER_ID);
   aiming = null;
   popupLayer.removeChildren().forEach((c) => c.destroy());
@@ -103,10 +140,30 @@ function startEncounter(index: number): void {
 }
 
 function canAct(): boolean {
-  return !playing && isFreeToAct(hero) && !battleResult(battle);
+  return run.state === 'fight' && !playing && isFreeToAct(hero) && !battleResult(battle);
 }
 
 function render(): void {
+  const inFight = run.state === 'fight';
+  arena.visible = popupLayer.visible = inFight;
+  mapLayer.visible = newRunButton.visible = !inFight;
+  if (inFight) renderBattle();
+  else renderMap();
+}
+
+function renderMap(): void {
+  for (const b of [...actionButtons, restartButton, continueButton]) b.visible = false;
+  drawMap(mapLayer, run, app.screen.width, app.screen.height, pickRoom);
+  const status =
+    run.state === 'won'
+      ? 'Run cleared!   Enter: new run'
+      : run.state === 'lost'
+        ? `Run over on floor ${currentRoom(run)!.floor + 1}.   Enter: new run`
+        : `pick the next room: tap it or press its number${healed ? `   rested: +${healed} HP` : ''}`;
+  hud.text = `Act 1   HP ${run.hp}/${run.maxHp}   ${status}   (F fight, E elite, H heal, B boss)`;
+}
+
+function renderBattle(): void {
   let input: TileInput | undefined;
   const skill = aiming;
   if (canAct()) {
@@ -125,13 +182,15 @@ function render(): void {
 
   const result = battleResult(battle);
   const help = result
-    ? `${result === 'won' ? 'Victory!' : 'Defeated.'}  R: restart   N: next fight`
+    ? `${result === 'won' ? 'Victory!' : 'Defeated.'}   Enter: continue`
     : aiming
       ? `${aiming.id}: pick a direction (orange tile or arrows), Esc to cancel`
       : 'move: blue tile or ←/→ (hold ↑/↓ for diagonals)   wait: space   skills: A, S, D';
-  hud.text = `${ENCOUNTERS[encounterIndex]!.name}   tick ${battle.tick}   ${help}`;
+  const room = currentRoom(run)!;
+  hud.text = `Floor ${room.floor + 1} ${room.type}: ${room.encounter}   tick ${battle.tick}   ${help}`;
   for (const b of actionButtons) b.visible = canAct();
-  for (const b of fightButtons) b.visible = !playing;
+  restartButton.visible = !playing && !result;
+  continueButton.visible = !playing && !!result;
 }
 
 /**
@@ -186,19 +245,25 @@ function toggleAim(action: ActionDef): void {
   render();
 }
 
-startEncounter(0);
+startNewRun();
 app.renderer.on('resize', render);
 window.addEventListener('keydown', (e) => {
   if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
   if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
   const dir = arrowDirection(e.code);
   const skill = SKILLS.find((s) => s.key === e.code);
-  if (dir !== undefined) act(dir);
+  const digit = /^Digit([1-9])$/.exec(e.code);
+  if (digit) {
+    const room = nextRooms(run)[Number(digit[1]) - 1];
+    if (room) pickRoom(room.id);
+  } else if (e.code === 'Enter') {
+    if (run.state === 'fight') continueRun();
+    else if (run.state !== 'map') startNewRun();
+  } else if (dir !== undefined) act(dir);
   else if (e.code === 'Space') wait();
   else if (e.code === 'Escape' && aiming) {
     aiming = null;
     render();
-  } else if (e.code === 'KeyR') startEncounter(encounterIndex);
-  else if (e.code === 'KeyN') startEncounter(encounterIndex + 1);
+  } else if (e.code === 'KeyR' && run.state === 'fight' && !battleResult(battle)) startFight();
   else if (skill) toggleAim(skill.action);
 });

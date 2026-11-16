@@ -3,6 +3,8 @@
 Use these terms consistently in code, docs and conversation.
 
 - **Room**: a stop on the run map (fight, shop, event, ...). Never call these "nodes".
+- **Act**: one section of a run with its own map, ending in a boss.
+- **Floor**: one row of the run map. A route visits one room per floor.
 - **Node**: a point on the meta progression tree.
   - **Minor node**: small, mostly stats; connects the tree.
   - **Major node**: big; changes rules or mechanics.

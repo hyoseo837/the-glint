@@ -1,0 +1,16 @@
+// Act content: how each act's run map is built. Tuning knobs for map size and room mix live here.
+
+import type { ActConfig, FightTier } from '../logic/run.ts';
+import { ENCOUNTERS } from './encounters.ts';
+
+const pool = (tier: FightTier) => ENCOUNTERS.filter((e) => e.tier === tier).map((e) => e.name);
+
+export const ACT_1: ActConfig = {
+  floors: 9, // + the boss = 10 rooms per route
+  cols: 5,
+  paths: 4,
+  specialFrom: 2,
+  weights: { fight: 6, elite: 2, heal: 2 },
+  healFraction: 0.3,
+  encounters: { fight: pool('fight'), elite: pool('elite'), boss: pool('boss') },
+};

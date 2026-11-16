@@ -7,6 +7,18 @@
 - **Length (target):** 3 acts × ~30 minutes ≈ 1.5 hours per full run, with ~10 rooms per act. This is an estimate to revisit once real fight lengths are known.
 - **Mid-run save/resume** is required from the start. Saves happen between rooms; quitting mid-battle restarts that battle on return.
 
+## Run map (built: first slice)
+
+- **One act** for now: 9 floors + the boss, so a route visits 10 rooms. More acts later reuse the same generator.
+- **Generation:** 4 routes climb from random columns of a 5-wide grid, each floor moving to the same column or a neighbor, never crossing another route. Routes that land on the same room merge. At least two starting rooms. Seeded, so a map can be reproduced.
+- **Room types so far:** fight, elite, heal, boss. Shop, upgrade and event are added when they're built.
+  - Floors 1–2: fights only. Last floor before the boss: heal. In between: fight 6 : elite 2 : heal 2.
+  - Fight rooms draw normal encounters, elite rooms elite ones, the boss room a boss encounter (each encounter is tagged with its tier).
+- **HP carries over** between fights. A heal room restores 30% of max HP (rounded up).
+- The run is lost when the hero falls, won when the boss is beaten; then a new run starts.
+- **Map screen:** drawn bottom to top; rooms are letters in circles (F, E, H, B). Rooms you can enter are outlined white and numbered: tap one or press its number. The route taken is drawn in blue; skipped rooms fade.
+- All numbers are knobs in `src/content/acts.ts`.
+
 ## Levels and augments
 
 - **Levels** (like League of Legends): each run starts at level 0. Fights give XP, and level-ups raise growth stats.

@@ -74,6 +74,8 @@ export interface UnitSpec {
   team: Team;
   pos: Hex;
   hp: number;
+  /** Defaults to hp. Lower hp than maxHp = starts the fight hurt (HP carries over in a run). */
+  maxHp?: number;
   speed?: number;
   facing?: Direction;
   skills?: ActionDef[];
@@ -117,12 +119,13 @@ export function createBattle(tiles: Hex[], units: UnitSpec[], obstacles: Obstacl
       throw new Error(`Unit ${u.id} is on an occupied tile`);
     }
     if (!Number.isInteger(u.hp) || u.hp < 1) throw new Error(`Unit ${u.id} needs positive integer HP`);
+    if (u.maxHp !== undefined && u.maxHp < u.hp) throw new Error(`Unit ${u.id} has more HP than max HP`);
     battle.units.push({
       id: u.id,
       team: u.team,
       pos: { ...u.pos },
       hp: u.hp,
-      maxHp: u.hp,
+      maxHp: u.maxHp ?? u.hp,
       speed: u.speed ?? 0,
       facing: u.facing ?? 0,
       skills: u.skills ?? [],

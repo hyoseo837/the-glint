@@ -1,6 +1,6 @@
 # The Glint: A Turn-Based Roguelike
 
-*Working title. Early prototype: placeholder art, one combat slice, no run or progression yet.*
+*Working title. Early prototype: placeholder art, a combat slice inside a one-act run map, no levels or meta progression yet.*
 
 A turn-based roguelike for the web where **every action takes time, for both you and your enemies**. Attacks wind up, land, and leave you recovering, all on one shared clock. The game is about reading what an enemy is winding up, then choosing *when* to commit: dodge out of the tiles it will hit, interrupt it mid-windup, or trade blows.
 
@@ -14,6 +14,7 @@ A single fight on a hex board, with five practice encounters:
 - Statuses: bleed, weak, vulnerable, stun, rooted; plus knockback.
 - Obstacles: rocks block movement and arrows; ponds block movement only; mortars lob over everything.
 - Deterministic enemy AI with pathfinding.
+- A generated, branching run map (fight, elite, heal and boss rooms); HP carries over between fights.
 
 ## Controls
 
@@ -23,7 +24,9 @@ A single fight on a hex board, with five practice encounters:
 | Space | Wait one tick |
 | A / S / D, then a direction | Slash / bash / rend |
 | Esc | Cancel aiming |
-| R / N | Restart fight / next fight |
+| R | Restart the fight (from the HP you entered with) |
+| Enter | Continue after a fight / new run after the run ends |
+| Tap a room, or 1–9 | Pick the next room on the map |
 
 ## Run it
 
