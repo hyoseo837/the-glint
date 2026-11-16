@@ -1,6 +1,6 @@
 # The Glint: A Turn-Based Roguelike (working title)
 
-A hobby turn-based roguelike for the web. Stage: **early combat slice** (hex arena, tick clock and player movement built).
+A hobby turn-based roguelike for the web. Stage: **early combat slice** (arena, clock, movement, hits, interrupts, facing built).
 Stack: TypeScript + PixiJS (see `docs/tech.md`).
 Dev environment: WSL + nvm (`nvm use`), project on the WSL filesystem, dev server opened from the Windows browser via localhost (see `docs/tech.md`).
 
@@ -10,6 +10,7 @@ Dev environment: WSL + nvm (`nvm use`), project on the WSL filesystem, dev serve
 |---|---|
 | The pitch, pillars, and which design doc covers what | `docs/design/overview.md` |
 | Combat rules | `docs/design/combat.md` |
+| Action keywords, interrupts | `docs/design/keywords.md` |
 | Run map, rooms, levels, augments, shop | `docs/design/run.md` |
 | Meta tree, points, account identity | `docs/design/progression.md` |
 | Co-op / world & art | `docs/design/coop.md`, `docs/design/world-art.md` |

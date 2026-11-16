@@ -27,7 +27,7 @@
 
 ## Architecture rules
 
-- **Code layout:** `src/logic/` holds game rules (no PixiJS or DOM); `src/render/` draws state with PixiJS; `src/main.ts` wires them to the page.
+- **Code layout:** `src/logic/` holds game rules (no PixiJS or DOM); `src/content/` holds content data (actions for now); `src/render/` draws state with PixiJS; `src/main.ts` wires them to the page.
 - **Game logic is plain TypeScript** with no PixiJS or DOM imports. It must run and be tested in Node.
 - Rendering (PixiJS) only reads game state and sends player input; it never owns rules.
 - **Data-driven:** skills, units, augments, nodes, rooms and encounters are plain data. Add content as data, not as special-case code.

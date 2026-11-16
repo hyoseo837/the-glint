@@ -1,18 +1,29 @@
 // Battle state and the shared tick clock. Plain data, no rendering.
 
-import { type Hex, hexEquals, hexNeighbors } from './hex.ts';
+import { type Direction, type Hex, HEX_DIRECTIONS, hexAdd, hexEquals, hexNeighbors, hexRotate } from './hex.ts';
+import { type Keyword, interrupts, validateKeywords } from './keywords.ts';
 
 export type Team = 'player' | 'enemy';
 export type Phase = 'windup' | 'active' | 'recovery';
 
-/** Timing of an action, in ticks. Content data. */
+/** What an action does on its first active tick. */
+export type Effect =
+  | { type: 'move' } // step one tile in the action's direction
+  | {
+      type: 'hit';
+      damage: number;
+      /** Tiles hit, as offsets from the attacker facing direction 0 (right); rotated to the action's direction. */
+      pattern: Hex[];
+    };
+
+/** An action: timing in ticks, effect, keywords. Content data. */
 export interface ActionDef {
   id: string;
   windup: number;
   active: number;
   recovery: number;
-  /** What happens when the active phase starts. 'move' = step to the target tile. */
-  effect?: 'move';
+  effect?: Effect;
+  keywords?: Keyword[];
 }
 
 export interface RunningAction {
@@ -20,21 +31,39 @@ export interface RunningAction {
   action: ActionDef;
   /** Ticks already spent in this action. */
   elapsed: number;
-  target?: Hex;
+  dir: Direction;
+  /** Tiles a hit lands on, fixed when the action starts (tile-locked). Empty for non-hits. */
+  tiles: Hex[];
 }
 
 export interface Unit {
   id: string;
   team: Team;
   pos: Hex;
+  hp: number;
+  maxHp: number;
+  /** Orders enemies within a tick (higher first). The player always resolves first. */
+  speed: number;
+  /** Direction of the unit's last action. */
+  facing: Direction;
   /** null = idle, free to start an action. */
   current: RunningAction | null;
+}
+
+export interface UnitSpec {
+  id: string;
+  team: Team;
+  pos: Hex;
+  hp: number;
+  speed?: number;
+  facing?: Direction;
 }
 
 export interface Battle {
   tick: number;
   /** Every tile of the arena. */
   tiles: Hex[];
+  /** Living units. Units are removed when their HP reaches 0. */
   units: Unit[];
 }
 
@@ -42,13 +71,23 @@ export function inArena(battle: Battle, h: Hex): boolean {
   return battle.tiles.some((t) => hexEquals(t, h));
 }
 
-export function createBattle(tiles: Hex[], units: Omit<Unit, 'current'>[]): Battle {
+export function createBattle(tiles: Hex[], units: UnitSpec[]): Battle {
   const battle: Battle = { tick: 0, tiles: tiles.map((t) => ({ ...t })), units: [] };
   for (const u of units) {
     if (battle.units.some((o) => o.id === u.id)) throw new Error(`Duplicate unit id: ${u.id}`);
     if (!inArena(battle, u.pos)) throw new Error(`Unit ${u.id} is outside the arena`);
-    if (battle.units.some((o) => hexEquals(o.pos, u.pos))) throw new Error(`Unit ${u.id} is on an occupied tile`);
-    battle.units.push({ ...u, pos: { ...u.pos }, current: null });
+    if (unitAt(battle, u.pos)) throw new Error(`Unit ${u.id} is on an occupied tile`);
+    if (!Number.isInteger(u.hp) || u.hp < 1) throw new Error(`Unit ${u.id} needs positive integer HP`);
+    battle.units.push({
+      id: u.id,
+      team: u.team,
+      pos: { ...u.pos },
+      hp: u.hp,
+      maxHp: u.hp,
+      speed: u.speed ?? 0,
+      facing: u.facing ?? 0,
+      current: null,
+    });
   }
   return battle;
 }
@@ -57,6 +96,10 @@ export function getUnit(battle: Battle, id: string): Unit {
   const unit = battle.units.find((u) => u.id === id);
   if (!unit) throw new Error(`Unknown unit: ${id}`);
   return unit;
+}
+
+export function unitAt(battle: Battle, h: Hex): Unit | undefined {
+  return battle.units.find((u) => hexEquals(u.pos, h));
 }
 
 function totalTicks(a: ActionDef): number {
@@ -82,7 +125,7 @@ export function idleUnits(battle: Battle): Unit[] {
 }
 
 function isFree(battle: Battle, h: Hex): boolean {
-  return inArena(battle, h) && !battle.units.some((u) => hexEquals(u.pos, h));
+  return inArena(battle, h) && !unitAt(battle, h);
 }
 
 /** Tiles the unit can step to right now: adjacent, on the board, unoccupied. */
@@ -90,36 +133,85 @@ export function moveTargets(battle: Battle, unitId: string): Hex[] {
   return hexNeighbors(getUnit(battle, unitId).pos).filter((h) => isFree(battle, h));
 }
 
-// ponytail: same-tick conflicts resolve in unit order (first mover wins the tile).
-// Revisit with the simultaneous-resolution open question.
-function resolveEffect(battle: Battle, unit: Unit): void {
-  const target = unit.current?.target;
-  if (unit.current?.action.effect === 'move' && target && isFree(battle, target)) unit.pos = { ...target };
+/** 'won' when no enemies are left, 'lost' when no player is left, otherwise null. */
+export function battleResult(battle: Battle): 'won' | 'lost' | null {
+  if (!battle.units.some((u) => u.team === 'player')) return 'lost';
+  if (!battle.units.some((u) => u.team === 'enemy')) return 'won';
+  return null;
 }
 
-/** The action begins in the current tick. A 'move' action needs a target from moveTargets. */
-export function startAction(battle: Battle, unitId: string, action: ActionDef, target?: Hex): void {
+/**
+ * The action begins in the current tick, facing `dir` (default: current facing).
+ * Its effect happens when its first active tick resolves.
+ */
+export function startAction(battle: Battle, unitId: string, action: ActionDef, dir?: Direction): void {
   const unit = getUnit(battle, unitId);
   if (unit.current) throw new Error(`Unit ${unitId} is busy`);
   const phases = [action.windup, action.active, action.recovery];
   if (!phases.every((n) => Number.isInteger(n) && n >= 0) || action.active < 1) {
     throw new Error(`Invalid timing for action ${action.id}`);
   }
-  if (action.effect === 'move' && !(target && moveTargets(battle, unitId).some((h) => hexEquals(h, target)))) {
+  validateKeywords(action.keywords);
+  const facing = dir ?? unit.facing;
+  const effect = action.effect;
+  if (effect?.type === 'move' && !isFree(battle, hexAdd(unit.pos, HEX_DIRECTIONS[facing]!))) {
     throw new Error(`Invalid move target for ${unitId}`);
   }
-  unit.current = { action: { ...action }, elapsed: 0, ...(target && { target: { ...target } }) };
-  if (action.windup === 0) resolveEffect(battle, unit);
+  const tiles =
+    effect?.type === 'hit'
+      ? effect.pattern.map((o) => hexAdd(unit.pos, hexRotate(o, facing))).filter((h) => inArena(battle, h))
+      : [];
+  unit.facing = facing;
+  unit.current = { action: structuredClone(action), elapsed: 0, dir: facing, tiles };
 }
 
-/** Ends the current tick for everyone. Idle units simply wait. */
+/** Player first, then enemies by speed (higher first); ties keep unit order. */
+function resolutionOrder(battle: Battle): Unit[] {
+  const rank = (u: Unit) => (u.team === 'player' ? 0 : 1);
+  return [...battle.units].sort((a, b) => rank(a) - rank(b) || b.speed - a.speed);
+}
+
+function hit(battle: Battle, attacker: Unit, victim: Unit, damage: number): void {
+  victim.hp = Math.max(0, victim.hp - damage);
+  if (victim.hp === 0) {
+    battle.units.splice(battle.units.indexOf(victim), 1);
+    return;
+  }
+  if (phaseOf(victim) === 'windup' && interrupts(attacker.current?.action.keywords, victim.current?.action.keywords)) {
+    victim.current = null; // cancelled; idle from the next tick
+  }
+}
+
+function resolveEffect(battle: Battle, unit: Unit): void {
+  const run = unit.current!;
+  const effect = run.action.effect;
+  if (effect?.type === 'move') {
+    const to = hexAdd(unit.pos, HEX_DIRECTIONS[run.dir]!);
+    if (isFree(battle, to)) unit.pos = to; // blocked: stays put, time is still spent
+  } else if (effect?.type === 'hit') {
+    for (const tile of run.tiles) {
+      const victim = unitAt(battle, tile);
+      // ponytail: hits only the opposing team; friendly fire is a later keyword if wanted.
+      if (victim && victim.team !== unit.team) hit(battle, unit, victim, effect.damage);
+    }
+  }
+}
+
+/**
+ * Resolves and ends the current tick. Units go one at a time in resolution order; an action's
+ * effect happens on its first active tick. Then every action advances one tick. Idle units wait.
+ */
 export function tick(battle: Battle): void {
-  battle.tick++;
+  for (const unit of resolutionOrder(battle)) {
+    // Skip units killed or interrupted earlier in this tick.
+    if (unit.hp > 0 && unit.current && unit.current.elapsed === unit.current.action.windup) {
+      resolveEffect(battle, unit);
+    }
+  }
   for (const unit of battle.units) {
     if (!unit.current) continue;
-    const run = unit.current;
-    run.elapsed++;
-    if (run.elapsed >= totalTicks(run.action)) unit.current = null;
-    else if (run.elapsed === run.action.windup) resolveEffect(battle, unit);
+    unit.current.elapsed++;
+    if (unit.current.elapsed >= totalTicks(unit.current.action)) unit.current = null;
   }
+  battle.tick++;
 }

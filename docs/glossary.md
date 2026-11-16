@@ -10,6 +10,10 @@ Use these terms consistently in code, docs and conversation.
 - **Posture**: what an enemy visibly does while winding up an action. It is the player's only direct read on enemy intent.
 - **Windup / active / recovery**: the three phases of every action, counted in ticks.
 - **Tick**: one step of the shared combat clock (a "turn").
+- **Facing**: the hex direction a unit points, set by its last action. **Front** = facing ± one direction (180°); the rest is the back.
+- **Speed**: unit stat that orders enemy resolution within a tick (the player always resolves first).
+- **Interrupt**: a hit during windup that cancels the action. Keywords decide whether it happens.
+- **Keyword**: a tag on an action with a rule attached (e.g. unflinching, chip, breaker). See `design/keywords.md`.
 - **Feint**: an action whose posture looks identical to another's but punishes the expected response.
 - **Augment**: a random, in-run build modifier, offered every few levels.
 - **Run**: one attempt from act 1 to the end (or death).

@@ -179,3 +179,24 @@ Status: Active
 - **Decision:** ←/→ step left/right. Holding ↑ or ↓ turns ←/→ into the matching diagonal. ↑/↓ alone do nothing. Space waits.
 - **Why:** the user found the I O J L M , hexagon uncomfortable. Only ←/→ trigger a step, so pressing ↑ while holding ← can't cause a second step.
 - **Replaces:** the I O J L M , layout from D-032.
+
+### D-034 · 2026-11-15 · Resolution order: player first, then enemies by speed
+Status: Active
+- **Decision:** within a tick, units resolve one at a time. The player always goes first; enemies follow in speed order (higher first). Same-tick conflicts are settled by this order.
+- **Why:** the user wants one side to go first rather than simultaneous hits; player-first rewards reading and acting in time.
+- **Replaces:** the placeholder "unit order" rule from D-031.
+
+### D-035 · 2026-11-15 · Interrupts decided by keywords on both sides
+Status: Active
+- **Decision:** a hit during windup interrupts by default. **Unflinching** on the wound-up action resists it; **chip** on the hit never interrupts; **breaker** on the hit interrupts even unflinching. More keywords planned (knockback, weaken, vulnerable, bleed, stun), so actions carry a list of keywords. Details in `design/keywords.md`.
+- **Why:** both the caster's commitment and the attacker's tool should matter, which makes interrupt resistance a choice per action.
+
+### D-036 · 2026-11-15 · Facing: direction of the last action; front = 180°
+Status: Active
+- **Decision:** units face the direction of their last action. Front is that direction plus one on each side (3 of 6). Skills may depend on facing; target tiles are relative to facing.
+- **Why:** gives positioning and turning meaning (front arcs, back attacks) on a hex grid.
+
+### D-037 · 2026-11-15 · Hits: tile-locked, land once, resolve at tick end
+Status: Active
+- **Decision:** units have HP and are removed at 0. Hit patterns are tiles relative to facing, fixed when the action starts (tile-locked). Effects happen on the first active tick, resolved one unit at a time when the tick ends (player first, then speed). Hits only hurt the opposing team. Only windups can be interrupted; an interrupted action is cancelled and the unit is idle next tick. Chip and breaker together are invalid.
+- **Why:** smallest model that makes dodging, interrupting and same-tick order work. Resolving at tick end (instead of when an action starts) keeps "player first" true even for actions with no windup.

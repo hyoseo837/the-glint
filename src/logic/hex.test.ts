@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { hexBoard, hexDistance, hexNeighbors } from './hex.ts';
+import { HEX_DIRECTIONS, hexBoard, hexDirection, hexDistance, hexNeighbors, hexRotate } from './hex.ts';
 
 test('hexBoard has the requested side lengths', () => {
   for (const [a, b, c] of [[1, 1, 1], [4, 4, 4], [4, 6, 4], [2, 5, 3]] as const) {
@@ -30,4 +30,18 @@ test('hexNeighbors are the 6 tiles at distance 1', () => {
   const ns = hexNeighbors(h);
   assert.equal(ns.length, 6);
   assert.ok(ns.every((n) => hexDistance(h, n) === 1));
+});
+
+test('hexRotate turns direction i into direction i + steps', () => {
+  for (let i = 0; i < 6; i++) {
+    for (const steps of [0, 1, 2, 5, 6, -1]) {
+      assert.deepEqual(hexRotate(HEX_DIRECTIONS[i]!, steps), HEX_DIRECTIONS[(((i + steps) % 6) + 6) % 6]);
+    }
+  }
+});
+
+test('hexDirection finds the neighbor direction, null otherwise', () => {
+  const h = { q: 2, r: 2 };
+  HEX_DIRECTIONS.forEach((d, i) => assert.equal(hexDirection(h, { q: 2 + d.q, r: 2 + d.r }), i));
+  assert.equal(hexDirection(h, { q: 4, r: 2 }), null);
 });
