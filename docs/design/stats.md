@@ -1,6 +1,14 @@
 # Stats & effects
 
-The one place for unit stats, damage, crits, cooldowns and how sources change stats. **Design only, not built yet:** the code still uses small placeholder numbers (hero 10 HP, flat damage per skill) and has no stats beyond HP and speed.
+The one place for unit stats, damage, crits, cooldowns and how sources change stats. **Built** (`src/logic/stats.ts`, rules in `battle.ts`): every stat below, modifiers, Power/Defense damage, crits, Haste, cooldowns with committed, Tenacity, Lifesteal. **Not built yet:** attack tags, triggered effects, swift actions, enemy resistances.
+
+## Built numbers and rounding
+
+- Every unit starts from base stats: Power 10, Defense 0, Crit Damage 120%, everything else 0. Content sets only what differs (e.g. `maxHp` from the unit's HP).
+- **Skill damage is a % of Power:** a hit deals Power × skill% / 100 (slash 200% of Power 10 = 20). The same rule will scale healing and summons.
+- Damage pipeline: skill % of Power → weak (attacker) → crit → Defense; rounded to the nearest whole number once at the end. A hit that deals anything deals at least 1.
+- Lifesteal and Healing Bonus round down. Healing Bonus applies to healing the unit does (Lifesteal now); heal rooms aren't the unit's healing.
+- Placeholder content is today's old numbers ×10: hero 100 HP, goblin 60, archer 40, brute 100, mortar 30; bleed 10 per tick; weak 50%.
 
 ## Stat list
 
@@ -27,7 +35,7 @@ Start with few stats; add a new one only when two or more sources need it. Speed
 - Windup can reach 0 (with round-up, only at 100% Haste). That doesn't make the action Swift: it still spends its active tick, so it can't be used again in the same tick.
 - Stepwise on purpose. Breakpoints are a feature: players work them out per skill, and meta tree builds can aim for them. A 3-tick windup needs 34% Haste to become 2 ticks; 4 ticks need 25%; 5 ticks need 20%.
 - Haste does not affect recovery.
-- Skill tooltips show the base and the effective windup; the player works out breakpoints.
+- Skill tooltips show the base and the effective windup (built: on the skill buttons, `windup 3→2`); the player works out breakpoints.
 
 ## Damage
 
@@ -39,16 +47,17 @@ Start with few stats; add a new one only when two or more sources need it. Speed
 
 - No crit chance, and no other random-chance stats.
 - A crit deals Crit Damage % of the hit's damage (base 120%).
-- Crits come only from guaranteed conditions or skill effects:
+- Crits come only from guaranteed conditions or skill effects (one crit per hit; conditions don't stack):
   - hitting a **vulnerable** target (vulnerable = "hits against this target are crits"),
-  - **back attacks**,
+  - **back attacks**: the hit travels the way the victim faces (± one direction), i.e. it comes from the victim's back half,
   - hitting an enemy **mid-windup**,
   - skills that say they crit.
 
 ## Cooldowns
 
 - Every skill has a cooldown, default 0 (none). Only strong skills get a real cooldown.
-- The cooldown starts when the action fires (its first active tick).
+- The cooldown starts when the action fires (its first active tick) and counts tick ends after that tick: cooldown 3 fired on tick 2 is ready again on tick 6. Skill buttons show the ticks left.
+- Built: **bash** has cooldown 3 (it's the only breaker).
 - Cancelled or interrupted actions don't trigger the cooldown, unless the skill has the **committed** keyword: its cooldown starts even when the action is interrupted.
 - Other timing changes come from upgrade rooms (per-skill windup/recovery numbers) and augments.
 
@@ -73,7 +82,7 @@ Interrupts are decided by keywords, not stats: **chip** (hit never interrupts), 
 How anything changes stats. Three layers, shared by augments, nodes, equipment and potions:
 
 1. **Stats:** the list above, plus numeric effects reused by two or more sources.
-2. **Modifiers:** one shared way for any source to change stats.
+2. **Modifiers:** one shared way for any source to change stats. Built: `{ stat, add }`, summed onto the unit's stats, reduction stats capped at 100 (no sources use them yet).
 3. **Triggered effects:** event → condition → effect (e.g. onInterrupt, onHit, onWindupStart, onKill, onCounter).
 
 - Rule: a number used by two or more sources becomes a stat; anything one-off or conditional is a triggered effect.

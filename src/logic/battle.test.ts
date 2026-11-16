@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { hexBoard } from './hex.ts';
 import {
   type ActionDef,
+  type UnitSpec,
   battleResult,
+  cooldownLeft,
   createBattle,
   getUnit,
   idleUnits,
@@ -23,7 +25,7 @@ const jab = (damage: number, windup = 0, keywords: ActionDef['keywords'] = []): 
   active: 1,
   recovery: 0,
   keywords,
-  effect: { type: 'hit', damage, pattern: [{ q: 1, r: 0 }] },
+  effect: { type: 'hit', powerPercent: damage * 10, pattern: [{ q: 1, r: 0 }] },
 });
 
 // Regular board: q, r in 0..6 with 3 <= q + r <= 9; (3, 3) is the center. Direction 0 = +q.
@@ -227,7 +229,8 @@ test('tick reports each effect in resolution order, with state updated step by s
     unitId: 'hero',
     actionId: 'jab',
     tiles: [{ q: 3, r: 3 }],
-    hits: [{ unitId: 'goblin', pos: { q: 3, r: 3 }, damage: 2, interrupted: false, killed: true, statuses: [], knockedTo: null }],
+    hits: [{ unitId: 'goblin', pos: { q: 3, r: 3 }, damage: 2, crit: false, interrupted: false, killed: true, statuses: [], knockedTo: null }],
+    healed: 0,
   });
   assert.equal(b.tick, 0); // mid-tick: goblin already gone, archer not yet moved
   assert.deepEqual(getUnit(b, 'archer').pos, { q: 4, r: 3 });
@@ -239,7 +242,7 @@ test('tick reports each effect in resolution order, with state updated step by s
 
 const withStatus = (app: import('./statuses.ts').StatusApplication, extra: object = {}): ActionDef => ({
   ...jab(1),
-  effect: { type: 'hit', damage: 1, pattern: [{ q: 1, r: 0 }], statuses: [app], ...extra },
+  effect: { type: 'hit', powerPercent: 10, pattern: [{ q: 1, r: 0 }], statuses: [app], ...extra },
 });
 
 test('bleed: damage at each tick end after the hit, then it wears off', () => {
@@ -291,17 +294,114 @@ test('rooted: no steps, and a step already under way is blocked', () => {
 
 test('knockback pushes along the hit direction and stops at the board edge', () => {
   const b = faceOff();
-  startAction(b, 'hero', { ...jab(1), effect: { type: 'hit', damage: 1, pattern: [{ q: 1, r: 0 }], knockback: 5 } });
+  startAction(b, 'hero', { ...jab(1), effect: { type: 'hit', powerPercent: 10, pattern: [{ q: 1, r: 0 }], knockback: 5 } });
   const [event] = tick(b);
   assert.deepEqual(getUnit(b, 'goblin').pos, { q: 6, r: 3 }); // q = 6 is the edge
   assert.deepEqual(event?.type === 'hit' && event.hits[0]?.knockedTo, { q: 6, r: 3 });
 });
 
-test('weak attacker and vulnerable victim change hit damage', () => {
-  const b = faceOff();
-  getUnit(b, 'hero').statuses.push({ id: 'weak', ticks: 5, potency: 1, appliedTick: 0 });
-  getUnit(b, 'goblin').statuses.push({ id: 'vulnerable', ticks: 5, potency: 3, appliedTick: 0 });
-  startAction(b, 'hero', jab(2));
+test('weak attacker (50%) and vulnerable victim (crit, 120%) change hit damage', () => {
+  const b = faceOff(100);
+  getUnit(b, 'hero').statuses.push({ id: 'weak', ticks: 5, potency: 50, appliedTick: 0 });
+  getUnit(b, 'goblin').statuses.push({ id: 'vulnerable', ticks: 5, potency: 1, appliedTick: 0 });
+  startAction(b, 'hero', jab(10)); // 10 x 50% x 120% = 6
+  const [event] = tick(b);
+  assert.equal(getUnit(b, 'goblin').hp, 94);
+  assert.equal(event?.type === 'hit' && event.hits[0]?.crit, true);
+});
+
+// --- Stats: docs/design/stats.md ---
+
+/** Hero at (2, 3) facing right; goblin at (3, 3) with the given facing and stats. */
+function statDuel(goblin: Partial<UnitSpec> = {}, hero: Partial<UnitSpec> = {}) {
+  return createBattle(hexBoard(4, 4, 4), [
+    { id: 'hero', team: 'player', pos: { q: 2, r: 3 }, hp: 100, ...hero },
+    { id: 'goblin', team: 'enemy', pos: { q: 3, r: 3 }, hp: 100, facing: 3, ...goblin },
+  ]);
+}
+const hitDealt = (events: ReturnType<typeof tick>) => {
+  const e = events.find((x) => x.type === 'hit');
+  return e?.type === 'hit' ? e.hits[0] : undefined;
+};
+
+test('damage = skill % of Power, reduced by Defense', () => {
+  const b = statDuel({ stats: { defense: 25 } }, { stats: { power: 20 } });
+  startAction(b, 'hero', jab(15)); // 150% of 20 = 30, x 100/125 = 24
+  assert.equal(hitDealt(tick(b))?.damage, 24);
+});
+
+test('crits: back attacks, mid-windup targets and crit skills; never a frontal hit on an idle foe', () => {
+  const front = statDuel();
+  startAction(front, 'hero', jab(10));
+  assert.deepEqual([hitDealt(tick(front))?.crit, getUnit(front, 'goblin').hp], [false, 90]);
+
+  const back = statDuel({ facing: 0 }); // the goblin faces away
+  startAction(back, 'hero', jab(10));
+  assert.deepEqual([hitDealt(tick(back))?.crit, getUnit(back, 'goblin').hp], [true, 88]);
+
+  const windup = statDuel();
+  startAction(windup, 'goblin', strike);
+  startAction(windup, 'hero', jab(10, 0, ['chip'])); // chip: no interrupt, still a crit
+  assert.equal(hitDealt(tick(windup))?.crit, true);
+
+  const skill = statDuel();
+  startAction(skill, 'hero', { ...jab(10), effect: { type: 'hit', powerPercent: 100, pattern: [{ q: 1, r: 0 }], crit: true } });
+  assert.equal(hitDealt(tick(skill))?.crit, true);
+});
+
+test('Haste shortens the windup, rounded up, and can reach 0', () => {
+  const slow: ActionDef = { ...strike, windup: 3 };
+  for (const [haste, windup] of [[0, 3], [33, 3], [34, 2], [100, 0]] as const) {
+    const b = statDuel({}, { stats: { haste } });
+    startAction(b, 'hero', slow);
+    assert.equal(getUnit(b, 'hero').current!.action.windup, windup, `haste ${haste}`);
+  }
+});
+
+test('cooldowns start when the action fires, shortened by Cooldown Reduction', () => {
+  const big: ActionDef = { ...jab(1), id: 'big', cooldown: 3 };
+  const b = statDuel();
+  startAction(b, 'hero', big); // fires on tick 0
   tick(b);
-  assert.equal(getUnit(b, 'goblin').hp, 6); // 2 - 1 + 3
+  const hero = getUnit(b, 'hero');
+  assert.equal(cooldownLeft(b, hero, big), 3);
+  assert.throws(() => startAction(b, 'hero', big), /cooldown/);
+  tick(b);
+  tick(b);
+  assert.equal(cooldownLeft(b, hero, big), 1);
+  tick(b);
+  assert.equal(cooldownLeft(b, hero, big), 0);
+  startAction(b, 'hero', big);
+
+  const fast = statDuel({}, { stats: { cooldownReduction: 50 } });
+  startAction(fast, 'hero', big);
+  tick(fast);
+  assert.equal(cooldownLeft(fast, getUnit(fast, 'hero'), big), 2); // ceil(3 x 50%)
+});
+
+test('an interrupted action starts no cooldown, unless it is committed', () => {
+  for (const [keywords, left] of [[[], 0], [['committed'], 2]] as const) {
+    const b = statDuel();
+    const charge: ActionDef = { ...strike, id: 'charge', cooldown: 2, keywords: [...keywords] };
+    startAction(b, 'goblin', charge);
+    startAction(b, 'hero', jab(1));
+    tick(b);
+    const goblin = getUnit(b, 'goblin');
+    assert.equal(goblin.current, null);
+    assert.equal(cooldownLeft(b, goblin, charge), left);
+  }
+});
+
+test('Tenacity shortens debuffs (rounded up); Lifesteal heals with Healing Bonus, up to max HP', () => {
+  const b = statDuel({ stats: { tenacity: 50 } }, { hp: 50, stats: { maxHp: 100, lifesteal: 50, healingBonus: 20 } });
+  startAction(b, 'hero', { ...jab(10), effect: { type: 'hit', powerPercent: 100, pattern: [{ q: 1, r: 0 }], statuses: [{ id: 'bleed', ticks: 3, potency: 1 }] } });
+  const events = tick(b);
+  assert.equal(getUnit(b, 'goblin').statuses[0]?.ticks, 2); // ceil(3 x 50%)
+  assert.equal(events[0]?.type === 'hit' && events[0].healed, 6); // 10 x 50% x 120%
+  assert.equal(getUnit(b, 'hero').hp, 56);
+
+  const full = statDuel({}, { stats: { lifesteal: 100 } });
+  startAction(full, 'hero', jab(10));
+  tick(full);
+  assert.equal(getUnit(full, 'hero').hp, 100);
 });

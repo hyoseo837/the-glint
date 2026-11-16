@@ -5,13 +5,13 @@ import { type ActionDef, type UnitSpec, createBattle, getUnit } from './battle.t
 import { hexBoard, hexDistance } from './hex.ts';
 
 const step: ActionDef = { id: 'step', windup: 0, active: 1, recovery: 0, effect: { type: 'move' } };
-const smash: ActionDef = { id: 'smash', windup: 2, active: 1, recovery: 1, effect: { type: 'hit', damage: 3, pattern: [{ q: 1, r: 0 }] } };
+const smash: ActionDef = { id: 'smash', windup: 2, active: 1, recovery: 1, effect: { type: 'hit', powerPercent: 30, pattern: [{ q: 1, r: 0 }] } };
 const shot: ActionDef = {
   id: 'shot',
   windup: 2,
   active: 1,
   recovery: 1,
-  effect: { type: 'hit', damage: 1, pattern: [{ q: 1, r: 0 }, { q: 2, r: 0 }, { q: 3, r: 0 }] },
+  effect: { type: 'hit', powerPercent: 10, pattern: [{ q: 1, r: 0 }, { q: 2, r: 0 }, { q: 3, r: 0 }] },
 };
 
 // Regular board: q, r in 0..6 with 3 <= q + r <= 9; (3, 3) is the center.

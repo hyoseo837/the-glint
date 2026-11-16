@@ -11,7 +11,9 @@ import {
   type ActionDef,
   type Battle,
   battleResult,
+  cooldownLeft,
   createBattle,
+  effectiveWindup,
   getUnit,
   hitTiles,
   idleUnits,
@@ -89,10 +91,8 @@ function button(label: string, y: number, onTap: () => void): Text {
   b.on('pointertap', onTap);
   return b;
 }
-const actionButtons = [
-  button('wait', 40, wait),
-  ...SKILLS.map((s, i) => button(s.label, 66 + i * 26, () => toggleAim(s.action))),
-];
+const skillButtons = SKILLS.map((s, i) => button(s.label, 66 + i * 26, () => toggleAim(s.action)));
+const actionButtons = [button('wait', 40, wait), ...skillButtons];
 // Restarting resumes the fight from its start, like quitting mid-fight will (HP as on entry).
 const restartButton = button('R: restart fight', 66 + SKILLS.length * 26 + 16, startFight);
 const continueButton = button('Enter: continue', 40, continueRun);
@@ -130,7 +130,7 @@ function startFight(): void {
   const name = currentRoom(run)!.encounter;
   const encounter = ENCOUNTERS.find((e) => e.name === name);
   if (!encounter) throw new Error(`Unknown encounter: ${name}`);
-  const units = encounter.units.map((u) => (u.id === PLAYER_ID ? { ...u, hp: run.hp, maxHp: run.maxHp } : u));
+  const units = encounter.units.map((u) => (u.id === PLAYER_ID ? { ...u, hp: run.hp, stats: { ...u.stats, maxHp: run.maxHp } } : u));
   battle = createBattle(hexBoard(...encounter.board), units, encounter.obstacles);
   hero = getUnit(battle, PLAYER_ID);
   aiming = null;
@@ -189,6 +189,14 @@ function renderBattle(): void {
   const room = currentRoom(run)!;
   hud.text = `Floor ${room.floor + 1} ${room.type}: ${room.encounter}   tick ${battle.tick}   ${help}`;
   for (const b of actionButtons) b.visible = canAct();
+  SKILLS.forEach((s, i) => {
+    // Base and effective windup (Haste), so players can work out breakpoints; cooldown if any.
+    const windup = effectiveWindup(hero, s.action);
+    const cd = cooldownLeft(battle, hero, s.action);
+    const timing = `windup ${s.action.windup}${windup === s.action.windup ? '' : `→${windup}`}`;
+    skillButtons[i]!.text = `[ ${s.label} · ${timing}${cd > 0 ? ` · cooldown ${cd}` : ''} ]`;
+    skillButtons[i]!.alpha = cd > 0 ? 0.45 : 1;
+  });
   restartButton.visible = !playing && !result;
   continueButton.visible = !playing && !!result;
 }
@@ -240,7 +248,7 @@ function wait(): void {
 }
 
 function toggleAim(action: ActionDef): void {
-  if (!canAct()) return;
+  if (!canAct() || cooldownLeft(battle, hero, action) > 0) return;
   aiming = aiming === action ? null : action;
   render();
 }

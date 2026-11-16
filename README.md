@@ -12,6 +12,7 @@ A single fight on a hex board, with five practice encounters:
 - Movement, facing, and attacks whose hit tiles depend on the direction you face.
 - Interrupts decided by keywords (unflinching, chip, breaker).
 - Statuses: bleed, weak, vulnerable, stun, rooted; plus knockback.
+- Stats: Power, Defense, Haste, cooldowns, Lifesteal, Tenacity; crits only from conditions (vulnerable, back attacks, mid-windup targets), never chance.
 - Obstacles: rocks block movement and arrows; ponds block movement only; mortars lob over everything.
 - Deterministic enemy AI with pathfinding.
 - A generated, branching run map (fight, elite, heal and boss rooms); HP carries over between fights.

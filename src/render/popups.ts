@@ -20,6 +20,7 @@ const STYLE = {
   damage: { fill: 0xff5a5a, size: 0.55 },
   status: { fill: 0xffd34d, size: 0.45 },
   quiet: { fill: 0xd0d0d0, size: 0.4 },
+  heal: { fill: 0x5ad17a, size: 0.5 },
 } as const;
 
 type Popup = [text: string, at: Hex, kind: keyof typeof STYLE];
@@ -42,16 +43,17 @@ function popupsFor(event: TickEvent, actorPos: Hex | undefined): Popup[] {
     return out;
   }
   if (event.hits.length === 0) return actorPos ? [['miss', actorPos, 'quiet']] : [];
-  return event.hits.flatMap((h) => {
+  const lifesteal: Popup[] = event.healed > 0 && actorPos ? [[`+${event.healed}`, actorPos, 'heal']] : [];
+  return lifesteal.concat(event.hits.flatMap((h) => {
     // Text goes where the unit ends up, so knocked-back units carry their popups.
     const at = h.knockedTo ?? h.pos;
-    const out: Popup[] = [[`-${h.damage}`, at, 'damage']];
+    const out: Popup[] = [[h.crit ? `-${h.damage} crit!` : `-${h.damage}`, at, 'damage']];
     if (h.killed) out.push(['KO', at, 'status']);
     if (h.interrupted) out.push(['interrupted!', at, 'status']);
     for (const s of h.statuses) out.push([STATUS_TEXT[s], at, 'status']);
     if (h.knockedTo) out.push(['knocked back', at, 'quiet']);
     return out;
-  });
+  }));
 }
 
 /**

@@ -15,7 +15,7 @@ const line = (projectile: boolean): ActionDef => ({
   windup: 0,
   active: 1,
   recovery: 0,
-  effect: { type: 'hit', damage: 1, pattern: [{ q: 1, r: 0 }, { q: 2, r: 0 }, { q: 3, r: 0 }], projectile },
+  effect: { type: 'hit', powerPercent: 10, pattern: [{ q: 1, r: 0 }, { q: 2, r: 0 }, { q: 3, r: 0 }], projectile },
 });
 
 test('obstacles must be on the board, one per tile, and units cannot start on blocking ones', () => {
@@ -52,7 +52,7 @@ test('knockback stops at a rock', () => {
     ],
     [rock({ q: 4, r: 3 })],
   );
-  startAction(b, 'hero', { ...step, id: 'shove', effect: { type: 'hit', damage: 1, pattern: [{ q: 1, r: 0 }], knockback: 3 } });
+  startAction(b, 'hero', { ...step, id: 'shove', effect: { type: 'hit', powerPercent: 10, pattern: [{ q: 1, r: 0 }], knockback: 3 } });
   tick(b);
   assert.deepEqual(getUnit(b, 'goblin').pos, { q: 3, r: 3 });
 });

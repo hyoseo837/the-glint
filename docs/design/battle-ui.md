@@ -7,7 +7,7 @@ How the current combat slice is played and shown. Rules live in `combat.md`; thi
 - While the player is idle, the clock waits for input. While the player is committed to an action (or stunned), ticks advance on their own, 0.3 s apart.
 - **Step:** tap a highlighted (blue) tile, or use the arrows: ←/→ step left/right; hold ↑ or ↓ first, then press ←/→ for the diagonals (↑+← = up-left, ↓+→ = down-right, ...). ↑/↓ alone do nothing.
 - **Wait one tick:** Space or the [wait] button.
-- **Skills:** A slash, S bash (breaker, knockback), D rend (chip, bleed), or tap the button; then pick a direction with an orange tile or the arrows. Esc cancels. Hovering a direction tile glows every tile the skill would hit that way.
+- **Skills:** A slash, S bash (breaker, knockback, cooldown 3), D rend (chip, bleed), or tap the button. Buttons show the base and effective windup and any cooldown left (greyed out while cooling down); then pick a direction with an orange tile or the arrows. Esc cancels. Hovering a direction tile glows every tile the skill would hit that way.
 - **Fights:** R restarts the current fight with the HP you entered it with (like quitting mid-fight will). When the fight ends, Enter or [continue] returns to the run map. Map controls: see `run.md`.
 
 ## Playback
@@ -21,11 +21,11 @@ How the current combat slice is played and shown. Rules live in `combat.md`; thi
 - Each unit: team-colored body, a ground arrow for facing, a ring colored by phase (yellow windup, white active, grey recovery), and a label with HP, current action and phase ticks left, and statuses.
 - **Threat tiles:** tiles a started hit will land on are tinted (faint during windup, strong on its active tick). This shows intent directly, which the "read postures" pillar wants to replace; see Next topics in `open-questions.md`.
 - Obstacles: rocks are raised grey blocks depth-sorted with units; ponds are flat blue tiles.
-- Popups: damage red, interrupted/KO/statuses yellow, blocked/miss grey; stacked when several land on one tile.
+- Popups: damage red (`-24 crit!` on crits), Lifesteal green over the attacker, interrupted/KO/statuses yellow, blocked/miss grey; stacked when several land on one tile.
 - Timings and sizes are constants at the top of `src/main.ts` (TICK_MS, EVENT_MS, MOVE_EVENT_MS), `src/render/popups.ts` and `src/render/battleView.ts` (camera pitch, unit lift, colors).
 
 ## Encounters
 
 - Fights come from the run map (`run.md`). Encounters are data, each tagged fight, elite or boss:
-- Six encounters (`src/content/encounters.ts`): **Lone goblin**, **Goblin and archer**, **Brute** (unflinching, 4-tick windup, hits all three front tiles for 5: dodge it or bash it), **Narrow pass** (a rock wall with a two-tile gap, three goblins: fight them one at a time), **Cover and mortar** (archer behind rocks, a pond, and a mortar whose 7-tile blast lobs over cover), **Warband** (placeholder boss: brute, goblin and archer).
+- Six encounters (`src/content/encounters.ts`): **Lone goblin**, **Goblin and archer**, **Brute** (unflinching, 4-tick windup, hits all three front tiles for 50: dodge it or bash it), **Narrow pass** (a rock wall with a two-tile gap, three goblins: fight them one at a time), **Cover and mortar** (archer behind rocks, a pond, and a mortar whose 7-tile blast lobs over cover), **Warband** (placeholder boss: brute, goblin and archer).
 - Tiers: fight = Lone goblin, Goblin and archer, Narrow pass; elite = Brute, Cover and mortar; boss = Warband.

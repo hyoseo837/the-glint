@@ -8,7 +8,7 @@ export interface Status {
   id: StatusId;
   /** Tick ends left. It starts counting after the tick it was applied in. */
   ticks: number;
-  /** Strength: bleed damage per tick, weak/vulnerable damage change. */
+  /** Strength: bleed damage per tick (flat), weak's damage reduction (%). Unused by the rest. */
   potency: number;
   /** The tick it was applied in (that tick's end doesn't count). */
   appliedTick: number;
@@ -25,36 +25,31 @@ export interface StatusApplication {
 interface StatusRule {
   /** HP lost at each tick end. */
   tickDamage?: (s: Status) => number;
-  /** Changes damage this unit deals. */
-  dealt?: (damage: number, s: Status) => number;
-  /** Changes damage this unit takes. */
-  taken?: (damage: number, s: Status) => number;
+  /** Damage this unit deals, as a % of normal (100 = unchanged). */
+  dealtPct?: (s: Status) => number;
+  /** Hits against this unit are crits. */
+  critsAgainst?: boolean;
   /** Can't start actions; applying it cancels the current action. */
   preventsActions?: boolean;
   /** Can't step (forced movement like knockback still works). */
   preventsMoving?: boolean;
 }
 
-// ponytail: flat +/- potency for weak/vulnerable suits today's small damage numbers; switch to
-// percentages if damage values grow.
 export const STATUS_RULES: Record<StatusId, StatusRule> = {
   bleed: { tickDamage: (s) => s.potency },
-  weak: { dealt: (d, s) => d - s.potency },
-  vulnerable: { taken: (d, s) => d + s.potency },
+  weak: { dealtPct: (s) => Math.max(0, 100 - s.potency) },
+  vulnerable: { critsAgainst: true },
   stun: { preventsActions: true },
   rooted: { preventsMoving: true },
 };
 
-export function hasRule(statuses: readonly Status[], flag: 'preventsActions' | 'preventsMoving'): boolean {
+export function hasRule(statuses: readonly Status[], flag: 'preventsActions' | 'preventsMoving' | 'critsAgainst'): boolean {
   return statuses.some((s) => STATUS_RULES[s.id][flag]);
 }
 
-/** Base damage after the attacker's and the victim's statuses, never below 0. */
-export function modifiedDamage(base: number, attacker: readonly Status[], victim: readonly Status[]): number {
-  let d = base;
-  for (const s of attacker) d = STATUS_RULES[s.id].dealt?.(d, s) ?? d;
-  for (const s of victim) d = STATUS_RULES[s.id].taken?.(d, s) ?? d;
-  return Math.max(0, d);
+/** Damage the unit deals as a % of normal, after its statuses (e.g. weak 30 → 70). */
+export function dealtPercent(statuses: readonly Status[]): number {
+  return statuses.reduce((pct, s) => (pct * (STATUS_RULES[s.id].dealtPct?.(s) ?? 100)) / 100, 100);
 }
 
 /**

@@ -4,13 +4,13 @@ Collected from the design docs. When one is answered, update the relevant design
 
 ## Next topics
 
-**Where things stand (2026-11-16):** a playable combat slice (69-tile hex board with obstacles, shared tick clock, movement, hits with facing-relative patterns, interrupts and keywords, statuses and knockback, deterministic enemy AI with pathfinding, one-by-one playback with popups) inside a one-act run: a generated branching map of fight, elite, heal and boss rooms, HP carrying over. Details: `design/combat.md`, `design/keywords.md`, `design/battle-ui.md`, `design/run.md`.
+**Where things stand (2026-11-16):** the stat system (Power, Defense, crits, Haste, cooldowns, Tenacity, Lifesteal, modifiers; numbers ×10, hero 100 HP) under a playable combat slice (69-tile hex board with obstacles, shared tick clock, movement, hits with facing-relative patterns, interrupts and keywords, statuses and knockback, deterministic enemy AI with pathfinding, one-by-one playback with popups) inside a one-act run: a generated branching map of fight, elite, heal and boss rooms, HP carrying over. Details: `design/combat.md`, `design/keywords.md`, `design/battle-ui.md`, `design/run.md`.
 
 Suggested order (the user decides):
-1. **Stat system in code** (`design/stats.md`): stats and modifiers, HP rescaled to ~100 with Power/Defense, Haste, crits, cooldowns. Needed before anything that raises stats.
-2. **Run growth:** XP, levels, gold, potions, and a shop to spend gold in (`design/run.md`). Augments wait for a draft.
-3. **Run, other rooms:** upgrade, event.
-4. **Run, mid-run save** between rooms.
+1. **Run growth:** XP, levels, gold, potions, and a shop to spend gold in (`design/run.md`). Augments wait for a draft.
+2. **Run, other rooms:** upgrade, event.
+3. **Run, mid-run save** between rooms.
+4. **Rest of the stat design** when something needs it: swift actions with charges, triggered effects, attack tags, enemy resistances (`design/stats.md`).
 5. **Random-play simulation in the repo** (e.g. `npm run sim`): every encounter × idle and random players, reporting wins/losses/ticks.
 6. **More combat rules** as needed: feints, tracking hits, frozen and other statuses, knockback collision damage, destructible obstacles (see the questions below).
 7. Then the meta tree (`design/progression.md`).
@@ -31,3 +31,5 @@ Deferred until the theme, art style and sprites exist: **postures and the glint*
 - Run: is equipment run-only or kept on the account?
 - Progression: what do extra points do once a character is capped?
 - Progression: how are bad builds recovered (paid node removal, undo window)?
+- Stats: should Healing Bonus also boost heal rooms (today it only boosts the unit's own healing, i.e. Lifesteal)?
+- Stats: back attacks use the action's direction; should wide or sideways patterns judge each tile instead?

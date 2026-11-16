@@ -2,14 +2,15 @@
 
 import { type Direction, type Hex, HEX_DIRECTIONS, hexAdd, hexEquals, hexLine, hexNeighbors, hexRotate } from './hex.ts';
 import { type Keyword, interrupts, validateKeywords } from './keywords.ts';
+import { BASE_STATS, type Stats, healing, hitDamage, reduceByPercent } from './stats.ts';
 import {
   STATUS_RULES,
   type Status,
   type StatusApplication,
   type StatusId,
   applyStatus,
+  dealtPercent,
   hasRule,
-  modifiedDamage,
 } from './statuses.ts';
 
 export type Team = 'player' | 'enemy';
@@ -20,7 +21,10 @@ export type Effect =
   | { type: 'move' } // step one tile in the action's direction
   | {
       type: 'hit';
-      damage: number;
+      /** Damage as a % of the user's Power (200 = twice Power). See stats.ts hitDamage. */
+      powerPercent: number;
+      /** Always a crit (on top of the usual crit conditions). */
+      crit?: boolean;
       /** Tiles hit, as offsets from the attacker facing direction 0 (right); rotated to the action's direction. */
       pattern: Hex[];
       /** Statuses put on each unit hit (that survives). */
@@ -39,6 +43,8 @@ export interface ActionDef {
   recovery: number;
   effect?: Effect;
   keywords?: Keyword[];
+  /** Ticks after it fires before it can be started again (0 = none). Shortened by Cooldown Reduction. */
+  cooldown?: number;
 }
 
 export interface RunningAction {
@@ -56,8 +62,9 @@ export interface Unit {
   team: Team;
   pos: Hex;
   hp: number;
-  maxHp: number;
-  /** Orders enemies within a tick (higher first). The player always resolves first. */
+  /** Max HP, Power, Defense, Haste, ... (see stats.ts), with modifiers already applied. */
+  stats: Stats;
+  /** Orders enemies within a tick (higher first). The player always resolves first. A fixed property, not a stat. */
   speed: number;
   /** Direction of the unit's last action. */
   facing: Direction;
@@ -67,15 +74,18 @@ export interface Unit {
   statuses: Status[];
   /** null = idle, free to start an action. */
   current: RunningAction | null;
+  /** Action id → the tick it can be started again. */
+  cooldowns: Record<string, number>;
 }
 
 export interface UnitSpec {
   id: string;
   team: Team;
   pos: Hex;
+  /** Current HP. Lower than stats.maxHp = starts the fight hurt (HP carries over in a run). */
   hp: number;
-  /** Defaults to hp. Lower hp than maxHp = starts the fight hurt (HP carries over in a run). */
-  maxHp?: number;
+  /** Anything not given uses BASE_STATS; maxHp defaults to hp. */
+  stats?: Partial<Stats>;
   speed?: number;
   facing?: Direction;
   skills?: ActionDef[];
@@ -119,18 +129,20 @@ export function createBattle(tiles: Hex[], units: UnitSpec[], obstacles: Obstacl
       throw new Error(`Unit ${u.id} is on an occupied tile`);
     }
     if (!Number.isInteger(u.hp) || u.hp < 1) throw new Error(`Unit ${u.id} needs positive integer HP`);
-    if (u.maxHp !== undefined && u.maxHp < u.hp) throw new Error(`Unit ${u.id} has more HP than max HP`);
+    const stats: Stats = { ...BASE_STATS, maxHp: u.hp, ...u.stats };
+    if (stats.maxHp < u.hp) throw new Error(`Unit ${u.id} has more HP than max HP`);
     battle.units.push({
       id: u.id,
       team: u.team,
       pos: { ...u.pos },
       hp: u.hp,
-      maxHp: u.maxHp ?? u.hp,
+      stats,
       speed: u.speed ?? 0,
       facing: u.facing ?? 0,
       skills: u.skills ?? [],
       statuses: [],
       current: null,
+      cooldowns: {},
     });
   }
   return battle;
@@ -220,6 +232,21 @@ export function hitTiles(battle: Battle, pos: Hex, action: ActionDef, dir: Direc
   return tiles.filter((t) => !hexLine(pos, t).slice(1).some((h) => blocksProjectile(battle, h)));
 }
 
+/** Ticks until the unit can start `action` again (0 = ready). */
+export function cooldownLeft(battle: Battle, unit: Unit, action: ActionDef): number {
+  return Math.max(0, (unit.cooldowns[action.id] ?? 0) - battle.tick);
+}
+
+/** Puts the action on cooldown, counted in tick ends after the current tick. */
+function startCooldown(battle: Battle, unit: Unit, action: ActionDef): void {
+  if (action.cooldown) unit.cooldowns[action.id] = battle.tick + 1 + reduceByPercent(action.cooldown, unit.stats.cooldownReduction);
+}
+
+/** The windup this unit would actually have for `action`, after Haste. */
+export function effectiveWindup(unit: Unit, action: ActionDef): number {
+  return reduceByPercent(action.windup, unit.stats.haste);
+}
+
 /** True if a step from the unit's tile in `dir` is allowed right now. */
 export function canStep(battle: Battle, unit: Unit, dir: Direction): boolean {
   return !hasRule(unit.statuses, 'preventsMoving') && isFree(battle, hexAdd(unit.pos, HEX_DIRECTIONS[dir]!));
@@ -238,13 +265,15 @@ export function startAction(battle: Battle, unitId: string, action: ActionDef, d
     throw new Error(`Invalid timing for action ${action.id}`);
   }
   validateKeywords(action.keywords);
+  if (cooldownLeft(battle, unit, action) > 0) throw new Error(`${action.id} is on cooldown`);
   const facing = dir ?? unit.facing;
   const effect = action.effect;
   if (effect?.type === 'move' && !canStep(battle, unit, facing)) {
     throw new Error(`Invalid move target for ${unitId}`);
   }
   unit.facing = facing;
-  unit.current = { action: structuredClone(action), elapsed: 0, dir: facing, tiles: hitTiles(battle, unit.pos, action, facing) };
+  const own = { ...structuredClone(action), windup: effectiveWindup(unit, action) };
+  unit.current = { action: own, elapsed: 0, dir: facing, tiles: hitTiles(battle, unit.pos, action, facing) };
 }
 
 /** Player first, then enemies by speed (higher first); ties keep unit order. */
@@ -258,6 +287,7 @@ export interface HitResult {
   /** Where the unit stood when hit (it is gone from the board if killed). */
   pos: Hex;
   damage: number;
+  crit: boolean;
   interrupted: boolean;
   killed: boolean;
   /** Statuses applied by this hit. */
@@ -269,19 +299,43 @@ export interface HitResult {
 /** One step of a tick, in order. Views play these one by one (later: animations). */
 export type TickEvent =
   | { type: 'move'; unitId: string; actionId: string; from: Hex; to: Hex; moved: boolean }
-  | { type: 'hit'; unitId: string; actionId: string; tiles: Hex[]; hits: HitResult[] }
+  /** `healed`: HP the attacker got back from Lifesteal. */
+  | { type: 'hit'; unitId: string; actionId: string; tiles: Hex[]; hits: HitResult[]; healed: number }
   /** A status doing something at tick end (e.g. bleed damage). */
   | { type: 'status'; unitId: string; status: StatusId; pos: Hex; damage: number; killed: boolean };
 
 type HitEffect = Extract<Effect, { type: 'hit' }>;
 
+/**
+ * The hit travels the way the victim faces (±1 direction), so it comes from the victim's back half.
+ * ponytail: uses the action's direction, not each tile's; fine while patterns point forward.
+ */
+function isBackAttack(victim: Unit, dir: Direction): boolean {
+  const d = (dir - victim.facing + 6) % 6;
+  return d === 0 || d === 1 || d === 5;
+}
+
+/** Crits come only from conditions, never chance: crit skills, vulnerable, mid-windup targets, back attacks. */
+function isCrit(victim: Unit, effect: HitEffect, dir: Direction): boolean {
+  return !!effect.crit || hasRule(victim.statuses, 'critsAgainst') || phaseOf(victim) === 'windup' || isBackAttack(victim, dir);
+}
+
+/** Cancels the victim's action; a committed skill still goes on cooldown. */
+function cancelAction(battle: Battle, unit: Unit): void {
+  const action = unit.current!.action;
+  if (action.keywords?.includes('committed')) startCooldown(battle, unit, action);
+  unit.current = null; // idle from the next tick
+}
+
 function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, dir: Direction): HitResult {
-  const damage = modifiedDamage(effect.damage, attacker.statuses, victim.statuses);
-  victim.hp = Math.max(0, victim.hp - damage);
+  const crit = isCrit(victim, effect, dir);
+  const damage = Math.min(victim.hp, hitDamage(effect.powerPercent, attacker.stats, victim.stats, crit, dealtPercent(attacker.statuses)));
+  victim.hp -= damage;
   const result: HitResult = {
     unitId: victim.id,
     pos: { ...victim.pos },
     damage,
+    crit,
     interrupted: false,
     killed: victim.hp === 0,
     statuses: [],
@@ -292,14 +346,15 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
     return result;
   }
   if (phaseOf(victim) === 'windup' && interrupts(attacker.current?.action.keywords, victim.current?.action.keywords)) {
-    victim.current = null; // cancelled; idle from the next tick
+    cancelAction(battle, victim);
     result.interrupted = true;
   }
   for (const app of effect.statuses ?? []) {
-    applyStatus(victim.statuses, app, battle.tick);
+    // ponytail: every status today is a debuff, so Tenacity shortens all of them; mark debuffs once buffs exist.
+    applyStatus(victim.statuses, { ...app, ticks: reduceByPercent(app.ticks, victim.stats.tenacity) }, battle.tick);
     result.statuses.push(app.id);
     if (STATUS_RULES[app.id].preventsActions && victim.current) {
-      victim.current = null; // e.g. stun cancels any action, unflinching or not
+      cancelAction(battle, victim); // e.g. stun cancels any action, unflinching or not
       result.interrupted = true;
     }
   }
@@ -318,6 +373,7 @@ function resolveEffect(battle: Battle, unit: Unit): TickEvent | null {
   const run = unit.current!;
   const effect = run.action.effect;
   const base = { unitId: unit.id, actionId: run.action.id };
+  startCooldown(battle, unit, run.action); // the action fires now
   if (effect?.type === 'move') {
     const from = { ...unit.pos };
     const to = hexAdd(unit.pos, HEX_DIRECTIONS[run.dir]!);
@@ -333,7 +389,10 @@ function resolveEffect(battle: Battle, unit: Unit): TickEvent | null {
       // ponytail: hits only the opposing team; friendly fire is a later keyword if wanted.
       if (victim && victim.team !== unit.team) hits.push(hit(battle, unit, victim, effect, run.dir));
     }
-    return { ...base, type: 'hit', tiles: run.tiles.map((t) => ({ ...t })), hits };
+    const dealt = hits.reduce((sum, h) => sum + h.damage, 0);
+    const healed = Math.min(unit.stats.maxHp - unit.hp, healing((dealt * unit.stats.lifesteal) / 100, unit.stats));
+    unit.hp += healed;
+    return { ...base, type: 'hit', tiles: run.tiles.map((t) => ({ ...t })), hits, healed };
   }
   return null;
 }

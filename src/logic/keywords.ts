@@ -3,7 +3,8 @@
 export type Keyword =
   | 'unflinching' // on a wound-up action: ordinary hits don't interrupt it
   | 'chip' // on a hit: never interrupts
-  | 'breaker'; // on a hit: interrupts even unflinching
+  | 'breaker' // on a hit: interrupts even unflinching
+  | 'committed'; // on a skill with a cooldown: the cooldown starts even if the action is interrupted
 
 export function validateKeywords(keywords: readonly Keyword[] = []): void {
   if (keywords.includes('chip') && keywords.includes('breaker')) {

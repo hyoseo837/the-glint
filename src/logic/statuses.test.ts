@@ -1,15 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { type Status, applyStatus, modifiedDamage } from './statuses.ts';
+import { type Status, applyStatus, dealtPercent, hasRule } from './statuses.ts';
 
-test('weak lowers damage dealt, vulnerable raises damage taken, never below 0', () => {
-  const weak: Status[] = [{ id: 'weak', ticks: 2, potency: 1, appliedTick: 0 }];
-  const vuln: Status[] = [{ id: 'vulnerable', ticks: 2, potency: 2, appliedTick: 0 }];
-  assert.equal(modifiedDamage(3, [], []), 3);
-  assert.equal(modifiedDamage(3, weak, []), 2);
-  assert.equal(modifiedDamage(3, [], vuln), 5);
-  assert.equal(modifiedDamage(3, weak, vuln), 4);
-  assert.equal(modifiedDamage(1, [{ id: 'weak', ticks: 1, potency: 5, appliedTick: 0 }], []), 0);
+test('weak lowers damage dealt by a percentage; vulnerable makes hits against the unit crits', () => {
+  const weak = (potency: number): Status => ({ id: 'weak', ticks: 2, potency, appliedTick: 0 });
+  assert.equal(dealtPercent([]), 100);
+  assert.equal(dealtPercent([weak(30)]), 70);
+  assert.equal(dealtPercent([weak(150)]), 0);
+  assert.ok(hasRule([{ id: 'vulnerable', ticks: 2, potency: 1, appliedTick: 0 }], 'critsAgainst'));
+  assert.ok(!hasRule([weak(30)], 'critsAgainst'));
 });
 
 test('reapplying refreshes to the longest duration and strongest potency', () => {

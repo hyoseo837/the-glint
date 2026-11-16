@@ -1,6 +1,6 @@
 // Enemy decision-making. Deterministic, so enemies stay readable.
 
-import { type ActionDef, type Battle, type Unit, canStep, hitTiles, isFreeToAct } from './battle.ts';
+import { type ActionDef, type Battle, type Unit, canStep, cooldownLeft, hitTiles, isFreeToAct } from './battle.ts';
 import { type Direction, HEX_DIRECTIONS, hexAdd, hexDistance, hexEquals } from './hex.ts';
 import { hexKey, walkDistances } from './path.ts';
 
@@ -13,7 +13,7 @@ export interface Choice {
 
 /**
  * What an idle unit does next:
- * 1. a hit skill that would land on the nearest foe from here (skills in listed order, facing first),
+ * 1. a hit skill off cooldown that would land on the nearest foe from here (skills in listed order, facing first),
  * 2. otherwise a step along the shortest walking path to that foe (around obstacles),
  * 3. otherwise nothing (wait a tick).
  */
@@ -26,12 +26,13 @@ export function chooseAction(battle: Battle, unit: Unit): Choice | null {
   // Try the current facing first, so an enemy already lined up doesn't turn for no reason.
   const dirs = [unit.facing, ...DIRECTIONS.filter((d) => d !== unit.facing)];
   for (const action of unit.skills) {
+    if (cooldownLeft(battle, unit, action) > 0) continue;
     for (const dir of dirs) {
       if (hitTiles(battle, unit.pos, action, dir).some((h) => hexEquals(h, foe.pos))) return { action, dir };
     }
   }
 
-  const step = unit.skills.find((a) => a.effect?.type === 'move');
+  const step = unit.skills.find((a) => a.effect?.type === 'move' && cooldownLeft(battle, unit, a) === 0);
   if (!step) return null;
   // No walking path at all (walled off): fall back to straight-line distance.
   const paths = walkDistances(battle, foe.pos);

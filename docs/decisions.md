@@ -314,3 +314,9 @@ Status: Active
 Status: Active
 - **Decision:** cooldowns and debuff durations shortened by Cooldown Reduction and Tenacity round up, like Haste. The keyword that starts a cooldown even when the action is interrupted is **committed**. Bleed is flat damage per tick; weak reduces damage dealt by a percentage. Both are debuffs (statuses), not stats.
 - **Why:** the user's answers; rounding up matches Haste, so all time reductions behave the same.
+
+### D-060 · 2026-11-16 · Stat system built: Power %, ×10 rescale, bash cooldown
+Status: Active
+- **Decision:** skill damage is a % of the user's Power (`powerPercent`); all units start at Power 10, Defense 0, Crit Damage 120%. All HP and damage numbers went ×10 (hero 100 HP), keeping balance; weak became 50%, bleed 10 per tick. Bash gets cooldown 3. Built in this step: every stat, modifiers (`{ stat, add }`, no sources yet), Defense, condition crits, Haste, cooldowns with committed, Cooldown Reduction, Tenacity, Lifesteal, Healing Bonus. Swift, triggered effects and attack tags wait until something uses them.
+- **Claude's defaults:** damage rounds to the nearest whole number once at the end of the pipeline (Power % → weak → crit → Defense), minimum 1; a back attack is a hit travelling the way the victim faces (± one direction); one crit per hit; cooldowns count tick ends after the firing tick; Lifesteal and Healing Bonus round down; Healing Bonus doesn't apply to heal rooms; Tenacity shortens every status (all are debuffs today).
+- **Why:** the user chose % of Power, the ×10 rescale and the bash cooldown. % of Power scales attacks, heals and summons by one ratio.
