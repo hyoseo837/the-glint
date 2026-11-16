@@ -2,6 +2,7 @@
 
 import { type ActionDef, type Battle, type Unit, canStep, hitTiles, isFreeToAct } from './battle.ts';
 import { type Direction, HEX_DIRECTIONS, hexAdd, hexDistance, hexEquals } from './hex.ts';
+import { hexKey, walkDistances } from './path.ts';
 
 const DIRECTIONS: Direction[] = [0, 1, 2, 3, 4, 5];
 
@@ -13,7 +14,7 @@ export interface Choice {
 /**
  * What an idle unit does next:
  * 1. a hit skill that would land on the nearest foe from here (skills in listed order, facing first),
- * 2. otherwise a step that gets closer to that foe,
+ * 2. otherwise a step along the shortest walking path to that foe (around obstacles),
  * 3. otherwise nothing (wait a tick).
  */
 export function chooseAction(battle: Battle, unit: Unit): Choice | null {
@@ -32,14 +33,16 @@ export function chooseAction(battle: Battle, unit: Unit): Choice | null {
 
   const step = unit.skills.find((a) => a.effect?.type === 'move');
   if (!step) return null;
-  const now = hexDistance(unit.pos, foe.pos);
+  // No walking path at all (walled off): fall back to straight-line distance.
+  const paths = walkDistances(battle, foe.pos);
+  const distance = (h: typeof unit.pos) => paths.get(hexKey(h)) ?? hexDistance(h, foe.pos) + paths.size;
   let best: Direction | null = null;
-  let bestDist = now;
+  let bestDist = distance(unit.pos);
   for (const dir of dirs) {
     if (!canStep(battle, unit, dir)) continue;
-    const d = hexDistance(hexAdd(unit.pos, HEX_DIRECTIONS[dir]!), foe.pos);
+    const d = distance(hexAdd(unit.pos, HEX_DIRECTIONS[dir]!));
     if (d < bestDist) [best, bestDist] = [dir, d];
   }
-  // ponytail: greedy one-step approach; no pathfinding around blockers. Add BFS when arenas get obstacles.
+  // Every closer tile taken (e.g. an ally ahead in a corridor): wait for it to clear.
   return best === null ? null : { action: step, dir: best };
 }

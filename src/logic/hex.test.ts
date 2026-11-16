@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HEX_DIRECTIONS, hexBoard, hexDirection, hexDistance, hexNeighbors, hexRotate } from './hex.ts';
+import { HEX_DIRECTIONS, hexBoard, hexDirection, hexDistance, hexLine, hexNeighbors, hexRotate } from './hex.ts';
 
 test('hexBoard has the requested side lengths', () => {
   for (const [a, b, c] of [[1, 1, 1], [4, 4, 4], [4, 6, 4], [2, 5, 3]] as const) {
@@ -44,4 +44,17 @@ test('hexDirection finds the neighbor direction, null otherwise', () => {
   const h = { q: 2, r: 2 };
   HEX_DIRECTIONS.forEach((d, i) => assert.equal(hexDirection(h, { q: 2 + d.q, r: 2 + d.r }), i));
   assert.equal(hexDirection(h, { q: 4, r: 2 }), null);
+});
+
+test('hexLine: straight lines, adjacent steps, both ends', () => {
+  assert.deepEqual(hexLine({ q: 0, r: 0 }, { q: 3, r: 0 }), [
+    { q: 0, r: 0 },
+    { q: 1, r: 0 },
+    { q: 2, r: 0 },
+    { q: 3, r: 0 },
+  ]);
+  assert.deepEqual(hexLine({ q: 2, r: 2 }, { q: 2, r: 2 }), [{ q: 2, r: 2 }]);
+  const line = hexLine({ q: 0, r: 0 }, { q: 4, r: -2 });
+  assert.equal(line.length, 5);
+  for (let i = 1; i < line.length; i++) assert.equal(hexDistance(line[i - 1]!, line[i]!), 1);
 });

@@ -47,7 +47,7 @@ export const SMASH: ActionDef = {
   effect: { type: 'hit', damage: 3, pattern: [{ q: 1, r: 0 }], statuses: [{ id: 'weak', ticks: 3, potency: 1 }] },
 };
 
-/** Archer: a line of three, unflinching, so only a breaker stops it. */
+/** Archer: a line of three, unflinching, so only a breaker stops it. A projectile: rocks give cover. */
 export const AIMED_SHOT: ActionDef = {
   id: 'aimed shot',
   windup: 2,
@@ -59,6 +59,7 @@ export const AIMED_SHOT: ActionDef = {
     damage: 2,
     pattern: [{ q: 1, r: 0 }, { q: 2, r: 0 }, { q: 3, r: 0 }],
     statuses: [{ id: 'vulnerable', ticks: 3, potency: 1 }],
+    projectile: true,
   },
 };
 
@@ -75,5 +76,26 @@ export const CRUSH: ActionDef = {
     pattern: [{ q: 1, r: 0 }, { q: 1, r: -1 }, { q: 0, r: 1 }],
     knockback: 1,
     statuses: [{ id: 'stun', ticks: 1 }],
+  },
+};
+
+/** Mortar: lobbed, so it ignores obstacles. Very slow; blasts a tile 3 ahead and everything around it. */
+export const LOB: ActionDef = {
+  id: 'lob',
+  windup: 4,
+  active: 1,
+  recovery: 2,
+  effect: {
+    type: 'hit',
+    damage: 2,
+    pattern: [
+      { q: 3, r: 0 },
+      { q: 4, r: 0 },
+      { q: 4, r: -1 },
+      { q: 3, r: -1 },
+      { q: 2, r: 0 },
+      { q: 2, r: 1 },
+      { q: 3, r: 1 },
+    ],
   },
 };

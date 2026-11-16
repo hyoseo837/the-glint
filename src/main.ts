@@ -92,7 +92,7 @@ function startEncounter(index: number): void {
   if (playing) return;
   encounterIndex = ((index % ENCOUNTERS.length) + ENCOUNTERS.length) % ENCOUNTERS.length;
   const encounter = ENCOUNTERS[encounterIndex]!;
-  battle = createBattle(hexBoard(...encounter.board), encounter.units);
+  battle = createBattle(hexBoard(...encounter.board), encounter.units, encounter.obstacles);
   hero = getUnit(battle, PLAYER_ID);
   aiming = null;
   popupLayer.removeChildren().forEach((c) => c.destroy());

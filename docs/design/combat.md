@@ -10,7 +10,10 @@
 ## Clock and arena (built)
 
 - The arena is a hexagon-shaped board with sides of 4, 4 and 6 tiles (51 tiles), the long sides stretching it diagonally (bottom-left to top-right). Arena shape is data: any side lengths work.
-- **Obstacles:** some rooms will have obstacles on the board (not built yet). Enemy movement will then need real pathfinding.
+- **Obstacles (built):** some rooms place obstacles on tiles. Each kind is data with two flags: blocks movement, blocks projectiles.
+  - **Rock:** blocks both. Cover from arrows. **Pond:** blocks movement only; arrows fly over it.
+  - Hits marked **projectile** (e.g. the archer's shot) skip any tile whose straight line from the attacker crosses a projectile-blocking obstacle. Other hits (melee, lobbed like the mortar) ignore obstacles.
+  - Nothing can stand on, step onto or be knocked onto a movement-blocking obstacle.
 - **Starting positions:** the player starts at the bottom-left end of the board and enemies at the top-right, for a Pokémon-battle framing.
 - An action starts in the current tick. Its phase lengths are whole ticks: windup and recovery may be 0 (skipped), active is at least 1.
 - Ending a tick first **resolves** units one at a time in resolution order (below): an action's effect happens on its first active tick. Then every action advances one tick. Idle units just wait.
@@ -22,8 +25,7 @@
 - The unit changes tile when the step's first active tick resolves. If the tile is taken by then, the unit stays put (the time is still spent).
 - Two units stepping into the same tile on the same tick: the one that resolves first gets it (see Resolution order).
 - Placeholder step timing: windup 0, active 1, recovery 0 (one tick per tile).
-- **Player input:** while the player is idle, the clock waits. The player taps a highlighted tile to step, or waits one tick. Keyboard: ←/→ step left/right; hold ↑ or ↓ first and press ←/→ for the diagonals (↑+← = up-left, ↓+→ = down-right, etc.). ↑/↓ alone do nothing. Space waits. Skills: press A (slash), S (bash) or D (rend), or tap the button, then pick a direction with an orange tile or the arrows; Esc cancels. Hovering a direction tile glows every tile the skill would hit that way. While the player is committed to an action, ticks advance on their own (0.3 s apart).
-- **Playback:** each tick is shown one action at a time, in resolution order (player first, then enemies by speed): the acting unit is ringed and hit tiles flash. Damage / interrupted / KO / blocked / miss pop up as bold outlined text that lives on its own clock (not the tick's): it rises, holds, and fades out over 1 s. Input waits until playback ends. Placeholder visuals; sprite animations will play here.
+- Controls, playback and on-screen feedback: see `battle-ui.md`.
 
 ## Resolution order
 
@@ -46,17 +48,12 @@
 - A unit killed or interrupted earlier in the tick doesn't act that tick.
 - Hits can also apply **statuses** and **knockback**; see `keywords.md`. At tick end, after all actions, statuses tick (bleed damage, durations count down).
 
-## Playtest fights (built)
-
-- Three encounters as data (`src/content/encounters.ts`): **Lone goblin**, **Goblin and archer**, **Brute** (unflinching, 4-tick windup, hits all three front tiles for 5: dodge it or bash it).
-- R restarts the current fight, N goes to the next; both also as buttons.
-
 ## Enemy AI (built)
 
 - Each unit has a list of **skills** in its content data; walking is just a skill with a move effect.
-- An idle enemy picks, in order: (1) the first skill that would hit the nearest foe from where it stands, turning to face it (current facing tried first); (2) otherwise a step that gets closer; (3) otherwise it waits.
+- An idle enemy picks, in order: (1) the first skill that would hit the nearest foe from where it stands, turning to face it (current facing tried first); (2) otherwise a step along the shortest walking path around obstacles; (3) otherwise it waits (e.g. an ally is ahead of it in a corridor).
 - No randomness, so behavior can be read and learned. Enemies decide at the start of a tick, before the player, so the player always sees enemy windups before choosing.
-- Placeholder: enemies walk at half the player's pace (2 ticks per tile). Approach is greedy (no pathfinding around blockers); replace with pathfinding when obstacles arrive.
+- Placeholder: enemies walk at half the player's pace (2 ticks per tile). Pathfinding ignores other units, so enemies queue behind each other instead of taking long detours.
 
 ## Interrupts and keywords
 

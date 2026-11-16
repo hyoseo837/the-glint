@@ -1,7 +1,7 @@
 // Draws a Battle. Reads state only; never changes it.
 
 import { BlurFilter, Container, Graphics, Text } from 'pixi.js';
-import { type Battle, type Phase, type TickEvent, phaseOf, ticksLeft } from '../logic/battle.ts';
+import { type Battle, type Obstacle, type Phase, type TickEvent, type Unit, phaseOf, ticksLeft } from '../logic/battle.ts';
 import { HEX_DIRECTIONS, type Hex } from '../logic/hex.ts';
 
 const SQRT3 = Math.sqrt(3);
@@ -17,6 +17,15 @@ export const UNIT_LIFT = 0.55;
 const TEAM_COLOR = { player: 0x4f8cff, enemy: 0xe05a47 } as const;
 const PHASE_COLOR: Record<Phase, number> = { windup: 0xf2c94c, active: 0xffffff, recovery: 0x6b6b7a };
 const INPUT_COLOR = { move: { tile: 0x4f8cff, glow: 0x9cc4ff }, attack: { tile: 0xff8a3d, glow: 0xffc48a } } as const;
+/** How each obstacle kind looks. Tall ones are drawn as blocks, depth-sorted with units. */
+const OBSTACLE_LOOK: Record<string, { top: number; side: number; height: number }> = {
+  rock: { top: 0x7a7f8c, side: 0x4a4e58, height: 0.45 },
+  pond: { top: 0x2d6ea8, side: 0x1f4f7a, height: 0 },
+};
+function obstacleLook(o: Obstacle) {
+  return OBSTACLE_LOOK[o.kind] ?? { top: 0x666666, side: 0x444444, height: o.blocksProjectiles ? 0.45 : 0 };
+}
+
 /** Shared by every hover glow, so redraws don't create new filters. */
 const GLOW_BLUR = new BlurFilter({ strength: 8, quality: 3 });
 
@@ -102,6 +111,10 @@ export function drawBattle(
   for (const tile of battle.tiles) {
     field.poly(tileCorners(tile, 0.95)).fill(0x2a2a35).stroke({ width: 1 / size, color: 0x3d3d4d });
   }
+  for (const o of battle.obstacles) {
+    const look = obstacleLook(o);
+    if (look.height === 0) field.poly(tileCorners(o.pos, 0.95)).fill(look.top).stroke({ width: 2 / size, color: look.side });
+  }
   root.addChild(field);
 
   // ponytail: threat tiles shown plainly for now; the posture/glint readability pass replaces this.
@@ -166,40 +179,57 @@ export function drawBattle(
   }
   root.addChild(glows);
 
-  // Back rows first, so nearer units overlap farther ones.
-  const units = [...battle.units].sort((a, b) => a.pos.r - b.pos.r);
-  for (const unit of units) {
-    const g = hexToGround(unit.pos);
-    const x = g.x;
-    const y = g.y * SQUASH;
-    const phase = phaseOf(unit);
-
-    // Facing: a ground arrow pointing in the direction of the unit's last action.
-    const f = hexToGround(HEX_DIRECTIONS[unit.facing]!);
-    const len = Math.hypot(f.x, f.y);
-    const [ux, uy] = [f.x / len, f.y / len];
-    const ground = (along: number, side: number) => [x + ux * along - uy * side, y + (uy * along + ux * side) * SQUASH];
-
-    const body = new Graphics();
-    if (unit.id === event?.unitId) {
-      body.ellipse(x, y, 0.62, 0.62 * SQUASH).stroke({ width: 0.08, color: 0xffffff }); // who is acting
-    }
-    body
-      .ellipse(x, y, 0.45, 0.45 * SQUASH)
-      .fill({ color: 0x000000, alpha: 0.35 })
-      .poly([...ground(0.85, 0), ...ground(0.5, 0.2), ...ground(0.5, -0.2)])
-      .fill(TEAM_COLOR[unit.team])
-      .circle(x, y - UNIT_LIFT, 0.45)
-      .fill(TEAM_COLOR[unit.team]);
-    if (phase) body.stroke({ width: 0.1, color: PHASE_COLOR[phase] });
-    root.addChild(body);
-
-    const doing = phase ? `${unit.current?.action.id}: ${phase} ${ticksLeft(unit)}` : 'idle';
-    // ponytail: statuses as text for now; icons come with the visual pass.
-    const statuses = unit.statuses.map((s) => `${s.id} ${s.ticks}`).join(' ');
-    const label = boardText(`hp ${unit.hp}/${unit.maxHp}\n${doing}${statuses ? `\n${statuses}` : ''}`, size, 0xffffff);
-    label.anchor.set(0.5, 0);
-    label.position.set(x, y + 0.3);
-    root.addChild(label);
+  // Back rows first, so nearer units and blocks overlap farther ones.
+  const tall = battle.obstacles.filter((o) => obstacleLook(o).height > 0);
+  const things: (Unit | Obstacle)[] = [...battle.units, ...tall].sort((a, b) => a.pos.r - b.pos.r);
+  for (const thing of things) {
+    if ('id' in thing) drawUnit(root, thing, size, event);
+    else root.addChild(drawBlock(thing));
   }
+}
+
+/** A tall obstacle as a hex block: side silhouette, then the raised top face. */
+function drawBlock(o: Obstacle): Graphics {
+  const look = obstacleLook(o);
+  const bottom = tileCorners(o.pos, 0.9);
+  const top = bottom.map((v, i) => (i % 2 ? v - look.height : v));
+  const pt = (pts: number[], i: number) => [pts[i * 2]!, pts[i * 2 + 1]!];
+  // Corners go -30°, 30°, 90°, 150°, 210°, 270°; 0, 4, 5 are the back half.
+  const silhouette = [4, 5, 0].flatMap((i) => pt(top, i)).concat([0, 1, 2, 3, 4].flatMap((i) => pt(bottom, i)));
+  return new Graphics().poly(silhouette).fill(look.side).poly(top).fill(look.top).stroke({ width: 0.03, color: look.side });
+}
+
+function drawUnit(root: Container, unit: Unit, size: number, event: TickEvent | undefined): void {
+  const g = hexToGround(unit.pos);
+  const x = g.x;
+  const y = g.y * SQUASH;
+  const phase = phaseOf(unit);
+
+  // Facing: a ground arrow pointing in the direction of the unit's last action.
+  const f = hexToGround(HEX_DIRECTIONS[unit.facing]!);
+  const len = Math.hypot(f.x, f.y);
+  const [ux, uy] = [f.x / len, f.y / len];
+  const ground = (along: number, side: number) => [x + ux * along - uy * side, y + (uy * along + ux * side) * SQUASH];
+
+  const body = new Graphics();
+  if (unit.id === event?.unitId) {
+    body.ellipse(x, y, 0.62, 0.62 * SQUASH).stroke({ width: 0.08, color: 0xffffff }); // who is acting
+  }
+  body
+    .ellipse(x, y, 0.45, 0.45 * SQUASH)
+    .fill({ color: 0x000000, alpha: 0.35 })
+    .poly([...ground(0.85, 0), ...ground(0.5, 0.2), ...ground(0.5, -0.2)])
+    .fill(TEAM_COLOR[unit.team])
+    .circle(x, y - UNIT_LIFT, 0.45)
+    .fill(TEAM_COLOR[unit.team]);
+  if (phase) body.stroke({ width: 0.1, color: PHASE_COLOR[phase] });
+  root.addChild(body);
+
+  const doing = phase ? `${unit.current?.action.id}: ${phase} ${ticksLeft(unit)}` : 'idle';
+  // ponytail: statuses as text for now; icons come with the visual pass.
+  const statuses = unit.statuses.map((s) => `${s.id} ${s.ticks}`).join(' ');
+  const label = boardText(`hp ${unit.hp}/${unit.maxHp}\n${doing}${statuses ? `\n${statuses}` : ''}`, size, 0xffffff);
+  label.anchor.set(0.5, 0);
+  label.position.set(x, y + 0.3);
+  root.addChild(label);
 }

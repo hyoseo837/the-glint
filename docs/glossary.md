@@ -14,6 +14,8 @@ Use these terms consistently in code, docs and conversation.
 - **Speed**: unit stat that orders enemy resolution within a tick (the player always resolves first).
 - **Interrupt**: a hit during windup that cancels the action. Keywords decide whether it happens.
 - **Status**: a lasting condition on a unit with a duration in ticks (bleed, weak, vulnerable, stun, rooted). See `design/keywords.md`.
+- **Obstacle**: terrain on a tile that blocks movement and/or projectiles (rock: both; pond: movement only).
+- **Projectile**: a hit that travels in straight lines and is stopped by projectile-blocking obstacles. Lobbed hits (mortar) and melee ignore obstacles.
 - **Keyword**: a tag on an action with a rule attached (e.g. unflinching, chip, breaker). See `design/keywords.md`.
 - **Feint**: an action whose posture looks identical to another's but punishes the expected response.
 - **Augment**: a random, in-run build modifier, offered every few levels.

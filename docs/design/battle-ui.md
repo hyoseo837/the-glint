@@ -1,0 +1,29 @@
+# Battle UI: controls, playback, feedback (built)
+
+How the current combat slice is played and shown. Rules live in `combat.md`; this is the interface. All visuals are placeholders (circles, text) until sprites exist.
+
+## Controls
+
+- While the player is idle, the clock waits for input. While the player is committed to an action (or stunned), ticks advance on their own, 0.3 s apart.
+- **Step:** tap a highlighted (blue) tile, or use the arrows: ←/→ step left/right; hold ↑ or ↓ first, then press ←/→ for the diagonals (↑+← = up-left, ↓+→ = down-right, ...). ↑/↓ alone do nothing.
+- **Wait one tick:** Space or the [wait] button.
+- **Skills:** A slash, S bash (breaker, knockback), D rend (chip, bleed), or tap the button; then pick a direction with an orange tile or the arrows. Esc cancels. Hovering a direction tile glows every tile the skill would hit that way.
+- **Fights:** R restarts the current fight, N goes to the next; both also as buttons.
+
+## Playback
+
+- Each tick is shown one action at a time, in resolution order (player first, then enemies by speed, then status ticks like bleed), 0.45 s each. The acting unit gets a white ring, hit tiles flash, a step leaves a faint trail.
+- Combat text (damage, interrupted, KO, statuses, knocked back, blocked, miss) is bold and outlined and lives on its own clock: it rises, holds, and fades out over 1 s regardless of ticks.
+- Input waits until playback ends. Sprite animations will hook in here (one per `TickEvent`).
+
+## What's on screen
+
+- Each unit: team-colored body, a ground arrow for facing, a ring colored by phase (yellow windup, white active, grey recovery), and a label with HP, current action and phase ticks left, and statuses.
+- **Threat tiles:** tiles a started hit will land on are tinted (faint during windup, strong on its active tick). This shows intent directly, which the "read postures" pillar wants to replace; see Next topics in `open-questions.md`.
+- Obstacles: rocks are raised grey blocks depth-sorted with units; ponds are flat blue tiles.
+- Popups: damage red, interrupted/KO/statuses yellow, blocked/miss grey; stacked when several land on one tile.
+- Timings and sizes are constants at the top of `src/main.ts` (TICK_MS, EVENT_MS), `src/render/popups.ts` and `src/render/battleView.ts` (camera pitch, unit lift, colors).
+
+## Playtest fights
+
+- Five encounters as data (`src/content/encounters.ts`): **Lone goblin**, **Goblin and archer**, **Brute** (unflinching, 4-tick windup, hits all three front tiles for 5: dodge it or bash it), **Narrow pass** (a rock wall with a two-tile gap, three goblins: fight them one at a time), **Cover and mortar** (archer behind rocks, a pond, and a mortar whose 7-tile blast lobs over cover).

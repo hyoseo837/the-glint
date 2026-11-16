@@ -1,6 +1,6 @@
 // Battle state and the shared tick clock. Plain data, no rendering.
 
-import { type Direction, type Hex, HEX_DIRECTIONS, hexAdd, hexEquals, hexNeighbors, hexRotate } from './hex.ts';
+import { type Direction, type Hex, HEX_DIRECTIONS, hexAdd, hexEquals, hexLine, hexNeighbors, hexRotate } from './hex.ts';
 import { type Keyword, interrupts, validateKeywords } from './keywords.ts';
 import {
   STATUS_RULES,
@@ -27,6 +27,8 @@ export type Effect =
       statuses?: StatusApplication[];
       /** Pushes each unit hit this many tiles along the hit's direction; stops at anything in the way. */
       knockback?: number;
+      /** Travels in straight lines from the attacker: tiles behind a projectile-blocking obstacle are safe. */
+      projectile?: boolean;
     };
 
 /** An action: timing in ticks, effect, keywords. Content data. */
@@ -77,10 +79,22 @@ export interface UnitSpec {
   skills?: ActionDef[];
 }
 
+/** Terrain on a tile. What it blocks is data, so new kinds need no code. */
+export interface Obstacle {
+  pos: Hex;
+  /** For the view (rock, pond, ...). */
+  kind: string;
+  /** Nothing can step, stand or be knocked onto it. */
+  blocksMovement: boolean;
+  /** Projectile hits can't pass it. */
+  blocksProjectiles: boolean;
+}
+
 export interface Battle {
   tick: number;
-  /** Every tile of the arena. */
+  /** Every tile of the arena, obstacle tiles included. */
   tiles: Hex[];
+  obstacles: Obstacle[];
   /** Living units. Units are removed when their HP reaches 0. */
   units: Unit[];
 }
@@ -89,12 +103,19 @@ export function inArena(battle: Battle, h: Hex): boolean {
   return battle.tiles.some((t) => hexEquals(t, h));
 }
 
-export function createBattle(tiles: Hex[], units: UnitSpec[]): Battle {
-  const battle: Battle = { tick: 0, tiles: tiles.map((t) => ({ ...t })), units: [] };
+export function createBattle(tiles: Hex[], units: UnitSpec[], obstacles: Obstacle[] = []): Battle {
+  const battle: Battle = { tick: 0, tiles: tiles.map((t) => ({ ...t })), obstacles: [], units: [] };
+  for (const o of obstacles) {
+    if (!inArena(battle, o.pos)) throw new Error(`Obstacle ${o.kind} is outside the arena`);
+    if (obstacleAt(battle, o.pos)) throw new Error(`Two obstacles on one tile (${o.pos.q}, ${o.pos.r})`);
+    battle.obstacles.push({ ...o, pos: { ...o.pos } });
+  }
   for (const u of units) {
     if (battle.units.some((o) => o.id === u.id)) throw new Error(`Duplicate unit id: ${u.id}`);
     if (!inArena(battle, u.pos)) throw new Error(`Unit ${u.id} is outside the arena`);
-    if (unitAt(battle, u.pos)) throw new Error(`Unit ${u.id} is on an occupied tile`);
+    if (unitAt(battle, u.pos) || obstacleAt(battle, u.pos)?.blocksMovement) {
+      throw new Error(`Unit ${u.id} is on an occupied tile`);
+    }
     if (!Number.isInteger(u.hp) || u.hp < 1) throw new Error(`Unit ${u.id} needs positive integer HP`);
     battle.units.push({
       id: u.id,
@@ -120,6 +141,15 @@ export function getUnit(battle: Battle, id: string): Unit {
 
 export function unitAt(battle: Battle, h: Hex): Unit | undefined {
   return battle.units.find((u) => hexEquals(u.pos, h));
+}
+
+export function obstacleAt(battle: Battle, h: Hex): Obstacle | undefined {
+  return battle.obstacles.find((o) => hexEquals(o.pos, h));
+}
+
+/** On the board and no movement-blocking obstacle (units ignored). For pathfinding. */
+export function isPassable(battle: Battle, h: Hex): boolean {
+  return inArena(battle, h) && !obstacleAt(battle, h)?.blocksMovement;
 }
 
 function totalTicks(a: ActionDef): number {
@@ -154,7 +184,7 @@ function removeUnit(battle: Battle, unit: Unit): void {
 }
 
 function isFree(battle: Battle, h: Hex): boolean {
-  return inArena(battle, h) && !unitAt(battle, h);
+  return isPassable(battle, h) && !unitAt(battle, h);
 }
 
 /** Tiles the unit can step to right now: adjacent, on the board, unoccupied. None while rooted. */
@@ -171,11 +201,20 @@ export function battleResult(battle: Battle): 'won' | 'lost' | null {
   return null;
 }
 
-/** Board tiles a hit from `pos` in direction `dir` would land on. Empty for non-hits. */
+function blocksProjectile(battle: Battle, h: Hex): boolean {
+  return obstacleAt(battle, h)?.blocksProjectiles ?? false;
+}
+
+/**
+ * Board tiles a hit from `pos` in direction `dir` would land on. Empty for non-hits.
+ * Projectiles skip blocking-obstacle tiles and anything whose straight line from `pos` crosses one.
+ */
 export function hitTiles(battle: Battle, pos: Hex, action: ActionDef, dir: Direction): Hex[] {
   const effect = action.effect;
   if (effect?.type !== 'hit') return [];
-  return effect.pattern.map((o) => hexAdd(pos, hexRotate(o, dir))).filter((h) => inArena(battle, h));
+  const tiles = effect.pattern.map((o) => hexAdd(pos, hexRotate(o, dir))).filter((h) => inArena(battle, h));
+  if (!effect.projectile) return tiles;
+  return tiles.filter((t) => !hexLine(pos, t).slice(1).some((h) => blocksProjectile(battle, h)));
 }
 
 /** True if a step from the unit's tile in `dir` is allowed right now. */

@@ -64,3 +64,29 @@ export function hexBoard(a: number, b: number, c: number): Hex[] {
   }
   return tiles;
 }
+
+function hexRound(q: number, r: number): Hex {
+  const s = -q - r;
+  let rq = Math.round(q);
+  let rr = Math.round(r);
+  const rs = Math.round(s);
+  const [dq, dr, ds] = [Math.abs(rq - q), Math.abs(rr - r), Math.abs(rs - s)];
+  if (dq > dr && dq > ds) rq = -rr - rs;
+  else if (dr > ds) rr = -rq - rs;
+  return { q: rq + 0, r: rr + 0 }; // + 0 turns -0 into 0
+}
+
+/**
+ * Tiles on the straight line from a to b, both ends included.
+ * ponytail: a line running exactly along tile edges is nudged to one side, so a projectile may
+ * slip past an obstacle on one side but not the mirrored one. Fine until it shows up in play.
+ */
+export function hexLine(a: Hex, b: Hex): Hex[] {
+  const n = hexDistance(a, b);
+  const out: Hex[] = [];
+  for (let i = 0; i <= n; i++) {
+    const t = n === 0 ? 0 : i / n;
+    out.push(hexRound(a.q + (b.q - a.q) * t + 1e-6, a.r + (b.r - a.r) * t + 1e-6));
+  }
+  return out;
+}

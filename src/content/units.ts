@@ -1,7 +1,7 @@
 // Unit content: stats and skills. Encounters place these on a board.
 
 import type { UnitSpec } from '../logic/battle.ts';
-import { AIMED_SHOT, BASH, CRUSH, REND, SLASH, SLOW_STEP, SMASH, STEP } from './actions.ts';
+import { AIMED_SHOT, BASH, CRUSH, LOB, REND, SLASH, SLOW_STEP, SMASH, STEP } from './actions.ts';
 
 export type UnitTemplate = Pick<UnitSpec, 'hp' | 'speed' | 'skills'>;
 
@@ -15,3 +15,6 @@ export const ARCHER: UnitTemplate = { hp: 4, speed: 1, skills: [AIMED_SHOT, SLOW
 
 /** Slow and tough; its unflinching crush hits all three front tiles, knocks back and stuns. */
 export const BRUTE: UnitTemplate = { hp: 10, speed: 0, skills: [CRUSH, SLOW_STEP] };
+
+/** Stays back and lobs blasts over cover. Fragile up close. */
+export const MORTAR: UnitTemplate = { hp: 3, speed: 1, skills: [LOB, SLOW_STEP] };

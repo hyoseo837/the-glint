@@ -236,3 +236,13 @@ Status: Active
 - **Decision:** no sight or fog system. The whole board and all units are always visible.
 - **Why:** the idea was scouting first, then fighting, with meta-tree info skills (e.g. "sending bird": reveal a radius-3 circle around a chosen tile) and enemies also needing sight to attack. The user judged it too complicated and likely to make the game boring.
 - **Rejected:** fog of war with symmetric sight and scouting skills.
+
+### D-045 · 2026-11-15 · Obstacles: data flags for movement and projectiles; BFS pathfinding
+Status: Active
+- **Decision:** obstacle kinds are data with `blocksMovement` and `blocksProjectiles` (rock: both, pond: movement only). Hits flagged `projectile` can't reach tiles whose straight line from the attacker crosses a blocker; other hits (melee, lobbed mortar) ignore obstacles. Enemies follow shortest walking paths (BFS) that ignore other units, so they queue in corridors.
+- **Why:** the user wants terrain tactics (luring enemies into a narrow pass, hiding behind rocks), with some attacks like mortars ignoring cover and some obstacles like ponds blocking only movement.
+
+### D-046 · 2026-11-15 · Docs: battle UI split out; resume notes
+Status: Active
+- **Decision:** controls, playback, on-screen feedback and playtest fights moved from `combat.md` to `design/battle-ui.md`. `tech.md` gained a code map, commands, testing notes and the workflow. `open-questions.md` Next topics now records where things stand and a suggested order. The Godot note now says a switch means rewriting code (only design, data and tests carry over).
+- **Why:** keep `combat.md` about rules, and let a new session pick up without re-reading the conversation.

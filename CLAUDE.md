@@ -1,6 +1,6 @@
 # The Glint: A Turn-Based Roguelike (working title)
 
-A hobby turn-based roguelike for the web. Stage: **early combat slice** (arena, clock, movement, hits, interrupts, facing, statuses, basic enemy AI built).
+A hobby turn-based roguelike for the web. Stage: **early combat slice** (arena, clock, movement, hits, interrupts, facing, statuses, obstacles, enemy AI built).
 Stack: TypeScript + PixiJS (see `docs/tech.md`).
 Dev environment: WSL + nvm (`nvm use`), project on the WSL filesystem, dev server opened from the Windows browser via localhost (see `docs/tech.md`).
 
@@ -11,6 +11,7 @@ Dev environment: WSL + nvm (`nvm use`), project on the WSL filesystem, dev serve
 | The pitch, pillars, and which design doc covers what | `docs/design/overview.md` |
 | Combat rules | `docs/design/combat.md` |
 | Action keywords, statuses, interrupts | `docs/design/keywords.md` |
+| Battle controls, playback, feedback, playtest fights | `docs/design/battle-ui.md` |
 | Run map, rooms, levels, augments, shop | `docs/design/run.md` |
 | Meta tree, points, account identity | `docs/design/progression.md` |
 | Co-op / world & art | `docs/design/coop.md`, `docs/design/world-art.md` |
@@ -18,6 +19,11 @@ Dev environment: WSL + nvm (`nvm use`), project on the WSL filesystem, dev serve
 | Term definitions | `docs/glossary.md` |
 | Why something was decided, or what was rejected | `docs/decisions.md` |
 | What's still undecided | `docs/open-questions.md` |
+
+## Resuming work
+
+- Current state and the suggested next steps: `docs/open-questions.md` → Next topics.
+- How to run, code map, workflow (feature branches, commit/merge only when asked): `docs/tech.md`.
 
 ## The design is a living draft
 

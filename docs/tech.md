@@ -8,7 +8,7 @@
 ## Stack
 
 - **TypeScript + PixiJS** for now.
-- If the project gets serious (e.g. a Steam or app release), consider switching to Godot. Keeping logic separate from rendering keeps that switch possible.
+- If the project gets serious (e.g. a Steam or app release), consider switching to Godot. Godot runs GDScript/C#, not TypeScript, so a switch means rewriting the code; what carries over is the design, the content data and the tests as a spec.
 
 ## Dev environment
 
@@ -22,15 +22,21 @@
 - **npm** (lockfile: `package-lock.json`), Node 24 (`.nvmrc`).
 - **Vite** for the dev server and build. **TypeScript** (`tsc`) for type checking only; it emits nothing.
 - **Tests:** Node's built-in `node:test`, run with `npm test`. Node runs `.ts` directly, so only erasable TS syntax is allowed (no enums or namespaces) and relative imports use the `.ts` extension.
-- Scripts: `dev`, `build`, `preview`, `typecheck`, `test`.
+- Scripts: `npm run dev` (open the printed localhost URL in the Windows browser), `npm test`, `npm run typecheck`, `npm run build`, `npm run preview`.
+- Before calling work done: `npm test`, `npm run typecheck` and `npm run build` must pass. Claude can't open a browser in this environment, so visual changes are checked by the user.
 - TypeScript 7 doesn't load `@types/*` automatically, so `tsconfig.json` lists `"types": ["node"]` (needed for `node:test` in tests).
 
 ## Architecture rules
 
-- **Code layout:** `src/logic/` holds game rules (no PixiJS or DOM); `src/content/` holds content data (actions, units, encounters); `src/render/` draws state with PixiJS; `src/input/` turns keys into game input; `src/main.ts` wires them to the page.
+- **Code layout:**
+  - `src/logic/` game rules, no PixiJS or DOM; tests sit next to each file (`*.test.ts`).
+    - `hex.ts` axial hex math (directions, rotation, lines, boards) · `battle.ts` battle state, actions, hits, obstacles, the tick clock · `keywords.ts` interrupt rules · `statuses.ts` status rules · `ai.ts` enemy decisions · `path.ts` walking distances (BFS).
+  - `src/content/` content data: `actions.ts`, `units.ts`, `obstacles.ts`, `encounters.ts`.
+  - `src/render/` PixiJS drawing: `battleView.ts` (board, units, obstacles, threats, input tiles), `popups.ts` (combat text).
+  - `src/input/arrows.ts` arrow-key directions. `src/main.ts` wires logic, view and input; holds the playback loop.
 - **Game logic is plain TypeScript** with no PixiJS or DOM imports. It must run and be tested in Node.
 - Rendering (PixiJS) only reads game state and sends player input; it never owns rules.
-- **Ticks yield events:** `tickSteps` resolves a tick one unit at a time and yields a `TickEvent` (move, hit) after each, with state updated up to that point. The view plays events in order; animations hook in there. `tick` runs it all at once (tests, simulations).
+- **Ticks yield events:** `tickSteps` resolves a tick one unit at a time and yields a `TickEvent` (move, hit, status) after each, with state updated up to that point. The view plays events in order; animations hook in there. `tick` runs it all at once (tests, simulations).
 - **Data-driven:** skills, units, augments, nodes, rooms and encounters are plain data. Add content as data, not as special-case code.
 
 ## Persistence
@@ -51,5 +57,11 @@
 
 ## Testing
 
-- Unit tests for game logic.
-- Random-play simulations in Node to catch crashes and get rough balance numbers.
+- Unit tests for game logic (`node:test`, next to the code).
+- Random-play simulations in Node to catch crashes and get rough balance numbers. So far these were throwaway scripts (each encounter × an idle player and a random player, 500 runs); not yet in the repo.
+- Deliberate shortcuts are marked in code with `ponytail:` comments naming the limit and the upgrade path (`grep -rn "ponytail:" src`).
+
+## Workflow
+
+- One feature branch per step (`feature/<name>`), branched from `main`. Commit only when the user asks; on "merge", fast-forward `main` to the branch.
+- Ask the user about design rules before building them (offer a recommended default); record answers in the docs as part of the same change.
