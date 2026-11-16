@@ -153,7 +153,7 @@ Status: Superseded by D-029
 - **Replaces:** the regular hexagon of radius 3 from D-027.
 
 ### D-029 · 2026-11-15 · Camera at 45°; board stretched bottom-left to top-right
-Status: Active
+Status: Active (board size superseded by D-048)
 - **Decision:** quarter-view camera pitched 45°. The 4×4×6 board's long sides now run bottom-left to top-right. Board shape stays data (a battle stores its tiles).
 - **Why:** the user compared 30°, 45°, 50° and 60° and chose 45°, and preferred the other diagonal.
 - **Replaces:** the ~60° camera and top-left to bottom-right stretch from D-028.
@@ -251,3 +251,14 @@ Status: Active
 Status: Active
 - **Decision:** the project is public on GitHub (`hyoseo837/the-glint`) under the MIT license, with a README. Commits from here on use the GitHub no-reply email; the first 8 commits keep the original email (already pushed, and rewriting `main` would need a force-push).
 - **Why:** the user wants it public; MIT lets others reuse the code. Art and music, when they exist, may get a separate license.
+
+### D-048 · 2026-11-16 · Bigger arena: 6×4×6 board (69 tiles)
+Status: Active
+- **Decision:** the arena grows to sides of 6 (top/bottom rows), 4 (bottom-left and top-right ends) and 6 (long diagonal sides): 69 tiles, still stretched bottom-left to top-right. Enemies start two tiles further right (8 steps from the player instead of 6); the Narrow pass wall is extended to span the wider board and the Cover and mortar obstacles moved one tile right to stay mid-board.
+- **Why:** the user wanted a bigger room. Their "6×6×4" read in the board's side order would have flipped the stretch to top-left → bottom-right, so the order that keeps the current lean was chosen with them.
+- **Replaces:** the 4×4×6 board from D-028/D-029.
+
+### D-049 · 2026-11-16 · Shorter playback pause for steps
+Status: Active
+- **Decision:** during tick playback a step is shown for 0.25 s instead of the 0.45 s other actions get (`MOVE_EVENT_MS` in `src/main.ts`). Game timing (ticks per step) is unchanged.
+- **Why:** the user found movement playback slow, especially on the bigger board; a step needs less reading time than a hit.

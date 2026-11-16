@@ -21,60 +21,62 @@ const hero: UnitSpec = { ...HERO, id: 'hero', team: 'player', pos: { q: 1, r: 7 
 export const ENCOUNTERS: Encounter[] = [
   {
     name: 'Lone goblin',
-    board: [4, 4, 6],
-    units: [hero, { ...GOBLIN, id: 'goblin', team: 'enemy', pos: { q: 7, r: 1 }, facing: 4 }],
+    board: [6, 4, 6],
+    units: [hero, { ...GOBLIN, id: 'goblin', team: 'enemy', pos: { q: 9, r: 1 }, facing: 4 }],
   },
   {
     name: 'Goblin and archer',
-    board: [4, 4, 6],
+    board: [6, 4, 6],
     units: [
       hero,
-      { ...GOBLIN, id: 'goblin', team: 'enemy', pos: { q: 7, r: 1 }, facing: 4 },
-      { ...ARCHER, id: 'archer', team: 'enemy', pos: { q: 8, r: 2 }, facing: 4 },
+      { ...GOBLIN, id: 'goblin', team: 'enemy', pos: { q: 9, r: 1 }, facing: 4 },
+      { ...ARCHER, id: 'archer', team: 'enemy', pos: { q: 10, r: 2 }, facing: 4 },
     ],
   },
   {
     name: 'Brute',
-    board: [4, 4, 6],
-    units: [hero, { ...BRUTE, id: 'brute', team: 'enemy', pos: { q: 7, r: 2 }, facing: 4 }],
+    board: [6, 4, 6],
+    units: [hero, { ...BRUTE, id: 'brute', team: 'enemy', pos: { q: 9, r: 2 }, facing: 4 }],
   },
   {
     // A rock wall across the board with a two-tile pass: fight the goblins one at a time.
     name: 'Narrow pass',
-    board: [4, 4, 6],
+    board: [6, 4, 6],
     units: [
       hero,
-      { ...GOBLIN, id: 'goblin 1', team: 'enemy', pos: { q: 7, r: 1 }, facing: 4 },
-      { ...GOBLIN, id: 'goblin 2', team: 'enemy', pos: { q: 8, r: 1 }, facing: 4 },
-      { ...GOBLIN, id: 'goblin 3', team: 'enemy', pos: { q: 6, r: 2 }, facing: 4 },
+      { ...GOBLIN, id: 'goblin 1', team: 'enemy', pos: { q: 9, r: 1 }, facing: 4 },
+      { ...GOBLIN, id: 'goblin 2', team: 'enemy', pos: { q: 10, r: 1 }, facing: 4 },
+      { ...GOBLIN, id: 'goblin 3', team: 'enemy', pos: { q: 8, r: 2 }, facing: 4 },
     ],
     obstacles: place(ROCK, [
       { q: 3, r: 2 },
       { q: 3, r: 3 },
-      { q: 5, r: 4 },
+      { q: 4, r: 3 },
       { q: 5, r: 5 },
       { q: 6, r: 5 },
+      { q: 6, r: 6 },
+      { q: 7, r: 6 },
     ]),
   },
   {
     // Rocks block the archer's arrows; the pond only blocks walking; the mortar lobs over everything.
     name: 'Cover and mortar',
-    board: [4, 4, 6],
+    board: [6, 4, 6],
     units: [
       hero,
-      { ...ARCHER, id: 'archer', team: 'enemy', pos: { q: 8, r: 2 }, facing: 4 },
-      { ...MORTAR, id: 'mortar', team: 'enemy', pos: { q: 7, r: 1 }, facing: 4 },
+      { ...ARCHER, id: 'archer', team: 'enemy', pos: { q: 10, r: 2 }, facing: 4 },
+      { ...MORTAR, id: 'mortar', team: 'enemy', pos: { q: 9, r: 1 }, facing: 4 },
     ],
     obstacles: [
       ...place(ROCK, [
-        { q: 3, r: 4 },
-        { q: 5, r: 3 },
-        { q: 2, r: 6 },
+        { q: 4, r: 4 },
+        { q: 6, r: 3 },
+        { q: 3, r: 6 },
       ]),
       ...place(POND, [
-        { q: 4, r: 5 },
         { q: 5, r: 5 },
-        { q: 4, r: 6 },
+        { q: 6, r: 5 },
+        { q: 5, r: 6 },
       ]),
     ],
   },

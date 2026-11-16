@@ -30,6 +30,8 @@ const PLAYER_ID = 'hero';
 const TICK_MS = 300;
 /** How long each unit's action is shown before the next one resolves. Later: animation length. */
 const EVENT_MS = 450;
+/** Same, for a step: moves need less reading time than hits. */
+const MOVE_EVENT_MS = 250;
 
 /** Player skills: press the key (or tap the button), then pick a direction. */
 const SKILLS = [
@@ -143,7 +145,7 @@ async function advance(): Promise<void> {
       shownEvent = event;
       render();
       spawnPopups(popupLayer, app.ticker, event, battle.units.find((u) => u.id === event.unitId)?.pos);
-      await sleep(EVENT_MS); // ponytail: fixed delay; await the event's animation once sprites exist
+      await sleep(event.type === 'move' ? MOVE_EVENT_MS : EVENT_MS); // ponytail: fixed delay; await the event's animation once sprites exist
     }
     shownEvent = undefined;
     startEnemyActions();

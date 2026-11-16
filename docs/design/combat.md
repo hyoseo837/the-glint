@@ -9,7 +9,7 @@
 
 ## Clock and arena (built)
 
-- The arena is a hexagon-shaped board with sides of 4, 4 and 6 tiles (51 tiles), the long sides stretching it diagonally (bottom-left to top-right). Arena shape is data: any side lengths work.
+- The arena is a hexagon-shaped board with sides of 6, 4 and 6 tiles (69 tiles): two short sides of 4 cap the bottom-left and top-right ends, so it stretches diagonally (bottom-left to top-right). Arena shape is data: any side lengths work.
 - **Obstacles (built):** some rooms place obstacles on tiles. Each kind is data with two flags: blocks movement, blocks projectiles.
   - **Rock:** blocks both. Cover from arrows. **Pond:** blocks movement only; arrows fly over it.
   - Hits marked **projectile** (e.g. the archer's shot) skip any tile whose straight line from the attacker crosses a projectile-blocking obstacle. Other hits (melee, lobbed like the mortar) ignore obstacles.

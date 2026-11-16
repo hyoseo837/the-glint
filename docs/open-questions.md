@@ -4,7 +4,7 @@ Collected from the design docs. When one is answered, update the relevant design
 
 ## Next topics
 
-**Where things stand (2026-11-15):** a playable combat slice on `main`: hex board with obstacles, shared tick clock, movement, hits with facing-relative patterns, interrupts and keywords, statuses and knockback, deterministic enemy AI with pathfinding, one-by-one playback with popups, five playtest fights. Details: `design/combat.md`, `design/keywords.md`, `design/battle-ui.md`. Nothing outside combat is built yet.
+**Where things stand (2026-11-15):** a playable combat slice on `main`: 69-tile hex board with obstacles, shared tick clock, movement, hits with facing-relative patterns, interrupts and keywords, statuses and knockback, deterministic enemy AI with pathfinding, one-by-one playback with popups, five playtest fights. Details: `design/combat.md`, `design/keywords.md`, `design/battle-ui.md`. Nothing outside combat is built yet.
 
 Suggested order (the user decides):
 1. **Showing threats: postures and the glint.** The core pillar. Today threat tiles are drawn plainly (`battle-ui.md`). Try distinct windup visuals per action and a "glint" on the tick before a hit lands, then test whether players can read enemies without the tiles.

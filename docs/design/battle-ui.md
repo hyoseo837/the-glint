@@ -12,7 +12,7 @@ How the current combat slice is played and shown. Rules live in `combat.md`; thi
 
 ## Playback
 
-- Each tick is shown one action at a time, in resolution order (player first, then enemies by speed, then status ticks like bleed), 0.45 s each. The acting unit gets a white ring, hit tiles flash, a step leaves a faint trail.
+- Each tick is shown one action at a time, in resolution order (player first, then enemies by speed, then status ticks like bleed), 0.45 s each (0.25 s for a step). The acting unit gets a white ring, hit tiles flash, a step leaves a faint trail.
 - Combat text (damage, interrupted, KO, statuses, knocked back, blocked, miss) is bold and outlined and lives on its own clock: it rises, holds, and fades out over 1 s regardless of ticks.
 - Input waits until playback ends. Sprite animations will hook in here (one per `TickEvent`).
 
@@ -22,7 +22,7 @@ How the current combat slice is played and shown. Rules live in `combat.md`; thi
 - **Threat tiles:** tiles a started hit will land on are tinted (faint during windup, strong on its active tick). This shows intent directly, which the "read postures" pillar wants to replace; see Next topics in `open-questions.md`.
 - Obstacles: rocks are raised grey blocks depth-sorted with units; ponds are flat blue tiles.
 - Popups: damage red, interrupted/KO/statuses yellow, blocked/miss grey; stacked when several land on one tile.
-- Timings and sizes are constants at the top of `src/main.ts` (TICK_MS, EVENT_MS), `src/render/popups.ts` and `src/render/battleView.ts` (camera pitch, unit lift, colors).
+- Timings and sizes are constants at the top of `src/main.ts` (TICK_MS, EVENT_MS, MOVE_EVENT_MS), `src/render/popups.ts` and `src/render/battleView.ts` (camera pitch, unit lift, colors).
 
 ## Playtest fights
 
