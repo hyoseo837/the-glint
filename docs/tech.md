@@ -30,10 +30,10 @@
 
 - **Code layout:**
   - `src/logic/` game rules, no PixiJS or DOM; tests sit next to each file (`*.test.ts`).
-    - `hex.ts` axial hex math (directions, rotation, lines, boards) · `battle.ts` battle state, actions, hits, obstacles, the tick clock · `keywords.ts` interrupt rules · `statuses.ts` status rules · `ai.ts` enemy decisions · `path.ts` walking distances (BFS) · `run.ts` run map generation and run state (rooms, HP, win/lose) · `random.ts` seeded RNG · `stats.ts` stats, modifiers, damage and percent formulas.
-  - `src/content/` content data: `actions.ts`, `units.ts`, `obstacles.ts`, `encounters.ts`, `acts.ts` (map size and room mix).
-  - `src/render/` PixiJS drawing: `battleView.ts` (board, units, obstacles, threats, input tiles), `popups.ts` (combat text), `mapView.ts` (run map).
-  - `src/input/arrows.ts` arrow-key directions. `src/main.ts` wires logic, views and input; switches between map and fights; holds the playback loop.
+    - `hex.ts` axial hex math (directions, rotation, lines, boards) · `battle.ts` battle state, actions, hits, obstacles, the tick clock · `keywords.ts` interrupt rules · `statuses.ts` status rules · `ai.ts` enemy decisions · `path.ts` walking distances (BFS) · `run.ts` run map generation and run state (rooms, HP, win/lose) · `random.ts` seeded RNG · `stats.ts` stats, modifiers, damage and percent formulas · `growth.ts` XP curve, level-up offers, potion timers.
+  - `src/content/` content data: `actions.ts`, `units.ts`, `obstacles.ts`, `encounters.ts`, `acts.ts` (map size, room mix, rewards), `growth.ts` (XP curve, level-up bonuses, potions).
+  - `src/render/` PixiJS drawing: `battleView.ts` (board, units, obstacles, threats, input tiles), `popups.ts` (combat text), `mapView.ts` (run map), `menuView.ts` (level-up pick and shop).
+  - `src/input/arrows.ts` arrow-key directions. `src/main.ts` wires logic, views and input; switches between map, menus and fights; holds the playback loop.
 - **Game logic is plain TypeScript** with no PixiJS or DOM imports. It must run and be tested in Node.
 - Rendering (PixiJS) only reads game state and sends player input; it never owns rules.
 - **Ticks yield events:** `tickSteps` resolves a tick one unit at a time and yields a `TickEvent` (move, hit, status) after each, with state updated up to that point. The view plays events in order; animations hook in there. `tick` runs it all at once (tests, simulations).

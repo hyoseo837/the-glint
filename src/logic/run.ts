@@ -1,9 +1,12 @@
 // A run: the map of rooms and the hero's way through it. Plain data, no rendering.
 
+import { type ActivePotion, type GrowthConfig, addXp, drinkPotion, rollLevelChoices, tickPotions } from './growth.ts';
 import { type Rng, pick, pickWeighted, randInt } from './random.ts';
+import { type Modifier, type Stats, withModifiers } from './stats.ts';
 
-export type RoomType = 'fight' | 'elite' | 'heal' | 'boss';
+export type RoomType = 'fight' | 'elite' | 'heal' | 'shop' | 'boss';
 export type FightTier = 'fight' | 'elite' | 'boss';
+const isFight = (type: RoomType): type is FightTier => type === 'fight' || type === 'elite' || type === 'boss';
 
 /** How an act's map is built. Content data. */
 export interface ActConfig {
@@ -16,11 +19,13 @@ export interface ActConfig {
   /** First floor (0-based) where rooms other than fights can appear. */
   specialFrom: number;
   /** Chances for rooms between `specialFrom` and the heal floor before the boss. */
-  weights: Partial<Record<'fight' | 'elite' | 'heal', number>>;
+  weights: Partial<Record<'fight' | 'elite' | 'heal' | 'shop', number>>;
   /** A heal room restores this share of max HP (rounded up). */
   healFraction: number;
   /** Encounter names to draw from for each fight tier. */
   encounters: Record<FightTier, string[]>;
+  /** XP and gold for winning a fight of each tier. */
+  rewards: Record<FightTier, { xp: number; gold: number }>;
 }
 
 export interface Room {
@@ -38,13 +43,32 @@ export interface Room {
 
 export interface Run {
   act: ActConfig;
+  growth: GrowthConfig;
+  /** ponytail: a closure, so a mid-run save will need a serializable RNG state instead. */
+  rng: Rng;
   rooms: Room[];
   /** Rooms entered so far, in order; the last one is where the hero is. */
   path: number[];
+  /** The hero's stats before any run growth. Use heroStats() for the real numbers. */
+  heroBase: Stats;
+  /** Bonuses picked at level-ups; they last the whole run. */
+  bonuses: Modifier[];
+  potions: ActivePotion[];
   hp: number;
-  maxHp: number;
-  /** map = choosing the next room, fight = in the current room's fight, won/lost = run over. */
-  state: 'map' | 'fight' | 'won' | 'lost';
+  level: number;
+  /** XP toward the next level. */
+  xp: number;
+  gold: number;
+  /** Level-ups won but not picked yet; `offer` is the current pick. */
+  pendingLevels: number;
+  offer: Modifier[];
+  /** Potion ids still for sale in the current shop. */
+  stock: string[];
+  /**
+   * map = choosing the next room, fight = in the current room's fight, levelUp = picking a bonus,
+   * shop = in a shop, won/lost = run over.
+   */
+  state: 'map' | 'fight' | 'levelUp' | 'shop' | 'won' | 'lost';
 }
 
 /**
@@ -86,7 +110,7 @@ export function generateMap(rng: Rng, act: ActConfig): Room[] {
       floor,
       col: c % cols,
       type,
-      ...(type === 'heal' ? {} : { encounter: pick(rng, act.encounters[type]) }),
+      ...(isFight(type) ? { encounter: pick(rng, act.encounters[type]) } : {}),
       next: floor === floors - 1 ? [bossId] : [...(links.get(c) ?? [])].map((n) => idOf.get(n)!).sort((a, b) => a - b),
     };
   });
@@ -101,8 +125,30 @@ function roomType(rng: Rng, act: ActConfig, floor: number): Exclude<RoomType, 'b
   return pickWeighted(rng, act.weights);
 }
 
-export function newRun(act: ActConfig, rng: Rng, maxHp: number): Run {
-  return { act, rooms: generateMap(rng, act), path: [], hp: maxHp, maxHp, state: 'map' };
+export function newRun(act: ActConfig, growth: GrowthConfig, rng: Rng, heroBase: Stats): Run {
+  return {
+    act,
+    growth,
+    rng,
+    rooms: generateMap(rng, act),
+    path: [],
+    heroBase,
+    bonuses: [],
+    potions: [],
+    hp: heroBase.maxHp,
+    level: 0,
+    xp: 0,
+    gold: 0,
+    pendingLevels: 0,
+    offer: [],
+    stock: [],
+    state: 'map',
+  };
+}
+
+/** The hero's stats right now: base + level-up bonuses + active potions. */
+export function heroStats(run: Run): Stats {
+  return withModifiers(run.heroBase, [...run.bonuses, ...run.potions.flatMap((a) => a.potion.modifiers)]);
 }
 
 export function currentRoom(run: Run): Room | undefined {
@@ -117,23 +163,79 @@ export function nextRooms(run: Run): Room[] {
   return here ? here.next.map((id) => run.rooms[id]!) : run.rooms.filter((r) => r.floor === 0);
 }
 
-/** Moves into a room. Heal rooms take effect at once; fight rooms wait for finishFight. */
+/** Moves into a room. Heal rooms take effect at once; shops open; fight rooms wait for finishFight. */
 export function enterRoom(run: Run, id: number): void {
   const room = nextRooms(run).find((r) => r.id === id);
   if (!room) throw new Error(`Room ${id} can't be entered now`);
   run.path.push(id);
-  if (room.type === 'heal') run.hp = Math.min(run.maxHp, run.hp + Math.ceil(run.maxHp * run.act.healFraction));
-  else run.state = 'fight';
+  const maxHp = heroStats(run).maxHp;
+  if (room.type === 'heal') run.hp = Math.min(maxHp, run.hp + Math.ceil(maxHp * run.act.healFraction));
+  else if (room.type === 'shop') {
+    run.stock = run.growth.potions.map((p) => p.id);
+    run.state = 'shop';
+  } else run.state = 'fight';
 }
 
-/** Ends the current room's fight with the hero's remaining HP (0 or less = the run is lost). */
+/**
+ * Ends the current room's fight with the hero's remaining HP (0 or less = the run is lost).
+ * Potions count down either way. A win pays XP and gold; level-ups wait to be picked.
+ */
 export function finishFight(run: Run, hpLeft: number): void {
   if (run.state !== 'fight') throw new Error('No fight in progress');
+  run.potions = tickPotions(run.potions);
   if (hpLeft <= 0) {
     run.hp = 0;
     run.state = 'lost';
     return;
   }
-  run.hp = Math.min(run.maxHp, hpLeft);
-  run.state = currentRoom(run)!.type === 'boss' ? 'won' : 'map';
+  run.hp = Math.min(heroStats(run).maxHp, hpLeft);
+  const type = currentRoom(run)!.type as FightTier;
+  if (type === 'boss') {
+    run.state = 'won';
+    return;
+  }
+  const reward = run.act.rewards[type];
+  run.gold += reward.gold;
+  const grown = addXp(run.growth, run.level, run.xp, reward.xp);
+  run.level = grown.level;
+  run.xp = grown.xp;
+  run.pendingLevels += grown.levels;
+  nextLevelUp(run);
+}
+
+/** Offers the next pending level-up, or returns to the map. */
+function nextLevelUp(run: Run): void {
+  if (run.pendingLevels > 0) {
+    run.offer = rollLevelChoices(run.rng, run.growth);
+    run.state = 'levelUp';
+  } else {
+    run.offer = [];
+    run.state = 'map';
+  }
+}
+
+/** Takes one of the offered level-up bonuses. Max HP bonuses also heal by the same amount. */
+export function pickLevelUp(run: Run, index: number): void {
+  const bonus = run.offer[index];
+  if (run.state !== 'levelUp' || !bonus) throw new Error(`No level-up choice ${index}`);
+  run.bonuses.push(bonus);
+  if (bonus.stat === 'maxHp') run.hp += bonus.add;
+  run.pendingLevels--;
+  nextLevelUp(run);
+}
+
+/** Buys and drinks a potion from the current shop. Each potion is sold once per shop. */
+export function buyPotion(run: Run, id: string): void {
+  const potion = run.growth.potions.find((p) => p.id === id);
+  if (run.state !== 'shop' || !potion || !run.stock.includes(id)) throw new Error(`${id} isn't for sale here`);
+  if (run.gold < potion.price) throw new Error(`Not enough gold for ${id}`);
+  run.gold -= potion.price;
+  run.stock = run.stock.filter((s) => s !== id);
+  drinkPotion(run.potions, potion);
+}
+
+export function leaveShop(run: Run): void {
+  if (run.state !== 'shop') throw new Error('Not in a shop');
+  run.stock = [];
+  run.state = 'map';
 }

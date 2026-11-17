@@ -1,7 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import type { GrowthConfig } from './growth.ts';
 import { createRng } from './random.ts';
-import { type ActConfig, enterRoom, finishFight, generateMap, newRun, nextRooms } from './run.ts';
+import {
+  type ActConfig,
+  type FightTier,
+  type Run,
+  buyPotion,
+  enterRoom,
+  finishFight,
+  generateMap,
+  heroStats,
+  leaveShop,
+  newRun,
+  nextRooms,
+  pickLevelUp,
+} from './run.ts';
+import { BASE_STATS } from './stats.ts';
 
 const act: ActConfig = {
   floors: 9,
@@ -11,7 +26,11 @@ const act: ActConfig = {
   weights: { fight: 6, elite: 2, heal: 2 },
   healFraction: 0.3,
   encounters: { fight: ['f1', 'f2'], elite: ['e1'], boss: ['b1'] },
+  rewards: { fight: { xp: 10, gold: 15 }, elite: { xp: 25, gold: 35 }, boss: { xp: 0, gold: 0 } },
 };
+/** Never levels up, so the map tests can walk straight through. */
+const noLevels: GrowthConfig = { xpBase: 1e9, xpStep: 0, levelChoices: 3, levelPool: [], potions: [] };
+const hero = { ...BASE_STATS, maxHp: 10 };
 const SEEDS = Array.from({ length: 200 }, (_, i) => i + 1);
 
 test('the same seed gives the same map', () => {
@@ -49,14 +68,14 @@ test('room types follow the floor rules', () => {
     for (const r of generateMap(createRng(seed), act)) {
       if (r.floor < act.specialFrom) assert.equal(r.type, 'fight');
       if (r.floor === act.floors - 1) assert.equal(r.type, 'heal');
-      if (r.type === 'heal') assert.equal(r.encounter, undefined);
-      else assert.ok(act.encounters[r.type].includes(r.encounter!));
+      if (r.type === 'heal' || r.type === 'shop') assert.equal(r.encounter, undefined);
+      else assert.ok(act.encounters[r.type as FightTier].includes(r.encounter!));
     }
   }
 });
 
 test('a run: rooms in order, HP carries over, heal caps at max', () => {
-  const run = newRun(act, createRng(3), 10);
+  const run = newRun(act, noLevels, createRng(3), hero);
   assert.throws(() => enterRoom(run, run.rooms.length - 1), /can't be entered/); // the boss, from the start
   enterRoom(run, nextRooms(run)[0]!.id);
   assert.equal(run.state, 'fight');
@@ -80,9 +99,102 @@ test('a run: rooms in order, HP carries over, heal caps at max', () => {
 });
 
 test('a run is lost when the hero falls', () => {
-  const run = newRun(act, createRng(3), 10);
+  const run = newRun(act, noLevels, createRng(3), hero);
   enterRoom(run, nextRooms(run)[0]!.id);
   finishFight(run, 0);
   assert.deepEqual([run.state, run.hp], ['lost', 0]);
   assert.throws(() => finishFight(run, 5), /No fight/);
+});
+
+// --- Growth: XP, levels, gold, shop, potions ---
+
+const growth: GrowthConfig = {
+  xpBase: 20,
+  xpStep: 10,
+  levelChoices: 3,
+  levelPool: [
+    { stat: 'maxHp', add: 15 },
+    { stat: 'power', add: 2 },
+    { stat: 'defense', add: 15 },
+    { stat: 'haste', add: 5 },
+  ],
+  potions: [
+    { id: 'strength', name: 'Strength', price: 40, fights: 3, modifiers: [{ stat: 'power', add: 3 }] },
+    { id: 'iron skin', name: 'Iron skin', price: 40, fights: 2, modifiers: [{ stat: 'defense', add: 50 }] },
+  ],
+};
+
+/** A run whose first room is `type`, entered (fights wait for finishFight). */
+function runInto(type: Run['rooms'][number]['type'], hp = 100): Run {
+  const run = newRun(act, growth, createRng(5), { ...BASE_STATS, maxHp: 100 });
+  run.hp = hp;
+  run.rooms.find((r) => r.floor === 0)!.type = type; // ponytail: test-only override of the map
+  enterRoom(run, nextRooms(run).find((r) => r.type === type)!.id);
+  return run;
+}
+
+test('winning fights pays XP and gold; level-ups wait for a pick of distinct bonuses', () => {
+  const run = runInto('elite', 50);
+  finishFight(run, 50); // 25 XP: level 1 (needs 20), 5 toward level 2
+  assert.deepEqual([run.level, run.xp, run.gold, run.state], [1, 5, 35, 'levelUp']);
+  assert.equal(run.offer.length, 3);
+  assert.equal(new Set(run.offer.map((m) => m.stat)).size, 3);
+  assert.deepEqual(nextRooms(run), []); // no moving on before picking
+
+  const hpBonus = run.offer.findIndex((m) => m.stat === 'maxHp');
+  const pick = hpBonus >= 0 ? hpBonus : 0;
+  const chosen = run.offer[pick]!;
+  const before = heroStats(run)[chosen.stat];
+  pickLevelUp(run, pick);
+  assert.equal(run.state, 'map');
+  assert.equal(heroStats(run)[chosen.stat], before + chosen.add);
+  if (chosen.stat === 'maxHp') assert.equal(run.hp, 65); // Max HP bonuses heal too
+});
+
+test('several level-ups at once are picked one by one', () => {
+  const run = runInto('fight');
+  run.xp = 45; // + 10 = 55: level 1 (20), level 2 (30), 5 left
+  finishFight(run, 100);
+  assert.deepEqual([run.level, run.pendingLevels], [2, 2]);
+  pickLevelUp(run, 0);
+  assert.equal(run.state, 'levelUp');
+  pickLevelUp(run, 0);
+  assert.deepEqual([run.state, run.bonuses.length], ['map', 2]);
+  assert.throws(() => pickLevelUp(run, 0), /No level-up/);
+});
+
+test('shop: potions cost gold, sell once per visit, and buff stats for their fights', () => {
+  const run = runInto('shop');
+  assert.equal(run.state, 'shop');
+  assert.throws(() => buyPotion(run, 'strength'), /Not enough gold/);
+  run.gold = 100;
+  buyPotion(run, 'strength');
+  assert.throws(() => buyPotion(run, 'strength'), /isn't for sale/);
+  buyPotion(run, 'iron skin');
+  assert.deepEqual([run.gold, heroStats(run).power, heroStats(run).defense], [20, 13, 50]);
+  leaveShop(run);
+  assert.equal(run.state, 'map');
+
+  // Each fight counts potions down: iron skin lasts 2 fights, strength 3.
+  run.rooms[run.path[0]!]!.type = 'fight'; // ponytail: test-only, fight again "here"
+  const fight = () => {
+    run.state = 'fight';
+    finishFight(run, 100);
+    run.pendingLevels = 0;
+  };
+  fight();
+  fight();
+  assert.deepEqual(run.potions.map((p) => [p.potion.id, p.fightsLeft]), [['strength', 1]]);
+  assert.equal(heroStats(run).defense, 0);
+  fight();
+  assert.deepEqual(run.potions, []);
+});
+
+test('a lost fight pays nothing; the boss ends the run', () => {
+  const lost = runInto('fight');
+  finishFight(lost, 0);
+  assert.deepEqual([lost.state, lost.gold, lost.xp], ['lost', 0, 0]);
+  const boss = runInto('boss');
+  finishFight(boss, 1);
+  assert.equal(boss.state, 'won');
 });

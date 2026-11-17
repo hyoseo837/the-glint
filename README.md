@@ -15,7 +15,8 @@ A single fight on a hex board, with five practice encounters:
 - Stats: Power, Defense, Haste, cooldowns, Lifesteal, Tenacity; crits only from conditions (vulnerable, back attacks, mid-windup targets), never chance.
 - Obstacles: rocks block movement and arrows; ponds block movement only; mortars lob over everything.
 - Deterministic enemy AI with pathfinding.
-- A generated, branching run map (fight, elite, heal and boss rooms); HP carries over between fights.
+- A generated, branching run map (fight, elite, heal, shop and boss rooms); HP carries over between fights.
+- XP and levels (pick 1 of 3 stat bonuses per level), gold, and potions bought in shops.
 
 ## Controls
 
@@ -27,7 +28,8 @@ A single fight on a hex board, with five practice encounters:
 | Esc | Cancel aiming |
 | R | Restart the fight (from the HP you entered with) |
 | Enter | Continue after a fight / new run after the run ends |
-| Tap a room, or 1–9 | Pick the next room on the map |
+| Tap a room, or 1–9 | Pick the next room on the map, a level-up bonus, or a potion in the shop |
+| Enter (in a shop) | Leave the shop |
 
 ## Run it
 

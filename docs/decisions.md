@@ -66,7 +66,7 @@ Status: Active
 - **Why:** augment timing isn't left to map luck; many tunable stats give meta nodes knobs.
 
 ### D-012 · 2026-11-15 · Shop: stat-only equipment + instant potions
-Status: Active
+Status: Active (potion duration counts fights only, per D-061)
 - **Decision:** equipment affects stats only. Potions are drunk on purchase and buff the next few rooms; no permanent upgrades from potions.
 - **Why:** keeps equipment a light layer; mechanics belong to the tree.
 
@@ -320,3 +320,9 @@ Status: Active
 - **Decision:** skill damage is a % of the user's Power (`powerPercent`); all units start at Power 10, Defense 0, Crit Damage 120%. All HP and damage numbers went ×10 (hero 100 HP), keeping balance; weak became 50%, bleed 10 per tick. Bash gets cooldown 3. Built in this step: every stat, modifiers (`{ stat, add }`, no sources yet), Defense, condition crits, Haste, cooldowns with committed, Cooldown Reduction, Tenacity, Lifesteal, Healing Bonus. Swift, triggered effects and attack tags wait until something uses them.
 - **Claude's defaults:** damage rounds to the nearest whole number once at the end of the pipeline (Power % → weak → crit → Defense), minimum 1; a back attack is a hit travelling the way the victim faces (± one direction); one crit per hit; cooldowns count tick ends after the firing tick; Lifesteal and Healing Bonus round down; Healing Bonus doesn't apply to heal rooms; Tenacity shortens every status (all are debuffs today).
 - **Why:** the user chose % of Power, the ×10 rescale and the bash cooldown. % of Power scales attacks, heals and summons by one ratio.
+
+### D-061 · 2026-11-16 · In-run growth: XP, level-up picks, gold, shop with potions
+Status: Active
+- **Decision:** winning fights pays XP and gold (fight 10/15, elite 25/35, boss nothing). Levels need 20, 30, 40, ... XP. Each level-up offers 3 random stat bonuses from a pool; the player picks one, and it lasts the run (Max HP bonuses also heal). Shop rooms join the map (weight 2, like heal) and sell potions only: Strength +3 Power, Iron skin +50 Defense, Swiftness +34% Haste, 3 fights each. Only fights count potions down. Augments stay postponed.
+- **Claude's defaults:** the bonus pool and sizes (reduction stats in small steps), potion prices (40/40/50), each potion sold once per shop visit, drinking an active potion refreshes it instead of stacking, a lost fight still counts down potions.
+- **Why:** the user chose pick-1-of-3 level-ups, the XP/gold numbers, the three potions and fights-only duration. Potions need a shop to spend gold in; selling only potions keeps it small until equipment exists.

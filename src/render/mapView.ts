@@ -8,6 +8,7 @@ const ROOM_LOOK: Record<RoomType, { color: number; letter: string }> = {
   fight: { color: 0xb8b8c8, letter: 'F' },
   elite: { color: 0xe05a47, letter: 'E' },
   heal: { color: 0x5ad17a, letter: 'H' },
+  shop: { color: 0xf2c94c, letter: 'S' },
   boss: { color: 0xb070e0, letter: 'B' },
 };
 /** The route taken, in the hero's color. */
@@ -15,7 +16,7 @@ const ROUTE_COLOR = 0x4f8cff;
 const EDGE_COLOR = 0x4a4a58;
 const BACKGROUND = 0x15151c;
 /** Pixels kept clear above and below the map (HUD on top). */
-const MARGIN_TOP = 70;
+const MARGIN_TOP = 130;
 const MARGIN_BOTTOM = 40;
 /** Largest spacing between columns and floors, in pixels. */
 const MAX_GAP_X = 110;

@@ -4,6 +4,7 @@ import { Application, Container, Text } from 'pixi.js';
 import { BASH, REND, SLASH, STEP } from './content/actions.ts';
 import { ACT_1 } from './content/acts.ts';
 import { ENCOUNTERS } from './content/encounters.ts';
+import { GROWTH } from './content/growth.ts';
 import { HERO } from './content/units.ts';
 import { arrowDirection } from './input/arrows.ts';
 import { chooseAction } from './logic/ai.ts';
@@ -26,10 +27,24 @@ import {
   type Unit,
 } from './logic/battle.ts';
 import { type Direction, type Hex, HEX_DIRECTIONS, hexAdd, hexBoard, hexDirection, hexEquals } from './logic/hex.ts';
+import { xpToNext } from './logic/growth.ts';
 import { createRng } from './logic/random.ts';
-import { currentRoom, enterRoom, finishFight, newRun, nextRooms, type Run } from './logic/run.ts';
+import {
+  buyPotion,
+  currentRoom,
+  enterRoom,
+  finishFight,
+  heroStats,
+  leaveShop,
+  newRun,
+  nextRooms,
+  pickLevelUp,
+  type Run,
+} from './logic/run.ts';
+import { BASE_STATS } from './logic/stats.ts';
 import { drawBattle, type TileInput } from './render/battleView.ts';
 import { drawMap } from './render/mapView.ts';
+import { drawMenu, type MenuOption, modifierText } from './render/menuView.ts';
 import { spawnPopups } from './render/popups.ts';
 
 const PLAYER_ID = 'hero';
@@ -77,6 +92,8 @@ document.body.appendChild(app.canvas);
 const style = { fill: 0xcccccc, fontSize: 16, fontFamily: 'monospace' };
 const arena = new Container();
 const mapLayer = new Container();
+/** Level-up picks and the shop. */
+const menuLayer = new Container();
 /** Floating combat text; not cleared on redraw, so popups outlive ticks. */
 const popupLayer = new Container();
 popupLayer.eventMode = 'none';
@@ -96,12 +113,13 @@ const actionButtons = [button('wait', 40, wait), ...skillButtons];
 // Restarting resumes the fight from its start, like quitting mid-fight will (HP as on entry).
 const restartButton = button('R: restart fight', 66 + SKILLS.length * 26 + 16, startFight);
 const continueButton = button('Enter: continue', 40, continueRun);
-const newRunButton = button('new run', 40, startNewRun);
-app.stage.addChild(arena, mapLayer, popupLayer, hud, ...actionButtons, restartButton, continueButton, newRunButton);
+/** Below the map HUD (up to four lines). */
+const newRunButton = button('new run', 104, startNewRun);
+app.stage.addChild(arena, mapLayer, menuLayer, popupLayer, hud, ...actionButtons, restartButton, continueButton, newRunButton);
 
 function startNewRun(): void {
   if (playing) return;
-  run = newRun(ACT_1, createRng(Date.now()), HERO.hp);
+  run = newRun(ACT_1, GROWTH, createRng(Date.now()), { ...BASE_STATS, maxHp: HERO.hp, ...HERO.stats });
   healed = 0;
   render();
 }
@@ -111,8 +129,9 @@ function pickRoom(id: number): void {
   const hpBefore = run.hp;
   enterRoom(run, id);
   healed = run.hp - hpBefore;
-  if (run.rooms[id]!.type !== 'heal') startFight();
-  else render();
+  const type = run.rooms[id]!.type;
+  if (type === 'heal' || type === 'shop') render();
+  else startFight();
 }
 
 /** After a fight ends: back to the map (or the end of the run) with the HP left. */
@@ -130,7 +149,7 @@ function startFight(): void {
   const name = currentRoom(run)!.encounter;
   const encounter = ENCOUNTERS.find((e) => e.name === name);
   if (!encounter) throw new Error(`Unknown encounter: ${name}`);
-  const units = encounter.units.map((u) => (u.id === PLAYER_ID ? { ...u, hp: run.hp, stats: { ...u.stats, maxHp: run.maxHp } } : u));
+  const units = encounter.units.map((u) => (u.id === PLAYER_ID ? { ...u, hp: run.hp, stats: heroStats(run) } : u));
   battle = createBattle(hexBoard(...encounter.board), units, encounter.obstacles);
   hero = getUnit(battle, PLAYER_ID);
   aiming = null;
@@ -145,14 +164,65 @@ function canAct(): boolean {
 
 function render(): void {
   const inFight = run.state === 'fight';
+  const inMenu = run.state === 'levelUp' || run.state === 'shop';
   arena.visible = popupLayer.visible = inFight;
-  mapLayer.visible = newRunButton.visible = !inFight;
+  mapLayer.visible = !inFight && !inMenu;
+  menuLayer.visible = inMenu;
+  newRunButton.visible = !inFight;
+  if (!inFight) for (const b of [...actionButtons, restartButton, continueButton]) b.visible = false;
   if (inFight) renderBattle();
+  else if (inMenu) renderMenu();
   else renderMap();
 }
 
+/** Level, XP, gold, stats and potions: what the run has grown so far. */
+function runSummary(): string {
+  const stats = heroStats(run);
+  const potions = run.potions.map((a) => `${a.potion.name} (${a.fightsLeft} fights)`).join(', ');
+  return [
+    `Lv ${run.level} (XP ${run.xp}/${xpToNext(GROWTH, run.level)})   HP ${run.hp}/${stats.maxHp}   Gold ${run.gold}`,
+    `Power ${stats.power}  Defense ${stats.defense}  Haste ${stats.haste}%  Crit ${stats.critDamage}%` +
+      `  Lifesteal ${stats.lifesteal}%  Tenacity ${stats.tenacity}%  CDR ${stats.cooldownReduction}%`,
+    ...(potions ? [`Potions: ${potions}`] : []),
+  ].join('\n');
+}
+
+/** The options of the level-up pick or the shop, numbered in order. */
+function menuOptions(): MenuOption[] {
+  if (run.state === 'levelUp') {
+    return run.offer.map((m, i) => ({ label: modifierText(m), enabled: true, onPick: () => menuPick(() => pickLevelUp(run, i)) }));
+  }
+  if (run.state !== 'shop') return [];
+  return [
+    ...GROWTH.potions.map((p) => {
+      const inStock = run.stock.includes(p.id);
+      const effect = p.modifiers.map(modifierText).join(', ');
+      return {
+        label: `${p.name}: ${effect} for ${p.fights} fights · ${inStock ? `${p.price} gold` : 'sold'}`,
+        enabled: inStock && run.gold >= p.price,
+        onPick: () => menuPick(() => buyPotion(run, p.id)),
+      };
+    }),
+    { label: 'leave', enabled: true, key: 'Enter', onPick: () => menuPick(() => leaveShop(run)) },
+  ];
+}
+
+function menuPick(choose: () => void): void {
+  if (playing) return;
+  choose();
+  render();
+}
+
+function renderMenu(): void {
+  const title =
+    run.state === 'levelUp'
+      ? `Level ${run.level - run.pendingLevels + 1}! Pick one`
+      : `Shop · ${run.gold} gold · potions are drunk at once`;
+  drawMenu(menuLayer, app.screen.width, app.screen.height, title, menuOptions());
+  hud.text = `Act 1   ${runSummary()}`;
+}
+
 function renderMap(): void {
-  for (const b of [...actionButtons, restartButton, continueButton]) b.visible = false;
   drawMap(mapLayer, run, app.screen.width, app.screen.height, pickRoom);
   const status =
     run.state === 'won'
@@ -160,7 +230,7 @@ function renderMap(): void {
       : run.state === 'lost'
         ? `Run over on floor ${currentRoom(run)!.floor + 1}.   Enter: new run`
         : `pick the next room: tap it or press its number${healed ? `   rested: +${healed} HP` : ''}`;
-  hud.text = `Act 1   HP ${run.hp}/${run.maxHp}   ${status}   (F fight, E elite, H heal, B boss)`;
+  hud.text = `Act 1   ${status}   (F fight, E elite, H heal, S shop, B boss)\n${runSummary()}`;
 }
 
 function renderBattle(): void {
@@ -262,11 +332,18 @@ window.addEventListener('keydown', (e) => {
   const skill = SKILLS.find((s) => s.key === e.code);
   const digit = /^Digit([1-9])$/.exec(e.code);
   if (digit) {
-    const room = nextRooms(run)[Number(digit[1]) - 1];
-    if (room) pickRoom(room.id);
+    const i = Number(digit[1]) - 1;
+    if (run.state === 'levelUp' || run.state === 'shop') {
+      const option = menuOptions().filter((o) => !o.key)[i];
+      if (option?.enabled) option.onPick();
+    } else {
+      const room = nextRooms(run)[i];
+      if (room) pickRoom(room.id);
+    }
   } else if (e.code === 'Enter') {
     if (run.state === 'fight') continueRun();
-    else if (run.state !== 'map') startNewRun();
+    else if (run.state === 'shop') menuPick(() => leaveShop(run));
+    else if (run.state === 'won' || run.state === 'lost') startNewRun();
   } else if (dir !== undefined) act(dir);
   else if (e.code === 'Space') wait();
   else if (e.code === 'Escape' && aiming) {
