@@ -29,3 +29,4 @@ Use these terms consistently in code, docs and conversation.
 - **Level-up bonus**: the stat bonus picked (1 of 3) at each level-up. Lasts the run. Not an augment.
 - **Potion**: a stat buff bought in a shop, drunk at once, lasting a few fights.
 - **Run**: one attempt from act 1 to the end (or death).
+- **Lobby**: the screen outside a run, where runs start and the meta tree and skill loadout live. Not built yet.

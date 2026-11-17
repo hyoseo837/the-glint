@@ -4,16 +4,26 @@ Collected from the design docs. When one is answered, update the relevant design
 
 ## Next topics
 
-**Where things stand (2026-11-16):** in-run growth (XP, levels with a pick of 3 stat bonuses, gold, a shop selling potions) on top of the stat system (Power, Defense, crits, Haste, cooldowns, Tenacity, Lifesteal, modifiers; numbers ×10, hero 100 HP) under a playable combat slice (69-tile hex board with obstacles, shared tick clock, movement, hits with facing-relative patterns, interrupts and keywords, statuses and knockback, deterministic enemy AI with pathfinding, one-by-one playback with popups) inside a one-act run: a generated branching map of fight, elite, heal, shop and boss rooms, HP carrying over. Details: `design/combat.md`, `design/keywords.md`, `design/battle-ui.md`, `design/run.md`.
+**Where things stand (end of 2026-11-16, all merged to `main`):**
+- **Combat:** 69-tile hex board with obstacles, shared tick clock, one-tile steps, facing, tile-locked hit patterns, interrupt keywords (unflinching, chip, breaker, committed), statuses (bleed, weak, vulnerable, stun, rooted), knockback, deterministic enemy AI with pathfinding, one-by-one playback with popups. Details: `design/combat.md`, `design/keywords.md`, `design/battle-ui.md`.
+- **Stats:** every stat in `design/stats.md` plus the modifier layer; damage = skill % of Power through weak, crit and Defense; condition-only crits; Haste; cooldowns (bash has 3). Numbers are ×10 (hero 100 HP).
+- **Run:** one act on a generated branching map (fight, elite, heal, shop, boss), HP carrying over, XP and levels with a pick of 3 stat bonuses, gold, potions from shops. Details: `design/run.md`.
+- **Not built:** anything outside a single run (no lobby, no meta tree, no saving), augments, upgrade and event rooms, equipment, swift actions, triggered effects.
 
-Suggested order (the user decides):
+**Next (user's plan): the lobby and the meta tree.** The lobby is the screen outside a run: start a run, the meta tree, equipping unlocked skills. Settle with the user before building (ask with recommended defaults):
+- What the lobby holds in the first slice (start run, tree view, skill loadout, account/cosmetics later?).
+- Meta points: the rough draft in `design/progression.md` (1 point per room cleared, minor node 2, major node 5, lean stingy). Confirm or replace.
+- The first tree: how many nodes, which directions, what minor and major nodes do. Nodes should use the shared effect system (modifiers now; triggered effects are not built yet, `design/stats.md`).
+- Saving: the tree must persist between sessions. Browser storage first (it can be wiped; cloud save later, `tech.md`), with a save-format version.
+- Respec and limits: still open below (paid removal vs undo window, node cap).
+
+After that (the user decides):
 1. **Augments**, once there's a draft (every 3 levels, `design/run.md`).
 2. **Run, other rooms:** upgrade (skill levels), event; equipment in the shop.
 3. **Run, mid-run save** between rooms (the run's RNG must become serializable first).
 4. **Rest of the stat design** when something needs it: swift actions with charges, triggered effects, attack tags, enemy resistances (`design/stats.md`).
 5. **Random-play simulation in the repo** (e.g. `npm run sim`): every encounter × idle and random players, reporting wins/losses/ticks.
 6. **More combat rules** as needed: feints, tracking hits, frozen and other statuses, knockback collision damage, destructible obstacles (see the questions below).
-7. Then the meta tree (`design/progression.md`).
 
 Deferred until the theme, art style and sprites exist: **postures and the glint** (distinct windup visuals, a flash before a hit lands, playing without threat tiles). It's a visual problem and would have to be redone with real art.
 

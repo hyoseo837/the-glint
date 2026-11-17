@@ -326,3 +326,8 @@ Status: Active
 - **Decision:** winning fights pays XP and gold (fight 10/15, elite 25/35, boss nothing). Levels need 20, 30, 40, ... XP. Each level-up offers 3 random stat bonuses from a pool; the player picks one, and it lasts the run (Max HP bonuses also heal). Shop rooms join the map (weight 2, like heal) and sell potions only: Strength +3 Power, Iron skin +50 Defense, Swiftness +34% Haste, 3 fights each. Only fights count potions down. Augments stay postponed.
 - **Claude's defaults:** the bonus pool and sizes (reduction stats in small steps), potion prices (40/40/50), each potion sold once per shop visit, drinking an active potion refreshes it instead of stacking, a lost fight still counts down potions.
 - **Why:** the user chose pick-1-of-3 level-ups, the XP/gold numbers, the three potions and fights-only duration. Potions need a shop to spend gold in; selling only potions keeps it small until equipment exists.
+
+### D-062 · 2026-11-16 · Next: lobby and meta tree
+Status: Active
+- **Decision:** the next work is the lobby (the screen outside a run) and the meta tree system, ahead of augments and the other run rooms.
+- **Why:** the user's plan at the end of the 2026-11-16 session: the run loop is playable, so what's missing is progress that lasts between runs.
