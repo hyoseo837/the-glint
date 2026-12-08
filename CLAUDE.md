@@ -1,6 +1,6 @@
 # The Glint: A Turn-Based Roguelike (working title)
 
-A hobby turn-based roguelike for the web. Stage: **early combat slice + first run map** (arena, clock, movement, hits, interrupts, facing, statuses, obstacles, enemy AI, stat system, one-act branching map with fight/elite/heal/shop/boss rooms, XP/levels/gold/potions built).
+A hobby turn-based roguelike for the web. Stage: **early combat slice + first run map** (arena, clock, movement, hits, interrupts, facing, statuses, obstacles, enemy AI, stat system, one-act branching map with fight/elite/heal/shop/boss rooms, XP/levels/gold/potions built). Next: the lobby and the meta tree, which is the core of build-crafting. Art is postponed.
 Stack: TypeScript + PixiJS (see `docs/tech.md`).
 Dev environment: WSL + nvm (`nvm use`), project on the WSL filesystem, dev server opened from the Windows browser via localhost (see `docs/tech.md`).
 
@@ -13,7 +13,7 @@ Dev environment: WSL + nvm (`nvm use`), project on the WSL filesystem, dev serve
 | Stats, damage, crits, cooldowns, Haste, effect system | `docs/design/stats.md` |
 | Action keywords, statuses, interrupts | `docs/design/keywords.md` |
 | Battle controls, playback, feedback, encounters | `docs/design/battle-ui.md` |
-| Run map, rooms, levels, augments, shop | `docs/design/run.md` |
+| Run map, rooms, levels, shop | `docs/design/run.md` |
 | Meta tree, points, account identity | `docs/design/progression.md` |
 | Co-op / world & art | `docs/design/coop.md`, `docs/design/world-art.md` |
 | Stack, architecture rules, testing | `docs/tech.md` |
@@ -26,11 +26,20 @@ Dev environment: WSL + nvm (`nvm use`), project on the WSL filesystem, dev serve
 - Current state and the suggested next steps: `docs/open-questions.md` → Next topics.
 - How to run, code map, workflow (feature branches, commit/merge only when asked): `docs/tech.md`.
 
+## Working with the user
+
+- The user is the director and playtester, not a technical expert. They decide what's fun, the design direction and priorities.
+- Make technical decisions yourself (architecture, code structure, libraries, tests). Log significant ones in `docs/decisions.md` with the reason; don't ask for approval on them.
+- Ask the user only about design, game feel and priorities, in plain language with concrete options, not code.
+- For larger features, propose a short plan first (what changes for the player, rough steps), then proceed after approval.
+- After finishing work, summarize what changed from the player's point of view and what to try in the game. Skip code details unless asked.
+
 ## The design is a living draft
 
 - Everything in `docs/` can change at any time. **The user's latest instruction always wins over the docs.**
 - Don't argue against a new direction because a doc says otherwise, and don't steer work back toward the docs unprompted.
 - Items marked *(idea)* are unconfirmed suggestions. Don't build on them as if they were decided.
+- Installed skills give general advice. When a skill's guidance conflicts with this project's docs (e.g. deterministic enemy AI, turn-based clock, logic/rendering split), the project docs win, and the user's latest instruction wins over both.
 
 ## Keeping docs current (required)
 
@@ -45,4 +54,4 @@ Stale docs act as wrong instructions, so whenever a decision is made or changed,
 - Use the terms in `docs/glossary.md` (e.g. map stops are "rooms", meta tree points are "nodes").
 - English everywhere: in-game text, logs, docs, code comments.
 - Game logic is plain TypeScript with no PixiJS or DOM imports, testable in Node. Rendering never owns rules.
-- Content (skills, units, augments, nodes, rooms, encounters) is data, not special-case code.
+- Content (skills, units, nodes, rooms, encounters) is data, not special-case code.

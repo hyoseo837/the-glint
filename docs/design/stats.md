@@ -40,7 +40,7 @@ Start with few stats; add a new one only when two or more sources need it. Speed
 ## Damage
 
 - One damage type; no physical/magic split.
-- Attacks carry **tags** (melee, ranged, spell, fire, ...). Tags are used only for synergies (augments, nodes) and enemy mechanics.
+- Attacks carry **tags** (melee, ranged, spell, fire, ...). Tags are used only for synergies (e.g. nodes) and enemy mechanics.
 - Enemy **resistances** are enemy specs (properties of specific enemies), not stats. They are conditional or temporary (e.g. resists spells only while its shield is up; melee or breaker breaks the shield), clearly visible, rare, and shown on the run map for elites. No hard counters to a whole build.
 
 ## Crits
@@ -59,7 +59,7 @@ Start with few stats; add a new one only when two or more sources need it. Speed
 - The cooldown starts when the action fires (its first active tick) and counts tick ends after that tick: cooldown 3 fired on tick 2 is ready again on tick 6. Skill buttons show the ticks left.
 - Built: **bash** has cooldown 3 (it's the only breaker).
 - Cancelled or interrupted actions don't trigger the cooldown, unless the skill has the **committed** keyword: its cooldown starts even when the action is interrupted.
-- Other timing changes come from upgrade rooms (per-skill windup/recovery numbers) and augments.
+- Other timing changes come from upgrade rooms (per-skill windup/recovery numbers).
 
 ## Interrupt keywords (not stats)
 
@@ -68,7 +68,7 @@ Interrupts are decided by keywords, not stats: **chip** (hit never interrupts), 
 ## Movement
 
 - No Move stat. Basic movement is always 1 tile per move action.
-- Mobility comes from Swift steps and dash/leap skills, with charges and cooldowns set by skills, nodes and augments.
+- Mobility comes from Swift steps and dash/leap skills, with charges and cooldowns set by skills and nodes.
 
 ## Swift actions
 
@@ -79,11 +79,10 @@ Interrupts are decided by keywords, not stats: **chip** (hit never interrupts), 
 
 ## Effect system
 
-How anything changes stats. Three layers, shared by augments, nodes, equipment and potions:
+How anything changes stats. Three layers, shared by meta nodes, equipment and potions (and level-up bonuses, while they exist):
 
 1. **Stats:** the list above, plus numeric effects reused by two or more sources.
-2. **Modifiers:** one shared way for any source to change stats. Built: `{ stat, add }`, summed onto the unit's stats, reduction stats capped at 100 (no sources use them yet).
-3. **Triggered effects:** event → condition → effect (e.g. onInterrupt, onHit, onWindupStart, onKill, onCounter).
+2. **Modifiers:** one shared way for any source to change stats. Built: `{ stat, add }`, summed onto the unit's stats, reduction stats capped at 100; used by level-up bonuses and potions.
+3. **Triggered effects:** event → condition → effect (e.g. onInterrupt, onHit, onWindupStart, onKill, onCounter). Not built as a general system yet; the status rule hooks (`keywords.md`, `src/logic/statuses.ts`) are an early form of it.
 
 - Rule: a number used by two or more sources becomes a stat; anything one-off or conditional is a triggered effect.
-- An augment is data made of modifiers plus triggered effects. Common augments mostly use modifiers; rare and legendary ones use triggers.

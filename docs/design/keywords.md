@@ -27,7 +27,7 @@ A hit on a unit that is in its **windup** interrupts (disturbs) that action, dep
 
 ## Statuses (built)
 
-A hit can apply any number of statuses, each with a duration in ticks and a potency. Each status is a rule made of optional hooks, so new ones (frozen, ...) are one entry in `src/logic/statuses.ts`.
+A hit can apply any number of statuses, each with a duration in ticks and a potency. Each status is a rule made of optional hooks, so new ones (frozen, ...) are one entry in `src/logic/statuses.ts`. These hooks are an early form of triggered effects (`stats.md` → Effect system).
 
 | Status | Effect |
 |---|---|

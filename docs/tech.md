@@ -38,7 +38,7 @@
 - Rendering (PixiJS) only reads game state and sends player input; it never owns rules.
 - **Ticks yield events:** `tickSteps` resolves a tick one unit at a time and yields a `TickEvent` (move, hit, status) after each, with state updated up to that point. The view plays events in order; animations hook in there. `tick` runs it all at once (tests, simulations).
 - **Randomness is seeded** (`random.ts`), never `Math.random`, so maps and rewards can be reproduced from a seed (tests, saves).
-- **Data-driven:** skills, units, augments, nodes, rooms and encounters are plain data. Add content as data, not as special-case code.
+- **Data-driven:** skills, units, nodes, rooms and encounters are plain data. Add content as data, not as special-case code.
 
 ## Persistence
 

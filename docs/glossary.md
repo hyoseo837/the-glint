@@ -15,7 +15,7 @@ Use these terms consistently in code, docs and conversation.
 - **Facing**: the hex direction a unit points, set by its last action. **Front** = facing ± one direction (180°); the rest is the back.
 - **Speed**: fixed unit property that orders enemy resolution within a tick (the player always resolves first). There is no Speed stat.
 - **Stat**: a number on a unit that sources can change (Max HP, Power, Defense, Haste, ...). See `design/stats.md`.
-- **Modifier**: the one shared way any source (augment, node, equipment, potion) changes a stat.
+- **Modifier**: the one shared way any source (node, equipment, potion, level-up bonus) changes a stat.
 - **Triggered effect**: event → condition → effect (e.g. on interrupt, heal). For one-off or conditional effects.
 - **Crit**: a hit that deals Crit Damage % of its damage (base 120%). Never random: only from conditions (vulnerable target, back attack, mid-windup target) or skills that say so.
 - **Swift action**: a player action with the swift keyword: no windup or recovery, doesn't advance time, limited by charges.
@@ -25,8 +25,7 @@ Use these terms consistently in code, docs and conversation.
 - **Projectile**: a hit that travels in straight lines and is stopped by projectile-blocking obstacles. Lobbed hits (mortar) and melee ignore obstacles.
 - **Keyword**: a tag on an action with a rule attached (e.g. unflinching, chip, breaker). See `design/keywords.md`.
 - **Feint**: an action whose posture looks identical to another's but punishes the expected response.
-- **Augment**: a random, in-run build modifier, offered every few levels.
-- **Level-up bonus**: the stat bonus picked (1 of 3) at each level-up. Lasts the run. Not an augment.
+- **Level-up bonus**: the stat bonus picked (1 of 3) at each level-up. Lasts the run.
 - **Potion**: a stat buff bought in a shop, drunk at once, lasting a few fights.
 - **Run**: one attempt from act 1 to the end (or death).
 - **Lobby**: the screen outside a run, where runs start and the meta tree and skill loadout live. Not built yet.

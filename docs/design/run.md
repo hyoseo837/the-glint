@@ -1,9 +1,22 @@
 # Run structure & in-run growth
 
+## What makes runs differ
+
+The meta tree is the core of build-crafting (`progression.md`). Variety within a run comes from:
+- the route taken on the room map
+- enemy encounters
+- which skills you upgrade, combined with level-gated tree nodes
+- shop equipment and potions
+- events
+
 ## Run map
 
 - Slay the Spire-style branching map of **rooms**, fully visible (no fog or hidden rooms). Route planning is part of the strategy.
-- Room types: fight, elite, boss, heal, upgrade, shop, event. No augment room.
+- Room types: fight, elite, boss, heal, upgrade, shop, event.
+  - *(idea)* Fight: 1–3 enemies, pays XP and gold. Elite: harder, pays more of both.
+  - *(idea)* Boss: last room of an act, with unique mechanics (concepts in `world-art.md`).
+  - *(idea)* Heal: restores HP (final amount undecided; built value below).
+  - *(idea)* Event: a short choice with risk and reward.
 - **Length (target):** 3 acts × ~30 minutes ≈ 1.5 hours per full run, with ~10 rooms per act. This is an estimate to revisit once real fight lengths are known.
 - **Mid-run save/resume** is required from the start. Saves happen between rooms; quitting mid-battle restarts that battle on return.
 
@@ -19,7 +32,7 @@
 - **Map screen:** drawn bottom to top; rooms are letters in circles (F, E, H, S, B). The HUD shows level, XP, HP, gold, the hero's stats and active potions. Rooms you can enter are outlined white and numbered: tap one or press its number. The route taken is drawn in blue; skipped rooms fade.
 - All numbers are knobs in `src/content/acts.ts`.
 
-## Levels and augments
+## Levels
 
 - **Levels** (like League of Legends): each run starts at level 0. Fights give XP, and level-ups raise stats (`stats.md`).
 - **Built:**
@@ -28,12 +41,7 @@
   - **Each level-up: pick 1 of 3 stat bonuses**, drawn at random (no repeats within one offer) from: +15 Max HP, +2 Power, +15 Defense, +5% Haste, +20% Crit Damage, +8% Lifesteal, +10% Tenacity, +10% Cooldown Reduction. A Max HP bonus also heals by the same amount. Several level-ups at once are picked one after another. Bonuses last the whole run.
   - Reduction stats come in small steps, since they're meant to be hard to get.
   - Numbers are knobs in `src/content/acts.ts` (rewards) and `src/content/growth.ts` (XP curve, bonus pool, potions).
-- **Augments:** pick one every 3 levels; augments come only from level-ups.
-  - They are random, so they amplify or twist the build the tree gives you rather than change playstyle. Only rare ones change playstyle. Think Slay the Spire relics, but more impactful.
-  - An augment is data made of modifiers plus triggered effects (`stats.md` → Effect system). Common ones mostly use modifiers; rare and legendary ones use triggers. Synergies key off attack tags.
-  - **Postponed:** no augment draft yet.
-  - Tune XP so a run gives the desired number of augments.
-  - *(idea)* Weight the augment pool by the player's tree investment.
+- **Undecided:** whether in-run levels stay at all (see Open questions).
 
 ## Upgrade room
 
@@ -52,5 +60,5 @@
 
 ## Open questions
 
-- How many augments per run?
+- Keep in-run levels (growth stats only), or remove them too? They existed mainly to grant build picks that have since been removed.
 - Is equipment run-only or kept on the account?

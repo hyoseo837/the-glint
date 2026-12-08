@@ -31,7 +31,7 @@ Status: Active
 - **Why:** identity should come from where the player invests; mixing multiplies variety without adding classes.
 
 ### D-005 · 2026-11-15 · Augments amplify builds rather than change them
-Status: Active
+Status: Superseded by D-063
 - **Decision:** augments twist or strengthen the tree's build; only rare ones change playstyle. Think Slay the Spire relics, but more impactful.
 - **Why:** augments are random; playstyle identity belongs to the tree.
 
@@ -61,7 +61,7 @@ Status: Active
 - **Decision:** map stops are "rooms"; meta tree points are "nodes". See `glossary.md`.
 
 ### D-011 · 2026-11-15 · In-run levels; augments only from level-ups
-Status: Active
+Status: Active (augments superseded by D-063; whether levels stay is open)
 - **Decision:** start each run at level 0. Level-ups raise growth stats; pick an augment every 3 levels. No augment room.
 - **Why:** augment timing isn't left to map luck; many tunable stats give meta nodes knobs.
 
@@ -96,7 +96,7 @@ Status: Active
 - **Decision:** low priority; don't design around it yet. Scaling idea: double enemies or HP. Combos via debuff nodes.
 
 ### D-019 · 2026-11-15 · Placeholder world: fantasy dungeon, goblins; pixel art idea
-Status: Active
+Status: Active (bosses superseded by D-065, art by D-066)
 - **Decision:** temporary setting and enemies, expected to change. Pixel art is the leading art idea.
 
 ### D-020 · 2026-11-15 · Tech: web, TypeScript + PixiJS
@@ -274,7 +274,7 @@ Status: Active
 - **Why:** the user chose one act, HP carry-over and working rooms only. Carry-over makes route choice (elite vs heal) matter. Heal before the boss, fights first and seeded randomness are Claude's defaults: they follow Slay the Spire and keep maps reproducible for tests and the coming mid-run save.
 
 ### D-052 · 2026-11-16 · Stat list and effect system
-Status: Active
+Status: Active (augment parts superseded by D-063)
 - **Decision:** stats are Max HP (~100 baseline), Power (the one damage stat; also scales healing and summons), Defense (damage × 100 / (100 + Defense)), Haste, Cooldown Reduction, Lifesteal, Tenacity (shortens debuffs; unrelated to interrupts), Crit Damage and Healing Bonus. Start with few stats; a number used by two or more sources becomes a stat. Augments, nodes, equipment and potions all change things through three shared layers: stats, modifiers, triggered effects (event → condition → effect). An augment is modifiers plus triggered effects; common ones mostly modifiers, rare and legendary ones triggers. All of it lives in `design/stats.md`.
 - **Why:** the user consolidated the stat design before building levels, gold and potions, which all need something to raise. One shared modifier path keeps every source as data.
 - **Replaces:** all earlier partial notes on stats, including "time-related stats (windup speed, recovery, interrupt resistance, movement) are the signature knobs" in `combat.md` and the "small HP/damage numbers" pacing lever.
@@ -290,7 +290,7 @@ Status: Active (resistances confirmed as enemy specs by D-058)
 - **Why:** keeps combat readable and free of coin flips, in line with the deterministic AI. Answers the open question of what back attacks do.
 
 ### D-055 · 2026-11-16 · Cooldowns
-Status: Active
+Status: Active (augment parts superseded by D-063)
 - **Decision:** every skill has a cooldown, default 0; only strong skills get a real one. It starts when the action fires; cancelled or interrupted actions don't trigger it. Other timing changes come from upgrade rooms (per-skill windup/recovery) and augments.
 - **Why:** gives strong skills a cost without adding resources, and an interrupt doesn't also punish the victim with a cooldown.
 
@@ -301,7 +301,7 @@ Status: Active (swift limited by charges, name final, per D-058)
 - **Replaces:** movement as a time stat (D-031's note) and the open question about multi-tile moves and movement stats.
 
 ### D-057 · 2026-11-16 · Stats before growth; augments postponed
-Status: Active
+Status: Active (augments superseded by D-063)
 - **Decision:** the stat system comes before XP, levels, gold and potions. Augments are postponed until there's a draft for them.
 - **Why:** level-ups and potions need stats to raise; the user has no augment draft yet.
 
@@ -322,12 +322,39 @@ Status: Active
 - **Why:** the user chose % of Power, the ×10 rescale and the bash cooldown. % of Power scales attacks, heals and summons by one ratio.
 
 ### D-061 · 2026-11-16 · In-run growth: XP, level-up picks, gold, shop with potions
-Status: Active
+Status: Active (augment parts superseded by D-063)
 - **Decision:** winning fights pays XP and gold (fight 10/15, elite 25/35, boss nothing). Levels need 20, 30, 40, ... XP. Each level-up offers 3 random stat bonuses from a pool; the player picks one, and it lasts the run (Max HP bonuses also heal). Shop rooms join the map (weight 2, like heal) and sell potions only: Strength +3 Power, Iron skin +50 Defense, Swiftness +34% Haste, 3 fights each. Only fights count potions down. Augments stay postponed.
 - **Claude's defaults:** the bonus pool and sizes (reduction stats in small steps), potion prices (40/40/50), each potion sold once per shop visit, drinking an active potion refreshes it instead of stacking, a lost fight still counts down potions.
 - **Why:** the user chose pick-1-of-3 level-ups, the XP/gold numbers, the three potions and fights-only duration. Potions need a shop to spend gold in; selling only potions keeps it small until equipment exists.
 
 ### D-062 · 2026-11-16 · Next: lobby and meta tree
-Status: Active
+Status: Active (augment parts superseded by D-063)
 - **Decision:** the next work is the lobby (the screen outside a run) and the meta tree system, ahead of augments and the other run rooms.
 - **Why:** the user's plan at the end of the 2026-11-16 session: the run loop is playable, so what's missing is progress that lasts between runs.
+
+### D-063 · 2026-12-08 · Augments removed
+Status: Active
+- **Decision:** no augments. The meta tree is the core of build-crafting. In-run variety comes from the room map route, enemy encounters, which skills to upgrade (combined with level-gated tree nodes), shop equipment and potions, and events.
+- **Why:** the game is already complex enough; builds should come from the tree.
+- **Replaces:** D-005, the augment half of D-011, and the augment mentions in D-052, D-055, D-057, D-061 and D-062. Whether in-run levels stay is now an open question.
+
+### D-064 · 2026-12-08 · Keep the game turn-based
+Status: Active
+- **Decision:** the clock waits while the player is idle (current behavior).
+- **Why:** reading postures and calculating breakpoints need thinking time; turn-based also fits the hex/tick rules, simulations and future co-op.
+- **Rejected:** real-time and an auto-ticking clock.
+
+### D-065 · 2026-12-08 · Bosses are Korean folklore monsters
+Status: Active
+- **Decision:** bosses come from Korean folklore. The rest of the world is still temporary; dokkaebi as regular enemies and the individual boss concepts are ideas only (`design/world-art.md`).
+- **Replaces:** the generic-fantasy setting from D-019, for bosses.
+
+### D-066 · 2026-12-08 · Art approach: postponed, then AI pixel art as working art
+Status: Active
+- **Decision:** art waits for now. When it starts, AI-generated pixel art (PixelLab) is working art, hand-edited and gradually replaced. One shared palette; style references only from the user's own drawings, never other artists' work; windup postures and the glint are hand-polished first; sprites load by name from an assets folder, so swapping a file needs no code change.
+- **Replaces:** "pixel art is the leading idea" in D-019. Fits D-050 (postures and the glint wait for the art).
+
+### D-067 · 2026-12-08 · Working agreement: user directs, Claude decides the technical side
+Status: Active
+- **Decision:** the user is director and playtester (fun, design direction, priorities); Claude makes technical decisions and logs significant ones here. Questions to the user are about design, feel and priorities, in plain language; larger features start with a short plan. When an installed skill conflicts with the project docs, the docs win, and the user's latest instruction wins over both. Written into `CLAUDE.md`.
+- **Why:** the user isn't a technical expert, and general skill advice can contradict deliberate choices here (deterministic AI, turn-based clock, logic/rendering split).

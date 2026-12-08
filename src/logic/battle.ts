@@ -48,7 +48,7 @@ export interface ActionDef {
 }
 
 export interface RunningAction {
-  // A copy, so in-run modifiers (augments, upgrades) can change the numbers per use.
+  // A copy, so in-run modifiers (e.g. upgrades) can change the numbers per use.
   action: ActionDef;
   /** Ticks already spent in this action. */
   elapsed: number;

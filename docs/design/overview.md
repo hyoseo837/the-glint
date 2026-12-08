@@ -2,7 +2,7 @@
 
 **The Glint: A Turn-Based Roguelike** (working title).
 
-A turn-based roguelike for the web. Placeholder setting: fantasy dungeon crawl.
+A turn-based roguelike for the web. Placeholder setting: fantasy dungeon crawl, with bosses from Korean folklore.
 
 ## Core hypothesis
 
@@ -12,7 +12,7 @@ A turn-based roguelike for the web. Placeholder setting: fantasy dungeon crawl.
 ## Pillars
 
 1. **Reading and committing.** Every action is windup → active → recovery on a shared clock. Enemy intent is read from postures, not shown in UI.
-2. **Build-crafting.** Runs vary through augments; long-term identity comes from a large meta tree.
+2. **Build-crafting.** A large meta tree is the core of a build and its long-term identity. Runs vary through the route, encounters, skill upgrades, the shop and events (`run.md`).
 3. **My own character.** No class lock. Your tree, your play history and your cosmetics make your account unique.
 4. **Light to play.** Short fights; a full run takes about 1.5 hours; no install (web).
 
@@ -24,7 +24,7 @@ A turn-based roguelike for the web. Placeholder setting: fantasy dungeon crawl.
 | Stats, damage, crits, cooldowns, Haste, effect system | `stats.md` |
 | Action keywords, statuses, interrupt rules | `keywords.md` |
 | Battle controls, playback, on-screen feedback, encounters | `battle-ui.md` |
-| Run map, rooms, in-run growth (levels, augments, upgrades, shop) | `run.md` |
+| Run map, rooms, in-run growth (levels, upgrades, shop) | `run.md` |
 | Meta tree, points, account identity | `progression.md` |
 | Co-op (postponed) | `coop.md` |
 | World, theme, art (placeholder) | `world-art.md` |
@@ -39,4 +39,4 @@ A turn-based roguelike for the web. Placeholder setting: fantasy dungeon crawl.
 - Grandia: interrupting casts on a timeline.
 - Slay the Spire / Slay the Spire 2: room map, relics, co-op roguelike.
 - Path of Exile: passive tree with minor and major nodes.
-- League of Legends (ARAM augments, TFT): in-run levels and augments.
+- League of Legends: in-run levels.

@@ -2,7 +2,7 @@
 
 ## The tree
 
-- **One large, free-roaming tree.** No class lock; identity emerges from where you invest.
+- **The core of build-crafting:** one large, free-roaming tree. No class lock; identity emerges from where you invest.
 - Minor nodes are mostly stats and connect the tree. Major nodes change rules and mechanics and form identity (Path of Exile-style). Both use the shared effect system (modifiers and triggered effects, `stats.md`); builds can aim for Haste breakpoints.
 - The tree is too big to complete, but nothing is hard-locked.
 - Unlocked skills are freely equipped before a run, with no deckbuilding stress.

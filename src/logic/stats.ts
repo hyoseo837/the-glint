@@ -37,7 +37,7 @@ export const BASE_STATS: Omit<Stats, 'maxHp'> = {
 
 const CAPPED: StatId[] = ['haste', 'cooldownReduction', 'tenacity'];
 
-/** One change to a stat from any source (level, potion, equipment, node, augment). */
+/** One change to a stat from any source (level, potion, equipment, node). */
 export interface Modifier {
   stat: StatId;
   add: number;

@@ -5,6 +5,7 @@
 - Turn-based, on a small **hex-grid arena**. Hex gives uniform distances, so ring-shaped areas are fair.
 - One player = one character.
 - Every action is **windup → active → recovery**, counted in ticks on one shared clock.
+- **The clock waits while the player is idle.** The game stays turn-based: no real-time or auto-ticking clock, because reading postures and calculating breakpoints need thinking time.
 - Actions trade off: cancelable = weaker, uncancelable = stronger. Actions also differ in interruptibility and in being tile-locked or tracking.
 
 ## Clock and arena (built)
