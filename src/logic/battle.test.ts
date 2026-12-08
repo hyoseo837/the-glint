@@ -15,6 +15,7 @@ import {
   tick,
   tickSteps,
   ticksLeft,
+  ticksToStrike,
 } from './battle.ts';
 
 const strike: ActionDef = { id: 'strike', windup: 2, active: 1, recovery: 1 };
@@ -347,6 +348,21 @@ test('crits: back attacks, mid-windup targets and crit skills; never a frontal h
   const skill = statDuel();
   startAction(skill, 'hero', { ...jab(10), effect: { type: 'hit', powerPercent: 100, pattern: [{ q: 1, r: 0 }], crit: true } });
   assert.equal(hitDealt(tick(skill))?.crit, true);
+});
+
+test('ticksToStrike counts down to the tick the hit lands, then stops', () => {
+  const b = statDuel();
+  const goblin = getUnit(b, 'goblin');
+  assert.equal(ticksToStrike(goblin), null); // idle
+  startAction(b, 'goblin', { ...jab(10, 2), recovery: 1 });
+  const seen = [0, 1, 2, 3].map(() => {
+    const ticks = ticksToStrike(goblin);
+    tick(b);
+    return ticks;
+  });
+  assert.deepEqual(seen, [2, 1, 0, null]);
+  startAction(b, 'goblin', { id: 'step', windup: 1, active: 1, recovery: 0, effect: { type: 'move' } }, 0);
+  assert.equal(ticksToStrike(goblin), null); // not a hit
 });
 
 test('Haste shortens the windup, rounded up, but never below 1 tick; a 0 windup stays 0', () => {

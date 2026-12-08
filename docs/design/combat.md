@@ -67,8 +67,9 @@
 - Enemy intent is not shown directly. The player reads **postures**.
 - Postures must be readable **visually, at a glance**. Text labels alone are too hard to read (lesson from the dropped v0.1 prototype).
 - Interrupts, counters and openings should be clearly felt.
-- **The glint:** a bright star on the weapon during the tick its hit lands: too late to interrupt, but a step still dodges. It stays lit while the player thinks, so it's never a reflex test. Not built yet.
-- **Help switch:** threat tiles and enemy action text are off by default; a switch brings them back as a learning aid. Not built yet (both are always on today).
+- **The glint:** a bright star on the weapon during the tick its hit lands: too late to interrupt, but a step still dodges. It stays lit while the player thinks, so it's never a reflex test.
+- **Built so far: the goblin only**, with placeholder shapes. Its club goes back over the shoulder (first windup tick: a slash still lands in time to interrupt), then overhead (too late for a slash: get out), then glints, slams the front tile, and lies on the ground while the goblin recovers (the opening). Interrupted, it staggers.
+- **Help switch:** threat tiles and enemy action text will be off by default, with a switch to bring them back as a learning aid. Built, but still on by default until every enemy has a posture; with it off, enemies without one keep their tiles and text.
 - Where a pose can't show distance (the mortar), a shadow marks the middle tile of the blast. Not built yet.
 - *(idea)* A feint shows a false glint.
 - **Feints** look identical to real attacks but punish interrupts. They must stay readable through clues, never a pure coin flip.

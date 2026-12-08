@@ -14,7 +14,7 @@ Content is data. If it can't be expressed with the existing data fields, it need
 | Adding | Put it in | Also |
 |---|---|---|
 | Skill | `src/content/actions.ts` | A **player** skill also goes in `HERO.skills` (`units.ts`) and gets a key and button in `SKILLS` in `src/main.ts`. |
-| Unit | `src/content/units.ts` | Enemy skills are tried in listed order; include a step skill or it can't walk. |
+| Unit | `src/content/units.ts` | Enemy skills are tried in listed order; include a step skill or it can't walk. Its attack needs a posture in `LOOKS` in `src/render/postures.ts`, or it keeps threat tiles. |
 | Encounter | `src/content/encounters.ts` | Its `tier` puts it on the run map automatically. Hero bottom-left, enemies top-right; 1-3 enemies in a normal fight. |
 | Obstacle | `src/content/obstacles.ts` | Its look: `OBSTACLE_LOOK` in `src/render/battleView.ts`. |
 | Status | `src/logic/statuses.ts` (`StatusId`, `STATUS_RULES`) | The one kind not in `src/content`. Its popup text: `STATUS_TEXT` in `src/render/popups.ts`. A status needing a new hook is a new rule (see above). |

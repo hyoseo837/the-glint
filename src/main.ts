@@ -54,6 +54,10 @@ const TICK_MS = 300;
 const EVENT_MS = 450;
 /** Same, for a step: moves need less reading time than hits. */
 const MOVE_EVENT_MS = 250;
+/** Screen shake: how long, and how far in pixels when the player is hurt / an enemy is interrupted / an enemy is hurt. */
+const SHAKE_MS = 220;
+const SHAKE_PX = { hurt: 12, interrupt: 8, hit: 4 };
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 /** Player skills: press the key (or tap the button), then pick a direction. */
 const SKILLS = [
@@ -74,6 +78,8 @@ let aiming: ActionDef | null = null;
 let playing = false;
 /** The action being shown right now, if any. */
 let shownEvent: TickEvent | undefined;
+/** Learning aid: show what enemies intend (threat tiles, action text) instead of leaving it to their postures. */
+let showIntent = true;
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /** Idle enemies decide before the player does, so the player can read and react. */
@@ -112,16 +118,28 @@ const skillButtons = SKILLS.map((s, i) => button(s.label, 66 + i * 26, () => tog
 const actionButtons = [button('wait', 40, wait), ...skillButtons];
 // Restarting resumes the fight from its start, like quitting mid-fight will (HP as on entry).
 const restartButton = button('R: restart fight', 66 + SKILLS.length * 26 + 16, startFight);
+const intentButton = button('', 66 + SKILLS.length * 26 + 42, toggleIntent);
 const continueButton = button('Enter: continue', 40, continueRun);
 /** Below the map HUD (up to four lines). */
 const newRunButton = button('new run', 104, startNewRun);
-app.stage.addChild(arena, mapLayer, menuLayer, popupLayer, hud, ...actionButtons, restartButton, continueButton, newRunButton);
+app.stage.addChild(arena, mapLayer, menuLayer, popupLayer, hud, ...actionButtons, restartButton, intentButton, continueButton, newRunButton);
 
 function startNewRun(): void {
   if (playing) return;
   run = newRun(ACT_1, GROWTH, createRng(Date.now()), { ...BASE_STATS, maxHp: HERO.hp, ...HERO.stats });
   healed = 0;
   render();
+}
+
+/** Test link: ?fight=lone-goblin opens that fight directly, as the run's first room. */
+function openTestFight(): void {
+  const slug = (name: string) => name.toLowerCase().replaceAll(' ', '-');
+  const wanted = new URLSearchParams(location.search).get('fight');
+  const encounter = wanted && ENCOUNTERS.find((e) => slug(e.name) === slug(wanted));
+  if (!encounter) return;
+  const room = nextRooms(run)[0]!;
+  room.encounter = encounter.name;
+  pickRoom(room.id);
 }
 
 function pickRoom(id: number): void {
@@ -169,7 +187,7 @@ function render(): void {
   mapLayer.visible = !inFight && !inMenu;
   menuLayer.visible = inMenu;
   newRunButton.visible = !inFight;
-  if (!inFight) for (const b of [...actionButtons, restartButton, continueButton]) b.visible = false;
+  if (!inFight) for (const b of [...actionButtons, restartButton, intentButton, continueButton]) b.visible = false;
   if (inFight) renderBattle();
   else if (inMenu) renderMenu();
   else renderMap();
@@ -246,7 +264,7 @@ function renderBattle(): void {
         }
       : { kind: 'move', tiles: moveTargets(battle, PLAYER_ID), onTap: tapTile };
   }
-  drawBattle(arena, battle, app.screen.width, app.screen.height, input, shownEvent);
+  drawBattle(arena, battle, app.screen.width, app.screen.height, showIntent, input, shownEvent);
   popupLayer.position.copyFrom(arena.position);
   popupLayer.scale.copyFrom(arena.scale);
 
@@ -268,6 +286,8 @@ function renderBattle(): void {
     skillButtons[i]!.alpha = cd > 0 ? 0.45 : 1;
   });
   restartButton.visible = !playing && !result;
+  intentButton.visible = !result;
+  intentButton.text = `[ T: ${showIntent ? 'hide' : 'show'} enemy intent ]`;
   continueButton.visible = !playing && !!result;
 }
 
@@ -278,10 +298,19 @@ function renderBattle(): void {
 async function advance(): Promise<void> {
   playing = true;
   for (;;) {
+    /** The tile the player stepped off this tick, if any: stepping out of a hit as it lands is a dodge. */
+    let steppedOff: Hex | undefined;
     for (const event of tickSteps(battle)) {
       shownEvent = event;
       render();
-      spawnPopups(popupLayer, app.ticker, event, battle.units.find((u) => u.id === event.unitId)?.pos);
+      if (event.type === 'move' && event.unitId === PLAYER_ID && event.moved) steppedOff = event.from;
+      const off = steppedOff;
+      const dodged = event.type === 'hit' && event.hits.length === 0 && off && event.tiles.some((t) => hexEquals(t, off));
+      spawnPopups(popupLayer, app.ticker, event, battle.units.find((u) => u.id === event.unitId)?.pos, dodged ? hero.pos : undefined);
+      if (event.type === 'hit' && event.hits.length > 0) {
+        const hurt = event.hits.some((h) => h.unitId === PLAYER_ID);
+        shake(hurt ? SHAKE_PX.hurt : event.hits.some((h) => h.interrupted) ? SHAKE_PX.interrupt : SHAKE_PX.hit);
+      }
       await sleep(event.type === 'move' ? MOVE_EVENT_MS : EVENT_MS); // ponytail: fixed delay; await the event's animation once sprites exist
     }
     shownEvent = undefined;
@@ -292,6 +321,25 @@ async function advance(): Promise<void> {
     await sleep(TICK_MS);
   }
   playing = false;
+  render();
+}
+
+/** Shakes the board sideways, dying out over SHAKE_MS. */
+function shake(px: number): void {
+  if (reducedMotion.matches) return;
+  const born = performance.now();
+  const update = () => {
+    const age = performance.now() - born;
+    const left = Math.max(0, 1 - age / SHAKE_MS);
+    arena.pivot.set((Math.sin(age / 14) * px * left) / arena.scale.x, 0);
+    if (left === 0) app.ticker.remove(update);
+  };
+  app.ticker.add(update);
+}
+
+function toggleIntent(): void {
+  if (run.state !== 'fight') return;
+  showIntent = !showIntent;
   render();
 }
 
@@ -324,6 +372,7 @@ function toggleAim(action: ActionDef): void {
 }
 
 startNewRun();
+openTestFight();
 app.renderer.on('resize', render);
 window.addEventListener('keydown', (e) => {
   if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
@@ -350,5 +399,6 @@ window.addEventListener('keydown', (e) => {
     aiming = null;
     render();
   } else if (e.code === 'KeyR' && run.state === 'fight' && !battleResult(battle)) startFight();
+  else if (e.code === 'KeyT') toggleIntent();
   else if (skill) toggleAim(skill.action);
 });

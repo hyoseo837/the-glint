@@ -3,6 +3,8 @@
 import { BlurFilter, Container, Graphics, Text } from 'pixi.js';
 import { type Battle, type Obstacle, type Phase, type TickEvent, type Unit, phaseOf, ticksLeft } from '../logic/battle.ts';
 import { HEX_DIRECTIONS, type Hex } from '../logic/hex.ts';
+import { type Project, drawPosture, lookOf } from './postures.ts';
+import { type Tween, retarget, tweenNow, tweenTo } from './tween.ts';
 
 const SQRT3 = Math.sqrt(3);
 
@@ -12,8 +14,14 @@ const CAMERA_PITCH_DEG = 45;
 const SQUASH = Math.sin((CAMERA_PITCH_DEG * Math.PI) / 180);
 /** How far a unit's body floats above its tile, in hex sizes. */
 export const UNIT_LIFT = 0.55;
+/** How long a unit takes to slide to its new tile. */
+const SLIDE_MS = 180;
+/** How long a hurt unit flashes white. */
+const FLASH_MS = 220;
+/** Where each unit is on screen while it slides; survives redraws. */
+const slides = new WeakMap<Unit, Tween>();
 
-// ponytail: placeholder colors; real postures come with sprites.
+// ponytail: placeholder colors; real looks come with sprites.
 const TEAM_COLOR = { player: 0x4f8cff, enemy: 0xe05a47 } as const;
 const PHASE_COLOR: Record<Phase, number> = { windup: 0xf2c94c, active: 0xffffff, recovery: 0x6b6b7a };
 const INPUT_COLOR = { move: { tile: 0x4f8cff, glow: 0x9cc4ff }, attack: { tile: 0xff8a3d, glow: 0xffc48a } } as const;
@@ -83,22 +91,17 @@ export function tileCenter(h: Hex): { x: number; y: number } {
   return { x: g.x, y: g.y * SQUASH };
 }
 
-/** Text in board units that stays crisp at the board's scale. */
-function boardText(text: string, size: number, fill: number, scale = 0.28): Text {
-  const t = new Text({ text, style: { fill, fontSize: Math.max(10, size * scale), fontFamily: 'monospace', align: 'center' } });
-  t.scale.set(1 / size);
-  return t;
-}
-
 /**
  * Redraws everything into `root`, fitted to a width x height screen.
  * `event` is the action being shown right now (one step of a tick), drawn on top.
+ * `showIntent` shows what enemies intend (threat tiles, action text); without it, postures have to be read.
  */
 export function drawBattle(
   root: Container,
   battle: Battle,
   width: number,
   height: number,
+  showIntent: boolean,
   input?: TileInput,
   event?: TickEvent,
 ): void {
@@ -117,9 +120,10 @@ export function drawBattle(
   }
   root.addChild(field);
 
-  // ponytail: threat tiles shown plainly for now; the posture/glint readability pass replaces this.
+  // Enemies without a posture yet keep their threat tiles either way.
   const threats = new Graphics();
   for (const unit of battle.units) {
+    if (!showIntent && lookOf(unit)) continue;
     const phase = phaseOf(unit);
     if (phase !== 'windup' && phase !== 'active') continue;
     for (const tile of unit.current?.tiles ?? []) {
@@ -182,9 +186,13 @@ export function drawBattle(
   // Back rows first, so nearer units and blocks overlap farther ones.
   const tall = battle.obstacles.filter((o) => obstacleLook(o).height > 0);
   const things: (Unit | Obstacle)[] = [...battle.units, ...tall].sort((a, b) => a.pos.r - b.pos.r);
+  // Glints go on top of everything, so nothing can hide them.
+  const layers = { units: new Container(), glints: new Container() };
+  for (const layer of Object.values(layers)) layer.eventMode = 'none';
+  root.addChild(layers.units, layers.glints);
   for (const thing of things) {
-    if ('id' in thing) drawUnit(root, thing, size, event);
-    else root.addChild(drawBlock(thing));
+    if ('id' in thing) drawUnit(layers, thing, battle, size, event, showIntent);
+    else layers.units.addChild(drawBlock(thing));
   }
 }
 
@@ -199,37 +207,76 @@ function drawBlock(o: Obstacle): Graphics {
   return new Graphics().poly(silhouette).fill(look.side).poly(top).fill(look.top).stroke({ width: 0.03, color: look.side });
 }
 
-function drawUnit(root: Container, unit: Unit, size: number, event: TickEvent | undefined): void {
-  const g = hexToGround(unit.pos);
-  const x = g.x;
-  const y = g.y * SQUASH;
+function drawUnit(
+  layers: { units: Container; glints: Container },
+  unit: Unit,
+  battle: Battle,
+  size: number,
+  event: TickEvent | undefined,
+  showIntent: boolean,
+): void {
   const phase = phaseOf(unit);
+  const look = lookOf(unit);
+  const intentShown = showIntent || !look;
+
+  // Everything about the unit is drawn in pixels around its tile center, and slides when it changes tile.
+  const c = tileCenter(unit.pos);
+  let slide = slides.get(unit);
+  if (!slide) slides.set(unit, (slide = tweenTo([c.x, c.y])));
+  retarget(slide, [c.x, c.y], SLIDE_MS);
+  const [view, glint] = [new Container(), new Container()];
+  const follow = () => {
+    const [x, y] = tweenNow(slide);
+    for (const part of [view, glint]) part.position.set(x!, y!);
+  };
+  for (const part of [view, glint]) part.scale.set(1 / size);
+  follow();
+  view.onRender = follow;
+  layers.units.addChild(view);
+  layers.glints.addChild(glint);
 
   // Facing: a ground arrow pointing in the direction of the unit's last action.
   const f = hexToGround(HEX_DIRECTIONS[unit.facing]!);
   const len = Math.hypot(f.x, f.y);
   const [ux, uy] = [f.x / len, f.y / len];
-  const ground = (along: number, side: number) => [x + ux * along - uy * side, y + (uy * along + ux * side) * SQUASH];
+  const project: Project = (along, side, up) => [ux * along - uy * side, (uy * along + ux * side) * SQUASH - up];
+  const ground = (along: number, side: number) => project(along, side, 0).map((v) => v * size);
 
-  const body = new Graphics();
+  const base = new Graphics();
   if (unit.id === event?.unitId) {
-    body.ellipse(x, y, 0.62, 0.62 * SQUASH).stroke({ width: 0.08, color: 0xffffff }); // who is acting
+    base.ellipse(0, 0, 0.62 * size, 0.62 * SQUASH * size).stroke({ width: 0.08 * size, color: 0xffffff }); // who is acting
   }
-  body
-    .ellipse(x, y, 0.45, 0.45 * SQUASH)
+  base
+    .ellipse(0, 0, 0.45 * size, 0.45 * SQUASH * size)
     .fill({ color: 0x000000, alpha: 0.35 })
-    .poly([...ground(0.85, 0), ...ground(0.5, 0.2), ...ground(0.5, -0.2)])
-    .fill(TEAM_COLOR[unit.team])
-    .circle(x, y - UNIT_LIFT, 0.45)
+    .poly([...ground(1.05, 0), ...ground(0.5, 0.13), ...ground(0.5, -0.13)])
     .fill(TEAM_COLOR[unit.team]);
-  if (phase) body.stroke({ width: 0.1, color: PHASE_COLOR[phase] });
-  root.addChild(body);
+  view.addChild(base);
+
+  if (look) drawPosture(view, glint, unit, look, battle, event, size, project, ux, uy);
+  else {
+    const body = new Graphics().circle(0, -UNIT_LIFT * size, 0.45 * size).fill(TEAM_COLOR[unit.team]);
+    if (phase) body.stroke({ width: 0.1 * size, color: PHASE_COLOR[phase] });
+    view.addChild(body);
+  }
+
+  // A white flash on whoever the shown action hurt.
+  if (event?.type === 'hit' && event.hits.some((h) => h.unitId === unit.id)) {
+    const flash = new Graphics().circle(0, -UNIT_LIFT * size, 0.5 * size).fill(0xffffff);
+    const born = performance.now();
+    flash.onRender = () => (flash.alpha = Math.max(0, 1 - (performance.now() - born) / FLASH_MS));
+    view.addChild(flash);
+  }
 
   const doing = phase ? `${unit.current?.action.id}: ${phase} ${ticksLeft(unit)}` : 'idle';
   // ponytail: statuses as text for now; icons come with the visual pass.
   const statuses = unit.statuses.map((s) => `${s.id} ${s.ticks}`).join(' ');
-  const label = boardText(`hp ${unit.hp}/${unit.stats.maxHp}\n${doing}${statuses ? `\n${statuses}` : ''}`, size, 0xffffff);
-  label.anchor.set(0.5, 0);
-  label.position.set(x, y + 0.3);
-  root.addChild(label);
+  const lines = [`hp ${unit.hp}/${unit.stats.maxHp}`, ...(intentShown ? [doing] : []), ...(statuses ? [statuses] : [])];
+  const text = new Text({
+    text: lines.join('\n'),
+    style: { fill: 0xffffff, fontSize: Math.max(10, size * 0.28), fontFamily: 'monospace', align: 'center', stroke: { color: 0x15151c, width: 4 } },
+  });
+  text.anchor.set(0.5, 0);
+  text.position.set(0, 0.45 * size);
+  view.addChild(text);
 }

@@ -180,6 +180,13 @@ export function phaseOf(unit: Unit): Phase | null {
   return 'recovery';
 }
 
+/** Ticks until the unit's hit lands: 0 = this tick (the glint). Null if it has no hit coming. */
+export function ticksToStrike(unit: Unit): number | null {
+  if (unit.current?.action.effect?.type !== 'hit') return null;
+  const left = unit.current.action.windup - unit.current.elapsed;
+  return left >= 0 ? left : null;
+}
+
 /** Ticks left in the unit's current action, counting the current tick. 0 if idle. */
 export function ticksLeft(unit: Unit): number {
   return unit.current ? totalTicks(unit.current.action) - unit.current.elapsed : 0;

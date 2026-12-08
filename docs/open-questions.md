@@ -12,7 +12,7 @@ Collected from the design docs. When one is answered, update the relevant design
 - **Design direction:** the meta tree is the core of build-crafting; the in-run build picks planned earlier are cut (D-063). The game stays turn-based (D-064). Bosses will be Korean folklore monsters (D-065). Art is postponed, with an approach agreed for when it starts (D-066).
 
 **Now (approved plan, D-070): reading enemies by posture and glint**, without threat tiles, drawn with placeholder shapes until there's art. The user tries each step before the next:
-1. Goblin only: its pose, the glint, the help switch (still on by default), and a test link that opens any fight. If it isn't readable or fun, stop and rethink.
+1. **Built, waiting for the user's playtest.** Goblin only: its pose, the glint, the help switch (still on by default), and a test link that opens any fight. If it isn't readable or fun, stop and rethink.
 2. Archer and brute.
 3. Mortar, with a shadow on the blast's middle tile.
 4. Help off by default, then tune: a full run, plus a fight in a phone-sized window.
@@ -38,11 +38,11 @@ After that (the user decides):
 - Combat: should some hits track their target instead of being tile-locked? Should long active phases hit every tick?
 - Combat: friendly fire (e.g. a keyword for hits that hurt everyone)?
 - Combat: can obstacles be destroyed or created (e.g. an engineer's barricade)? Does knockback into a rock deal collision damage?
+- Combat: should hits on a recovering enemy crit, so punishing an opening pays more than safe damage? (Today only mid-windup hits, back attacks and vulnerable targets crit.)
 - Combat: should bleed stacks add up?
 - Run: is HP the right pressure across 10 rooms (hero has 100 HP, heal rooms give 30%)? Other heal sources (after fights, potions)?
 - Run: Cover and mortar may be too easy for an elite (in simulation it is won every time even without dodging); tune it later.
 - Run: forbid two heal or two elite rooms in a row on a route (Slay the Spire does)?
-- Run: keep a way to pick any encounter directly for playtesting (the old N key is gone)?
 - Run: keep in-run levels (growth stats only), or remove them too? They existed mainly to grant build picks that were removed (D-063), but the built pick-1-of-3 stat bonus (D-061) depends on them.
 - Run: is equipment run-only or kept on the account?
 - Progression: what do extra points do once a character is capped?

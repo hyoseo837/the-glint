@@ -392,3 +392,8 @@ Status: Active
 - **Decision:** the official `pixijs` skill and Anthropic's `webapp-testing` skill are installed in this project only, git-ignored, with pinned reinstall commands in `tech.md`. Playwright is a dev-only testing tool outside `package.json`, at the latest stable version (1.65.3).
 - **Why:** Claude can now check visuals in a browser before handing them to the user.
 - **Rejected:** `pixijs-3d`, for a library the game doesn't use.
+
+### D-073 · 2026-12-08 · Goblin smash: windup 2, recovery 3
+Status: Active
+- **Decision:** one tick of the goblin's smash moves from windup to recovery (3/1/2 → 2/1/3).
+- **Why:** with windup 3, slashing nonstop interrupted every smash: in simulation it beat Lone goblin and Narrow pass without being hit, so its posture never had to be read. With 2, an early slash interrupts, a late one costs a hit, and a dodge earns a longer opening. Claude's call under D-071; the user judges the feel.

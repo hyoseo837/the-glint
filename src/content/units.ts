@@ -8,7 +8,7 @@ export type UnitTemplate = Pick<UnitSpec, 'hp' | 'stats' | 'speed' | 'skills'>;
 
 export const HERO: UnitTemplate = { hp: 100, skills: [STEP, SLASH, BASH, REND] };
 
-/** Walks up and smashes (leaves you weakened). Its long windup is the opening to interrupt. */
+/** Walks up and smashes (leaves you weakened). Interrupt it early, or dodge the blow and punish its long recovery. */
 export const GOBLIN: UnitTemplate = { hp: 60, speed: 2, skills: [SMASH, SLOW_STEP] };
 
 /** Lines up and shoots (leaves you vulnerable). Unflinching, so only a breaker stops the shot. */

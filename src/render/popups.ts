@@ -19,6 +19,9 @@ const STACK = 0.45;
 const STYLE = {
   damage: { fill: 0xff5a5a, size: 0.55 },
   status: { fill: 0xffd34d, size: 0.45 },
+  /** Reading an enemy right: an interrupt or a last-moment dodge. */
+  triumph: { fill: 0xffe06a, size: 0.65 },
+  dodge: { fill: 0x6fe3ff, size: 0.65 },
   quiet: { fill: 0xd0d0d0, size: 0.4 },
   heal: { fill: 0x5ad17a, size: 0.5 },
 } as const;
@@ -35,13 +38,14 @@ const STATUS_TEXT: Record<StatusId, string> = {
 };
 
 /** The popups one event produces: text, where, and how it looks. */
-function popupsFor(event: TickEvent, actorPos: Hex | undefined): Popup[] {
+function popupsFor(event: TickEvent, actorPos: Hex | undefined, dodgedTo: Hex | undefined): Popup[] {
   if (event.type === 'move') return event.moved ? [] : [['blocked', event.from, 'quiet']];
   if (event.type === 'status') {
     const out: Popup[] = [[`-${event.damage} ${event.status}`, event.pos, 'damage']];
     if (event.killed) out.push(['KO', event.pos, 'status']);
     return out;
   }
+  if (dodgedTo) return [['dodged!', dodgedTo, 'dodge']];
   if (event.hits.length === 0) return actorPos ? [['miss', actorPos, 'quiet']] : [];
   const lifesteal: Popup[] = event.healed > 0 && actorPos ? [[`+${event.healed}`, actorPos, 'heal']] : [];
   return lifesteal.concat(event.hits.flatMap((h) => {
@@ -49,7 +53,7 @@ function popupsFor(event: TickEvent, actorPos: Hex | undefined): Popup[] {
     const at = h.knockedTo ?? h.pos;
     const out: Popup[] = [[h.crit ? `-${h.damage} crit!` : `-${h.damage}`, at, 'damage']];
     if (h.killed) out.push(['KO', at, 'status']);
-    if (h.interrupted) out.push(['interrupted!', at, 'status']);
+    if (h.interrupted) out.push(['interrupted!', at, 'triumph']);
     for (const s of h.statuses) out.push([STATUS_TEXT[s], at, 'status']);
     if (h.knockedTo) out.push(['knocked back', at, 'quiet']);
     return out;
@@ -58,11 +62,12 @@ function popupsFor(event: TickEvent, actorPos: Hex | undefined): Popup[] {
 
 /**
  * Spawns the popups for `event` into `layer` (which must share the board's transform; its
- * scale is the hex size in pixels). `actorPos` places a "miss" over the attacker.
+ * scale is the hex size in pixels). `actorPos` places a "miss" over the attacker. `dodgedTo` is where
+ * the player stands if they stepped out of this hit at the last moment.
  */
-export function spawnPopups(layer: Container, ticker: Ticker, event: TickEvent, actorPos?: Hex): void {
+export function spawnPopups(layer: Container, ticker: Ticker, event: TickEvent, actorPos?: Hex, dodgedTo?: Hex): void {
   const size = layer.scale.x;
-  for (const [text, at, kind] of popupsFor(event, actorPos)) {
+  for (const [text, at, kind] of popupsFor(event, actorPos, dodgedTo)) {
     const key = `${at.q},${at.r}`;
     const stacked = layer.children.filter((c) => c.label === key).length;
     const style = STYLE[kind];

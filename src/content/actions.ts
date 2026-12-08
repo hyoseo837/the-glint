@@ -40,12 +40,15 @@ export const REND: ActionDef = {
   effect: { type: 'hit', powerPercent: 100, pattern: [{ q: 1, r: 0 }], statuses: [{ id: 'bleed', ticks: 3, potency: 10 }] },
 };
 
-/** Goblin: slow heavy blow on the front tile that leaves you weakened (50% less damage). Any hit interrupts it. */
+/**
+ * Goblin: heavy blow on the front tile that leaves you weakened (50% less damage). Any hit interrupts it, but a slash
+ * only lands in time if started on the first windup tick: after that, dodge and punish the long recovery.
+ */
 export const SMASH: ActionDef = {
   id: 'smash',
-  windup: 3,
+  windup: 2,
   active: 1,
-  recovery: 2,
+  recovery: 3,
   effect: { type: 'hit', powerPercent: 300, pattern: [{ q: 1, r: 0 }], statuses: [{ id: 'weak', ticks: 3, potency: 50 }] },
 };
 
