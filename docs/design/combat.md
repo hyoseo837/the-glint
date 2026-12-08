@@ -45,7 +45,7 @@
 
 - Units have **HP**. A unit at 0 HP is removed; the battle is won when no enemies are left and lost when the player falls.
 - A hit's **pattern** is a list of tiles relative to the attacker facing right, rotated to the action's direction.
-- Hits are **tile-locked**: the tiles are fixed when the action starts, so stepping out during the windup dodges.
+- Hits are **tile-locked**: the tiles are fixed when the action starts, so stepping out during the windup dodges. Only knocking the attacker back moves them (`keywords.md`).
 - A hit lands once, on its first active tick, and only hurts the opposing team.
 - A unit killed or interrupted earlier in the tick doesn't act that tick.
 - Damage, Defense, crits and cooldowns: `stats.md`.

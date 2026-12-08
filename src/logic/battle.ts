@@ -53,7 +53,7 @@ export interface RunningAction {
   /** Ticks already spent in this action. */
   elapsed: number;
   dir: Direction;
-  /** Tiles a hit lands on, fixed when the action starts (tile-locked). Empty for non-hits. */
+  /** Tiles a hit lands on, fixed when the action starts (tile-locked) unless the unit is knocked back. Empty for non-hits. */
   tiles: Hex[];
 }
 
@@ -372,7 +372,11 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
     victim.pos = next;
     pushed++;
   }
-  if (pushed > 0) result.knockedTo = { ...victim.pos };
+  if (pushed > 0) {
+    result.knockedTo = { ...victim.pos };
+    // Its attack moves with it, so it lands where the unit is seen swinging.
+    if (victim.current) victim.current.tiles = hitTiles(battle, victim.pos, victim.current.action, victim.current.dir);
+  }
   return result;
 }
 

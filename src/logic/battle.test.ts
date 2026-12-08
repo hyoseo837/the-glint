@@ -293,6 +293,27 @@ test('rooted: no steps, and a step already under way is blocked', () => {
   assert.deepEqual(moveTargets(b, 'goblin'), []);
 });
 
+test('a knocked-back unit takes its attack with it: the hit lands in front of where it is now', () => {
+  const shove: ActionDef = { ...jab(1, 0, ['chip']), effect: { type: 'hit', powerPercent: 10, pattern: [{ q: 1, r: 0 }], knockback: 1 } };
+  const reach = (n: number): ActionDef => ({
+    ...jab(10, 2),
+    effect: { type: 'hit', powerPercent: 100, pattern: Array.from({ length: n }, (_, i) => ({ q: i + 1, r: 0 })) },
+  });
+  // Shoved during the windup (tick 1) or on the very tick the hit lands (tick 2).
+  for (const shoveTick of [1, 2]) {
+    for (const [range, hpLeft] of [[1, 100], [2, 90]] as const) {
+      const b = statDuel();
+      startAction(b, 'goblin', reach(range));
+      for (let t = 0; t <= 2; t++) {
+        if (t === shoveTick) startAction(b, 'hero', shove);
+        tick(b);
+      }
+      assert.deepEqual(getUnit(b, 'goblin').pos, { q: 4, r: 3 });
+      assert.equal(getUnit(b, 'hero').hp, hpLeft, `reach ${range}, shoved on tick ${shoveTick}`);
+    }
+  }
+});
+
 test('knockback pushes along the hit direction and stops at the board edge', () => {
   const b = faceOff();
   startAction(b, 'hero', { ...jab(1), effect: { type: 'hit', powerPercent: 10, pattern: [{ q: 1, r: 0 }], knockback: 5 } });

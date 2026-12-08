@@ -12,7 +12,7 @@ Collected from the design docs. When one is answered, update the relevant design
 - **Design direction:** the meta tree is the core of build-crafting; the in-run build picks planned earlier are cut (D-063). The game stays turn-based (D-064). Bosses will be Korean folklore monsters (D-065). Art is postponed, with an approach agreed for when it starts (D-066).
 
 **Now (approved plan, D-070): reading enemies by posture and glint**, without threat tiles, drawn with placeholder shapes until there's art. The user tries each step before the next:
-1. **Built, waiting for the user's playtest.** Goblin only: its pose, the glint, the help switch (still on by default), and a test link that opens any fight. If it isn't readable or fun, stop and rethink.
+1. **Done:** goblin only, with the help switch (still on by default) and a test link that opens any fight. Playtested: postures and screen shake feel good.
 2. Archer and brute.
 3. Mortar, with a shadow on the blast's middle tile.
 4. Help off by default, then tune: a full run, plus a fight in a phone-sized window.

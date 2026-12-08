@@ -197,7 +197,7 @@ Status: Active
 - **Why:** gives positioning and turning meaning (front arcs, back attacks) on a hex grid.
 
 ### D-037 · 2026-11-15 · Hits: tile-locked, land once, resolve at tick end
-Status: Active
+Status: Active (tile-lock under knockback superseded by D-074)
 - **Decision:** units have HP and are removed at 0. Hit patterns are tiles relative to facing, fixed when the action starts (tile-locked). Effects happen on the first active tick, resolved one unit at a time when the tick ends (player first, then speed). Hits only hurt the opposing team. Only windups can be interrupted; an interrupted action is cancelled and the unit is idle next tick. Chip and breaker together are invalid.
 - **Why:** smallest model that makes dodging, interrupting and same-tick order work. Resolving at tick end (instead of when an action starts) keeps "player first" true even for actions with no windup.
 
@@ -397,3 +397,10 @@ Status: Active
 Status: Active
 - **Decision:** one tick of the goblin's smash moves from windup to recovery (3/1/2 → 2/1/3).
 - **Why:** with windup 3, slashing nonstop interrupted every smash: in simulation it beat Lone goblin and Narrow pass without being hit, so its posture never had to be read. With 2, an early slash interrupts, a late one costs a hit, and a dodge earns a longer opening. Claude's call under D-071; the user judges the feel.
+
+### D-074 · 2026-12-08 · Knockback moves the attack with the unit
+Status: Active
+- **Decision:** a knocked-back unit's attack lands relative to its new tile, in the same direction. Knockback alone never cancels an attack; only interrupts and stun do.
+- **Why:** in the user's playtest, bashing the goblin on the glint pushed it away but its smash still hit from its old spot. What you see should be what happens.
+- **Rejected:** knockback interrupting attacks, which would make every shove a breaker.
+- **Replaces:** tiles staying locked when the attacker is pushed (D-037).
