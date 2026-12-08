@@ -59,7 +59,7 @@
 ## Testing
 
 - Unit tests for game logic (`node:test`, next to the code).
-- Random-play simulations in Node to catch crashes and get rough balance numbers. `node .claude/skills/run-sim/sim.ts` (the `run-sim` skill) plays each encounter with an idle player and, 500 times, a random one.
+- Random-play simulations in Node to catch crashes and get rough balance numbers. `node .claude/skills/run-sim/sim.ts` (the `run-sim` skill) plays each encounter with an idle player and, 500 times each, a random one and a simple heuristic one (dodge threatened tiles, attack if it lands, else approach).
 - Deliberate shortcuts are marked in code with `ponytail:` comments naming the limit and the upgrade path (`grep -rn "ponytail:" src`).
 
 ## Workflow
