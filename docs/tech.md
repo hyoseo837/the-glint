@@ -23,7 +23,7 @@
 - **Vite** for the dev server and build. **TypeScript** (`tsc`) for type checking only; it emits nothing.
 - **Tests:** Node's built-in `node:test`, run with `npm test`. Node runs `.ts` directly, so only erasable TS syntax is allowed (no enums or namespaces) and relative imports use the `.ts` extension.
 - Scripts: `npm run dev` (open the printed localhost URL in the Windows browser), `npm test`, `npm run typecheck`, `npm run build`, `npm run preview`.
-- Before calling work done: `npm test`, `npm run typecheck` and `npm run build` must pass. Claude can't open a browser in this environment, so visual changes are checked by the user.
+- Before calling work done: `npm test`, `npm run typecheck` and `npm run build` must pass. Check visual changes in a headless browser (Skills below) before handing them over; how it feels is the user's call.
 - TypeScript 7 doesn't load `@types/*` automatically, so `tsconfig.json` lists `"types": ["node"]` (needed for `node:test` in tests).
 
 ## Architecture rules
@@ -62,10 +62,42 @@
 - Random-play simulations in Node to catch crashes and get rough balance numbers. `node .claude/skills/run-sim/sim.ts` (the `run-sim` skill) plays each encounter with an idle player and, 500 times each, a random one and a simple heuristic one (dodge threatened tiles, attack if it lands, else approach).
 - Deliberate shortcuts are marked in code with `ponytail:` comments naming the limit and the upgrade path (`grep -rn "ponytail:" src`).
 
+## Skills
+
+Claude Code setup, in this project's `.claude/` only. Ours are committed; third-party ones are in `.gitignore` and reinstalled with the commands below.
+
+| Name | For | Effort | From |
+|---|---|---|---|
+| `record-decision` | Recording a design decision in the docs | medium | ours |
+| `add-content` | Adding a unit, skill, status or encounter as data | medium | ours |
+| `run-sim` | Simulating every encounter | low | ours |
+| `planner` (subagent) | Planning a larger feature before any code is written | high | ours |
+| `pixijs` | PixiJS v8 reference: read before writing rendering code | session | third-party |
+| `webapp-testing` | Playing the game in a headless browser: clicks, keys, screenshots, errors | session | third-party |
+
+Reinstall the third-party skills, at the versions that were reviewed (run from the project root; `pixijs-3d` is left out on purpose):
+
+```bash
+rm -rf .claude/skills/pixijs .claude/skills/webapp-testing
+tmp=$(mktemp -d)
+git clone -q https://github.com/pixijs/pixijs-skills "$tmp/pixi"
+git -C "$tmp/pixi" checkout -q 93784384269b1d8677fb2ae166c81d750cba4281
+cp -r "$tmp/pixi/skills/pixijs" .claude/skills/
+git clone -q https://github.com/anthropics/skills "$tmp/anthropic"
+git -C "$tmp/anthropic" checkout -q c82f95bc9d46711013adb11f692bcd915f559ce0
+cp -r "$tmp/anthropic/skills/webapp-testing" .claude/skills/
+```
+
+**Playwright** (Python, 1.65.3) is a dev-only testing tool for `webapp-testing`. It isn't in `package.json`; `uv` keeps it in its own cache, and it never ships with the game.
+
+```bash
+# Once: download the headless browser (the variable keeps other projects' Playwright browsers)
+PLAYWRIGHT_SKIP_BROWSER_GC=1 uv run --no-project --with playwright==1.65.3 playwright install chromium --only-shell
+# Run a test script while `npm run dev` is running
+uv run --no-project --with playwright==1.65.3 python my_test.py
+```
+
 ## Workflow
 
-- **Claude Code setup** (project only, in `.claude/`), so effort follows the kind of task:
-  - Skills: `record-decision` (medium), `add-content` (medium), `run-sim` (low).
-  - Subagent: `planner` (high), which drafts a short plan for larger features before any code is written.
 - One feature branch per step (`feature/<name>`), branched from `main`. Commit only when the user asks; on "merge", fast-forward `main` to the branch.
 - Ask the user about design rules before building them (offer a recommended default); record answers in the docs as part of the same change.

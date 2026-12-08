@@ -1,6 +1,6 @@
 # The Glint: A Turn-Based Roguelike (working title)
 
-A hobby turn-based roguelike for the web. Stage: **early combat slice + first run map** (arena, clock, movement, hits, interrupts, facing, statuses, obstacles, enemy AI, stat system, one-act branching map with fight/elite/heal/shop/boss rooms, XP/levels/gold/potions built). Next: the lobby and the meta tree, which is the core of build-crafting. Art is postponed.
+A hobby turn-based roguelike for the web. Stage: **early combat slice + first run map** (arena, clock, movement, hits, interrupts, facing, statuses, obstacles, enemy AI, stat system, one-act branching map with fight/elite/heal/shop/boss rooms, XP/levels/gold/potions built). Next: reading enemies by posture and glint, with placeholder shapes; then the lobby and the meta tree, which is the core of build-crafting. Art is postponed.
 Stack: TypeScript + PixiJS (see `docs/tech.md`).
 Dev environment: WSL + nvm (`nvm use`), project on the WSL filesystem, dev server opened from the Windows browser via localhost (see `docs/tech.md`).
 
@@ -33,6 +33,13 @@ Dev environment: WSL + nvm (`nvm use`), project on the WSL filesystem, dev serve
 - Ask the user only about design, game feel and priorities, in plain language with concrete options, not code.
 - For larger features, propose a short plan first, using the `planner` subagent (what changes for the player, rough steps), then proceed after approval.
 - After finishing work, summarize what changed from the player's point of view and what to try in the game. Skip code details unless asked.
+
+## Make it fun
+
+- Treat "make it fun" as the real goal of every feature, not just "make it work". Use your game design knowledge: you may adjust numbers, add feedback, or propose changes beyond the request if they make the game more fun, as long as they fit the pillars (`docs/design/overview.md`).
+- Fun in this game means: reading enemies, committing at the right moment, and punishing openings; builds that feel like your own; short, tense fights.
+- You can't playtest feel, so for every change say what should feel fun, what to try, and what to watch for. The user judges the feel and gives feedback.
+- Big deviations from the request still go through a short plan first.
 
 ## The design is a living draft
 

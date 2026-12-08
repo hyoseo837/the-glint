@@ -264,7 +264,7 @@ Status: Active
 - **Why:** the user found movement playback slow, especially on the bigger board; a step needs less reading time than a hit.
 
 ### D-050 · 2026-11-16 · Postures and the glint wait for the art
-Status: Active
+Status: Superseded by D-070
 - **Decision:** the posture/glint work (Next topics #1 until now) is deferred until the theme, art style and sprites exist. Run structure comes first.
 - **Why:** the user sees it as an art-side problem; designing windup visuals with placeholder circles would have to be redone once sprites exist.
 
@@ -328,7 +328,7 @@ Status: Active (augment parts superseded by D-063)
 - **Why:** the user chose pick-1-of-3 level-ups, the XP/gold numbers, the three potions and fights-only duration. Potions need a shop to spend gold in; selling only potions keeps it small until equipment exists.
 
 ### D-062 · 2026-11-16 · Next: lobby and meta tree
-Status: Active (augment parts superseded by D-063)
+Status: Active (augment parts superseded by D-063; postures come first per D-070)
 - **Decision:** the next work is the lobby (the screen outside a run) and the meta tree system, ahead of augments and the other run rooms.
 - **Why:** the user's plan at the end of the 2026-11-16 session: the run loop is playable, so what's missing is progress that lasts between runs.
 
@@ -375,3 +375,20 @@ Status: Active
 - **Why:** for Haste, reading windups is the core, and 0-tick actions would blur into Swift actions.
 - **Rejected:** starting a committed skill's cooldown when the windup begins.
 - **Replaces:** windup reaching 0 at 100% Haste (D-058) and choosing libraries without asking (D-067).
+
+### D-070 · 2026-12-08 · Postures and the glint now, with placeholder shapes
+Status: Active
+- **Decision:** build enemy reading before the art exists, in four steps starting with the goblin only (`open-questions.md`). Threat tiles and enemy action text go off by default, with a switch to bring them back. The glint shows on the tick the hit lands. The mortar's blast gets a shadow on its middle tile.
+- **Why:** simulation showed that with threat tiles on, simply stepping off them wins nearly everything, so the difficulty has to come from reading. The shapes get redrawn with real art; the rules carry over.
+- **Replaces:** D-050's deferral, and D-062's order (the lobby and meta tree come after). D-066's hand-polish rule still applies to real art.
+
+### D-071 · 2026-12-08 · "Make it fun" is the goal of every feature
+Status: Active
+- **Decision:** Claude may adjust numbers, add feedback or propose changes beyond a request when they make the game more fun and fit the pillars; big deviations still go through a short plan. Every change comes with what should feel fun, what to try and what to watch for. Written into `CLAUDE.md`.
+- **Why:** working isn't enough, and Claude can't playtest feel, so the user judges it.
+
+### D-072 · 2026-12-08 · Third-party skills (pixijs, webapp-testing) and Playwright for browser checks
+Status: Active
+- **Decision:** the official `pixijs` skill and Anthropic's `webapp-testing` skill are installed in this project only, git-ignored, with pinned reinstall commands in `tech.md`. Playwright is a dev-only testing tool outside `package.json`, at the latest stable version (1.65.3).
+- **Why:** Claude can now check visuals in a browser before handing them to the user.
+- **Rejected:** `pixijs-3d`, for a library the game doesn't use.

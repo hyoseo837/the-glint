@@ -67,7 +67,10 @@
 - Enemy intent is not shown directly. The player reads **postures**.
 - Postures must be readable **visually, at a glance**. Text labels alone are too hard to read (lesson from the dropped v0.1 prototype).
 - Interrupts, counters and openings should be clearly felt.
-- *(idea)* A signature "glint" flash right before an action fires, tying the title to the core mechanic. A feint would show a false glint.
+- **The glint:** a bright star on the weapon during the tick its hit lands: too late to interrupt, but a step still dodges. It stays lit while the player thinks, so it's never a reflex test. Not built yet.
+- **Help switch:** threat tiles and enemy action text are off by default; a switch brings them back as a learning aid. Not built yet (both are always on today).
+- Where a pose can't show distance (the mortar), a shadow marks the middle tile of the blast. Not built yet.
+- *(idea)* A feint shows a false glint.
 - **Feints** look identical to real attacks but punish interrupts. They must stay readable through clues, never a pure coin flip.
 
 ## Length and pacing
@@ -81,4 +84,4 @@
 
 ## Open questions
 
-- How much posture information to reveal by default, and how much to unlock through meta progression (e.g. a scouting branch)?
+- How much extra posture information to unlock through meta progression (e.g. a scouting branch)?

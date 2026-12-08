@@ -11,7 +11,15 @@ Collected from the design docs. When one is answered, update the relevant design
 - **Not built:** anything outside a single run (no lobby, no meta tree, no saving), upgrade and event rooms, equipment, swift actions, triggered effects.
 - **Design direction:** the meta tree is the core of build-crafting; the in-run build picks planned earlier are cut (D-063). The game stays turn-based (D-064). Bosses will be Korean folklore monsters (D-065). Art is postponed, with an approach agreed for when it starts (D-066).
 
-**Next (user's plan): the lobby and the meta tree.** The lobby is the screen outside a run: start a run, the meta tree, equipping unlocked skills. Settle with the user before building (ask with recommended defaults):
+**Now (approved plan, D-070): reading enemies by posture and glint**, without threat tiles, drawn with placeholder shapes until there's art. The user tries each step before the next:
+1. Goblin only: its pose, the glint, the help switch (still on by default), and a test link that opens any fight. If it isn't readable or fun, stop and rethink.
+2. Archer and brute.
+3. Mortar, with a shadow on the blast's middle tile.
+4. Help off by default, then tune: a full run, plus a fight in a phone-sized window.
+
+**Follow-up after that: make dodging not free.** In simulation, a player who only steps off threatened tiles, attacks when it lands and otherwise approaches wins about 100% of every fight nearly unhurt. Options: similar-looking second attacks including feints, overlapping attacks, attacks covering escape tiles, enemies that punish passive play.
+
+**Then: the lobby and the meta tree.** The lobby is the screen outside a run: start a run, the meta tree, equipping unlocked skills. Settle with the user before building (ask with recommended defaults):
 - What the lobby holds in the first slice (start run, tree view, skill loadout, account/cosmetics later?).
 - Meta points: the rough draft in `design/progression.md` (1 point per room cleared, minor node 2, major node 5, lean stingy). Confirm or replace.
 - The first tree: how many nodes, which directions, what minor and major nodes do. Nodes should use the shared effect system (modifiers now; triggered effects are not built yet, `design/stats.md`).
@@ -24,16 +32,15 @@ After that (the user decides):
 3. **Rest of the stat design** when something needs it: swift actions with charges, triggered effects, attack tags, enemy resistances (`design/stats.md`).
 4. **More combat rules** as needed: feints, tracking hits, frozen and other statuses, knockback collision damage, destructible obstacles (see the questions below).
 
-Deferred until the theme, art style and sprites exist: **postures and the glint** (distinct windup visuals, a flash before a hit lands, playing without threat tiles). It's a visual problem and would have to be redone with real art.
-
 ## Open questions
 
-- Combat: how much posture information to reveal by default, and how much to unlock through meta progression (e.g. a scouting branch)?
+- Combat: how much extra posture information to unlock through meta progression (e.g. a scouting branch)?
 - Combat: should some hits track their target instead of being tile-locked? Should long active phases hit every tick?
 - Combat: friendly fire (e.g. a keyword for hits that hurt everyone)?
 - Combat: can obstacles be destroyed or created (e.g. an engineer's barricade)? Does knockback into a rock deal collision damage?
 - Combat: should bleed stacks add up?
 - Run: is HP the right pressure across 10 rooms (hero has 100 HP, heal rooms give 30%)? Other heal sources (after fights, potions)?
+- Run: Cover and mortar may be too easy for an elite (in simulation it is won every time even without dodging); tune it later.
 - Run: forbid two heal or two elite rooms in a row on a route (Slay the Spire does)?
 - Run: keep a way to pick any encounter directly for playtesting (the old N key is gone)?
 - Run: keep in-run levels (growth stats only), or remove them too? They existed mainly to grant build picks that were removed (D-063), but the built pick-1-of-3 stat bonus (D-061) depends on them.

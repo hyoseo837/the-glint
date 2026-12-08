@@ -19,7 +19,7 @@ How the current combat slice is played and shown. Rules live in `combat.md`; thi
 ## What's on screen
 
 - Each unit: team-colored body, a ground arrow for facing, a ring colored by phase (yellow windup, white active, grey recovery), and a label with HP, current action and phase ticks left, and statuses.
-- **Threat tiles:** tiles a started hit will land on are tinted (faint during windup, strong on its active tick). This shows intent directly, which the "read postures" pillar wants to replace; see Next topics in `open-questions.md`.
+- **Threat tiles:** tiles a started hit will land on are tinted (faint during windup, strong on its active tick). This shows intent directly, which postures and the glint will replace; see Reading enemies in `combat.md`.
 - Obstacles: rocks are raised grey blocks depth-sorted with units; ponds are flat blue tiles.
 - Popups: damage red (`-24 crit!` on crits), Lifesteal green over the attacker, interrupted/KO/statuses yellow, blocked/miss grey; stacked when several land on one tile.
 - Timings and sizes are constants at the top of `src/main.ts` (TICK_MS, EVENT_MS, MOVE_EVENT_MS), `src/render/popups.ts` and `src/render/battleView.ts` (camera pitch, unit lift, colors).
