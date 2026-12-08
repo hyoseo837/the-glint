@@ -59,10 +59,13 @@
 ## Testing
 
 - Unit tests for game logic (`node:test`, next to the code).
-- Random-play simulations in Node to catch crashes and get rough balance numbers. So far these were throwaway scripts (each encounter × an idle player and a random player, 500 runs); not yet in the repo.
+- Random-play simulations in Node to catch crashes and get rough balance numbers. `node .claude/skills/run-sim/sim.ts` (the `run-sim` skill) plays each encounter with an idle player and, 500 times, a random one.
 - Deliberate shortcuts are marked in code with `ponytail:` comments naming the limit and the upgrade path (`grep -rn "ponytail:" src`).
 
 ## Workflow
 
+- **Claude Code setup** (project only, in `.claude/`), so effort follows the kind of task:
+  - Skills: `record-decision` (medium), `add-content` (medium), `run-sim` (low).
+  - Subagent: `planner` (high), which drafts a short plan for larger features before any code is written.
 - One feature branch per step (`feature/<name>`), branched from `main`. Commit only when the user asks; on "merge", fast-forward `main` to the branch.
 - Ask the user about design rules before building them (offer a recommended default); record answers in the docs as part of the same change.

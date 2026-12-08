@@ -349,12 +349,11 @@ test('crits: back attacks, mid-windup targets and crit skills; never a frontal h
   assert.equal(hitDealt(tick(skill))?.crit, true);
 });
 
-test('Haste shortens the windup, rounded up, and can reach 0', () => {
-  const slow: ActionDef = { ...strike, windup: 3 };
-  for (const [haste, windup] of [[0, 3], [33, 3], [34, 2], [100, 0]] as const) {
+test('Haste shortens the windup, rounded up, but never below 1 tick; a 0 windup stays 0', () => {
+  for (const [base, haste, windup] of [[3, 0, 3], [3, 33, 3], [3, 34, 2], [3, 100, 1], [1, 100, 1], [0, 0, 0], [0, 100, 0]] as const) {
     const b = statDuel({}, { stats: { haste } });
-    startAction(b, 'hero', slow);
-    assert.equal(getUnit(b, 'hero').current!.action.windup, windup, `haste ${haste}`);
+    startAction(b, 'hero', { ...strike, windup: base });
+    assert.equal(getUnit(b, 'hero').current!.action.windup, windup, `windup ${base}, haste ${haste}`);
   }
 });
 

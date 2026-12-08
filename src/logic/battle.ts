@@ -242,9 +242,9 @@ function startCooldown(battle: Battle, unit: Unit, action: ActionDef): void {
   if (action.cooldown) unit.cooldowns[action.id] = battle.tick + 1 + reduceByPercent(action.cooldown, unit.stats.cooldownReduction);
 }
 
-/** The windup this unit would actually have for `action`, after Haste. */
+/** The windup this unit would actually have for `action`, after Haste: never below 1 tick, unless it has none to begin with. */
 export function effectiveWindup(unit: Unit, action: ActionDef): number {
-  return reduceByPercent(action.windup, unit.stats.haste);
+  return Math.min(action.windup, Math.max(1, reduceByPercent(action.windup, unit.stats.haste)));
 }
 
 /** True if a step from the unit's tile in `dir` is allowed right now. */

@@ -23,7 +23,7 @@ A hit on a unit that is in its **windup** interrupts (disturbs) that action, dep
 - **unflinching** (on the action being wound up): ordinary hits don't disturb it.
 - **chip** (on the hit): deals damage but never interrupts.
 - **breaker** (on the hit): interrupts even an unflinching windup.
-- **committed** (on a skill with a cooldown): its cooldown starts even when the action is interrupted or cancelled (built; no content uses it yet).
+- **committed** (on a skill with a cooldown): its cooldown starts when the action fires, or at the moment it is interrupted or cancelled (built; no content uses it yet).
 
 ## Statuses (built)
 

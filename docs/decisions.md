@@ -280,7 +280,7 @@ Status: Active (augment parts superseded by D-063)
 - **Replaces:** all earlier partial notes on stats, including "time-related stats (windup speed, recovery, interrupt resistance, movement) are the signature knobs" in `combat.md` and the "small HP/damage numbers" pacing lever.
 
 ### D-053 · 2026-11-16 · Haste: stepwise windup reduction
-Status: Active (the 1-tick minimum superseded by D-058)
+Status: Active (the 1-tick minimum, dropped by D-058, restored by D-069)
 - **Decision:** effective windup = ceil(base × (100 − Haste) / 100), minimum 1, in integer math. Never reaches 0 (a 0-base windup such as a step stays 0). Doesn't affect recovery. Tooltips show base and effective windup.
 - **Why:** breakpoints are a feature: players calculate them per skill and tree builds can aim for them (3 ticks need 34%, 4 need 25%, 5 need 20%). Reaching 0 would turn an action into a Swift action.
 
@@ -306,7 +306,7 @@ Status: Active (augments superseded by D-063)
 - **Why:** level-ups and potions need stats to raise; the user has no augment draft yet.
 
 ### D-058 · 2026-11-16 · Stat details: percentages, caps, crit 120%, swift
-Status: Active
+Status: Active (Haste reaching 0 windup superseded by D-069)
 - **Decision:** every stat except Max HP, Power and Defense is a percentage. Haste, Cooldown Reduction and Tenacity cap at 100% and are deliberately hard to get; Lifesteal and Healing Bonus have no cap. A crit deals Crit Damage % of the hit (base 120%). Haste has no 1-tick minimum: windup can reach 0, but the action still spends its active tick, so it can't be reused in the same tick (it isn't swift). Speed stays a fixed unit property with no stat. Cooldowns start when the action fires; a keyword (name open) makes a skill's cooldown start even when interrupted. Swift actions use charges, and the keyword is **swift**. Weak is a debuff on damage dealt, not a stat. Enemy resistances are adopted as enemy specs, not stats.
 - **Why:** the user's answers to the stat questions from D-052–D-056. Everything stays open to change.
 
@@ -355,6 +355,23 @@ Status: Active
 - **Replaces:** "pixel art is the leading idea" in D-019. Fits D-050 (postures and the glint wait for the art).
 
 ### D-067 · 2026-12-08 · Working agreement: user directs, Claude decides the technical side
-Status: Active
+Status: Active (choosing libraries without asking superseded by D-069)
 - **Decision:** the user is director and playtester (fun, design direction, priorities); Claude makes technical decisions and logs significant ones here. Questions to the user are about design, feel and priorities, in plain language; larger features start with a short plan. When an installed skill conflicts with the project docs, the docs win, and the user's latest instruction wins over both. Written into `CLAUDE.md`.
 - **Why:** the user isn't a technical expert, and general skill advice can contradict deliberate choices here (deterministic AI, turn-based clock, logic/rendering split).
+
+### D-068 · 2026-12-08 · Claude Code skills and planner subagent
+Status: Active
+- **Decision:** project-level Claude Code setup in `.claude/` (not global): skills `record-decision` (effort medium), `add-content` (medium) and `run-sim` (low), plus a `planner` subagent (high) that can't use the edit tools and drafts a short plan for larger features before any code is written. The random-play simulation now lives in the repo, inside the `run-sim` skill.
+- **Why:** effort should follow the kind of task. `run-sim` needs a script to run, and earlier simulations were throwaway.
+
+### D-069 · 2026-12-08 · Conflict answers: Haste floor, committed, swift, resistances, libraries
+Status: Active
+- **Decision:**
+  - **Haste:** a windup never drops below 1 tick (a base windup of 0, like a step, stays 0).
+  - **Committed:** stays as built: the cooldown starts when the action fires or is interrupted.
+  - **Swift:** the name is final; limited by charges only (confirms D-058).
+  - **Enemy resistances:** stay adopted as enemy specs (confirms D-058).
+  - **Libraries:** Claude asks the user before adding any.
+- **Why:** for Haste, reading windups is the core, and 0-tick actions would blur into Swift actions.
+- **Rejected:** starting a committed skill's cooldown when the windup begins.
+- **Replaces:** windup reaching 0 at 100% Haste (D-058) and choosing libraries without asking (D-067).

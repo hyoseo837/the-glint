@@ -7,7 +7,7 @@ export interface Stats {
   /** Damage taken × 100 / (100 + Defense). */
   defense: number;
   // The rest are percentages.
-  /** Shortens windups (rounded up). Max 100. */
+  /** Shortens windups (rounded up, never below 1 tick). Max 100. */
   haste: number;
   /** Shortens cooldowns (rounded up). Max 100. */
   cooldownReduction: number;

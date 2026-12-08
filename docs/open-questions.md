@@ -22,19 +22,9 @@ After that (the user decides):
 1. **Run, other rooms:** upgrade (skill levels), event; equipment in the shop.
 2. **Run, mid-run save** between rooms (the run's RNG must become serializable first).
 3. **Rest of the stat design** when something needs it: swift actions with charges, triggered effects, attack tags, enemy resistances (`design/stats.md`).
-4. **Random-play simulation in the repo** (e.g. `npm run sim`): every encounter × idle and random players, reporting wins/losses/ticks.
-5. **More combat rules** as needed: feints, tracking hits, frozen and other statuses, knockback collision damage, destructible obstacles (see the questions below).
+4. **More combat rules** as needed: feints, tracking hits, frozen and other statuses, knockback collision damage, destructible obstacles (see the questions below).
 
 Deferred until the theme, art style and sprites exist: **postures and the glint** (distinct windup visuals, a flash before a hit lands, playing without threat tiles). It's a visual problem and would have to be redone with real art.
-
-## Conflicts to confirm
-
-The 2026-12-08 design brief differs from earlier recorded answers on these points. The docs keep the earlier answer (which is what's built, where built) until the user picks.
-
-- **Haste floor:** the brief says a windup never goes below 1 tick; D-058 says it can reach 0 at 100% Haste (built).
-- **Committed:** the brief starts the cooldown when the windup begins; the game starts it when the action fires, or when it's interrupted.
-- **Swift:** the brief says "name tentative, limited by cooldown or charges"; D-058 says the name is final and it uses charges.
-- **Enemy resistances:** the brief marks them as an idea; D-058 adopted them.
 
 ## Open questions
 

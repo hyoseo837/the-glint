@@ -31,8 +31,8 @@ Start with few stats; add a new one only when two or more sources need it. Speed
 
 ## Haste
 
-- Effective windup = ceil(baseWindup × (100 − Haste) / 100). Computed in integer math (no float rounding).
-- Windup can reach 0 (with round-up, only at 100% Haste). That doesn't make the action Swift: it still spends its active tick, so it can't be used again in the same tick.
+- Effective windup = ceil(baseWindup × (100 − Haste) / 100), minimum 1 tick. Computed in integer math (no float rounding).
+- Haste never removes a windup: reading windups is the core of the game, and 0-tick actions would blur into Swift actions. An action whose base windup is 0 (a step) stays 0.
 - Stepwise on purpose. Breakpoints are a feature: players work them out per skill, and meta tree builds can aim for them. A 3-tick windup needs 34% Haste to become 2 ticks; 4 ticks need 25%; 5 ticks need 20%.
 - Haste does not affect recovery.
 - Skill tooltips show the base and the effective windup (built: on the skill buttons, `windup 3→2`); the player works out breakpoints.
@@ -58,7 +58,7 @@ Start with few stats; add a new one only when two or more sources need it. Speed
 - Every skill has a cooldown, default 0 (none). Only strong skills get a real cooldown.
 - The cooldown starts when the action fires (its first active tick) and counts tick ends after that tick: cooldown 3 fired on tick 2 is ready again on tick 6. Skill buttons show the ticks left.
 - Built: **bash** has cooldown 3 (it's the only breaker).
-- Cancelled or interrupted actions don't trigger the cooldown, unless the skill has the **committed** keyword: its cooldown starts even when the action is interrupted.
+- Cancelled or interrupted actions don't trigger the cooldown, unless the skill has the **committed** keyword: its cooldown starts when the action fires or, if it never gets that far, when it is interrupted or cancelled.
 - Other timing changes come from upgrade rooms (per-skill windup/recovery numbers).
 
 ## Interrupt keywords (not stats)

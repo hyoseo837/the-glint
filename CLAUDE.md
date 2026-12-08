@@ -29,9 +29,9 @@ Dev environment: WSL + nvm (`nvm use`), project on the WSL filesystem, dev serve
 ## Working with the user
 
 - The user is the director and playtester, not a technical expert. They decide what's fun, the design direction and priorities.
-- Make technical decisions yourself (architecture, code structure, libraries, tests). Log significant ones in `docs/decisions.md` with the reason; don't ask for approval on them.
+- Make technical decisions yourself (architecture, code structure, tests). Log significant ones in `docs/decisions.md` with the reason; don't ask for approval on them. The exception: always ask before adding a library.
 - Ask the user only about design, game feel and priorities, in plain language with concrete options, not code.
-- For larger features, propose a short plan first (what changes for the player, rough steps), then proceed after approval.
+- For larger features, propose a short plan first, using the `planner` subagent (what changes for the player, rough steps), then proceed after approval.
 - After finishing work, summarize what changed from the player's point of view and what to try in the game. Skip code details unless asked.
 
 ## The design is a living draft
