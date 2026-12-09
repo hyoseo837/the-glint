@@ -5,7 +5,7 @@ import { BUILDS, FIGHTS, HERO_ID, HERO_STATS, RETIRED_BUILDS, attackLines, creat
 /** The skills the tree can give, for fights that test them all. */
 const BASICS = ['kick', 'dash', 'brace', 'unleash'];
 import { KEG, ROCK } from '../../src/content/obstacles.ts';
-import { type ActionDef, type Battle, type Obstacle, battleResult, createBattle, getUnit, startAction, tick } from '../../src/logic/battle.ts';
+import { type ActionDef, type Battle, type Obstacle, battleResult, createBattle, critState, getUnit, startAction, tick } from '../../src/logic/battle.ts';
 import { hexBoard, hexToward } from '../../src/logic/hex.ts';
 import { hexKey, walkDistances } from '../../src/logic/path.ts';
 import { createRng, pick } from '../../src/logic/random.ts';
@@ -350,4 +350,16 @@ test('hexToward picks the nearest of the six directions', () => {
   assert.equal(hexToward(at(0, 0), at(2, 0)), 0);
   assert.equal(hexToward(at(0, 0), at(-2, 2)), 4);
   assert.equal(hexToward(at(0, 0), at(1, -3)), 2);
+});
+
+test('a crit says why: dazed shows on the board, from behind only in the preview', () => {
+  const b = arena([[6, 4]]);
+  // The dummy faces the hero (direction 3): a punch from the front doesn't crit.
+  assert.deepEqual(preview(b, pickChoice(b, 'punch', 0)).crits, []);
+  getUnit(b, 'd0').facing = 0;
+  assert.deepEqual(preview(b, pickChoice(b, 'punch', 0)).crits, ['from behind']);
+  assert.equal(critState(getUnit(b, 'd0')), null);
+  getUnit(b, 'd0').statuses.push({ id: 'dazed', ticks: 1, potency: 0, appliedTick: 0 });
+  assert.equal(critState(getUnit(b, 'd0')), 'dazed');
+  assert.deepEqual(preview(b, pickChoice(b, 'punch', 0)).crits, ['dazed']);
 });

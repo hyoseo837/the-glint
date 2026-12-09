@@ -1,7 +1,7 @@
 // Short explanations: what the info card says about enemies, kegs and buttons.
 
 import { BUILDS, ENEMY_TEXT, type Kind, powerText } from '../content/brawl.ts';
-import { type Obstacle, type Unit, ticksToStrike } from '../logic/battle.ts';
+import { type Obstacle, type Unit, critState, ticksToStrike } from '../logic/battle.ts';
 import type { TreeNode } from '../logic/tree.ts';
 import { type Keyword, splitKeywords } from '../content/keywords.ts';
 import { modifierText } from './menu.ts';
@@ -26,7 +26,8 @@ export function cardFor(thing: Unit | Obstacle): Card {
     title: `${kind[0]!.toUpperCase()}${kind.slice(1)} · ${thing.hp}/${thing.stats.maxHp} HP`,
     lines: [
       ENEMY_TEXT[kind],
-      ...(has('dazed') ? ["Dazed: can't act. Your hits deal half again as much."] : []),
+      ...(has('dazed') ? ["Dazed: can't act."] : []),
+      ...(critState(thing) ? [`Your hits crit now (${critState(thing)}): half again as much. Gold ring.`] : []),
       ...(has('marked') ? ['Marked: the next thing that hurts it makes it explode.'] : []),
       ...(ticks === 0 ? ['Hits the red tiles this turn, for the number on them.'] : ticks === 1 ? ['Hits the orange tiles next turn, for the number on them.'] : []),
     ],

@@ -24,13 +24,14 @@ How fights are played and shown. Rules live in `combat.md`; the menu and map are
 Results show only when asked for, so working out incoming damage is part of the game.
 - **Nothing hovered:** no damage numbers on the floor. Red tiles (this turn), outlined tiles (next turn) and the intent badges always show. An enemy attack that will reach a keg also marks the keg's blast as red tiles, outlined in orange (D-108).
 - **Hover an enemy** (or tap and hold it): only its attack shows, its tiles with the damage on each; everyone else dims. If it would set off a keg, the blast shows in orange with what it would do to you there. Its card stays.
-- **Hover a tile** (or tap and hold it): what that tap would do, and nothing else. On each enemy it would hurt, a white part of the HP bar is what it would lose (all of it: it dies). Every other enemy's bar hides meanwhile, so big fights stay readable. DAZE or BOOM shows on the tile; a keg it would set off shows its blast in orange, with a red ring on you if you're in it; and the top bar names the action, how many it hits, dazes and Momentum. Hovering Unleash does the same for Unleash.
+- **Hover a tile** (or tap and hold it): what that tap would do, and nothing else. On each enemy it would hurt, a white part of the HP bar is what it would lose (all of it: it dies). Every other enemy's bar hides meanwhile, so big fights stay readable. CRIT, DAZE or BOOM shows on the tile; a keg it would set off shows its blast in orange, with a red ring on you if you're in it; and the top bar names the action, how many it hits, whether it crits and why ("crit: dazed", "crit: from behind"), dazes and Momentum. Hovering Unleash does the same for Unleash.
 - **Learning aid** (menu, off by default, remembered): every tile shows the HP the tap costs you, in red, and the Brace and Unleash buttons too; the top bar adds HP lost and healed while hovering.
 
 ## What's on screen
 
 - **Intents:** a badge over each head: red = damage this turn, orange with a clock = next turn, arrow = moving, dots = recovering. Red tiles get hit this turn, outlined ones next turn.
 - **Poses:** an enemy about to hit leans in, shakes and gets a pale outline; each type attacks in its own way. Whoever hit you keeps a red ring until your next tap, and the top bar says who did how much.
+- **Crit-able enemies** (D-115): an enemy that any hit would crit right now (dazed, vulnerable, or winding up) gets a gold ring at its feet, and its card says so. Back attacks depend on where you hit from, so they show only in the hover preview.
 - Top bar: HP, Momentum (once the hero has a skill that spends it), and the floor, fight and turn.
 - Kick, Unleash and Brace buttons show only once the tree has them.
 

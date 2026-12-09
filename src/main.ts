@@ -437,8 +437,8 @@ const price = (o: Outcome) => (numbers && o.hpLost ? `-${o.hpLost}` : '');
 /** What else a tap does, in a word, shown while its tile is hovered. Damage shows on the HP bars instead. */
 function gain({ action: { id } }: Choice, o: Outcome): string {
   if (id === 'brace') return '';
-  if (o.booms) return o.booms > 1 ? `${o.booms} BOOM` : 'BOOM';
-  return o.dazed ? 'DAZE' : '';
+  const boom = o.booms ? (o.booms > 1 ? `${o.booms} BOOM` : 'BOOM') : o.dazed ? 'DAZE' : '';
+  return [o.crits.length ? 'CRIT' : '', boom].filter(Boolean).join(' ');
 }
 
 /** The top bar while a tile is hovered: no exact numbers, except your own HP with the learning aid on. */
@@ -446,6 +446,7 @@ function describe(choice: Choice, o: Outcome): string {
   const parts = [
     ...(numbers ? [o.hpLost ? `you lose ${o.hpLost} HP` : 'no damage to you', ...(o.healed ? [`heal ${o.healed}`] : [])] : []),
     ...(o.hit ? [`hits ${o.hit} ${o.hit > 1 ? 'enemies' : 'enemy'}`] : []),
+    ...(o.crits.length ? [`crit: ${o.crits.join(', ')}`] : []),
     ...(o.dazed ? [`${o.dazed} dazed`] : []),
     ...(o.momentum ? [`${o.momentum > 0 ? '+' : ''}${o.momentum} Momentum`] : []),
   ];

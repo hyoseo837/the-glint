@@ -227,7 +227,7 @@ test('tick reports each effect in resolution order, with state updated step by s
     unitId: 'hero',
     actionId: 'jab',
     tiles: [{ q: 3, r: 3 }],
-    hits: [{ unitId: 'goblin', pos: { q: 3, r: 3 }, damage: 2, crit: false, interrupted: false, killed: true, statuses: [], knockedTo: null }],
+    hits: [{ unitId: 'goblin', pos: { q: 3, r: 3 }, damage: 2, crit: false, why: null, interrupted: false, killed: true, statuses: [], knockedTo: null }],
     healed: 0,
   });
   assert.equal(b.tick, 0); // mid-tick: goblin already gone, archer not yet moved

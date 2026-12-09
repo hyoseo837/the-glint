@@ -741,4 +741,14 @@ Status: Active
   - Bots: much harder; a new character usually ends in room 2-4 of 10, the whole trunk wins 0% / 18% (casual / careful). Whether to ease the early game is an open question.
 - **Why:** the user's call: picking up a bit of Power turned a goblin into a one-hit kill, which felt unnatural.
 - **Replaces:** D-104's numbers where a flailer or archer kicked into anything dies.
+- **Playtest (2026-12-09):** the user: the new difficulty feels right and fights don't drag. Kept as is; no easing for early floors.
+
+### D-115 · 2026-12-09 · Crits are visible before you hit
+Status: Active
+- **Decision:**
+  - An enemy that any hit would crit right now (dazed, vulnerable, winding up) gets a gold ring at its feet, and its card says why.
+  - Hovering an action shows CRIT on the target, and the top bar says why it crits ("crit: dazed", "crit: from behind").
+  - Back attacks aren't marked on the board, since they depend on where the hit comes from; the hover preview covers them.
+  - The crit rules themselves are unchanged; they get redesigned later.
+- **Why:** the user's call: make it obvious when a hit will crit under the current rules.
 

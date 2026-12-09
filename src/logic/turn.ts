@@ -2,7 +2,7 @@
 // Works for any number of players: wait for a choice from each, then resolve them together.
 
 import { chooseAction } from './ai.ts';
-import { type ActionDef, type Battle, type TickEvent, type Unit, battleResult, canStep, cooldownLeft, hitTiles, inArena, isFree, isFreeToAct, kegAt, lineTargets, obstacleAt, shotTarget, startAction, tick, unitAt } from './battle.ts';
+import { type ActionDef, type Battle, type CritReason, type TickEvent, type Unit, battleResult, canStep, cooldownLeft, hitTiles, inArena, isFree, isFreeToAct, kegAt, lineTargets, obstacleAt, shotTarget, startAction, tick, unitAt } from './battle.ts';
 import { type Direction, HEX_DIRECTIONS, type Hex, hexAdd, hexDistance, hexEquals, hexStraight, hexToward } from './hex.ts';
 
 export interface Choice {
@@ -100,6 +100,8 @@ export interface Outcome {
   momentum: number;
   /** Tiles a keg it sets off would blast (the hero too, if standing there). */
   blast: Hex[];
+  /** Why its hits crit, one entry per different reason (dazed, from behind, ...). */
+  crits: CritReason[];
 }
 
 /** What a choice would lead to this turn. Exact (nothing is random), unless another player gets in the way. */
@@ -107,10 +109,11 @@ export function preview(battle: Battle, choice: Choice): Outcome {
   const copy = structuredClone(battle);
   const before = copy.units.find((u) => u.id === choice.unitId)!;
   const momentum = before.momentum;
-  const out: Outcome = { hpLost: 0, healed: 0, hit: 0, dealt: {}, dazed: 0, booms: 0, momentum: 0, blast: [] };
+  const out: Outcome = { hpLost: 0, healed: 0, hit: 0, dealt: {}, dazed: 0, booms: 0, momentum: 0, blast: [], crits: [] };
   for (const e of resolveTurn(copy, [choice])) {
     if (e.type === 'heal' && e.unitId === choice.unitId) out.healed += e.amount;
     if (e.type === 'hit' && e.unitId === choice.unitId) out.healed += e.healed;
+    if (e.type === 'hit' && e.unitId === choice.unitId) for (const h of e.hits) if (h.why && !out.crits.includes(h.why)) out.crits.push(h.why);
     if (e.type !== 'hit' && e.type !== 'strike') continue;
     if (e.type === 'strike' && (e.kind === 'blast' || e.kind === 'mark')) out.booms++;
     if (e.type === 'strike' && e.everyone && e.unitId === choice.unitId) out.blast.push(...e.tiles);

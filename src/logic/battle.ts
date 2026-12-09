@@ -383,6 +383,8 @@ export interface HitResult {
   pos: Hex;
   damage: number;
   crit: boolean;
+  /** Why it crit (null: it didn't). */
+  why: CritReason | null;
   interrupted: boolean;
   killed: boolean;
   /** Statuses applied by this hit. */
@@ -416,9 +418,20 @@ function isBackAttack(victim: Unit, dir: Direction): boolean {
   return d === 0 || d === 1 || d === 5;
 }
 
-/** Crits come only from conditions, never chance: crit skills, vulnerable, mid-windup targets, back attacks. */
-function isCrit(victim: Unit, effect: HitEffect, dir: Direction): boolean {
-  return !!effect.crit || hasRule(victim.statuses, 'critsAgainst') || phaseOf(victim) === 'windup' || isBackAttack(victim, dir);
+/** Why a hit crits. Crits come only from conditions, never chance. */
+export type CritReason = 'crit skill' | 'dazed' | 'vulnerable' | 'winding up' | 'from behind';
+
+/** Why any hit on this unit crits right now, wherever it comes from (a status, or mid-windup); null if none does. */
+export function critState(victim: Unit): CritReason | null {
+  const s = victim.statuses.find((x) => STATUS_RULES[x.id].critsAgainst);
+  if (s) return s.id === 'dazed' ? 'dazed' : 'vulnerable';
+  return phaseOf(victim) === 'windup' ? 'winding up' : null;
+}
+
+/** Why this hit crits: crit skills, a status or windup on the victim, or hitting it from behind. Null: no crit. */
+function critReason(victim: Unit, effect: HitEffect, dir: Direction): CritReason | null {
+  if (effect.crit) return 'crit skill';
+  return critState(victim) ?? (isBackAttack(victim, dir) ? 'from behind' : null);
 }
 
 /** Cancels the victim's action; a committed skill still goes on cooldown. */
@@ -440,7 +453,8 @@ function afflict(battle: Battle, victim: Unit, apps: StatusApplication[]): Statu
 
 function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, dir: Direction, out: TickEvent[]): HitResult {
   const from = effect.radial ? hexToward(attacker.pos, victim.pos) : dir;
-  const crit = attacker.stats.critDamage > 100 && isCrit(victim, effect, from);
+  const why = attacker.stats.critDamage > 100 ? critReason(victim, effect, from) : null;
+  const crit = !!why;
   const full = hitDamage(effect.powerPercent, attacker.stats, victim.stats, crit, dealtPercent(attacker.statuses));
   const braced = victim.current?.action.effect?.type === 'brace';
   const damage = Math.min(victim.hp, braced ? Math.ceil(full / 2) : full);
@@ -450,6 +464,7 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
     pos: { ...victim.pos },
     damage,
     crit,
+    why,
     interrupted: false,
     killed: victim.hp === 0,
     statuses: [],
