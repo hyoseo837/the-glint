@@ -1,6 +1,6 @@
 // Battle state and the shared tick clock. Plain data, no rendering.
 
-import { type Direction, type Hex, HEX_DIRECTIONS, hexAdd, hexEquals, hexLine, hexNeighbors, hexRotate } from './hex.ts';
+import { type Direction, type Hex, HEX_DIRECTIONS, hexAdd, hexEquals, hexLine, hexNeighbors, hexRotate, hexToward } from './hex.ts';
 import { type Keyword, interrupts, validateKeywords } from './keywords.ts';
 import { BASE_STATS, type Stats, healing, hitDamage, reduceByPercent } from './stats.ts';
 import {
@@ -12,6 +12,7 @@ import {
   dealtPercent,
   hasRule,
 } from './statuses.ts';
+import { type StrikeKind, type Struck, type Trigger, fire, strike } from './triggers.ts';
 
 export type Team = 'player' | 'enemy';
 export type Phase = 'windup' | 'active' | 'recovery';
@@ -19,6 +20,10 @@ export type Phase = 'windup' | 'active' | 'recovery';
 /** What an action does on its first active tick. */
 export type Effect =
   | { type: 'move' } // step one tile in the action's direction
+  /** Moves 2 to `range` tiles in a straight line, hitting every enemy passed. Rocks stop it, units don't. */
+  | { type: 'dash'; range: number; powerPercent: number }
+  /** Hits taken while bracing deal half damage. */
+  | { type: 'brace' }
   | {
       type: 'hit';
       /** Damage as a % of the user's Power (200 = twice Power). See stats.ts hitDamage. */
@@ -33,6 +38,14 @@ export type Effect =
       knockback?: number;
       /** Travels in straight lines from the attacker: tiles behind a projectile-blocking obstacle are safe. */
       projectile?: boolean;
+      /** Steps into the tile ahead first if it's free, and then deals this % of Power instead. */
+      lungePercent?: number;
+      /** Knockback stopped by something deals this much damage, to the unit pushed and to a teammate it was pushed into. */
+      collide?: number;
+      /** A unit knocked back by this also hits its own team with the attack it lands this tick, for double. */
+      turncoat?: boolean;
+      /** Spreads out from the attacker, so back attacks go by where each victim stands. */
+      radial?: boolean;
     };
 
 /** An action: timing in ticks, effect, keywords. Content data. */
@@ -45,6 +58,8 @@ export interface ActionDef {
   keywords?: Keyword[];
   /** Ticks after it fires before it can be started again (0 = none). Shortened by Cooldown Reduction. */
   cooldown?: number;
+  /** Momentum spent when it fires. */
+  cost?: number;
 }
 
 export interface RunningAction {
@@ -53,6 +68,8 @@ export interface RunningAction {
   /** Ticks already spent in this action. */
   elapsed: number;
   dir: Direction;
+  /** How many tiles a dash covers. */
+  distance?: number;
   /** Tiles a hit lands on, fixed when the action starts (tile-locked) unless the unit is knocked back. Empty for non-hits. */
   tiles: Hex[];
 }
@@ -76,6 +93,16 @@ export interface Unit {
   current: RunningAction | null;
   /** Action id → the tick it can be started again. */
   cooldowns: Record<string, number>;
+  /** Earned by fighting (see triggers), spent on actions with a cost. */
+  momentum: number;
+  /** Effects that fire when something happens to or because of this unit. See triggers.ts. */
+  triggers: Trigger[];
+  /** When nothing closer is free, it walks sideways around the crowd. */
+  flanks: boolean;
+  /** For the view, where it isn't clear from the skills. */
+  kind?: string;
+  /** Made to hit its own team this tick, and by whom (see `turncoat`). */
+  turned?: { tick: number; by: string };
 }
 
 export interface UnitSpec {
@@ -89,6 +116,10 @@ export interface UnitSpec {
   speed?: number;
   facing?: Direction;
   skills?: ActionDef[];
+  momentum?: number;
+  triggers?: Trigger[];
+  flanks?: boolean;
+  kind?: string;
 }
 
 /** Terrain on a tile. What it blocks is data, so new kinds need no code. */
@@ -111,8 +142,11 @@ export interface Battle {
   units: Unit[];
 }
 
+const arenas = new WeakMap<Hex[], Set<string>>();
 export function inArena(battle: Battle, h: Hex): boolean {
-  return battle.tiles.some((t) => hexEquals(t, h));
+  let keys = arenas.get(battle.tiles);
+  if (!keys) arenas.set(battle.tiles, (keys = new Set(battle.tiles.map((t) => `${t.q},${t.r}`))));
+  return keys.has(`${h.q},${h.r}`);
 }
 
 export function createBattle(tiles: Hex[], units: UnitSpec[], obstacles: Obstacle[] = []): Battle {
@@ -143,6 +177,10 @@ export function createBattle(tiles: Hex[], units: UnitSpec[], obstacles: Obstacl
       statuses: [],
       current: null,
       cooldowns: {},
+      momentum: u.momentum ?? 0,
+      triggers: u.triggers ?? [],
+      flanks: u.flanks ?? false,
+      ...(u.kind ? { kind: u.kind } : {}),
     });
   }
   return battle;
@@ -205,7 +243,7 @@ function removeUnit(battle: Battle, unit: Unit): void {
   battle.units.splice(battle.units.indexOf(unit), 1);
 }
 
-function isFree(battle: Battle, h: Hex): boolean {
+export function isFree(battle: Battle, h: Hex): boolean {
   return isPassable(battle, h) && !unitAt(battle, h);
 }
 
@@ -263,7 +301,7 @@ export function canStep(battle: Battle, unit: Unit, dir: Direction): boolean {
  * The action begins in the current tick, facing `dir` (default: current facing).
  * Its effect happens when its first active tick resolves.
  */
-export function startAction(battle: Battle, unitId: string, action: ActionDef, dir?: Direction): void {
+export function startAction(battle: Battle, unitId: string, action: ActionDef, dir?: Direction, distance?: number): void {
   const unit = getUnit(battle, unitId);
   if (unit.current) throw new Error(`Unit ${unitId} is busy`);
   if (hasRule(unit.statuses, 'preventsActions')) throw new Error(`Unit ${unitId} can't act (status)`);
@@ -273,14 +311,15 @@ export function startAction(battle: Battle, unitId: string, action: ActionDef, d
   }
   validateKeywords(action.keywords);
   if (cooldownLeft(battle, unit, action) > 0) throw new Error(`${action.id} is on cooldown`);
+  if ((action.cost ?? 0) > unit.momentum) throw new Error(`Not enough Momentum for ${action.id}`);
   const facing = dir ?? unit.facing;
   const effect = action.effect;
   if (effect?.type === 'move' && !canStep(battle, unit, facing)) {
     throw new Error(`Invalid move target for ${unitId}`);
   }
   unit.facing = facing;
-  const own = { ...structuredClone(action), windup: effectiveWindup(unit, action) };
-  unit.current = { action: own, elapsed: 0, dir: facing, tiles: hitTiles(battle, unit.pos, action, facing) };
+  const own = { ...action, windup: effectiveWindup(unit, action) };
+  unit.current = { action: own, elapsed: 0, dir: facing, ...(distance ? { distance } : {}), tiles: hitTiles(battle, unit.pos, action, facing) };
 }
 
 /** Player first, then enemies by speed (higher first); ties keep unit order. */
@@ -309,7 +348,11 @@ export type TickEvent =
   /** `healed`: HP the attacker got back from Lifesteal. */
   | { type: 'hit'; unitId: string; actionId: string; tiles: Hex[]; hits: HitResult[]; healed: number }
   /** A status doing something at tick end (e.g. bleed damage). */
-  | { type: 'status'; unitId: string; status: StatusId; pos: Hex; damage: number; killed: boolean };
+  | { type: 'status'; unitId: string; status: StatusId; pos: Hex; damage: number; killed: boolean }
+  /** Damage from something other than the hit itself (a blast, a collision, ...), by `unitId`. */
+  | { type: 'strike'; unitId: string; kind: StrikeKind; tiles: Hex[]; hits: Struck[] }
+  /** HP a trigger gave `unitId`. */
+  | { type: 'heal'; unitId: string; pos: Hex; amount: number };
 
 type HitEffect = Extract<Effect, { type: 'hit' }>;
 
@@ -334,9 +377,12 @@ function cancelAction(battle: Battle, unit: Unit): void {
   unit.current = null; // idle from the next tick
 }
 
-function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, dir: Direction): HitResult {
-  const crit = isCrit(victim, effect, dir);
-  const damage = Math.min(victim.hp, hitDamage(effect.powerPercent, attacker.stats, victim.stats, crit, dealtPercent(attacker.statuses)));
+function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, dir: Direction, out: TickEvent[]): HitResult {
+  const from = effect.radial ? hexToward(attacker.pos, victim.pos) : dir;
+  const crit = attacker.stats.critDamage > 100 && isCrit(victim, effect, from);
+  const full = hitDamage(effect.powerPercent, attacker.stats, victim.stats, crit, dealtPercent(attacker.statuses));
+  const braced = victim.current?.action.effect?.type === 'brace';
+  const damage = Math.min(victim.hp, braced ? Math.ceil(full / 2) : full);
   victim.hp -= damage;
   const result: HitResult = {
     unitId: victim.id,
@@ -368,10 +414,16 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
   let pushed = 0;
   while (pushed < (effect.knockback ?? 0)) {
     const next = hexAdd(victim.pos, HEX_DIRECTIONS[dir]!);
-    if (!isFree(battle, next)) break; // ponytail: no collision damage yet
+    if (!isFree(battle, next)) {
+      const other = unitAt(battle, next);
+      const slammed = other?.team === victim.team ? [victim, other] : [victim];
+      if (effect.collide) strike(battle, attacker, 'slam', slammed, () => effect.collide!, [], out);
+      break;
+    }
     victim.pos = next;
     pushed++;
   }
+  if (effect.turncoat && victim.hp > 0) victim.turned = { tick: battle.tick, by: attacker.id };
   if (pushed > 0) {
     result.knockedTo = { ...victim.pos };
     // Its attack moves with it, so it lands where the unit is seen swinging.
@@ -380,32 +432,65 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
   return result;
 }
 
-function resolveEffect(battle: Battle, unit: Unit): TickEvent | null {
+/** Moves the unit if the tile is free and nothing holds it. */
+function moveTo(battle: Battle, unit: Unit, to: Hex): TickEvent {
+  const from = { ...unit.pos };
+  // Blocked (or rooted since it started): stays put, time is still spent.
+  const moved = !hasRule(unit.statuses, 'preventsMoving') && isFree(battle, to);
+  if (moved) unit.pos = to;
+  return { type: 'move', unitId: unit.id, actionId: unit.current!.action.id, from, to, moved };
+}
+
+/** Hits every foe on `tiles`, then fires what that triggers on both sides. */
+function resolveHit(battle: Battle, unit: Unit, effect: HitEffect, tiles: Hex[]): TickEvent[] {
+  const run = unit.current!;
+  const hits: HitResult[] = [];
+  const after: TickEvent[] = [];
+  for (const tile of tiles) {
+    const victim = unitAt(battle, tile);
+    // ponytail: hits only the opposing team; friendly fire is a later keyword if wanted.
+    if (victim && victim.team !== unit.team) hits.push(hit(battle, unit, victim, effect, run.dir, after));
+  }
+  const dealt = hits.reduce((sum, h) => sum + h.damage, 0);
+  const healed = Math.min(unit.stats.maxHp - unit.hp, healing((dealt * unit.stats.lifesteal) / 100, unit.stats));
+  unit.hp += healed;
+  for (const h of hits) {
+    fire(battle, unit, 'hit', { skill: run.action.id, pos: h.pos }, after);
+    if (h.killed) fire(battle, unit, 'kill', { skill: run.action.id, pos: h.pos }, after);
+    const victim = battle.units.find((u) => u.id === h.unitId);
+    if (victim) fire(battle, victim, 'hurt', { pos: h.pos, other: unit }, after);
+  }
+  return [{ type: 'hit', unitId: unit.id, actionId: run.action.id, tiles: tiles.map((t) => ({ ...t })), hits, healed }, ...after];
+}
+
+function resolveEffect(battle: Battle, unit: Unit): TickEvent[] {
   const run = unit.current!;
   const effect = run.action.effect;
-  const base = { unitId: unit.id, actionId: run.action.id };
   startCooldown(battle, unit, run.action); // the action fires now
-  if (effect?.type === 'move') {
-    const from = { ...unit.pos };
-    const to = hexAdd(unit.pos, HEX_DIRECTIONS[run.dir]!);
-    // Blocked (or rooted since it started): stays put, time is still spent.
-    const moved = !hasRule(unit.statuses, 'preventsMoving') && isFree(battle, to);
-    if (moved) unit.pos = to;
-    return { ...base, type: 'move', from, to, moved };
+  unit.momentum -= run.action.cost ?? 0;
+  const ahead = (n: number) => ({ q: unit.pos.q + HEX_DIRECTIONS[run.dir]!.q * n, r: unit.pos.r + HEX_DIRECTIONS[run.dir]!.r * n });
+  const out: TickEvent[] = [];
+  if (effect?.type === 'move') return [moveTo(battle, unit, ahead(1))];
+  if (effect?.type === 'brace') fire(battle, unit, 'brace', { pos: unit.pos }, out);
+  if (effect?.type === 'dash') {
+    const line = Array.from({ length: run.distance ?? effect.range }, (_, i) => ahead(i + 1));
+    out.push(moveTo(battle, unit, line.pop()!));
+    const passed = line.filter((h) => unitAt(battle, h));
+    if (passed.length) out.push(...resolveHit(battle, unit, { type: 'hit', powerPercent: effect.powerPercent, pattern: [] }, passed));
   }
   if (effect?.type === 'hit') {
-    const hits: HitResult[] = [];
-    for (const tile of run.tiles) {
-      const victim = unitAt(battle, tile);
-      // ponytail: hits only the opposing team; friendly fire is a later keyword if wanted.
-      if (victim && victim.team !== unit.team) hits.push(hit(battle, unit, victim, effect, run.dir));
+    if (effect.lungePercent && isFree(battle, ahead(1))) {
+      out.push(moveTo(battle, unit, ahead(1)));
+      out.push(...resolveHit(battle, unit, { ...effect, powerPercent: effect.lungePercent }, hitTiles(battle, unit.pos, run.action, run.dir)));
+    } else out.push(...resolveHit(battle, unit, effect, run.tiles));
+    const turner = unit.turned?.tick === battle.tick && battle.units.find((u) => u.id === unit.turned?.by);
+    if (turner) {
+      const allies = run.tiles.map((t) => unitAt(battle, t)).filter((u) => u !== undefined && u !== unit && u.team === unit.team) as Unit[];
+      const damage = (v: Unit) => hitDamage(effect.powerPercent * 2, unit.stats, v.stats, false);
+      if (allies.length) strike(battle, turner, 'turncoat', allies, damage, run.tiles, out);
     }
-    const dealt = hits.reduce((sum, h) => sum + h.damage, 0);
-    const healed = Math.min(unit.stats.maxHp - unit.hp, healing((dealt * unit.stats.lifesteal) / 100, unit.stats));
-    unit.hp += healed;
-    return { ...base, type: 'hit', tiles: run.tiles.map((t) => ({ ...t })), hits, healed };
   }
-  return null;
+  return out;
 }
 
 /** Tick end for one unit's statuses: tick damage, then count down (skipping the tick they were applied in). */
@@ -432,13 +517,23 @@ function* tickStatuses(battle: Battle, unit: Unit): Generator<TickEvent, void, v
  * every action advances one tick. The tick only completes when the generator is run to the end.
  */
 export function* tickSteps(battle: Battle): Generator<TickEvent, void, void> {
+  yield* teamSteps(battle, 'player');
+  yield* teamSteps(battle, 'enemy');
+  yield* endTick(battle);
+}
+
+/** The first two parts of a tick: what one team does. Players go first. */
+export function* teamSteps(battle: Battle, team: Team): Generator<TickEvent, void, void> {
   for (const unit of resolutionOrder(battle)) {
     // Skip units killed or interrupted earlier in this tick.
-    if (unit.hp > 0 && unit.current && unit.current.elapsed === unit.current.action.windup) {
-      const event = resolveEffect(battle, unit);
-      if (event) yield event;
+    if (unit.team === team && unit.hp > 0 && unit.current && unit.current.elapsed === unit.current.action.windup) {
+      yield* resolveEffect(battle, unit);
     }
   }
+}
+
+/** The last part of a tick: statuses, then time moves on. */
+export function* endTick(battle: Battle): Generator<TickEvent, void, void> {
   for (const unit of resolutionOrder(battle)) yield* tickStatuses(battle, unit);
   for (const unit of battle.units) {
     if (!unit.current) continue;

@@ -11,7 +11,7 @@ const SQRT3 = Math.sqrt(3);
 /** Camera elevation in degrees: 90 = straight down, lower = more side-on. */
 const CAMERA_PITCH_DEG = 45;
 /** Ground depth is foreshortened by this factor. */
-const SQUASH = Math.sin((CAMERA_PITCH_DEG * Math.PI) / 180);
+export const SQUASH = Math.sin((CAMERA_PITCH_DEG * Math.PI) / 180);
 /** How far a unit's body floats above its tile, in hex sizes. */
 export const UNIT_LIFT = 0.55;
 /** How long a unit takes to slide to its new tile. */
@@ -47,12 +47,12 @@ export interface TileInput {
 }
 
 /** Ground position of a tile center for hex size 1, before the camera tilt. */
-function hexToGround(h: Hex): { x: number; y: number } {
+export function hexToGround(h: Hex): { x: number; y: number } {
   return { x: SQRT3 * (h.q + h.r / 2), y: 1.5 * h.r };
 }
 
 /** Screen-space corners of a tile for hex size 1. */
-function tileCorners(h: Hex, scale = 1): number[] {
+export function tileCorners(h: Hex, scale = 1): number[] {
   const c = hexToGround(h);
   const points: number[] = [];
   for (let i = 0; i < 6; i++) {
@@ -63,7 +63,7 @@ function tileCorners(h: Hex, scale = 1): number[] {
 }
 
 /** Hex size and offset that fit the board, plus unit headroom, in a width x height box. */
-function fit(tiles: Hex[], width: number, height: number) {
+export function fit(tiles: Hex[], width: number, height: number) {
   const xs: number[] = [];
   const ys: number[] = [];
   for (const t of tiles) {
@@ -197,7 +197,7 @@ export function drawBattle(
 }
 
 /** A tall obstacle as a hex block: side silhouette, then the raised top face. */
-function drawBlock(o: Obstacle): Graphics {
+export function drawBlock(o: Obstacle): Graphics {
   const look = obstacleLook(o);
   const bottom = tileCorners(o.pos, 0.9);
   const top = bottom.map((v, i) => (i % 2 ? v - look.height : v));

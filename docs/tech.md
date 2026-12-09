@@ -33,7 +33,7 @@
     - `hex.ts` axial hex math (directions, rotation, lines, boards) · `battle.ts` battle state, actions, hits, obstacles, the tick clock · `keywords.ts` interrupt rules · `statuses.ts` status rules · `ai.ts` enemy decisions · `path.ts` walking distances (BFS) · `run.ts` run map generation and run state (rooms, HP, win/lose) · `random.ts` seeded RNG · `stats.ts` stats, modifiers, damage and percent formulas · `growth.ts` XP curve, level-up offers, potion timers.
   - `src/content/` content data: `actions.ts`, `units.ts`, `obstacles.ts`, `encounters.ts`, `acts.ts` (map size, room mix, rewards), `growth.ts` (XP curve, level-up bonuses, potions).
   - `src/render/` PixiJS drawing: `battleView.ts` (board, units, obstacles, threats, input tiles), `postures.ts` (enemy postures and the glint), `tween.ts` (smooth movement that survives redraws), `popups.ts` (combat text), `mapView.ts` (run map), `menuView.ts` (level-up pick and shop).
-  - `src/input/arrows.ts` arrow-key directions. `src/main.ts` wires logic, views and input; switches between map, menus and fights; holds the playback loop.
+  - `src/input/arrows.ts` arrow-key directions. `proto.html` + `src/proto.ts` + `src/proto.css` are the brawl prototype (dev server only; not in the build), with `logic/turn.ts`, `logic/triggers.ts`, `content/brawl.ts` and `render/brawlView.ts`. `src/main.ts` wires logic, views and input; switches between map, menus and fights; holds the playback loop.
 - **Game logic is plain TypeScript** with no PixiJS or DOM imports. It must run and be tested in Node.
 - Rendering (PixiJS) only reads game state and sends player input; it never owns rules.
 - **Ticks yield events:** `tickSteps` resolves a tick one unit at a time and yields a `TickEvent` (move, hit, status) after each, with state updated up to that point. The view plays events in order; animations hook in there. `tick` runs it all at once (tests, simulations).
@@ -42,7 +42,7 @@
 
 ## Persistence
 
-- **Mid-run save:** progress is saved between rooms. A battle itself is not saved: quitting mid-fight resumes at the start of that fight.
+- **Save anywhere:** the run and the current fight are saved, so quitting mid-fight resumes in the middle of it. Built in the brawl prototype only (browser storage).
 - Browser storage can be wiped, which is fatal for a long-term meta tree. Cloud save will be needed eventually.
 
 ## Versioning
@@ -59,7 +59,7 @@
 ## Testing
 
 - Unit tests for game logic (`node:test`, next to the code).
-- Random-play simulations in Node to catch crashes and get rough balance numbers. `node .claude/skills/run-sim/sim.ts` (the `run-sim` skill) plays each encounter with an idle player and, 500 times each, a random one and a simple heuristic one (dodge threatened tiles, attack if it lands, else approach).
+- Simulations in Node to catch crashes and get rough balance numbers. Judge balance by average HP lost per fight as well as win rate, since HP carries over between rooms; the reader bot is an upper bound on how well a person plays. `node .claude/skills/run-sim/sim.ts` (the `run-sim` skill) plays each encounter with an idle player and, 500 times each, a random one and a simple heuristic one (dodge threatened tiles, attack if it lands, else approach), and 20 times with a reader that plans 8 ticks ahead but slips up 10% of the time. `brawl.ts` next to it does the brawl prototype.
 - Deliberate shortcuts are marked in code with `ponytail:` comments naming the limit and the upgrade path (`grep -rn "ponytail:" src`).
 
 ## Skills

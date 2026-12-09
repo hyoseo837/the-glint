@@ -9,15 +9,12 @@ Collected from the design docs. When one is answered, update the relevant design
 - **Stats:** every stat in `design/stats.md` plus the modifier layer; damage = skill % of Power through weak, crit and Defense; condition-only crits; Haste; cooldowns (bash has 3). Numbers are ×10 (hero 100 HP).
 - **Run:** one act on a generated branching map (fight, elite, heal, shop, boss), HP carrying over, XP and levels with a pick of 3 stat bonuses, gold, potions from shops. Details: `design/run.md`.
 - **Not built:** anything outside a single run (no lobby, no meta tree, no saving), upgrade and event rooms, equipment, swift actions, triggered effects.
-- **Design direction:** the meta tree is the core of build-crafting; the in-run build picks planned earlier are cut (D-063). The game stays turn-based (D-064). Bosses will be Korean folklore monsters (D-065). Art is postponed, with an approach agreed for when it starts (D-066).
+- **Design direction:** reset on 2026-12-08 (D-078). The pillars, in order: the skill tree, roguelike runs, combat that's the same in solo and multiplayer, fast but never urgent (`design/overview.md`). Bosses will be Korean folklore monsters (D-065). Art is postponed (D-066).
+- **Shelved:** the longer-attacks work (D-075, D-076) is unmerged and uncommitted, kept in a git stash ("feature/commitment"). The remaining posture steps (D-070) are on hold.
 
-**Now (approved plan, D-070): reading enemies by posture and glint**, without threat tiles, drawn with placeholder shapes until there's art. The user tries each step before the next:
-1. **Done:** goblin only, with the help switch (still on by default) and a test link that opens any fight. Playtested: postures and screen shake feel good.
-2. Archer and brute.
-3. Mortar, with a shadow on the blast's middle tile.
-4. Help off by default, then tune: a full run, plus a fight in a phone-sized window.
-
-**Follow-up after that: make dodging not free.** In simulation, a player who only steps off threatened tiles, attacks when it lands and otherwise approaches wins about 100% of every fight nearly unhurt. Options: similar-looking second attacks including feints, overlapping attacks, attacks covering escape tiles, enemies that punish passive play.
+**Now: the Momentum brawl prototype is built on `feature/build-first-combat`, waiting for the user's playtest** (`design/brawl-prototype.md`). It tries a bigger board with 10-14 enemies and a toggle between two kinds of movement.
+- Questions for the playtest: do builds feel like different characters? Is it stuck or tense when Momentum runs out? Do the prices help, or turn it into "pick the smallest number"? Which movement?
+- Known weak spot from the bots: with a build, dodging two turns ahead often loses less HP than trading, though it takes two to three times as many turns.
 
 **Then: the lobby and the meta tree.** The lobby is the screen outside a run: start a run, the meta tree, equipping unlocked skills. Settle with the user before building (ask with recommended defaults):
 - What the lobby holds in the first slice (start run, tree view, skill loadout, account/cosmetics later?).
@@ -28,9 +25,9 @@ Collected from the design docs. When one is answered, update the relevant design
 
 After that (the user decides):
 1. **Run, other rooms:** upgrade (skill levels), event; equipment in the shop.
-2. **Run, mid-run save** between rooms (the run's RNG must become serializable first).
+2. **Saving anywhere,** including mid-fight (the run's RNG must become serializable first).
 3. **Rest of the stat design** when something needs it: swift actions with charges, triggered effects, attack tags, enemy resistances (`design/stats.md`).
-4. **More combat rules** as needed: feints, tracking hits, frozen and other statuses, knockback collision damage, destructible obstacles (see the questions below).
+4. **More combat rules** as needed: tracking hits, frozen and other statuses, knockback collision damage, destructible obstacles (see the questions below).
 
 ## Open questions
 
@@ -41,13 +38,13 @@ After that (the user decides):
 - Combat: should hits on a recovering enemy crit, so punishing an opening pays more than safe damage? (Today only mid-windup hits, back attacks and vulnerable targets crit.)
 - Combat: should bleed stacks add up?
 - Run: is HP the right pressure across 10 rooms (hero has 100 HP, heal rooms give 30%)? Other heal sources (after fights, potions)?
-- Run: Cover and mortar may be too easy for an elite (in simulation it is won every time even without dodging); tune it later.
 - Run: forbid two heal or two elite rooms in a row on a route (Slay the Spire does)?
 - Run: keep in-run levels (growth stats only), or remove them too? They existed mainly to grant build picks that were removed (D-063), but the built pick-1-of-3 stat bonus (D-061) depends on them.
 - Run: is equipment run-only or kept on the account?
 - Progression: what do extra points do once a character is capped?
 - Progression: how are bad builds recovered (paid node removal, undo window)?
 - Stats: swift actions need a rule change, since every action currently requires at least 1 active tick. What should the rule become?
+- Stats: the Swiftness potion's +34% Haste changes none of the player's attacks (windups 1 and 2). Change the potion or the windups?
 - Stats: should Healing Bonus also boost heal rooms (today it only boosts the unit's own healing, i.e. Lifesteal)?
 - Stats: back attacks use the action's direction; should wide or sideways patterns judge each tile instead?
 - Run: should potions stack (two Strengths = +6 Power) instead of refreshing?

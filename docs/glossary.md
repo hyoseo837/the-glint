@@ -9,7 +9,7 @@ Use these terms consistently in code, docs and conversation.
   - **Minor node**: small, mostly stats; connects the tree.
   - **Major node**: big; changes rules or mechanics.
 - **Direction**: one of the ~6 broad regions of the meta tree (sometimes called "classes"). Not a class lock.
-- **Posture**: what an enemy visibly does while winding up an action. It is the player's only direct read on enemy intent.
+- **Posture**: what an enemy visibly does while winding up an action.
 - **Glint**: the bright star on an enemy's weapon on the tick its hit lands: too late to interrupt, not too late to step away.
 - **Windup / active / recovery**: the three phases of every action, counted in ticks.
 - **Tick**: one step of the shared combat clock (a "turn").

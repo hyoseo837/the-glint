@@ -46,6 +46,13 @@ export function hexDistance(a: Hex, b: Hex): number {
   return (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2;
 }
 
+/** The direction that points most nearly from `from` to `to`. */
+export function hexToward(from: Hex, to: Hex): Direction {
+  const [q, r] = [to.q - from.q, to.r - from.r];
+  const along = (d: Hex) => 2 * q * d.q + 2 * r * d.r + q * d.r + r * d.q;
+  return HEX_DIRECTIONS.reduce<number>((best, d, i) => (along(d) > along(HEX_DIRECTIONS[best]!) ? i : best), 0) as Direction;
+}
+
 export function hexNeighbors(h: Hex): Hex[] {
   return HEX_DIRECTIONS.map((d) => hexAdd(h, d));
 }

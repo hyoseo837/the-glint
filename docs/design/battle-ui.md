@@ -4,7 +4,7 @@ How the current combat slice is played and shown. Rules live in `combat.md`; thi
 
 ## Controls
 
-- While the player is idle, the clock waits for input. While the player is committed to an action (or stunned), ticks advance on their own, 0.3 s apart.
+- While the player is idle, the clock waits for input. While the player is committed to an action (or stunned), ticks advance on their own, 0.3 s apart (conflicts with "fast but never urgent" in `overview.md`; to be changed).
 - **Step:** tap a highlighted (blue) tile, or use the arrows: ←/→ step left/right; hold ↑ or ↓ first, then press ←/→ for the diagonals (↑+← = up-left, ↓+→ = down-right, ...). ↑/↓ alone do nothing.
 - **Wait one tick:** Space or the [wait] button.
 - **Skills:** A slash, S bash (breaker, knockback, cooldown 3), D rend (chip, bleed), or tap the button. Buttons show the base and effective windup and any cooldown left (greyed out while cooling down); then pick a direction with an orange tile or the arrows. Esc cancels. Hovering a direction tile glows every tile the skill would hit that way.

@@ -60,6 +60,9 @@ export function lookOf(unit: Unit): Look | undefined {
   return unit.skills.map((a) => LOOKS[a.id]).find((l) => l);
 }
 
+// The brawl prototype's goblin swings the same club.
+LOOKS['swing wide'] = LOOKS.smash!;
+
 /** Animation that has to survive redraws. Units are new objects in every fight, so it starts fresh. */
 interface Memory {
   pose: Tween;

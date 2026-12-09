@@ -11,7 +11,7 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 ---
 
 ### D-001 · 2026-11-15 · Core hypothesis: multi-turn actions for both sides
-Status: Active
+Status: Active (demoted from core hypothesis to one option tried, per D-078)
 - **Decision:** every action is windup → active → recovery on a shared clock. Enemy intent is read from postures, not UI. Feints exist but must stay readable.
 - **Why:** turns "read and react" into a mind game about *when* to commit.
 
@@ -92,7 +92,7 @@ Status: Active
 - **Why:** time invested in your own tree builds attachment.
 
 ### D-018 · 2026-11-15 · Co-op postponed
-Status: Active
+Status: Active (building it is still postponed; "don't design around it" superseded by D-078)
 - **Decision:** low priority; don't design around it yet. Scaling idea: double enemies or HP. Combos via debuff nodes.
 
 ### D-019 · 2026-11-15 · Placeholder world: fantasy dungeon, goblins; pixel art idea
@@ -227,7 +227,7 @@ Status: Active (vulnerable's effect superseded by D-054)
 - **Why:** the user wants many conditions that act on units over time and must stay easy to extend.
 
 ### D-043 · 2026-11-15 · Mid-run save between rooms, not mid-battle
-Status: Active
+Status: Superseded by D-078
 - **Decision:** the run is saved between rooms. Battles aren't saved; returning mid-fight restarts that fight from its start.
 - **Why:** the user doesn't need mid-battle saves, and saving at room boundaries is much simpler (battle state never has to be stored or migrated).
 
@@ -328,7 +328,7 @@ Status: Active (augment parts superseded by D-063)
 - **Why:** the user chose pick-1-of-3 level-ups, the XP/gold numbers, the three potions and fights-only duration. Potions need a shop to spend gold in; selling only potions keeps it small until equipment exists.
 
 ### D-062 · 2026-11-16 · Next: lobby and meta tree
-Status: Active (augment parts superseded by D-063; postures come first per D-070)
+Status: Active (augment parts superseded by D-063; the combat prototype comes first per D-078)
 - **Decision:** the next work is the lobby (the screen outside a run) and the meta tree system, ahead of augments and the other run rooms.
 - **Why:** the user's plan at the end of the 2026-11-16 session: the run loop is playable, so what's missing is progress that lasts between runs.
 
@@ -377,7 +377,7 @@ Status: Active
 - **Replaces:** windup reaching 0 at 100% Haste (D-058) and choosing libraries without asking (D-067).
 
 ### D-070 · 2026-12-08 · Postures and the glint now, with placeholder shapes
-Status: Active
+Status: Active (remaining steps on hold per D-078)
 - **Decision:** build enemy reading before the art exists, in four steps starting with the goblin only (`open-questions.md`). Threat tiles and enemy action text go off by default, with a switch to bring them back. The glint shows on the tick the hit lands. The mortar's blast gets a shadow on its middle tile.
 - **Why:** simulation showed that with threat tiles on, simply stepping off them wins nearly everything, so the difficulty has to come from reading. The shapes get redrawn with real art; the rules carry over.
 - **Replaces:** D-050's deferral, and D-062's order (the lobby and meta tree come after). D-066's hand-polish rule still applies to real art.
@@ -404,3 +404,46 @@ Status: Active
 - **Why:** in the user's playtest, bashing the goblin on the glint pushed it away but its smash still hit from its old spot. What you see should be what happens.
 - **Rejected:** knockback interrupting attacks, which would make every shove a breaker.
 - **Replaces:** tiles staying locked when the attacker is pushed (D-037).
+
+### D-075 · 2026-12-08 · Harder through decisions: attacks are commitments
+Status: Superseded by D-078 (first step built, never merged)
+- **Decision:** difficulty comes from choices, not HP or damage. The player's attacks lock them in longer: slash 1/1/3 at 300% (was 1/1/1, 200%), bash 2/1/3 (was 2/1/1), rend 1/1/2 with bleed 5 (was 1/1/0, bleed 10). Steps stay quick. Then come a wide goblin swing and two brute attacks, merged with the remaining posture steps (`open-questions.md`). The brute's slam alone may break "a step at the glint always dodges"; its pose must make "leave early" obvious well before the glint. Narrow pass becomes an elite fight and Cover and mortar a normal one.
+- **Why:** the user could always dodge, and more enemy HP or damage only made fights longer. The player's attacks used to end before any enemy hit that started after them could land, so attacking was never a risk. In simulation this change is what stopped dodging alone from winning everything.
+- **Rejected:** slower steps (longer fights, little effect); faster or coordinated enemies alone (little effect); more enemy HP or damage; feints for now (better once every pose reads easily).
+
+### D-076 · 2026-12-08 · Interrupted units are staggered for a tick
+Status: Dropped (built with D-075, never merged)
+- **Decision:** an interrupt also stuns its victim for 1 tick, on both sides.
+- **Why:** with longer attacks, an interrupted goblin started over and hit the player before their slash ended, so reading it right was punished. Now the player is free just as the next glint appears. Claude's call under D-071.
+- **Replaces:** an interrupted unit being idle from the next tick (D-037).
+
+### D-077 · 2026-12-08 · Combat principles: fair hits, safety costs time
+Status: Superseded by D-078 (measuring by average HP lost stays)
+- **Decision:**
+  - Every hit the player takes should have been avoidable by a better decision earlier.
+  - Safe play stays possible but costs time, and the longer a fight drags on, the worse it gets.
+  - Balance is measured by average HP lost per fight, not just win rate. The reading bot's perfect lookahead is an upper bound.
+  - The player's own timing is shown clearly; enemy timing is read only from poses, never numbers.
+  - As enemy reach grows, attacks get varied shapes, each with its own clear pose.
+  - Commitment and reading stay the core.
+- **Why:** in the playtest of D-075's first step, being hit while locked in felt like luck, not difficulty. And if there's always a free, fully safe way to play, HP never drops and balancing is meaningless. HP carries over between rooms, and difficulty lives in mistakes made under pressure.
+- **Rejected:** removing safe options.
+
+### D-078 · 2026-12-08 · Direction reset: new pillars, hits are trades, fast but never urgent
+Status: Active
+- **Decision:**
+  - **Pillars, in priority order:** a skill tree complex enough for a character that's truly your own; roguelike runs; combat that works the same in solo and multiplayer; fast but never urgent.
+  - Reading poses and long commitments is one option tried, not a pillar. Keep what's useful from it.
+  - **Taking hits is normal.** HP is a resource; skill is choosing which hits to take and for what. Fair means you understand why you were hit: a trade you chose or a mistake you can see.
+  - **Pressure comes from enemies** (numbers, overlapping attacks, wide reach), not outside timers.
+  - **Combat's job is to make the tree shine:** judge it by the hooks it gives builds (space, timing, statuses, triggers).
+  - **Fast but never urgent:** time never moves without input and ticks never advance on their own; speed means snappy throughput. Save and resume anywhere, including mid-fight. Mouse or touch only, and no sound needed. Co-op later: simultaneous choice, then shared resolution.
+- **Why:** the combat mechanic was an idea attached to the game, not what it's about. It should be playable in a library or during a class.
+- **Rejected:** a closing ring of dark tiles as fight pressure; real-time action.
+- **Replaces:** the core-hypothesis status of D-001, D-018's "don't design around co-op", D-043, D-075 and its plan, and D-077 except measuring by average HP lost.
+
+### D-079 · 2026-12-08 · Combat prototype: the Momentum brawl
+Status: Active (a prototype; the user's playtest decides)
+- **Decision:** prototype D-078 as a brawl: one tap is a full turn against 10-14 enemies, every tap shows its price in HP, and fighting earns Momentum to spend on dashes and a big blast. A toggle compares moving only through attacks and dashes with walking freely, and four sample builds stand in for the tree. It runs on the existing tick engine, on its own page. Claude's call, as asked by the user.
+- **Why:** it gives builds hooks in space, resources and triggers, and it was the only version simulated where fighting usually beat dodging (without a build).
+- **Rejected:** walking and dodging without a resource (dodging stayed nearly free).

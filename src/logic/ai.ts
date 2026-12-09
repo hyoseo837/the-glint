@@ -44,6 +44,7 @@ export function chooseAction(battle: Battle, unit: Unit): Choice | null {
     const d = distance(hexAdd(unit.pos, HEX_DIRECTIONS[dir]!));
     if (d < bestDist) [best, bestDist] = [dir, d];
   }
+  if (best === null && unit.flanks) best = dirs.find((dir) => canStep(battle, unit, dir) && distance(hexAdd(unit.pos, HEX_DIRECTIONS[dir]!)) === bestDist) ?? null;
   // Every closer tile taken (e.g. an ally ahead in a corridor): wait for it to clear.
   return best === null ? null : { action: step, dir: best };
 }

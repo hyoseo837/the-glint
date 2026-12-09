@@ -18,7 +18,7 @@ The meta tree is the core of build-crafting (`progression.md`). Variety within a
   - *(idea)* Heal: restores HP (final amount undecided; built value below).
   - *(idea)* Event: a short choice with risk and reward.
 - **Length (target):** 3 acts × ~30 minutes ≈ 1.5 hours per full run, with ~10 rooms per act. This is an estimate to revisit once real fight lengths are known.
-- **Mid-run save/resume** is required from the start. Saves happen between rooms; quitting mid-battle restarts that battle on return.
+- **Save and resume anywhere,** including mid-fight. Not built yet.
 
 ## Run map (built: first slice)
 

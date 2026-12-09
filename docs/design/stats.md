@@ -32,7 +32,7 @@ Start with few stats; add a new one only when two or more sources need it. Speed
 ## Haste
 
 - Effective windup = ceil(baseWindup × (100 − Haste) / 100), minimum 1 tick. Computed in integer math (no float rounding).
-- Haste never removes a windup: reading windups is the core of the game, and 0-tick actions would blur into Swift actions. An action whose base windup is 0 (a step) stays 0.
+- Haste never removes a windup: 0-tick actions would blur into Swift actions. An action whose base windup is 0 (a step) stays 0.
 - Stepwise on purpose. Breakpoints are a feature: players work them out per skill, and meta tree builds can aim for them. A 3-tick windup needs 34% Haste to become 2 ticks; 4 ticks need 25%; 5 ticks need 20%.
 - Haste does not affect recovery.
 - Skill tooltips show the base and the effective windup (built: on the skill buttons, `windup 3→2`); the player works out breakpoints.
@@ -83,6 +83,6 @@ How anything changes stats. Three layers, shared by meta nodes, equipment and po
 
 1. **Stats:** the list above, plus numeric effects reused by two or more sources.
 2. **Modifiers:** one shared way for any source to change stats. Built: `{ stat, add }`, summed onto the unit's stats, reduction stats capped at 100; used by level-up bonuses and potions.
-3. **Triggered effects:** event → condition → effect (e.g. onInterrupt, onHit, onWindupStart, onKill, onCounter). Not built as a general system yet; the status rule hooks (`keywords.md`, `src/logic/statuses.ts`) are an early form of it.
+3. **Triggered effects:** event → condition → effect (e.g. onInterrupt, onHit, onWindupStart, onKill, onCounter). A first version is in the brawl prototype (`src/logic/triggers.ts`); the status rule hooks (`keywords.md`, `src/logic/statuses.ts`) are an early form of it.
 
 - Rule: a number used by two or more sources becomes a stat; anything one-off or conditional is a triggered effect.

@@ -1,9 +1,9 @@
-// Plays every encounter with an idle, a random and a simple heuristic player. Usage: node sim.ts [runs per encounter]
+// Plays every encounter with an idle, a random, a simple heuristic and a reading player. Usage: node sim.ts [runs per encounter] [reader runs]
 
 import { ENCOUNTERS, type Encounter } from '../../../src/content/encounters.ts';
 import { chooseAction } from '../../../src/logic/ai.ts';
-import { type Battle, type Unit, battleResult, canStep, cooldownLeft, createBattle, hitTiles, isFreeToAct, startAction, tick } from '../../../src/logic/battle.ts';
-import { type Direction, HEX_DIRECTIONS, type Hex, hexAdd, hexBoard, hexEquals } from '../../../src/logic/hex.ts';
+import { type ActionDef, type Battle, type Unit, battleResult, canStep, cooldownLeft, createBattle, hitTiles, isFreeToAct, startAction, tick } from '../../../src/logic/battle.ts';
+import { type Direction, HEX_DIRECTIONS, type Hex, hexAdd, hexBoard, hexDistance, hexEquals } from '../../../src/logic/hex.ts';
 import { hexKey, walkDistances } from '../../../src/logic/path.ts';
 import { type Rng, createRng, pick } from '../../../src/logic/random.ts';
 
@@ -54,29 +54,108 @@ const heuristic = (rng: Rng): Player => (battle, hero) => {
   if (closer.length > 0) startAction(battle, hero.id, step, pick(rng, closer).dir);
 };
 
-const PLAYERS = { idle: () => idle, random, heuristic };
+/** Idle enemies decide. Like in the game, this comes before the player each tick. */
+function enemiesDecide(battle: Battle): void {
+  for (const unit of battle.units) {
+    const choice = unit.team === 'enemy' ? chooseAction(battle, unit) : null;
+    if (choice) startAction(battle, unit.id, choice.action, choice.dir);
+  }
+}
+
+/** How many ticks ahead the reader plans, how many lines of play it follows, and how often it slips up. */
+const READ_AHEAD = 8;
+const READ_LINES = 6;
+const READ_SLIP = 0.1;
+
+type Option = { action: ActionDef; dir: Direction } | null;
+
+const copyOf = (battle: Battle): Battle => ({
+  ...battle,
+  units: battle.units.map((u) => ({
+    ...u,
+    statuses: u.statuses.map((s) => ({ ...s })),
+    cooldowns: { ...u.cooldowns },
+    current: u.current && { ...u.current },
+  })),
+});
+const heroOf = (battle: Battle) => battle.units.find((u) => u.team === 'player');
+
+/** Wait, every step, and every attack at or right next to an enemy. */
+function optionsFor(battle: Battle, hero: Unit): Option[] {
+  const enemies = battle.units.filter((u) => u.team === 'enemy');
+  const near = (h: Hex) => enemies.some((e) => hexDistance(e.pos, h) <= 1);
+  const ready = hero.skills.filter((a) => cooldownLeft(battle, hero, a) === 0);
+  const all = ready.flatMap((action) => DIRECTIONS.map((dir) => ({ action, dir })));
+  return [
+    null,
+    ...all.filter(({ action, dir }) => (action.effect?.type === 'move' ? canStep(battle, hero, dir) : hitTiles(battle, hero.pos, action, dir).some(near))),
+  ];
+}
+
+/** The battle after the player does `option`, up to their next decision. */
+function afterOption(battle: Battle, option: Option): Battle {
+  const b = copyOf(battle);
+  const hero = heroOf(b)!;
+  if (option) startAction(b, hero.id, option.action, option.dir);
+  do {
+    tick(b);
+    if (battleResult(b)) break;
+    enemiesDecide(b);
+  } while (!isFreeToAct(hero));
+  return b;
+}
+
+/** How good a position is for the player: their HP, the enemies' HP, and (slightly) being close and quick. */
+function score(battle: Battle): number {
+  const hero = heroOf(battle);
+  if (!hero) return -1000;
+  const enemies = battle.units.filter((u) => u.team === 'enemy');
+  const closest = Math.min(...enemies.map((e) => hexDistance(e.pos, hero.pos)), 99);
+  return hero.hp - enemies.reduce((sum, e) => sum + e.hp / 2 + 8, 0) - (enemies.length ? closest * 0.3 : 0) - battle.tick * 0.1;
+}
+
+/** Plans ahead, knowing exactly what enemies will do, but slips up now and then: a good player who isn't perfect. */
+const reader = (rng: Rng): Player => (battle, hero) => {
+  const options = optionsFor(battle, hero);
+  let choice: Option;
+  if (rng() < READ_SLIP) choice = pick(rng, options);
+  else {
+    const limit = battle.tick + READ_AHEAD;
+    let lines = options.map((first) => ({ first, b: afterOption(battle, first) }));
+    for (;;) {
+      lines = lines.sort((x, y) => score(y.b) - score(x.b)).slice(0, READ_LINES);
+      if (lines.every(({ b }) => battleResult(b) || b.tick >= limit)) break;
+      lines = lines.flatMap((line) =>
+        battleResult(line.b) || line.b.tick >= limit ? [line] : optionsFor(line.b, heroOf(line.b)!).map((o) => ({ first: line.first, b: afterOption(line.b, o) })),
+      );
+    }
+    choice = lines[0]!.first;
+  }
+  if (choice) startAction(battle, hero.id, choice.action, choice.dir);
+};
+
+const PLAYERS = { idle: () => idle, random, heuristic, reader };
 
 function fight(encounter: Encounter, player: Player) {
   const battle = createBattle(hexBoard(...encounter.board), encounter.units, encounter.obstacles);
   while (!battleResult(battle) && battle.tick < MAX_TICKS) {
-    // Same order as the game: enemies decide first, then the player.
-    for (const unit of battle.units) {
-      const choice = unit.team === 'enemy' ? chooseAction(battle, unit) : null;
-      if (choice) startAction(battle, unit.id, choice.action, choice.dir);
-    }
-    const hero = battle.units.find((u) => u.team === 'player');
+    enemiesDecide(battle);
+    const hero = heroOf(battle);
     if (hero && isFreeToAct(hero)) player(battle, hero);
     tick(battle);
   }
-  return { result: battleResult(battle) ?? 'unfinished', ticks: battle.tick, hp: battle.units.find((u) => u.team === 'player')?.hp ?? 0 };
+  return { result: battleResult(battle) ?? 'unfinished', ticks: battle.tick, hp: heroOf(battle)?.hp ?? 0 };
 }
 
 const runs = Number(process.argv[2] ?? 500);
-if (!Number.isInteger(runs) || runs < 1) throw new Error('Usage: node sim.ts [runs per encounter]');
+// The reader is slow, so it plays fewer fights (0 skips it).
+const readerRuns = Number(process.argv[3] ?? 20);
+if (!Number.isInteger(runs) || runs < 1 || !Number.isInteger(readerRuns) || readerRuns < 0) throw new Error('Usage: node sim.ts [runs per encounter] [reader runs]');
+const RUNS = { idle: 1, random: runs, heuristic: runs, reader: readerRuns };
 
 const rows = ENCOUNTERS.flatMap((encounter) =>
-  (['idle', 'random', 'heuristic'] as const).map((name) => {
-    const results = Array.from({ length: name === 'idle' ? 1 : runs }, (_, seed) => {
+  (['idle', 'random', 'heuristic', 'reader'] as const).filter((name) => RUNS[name] > 0).map((name) => {
+    const results = Array.from({ length: RUNS[name] }, (_, seed) => {
       try {
         return fight(encounter, PLAYERS[name](createRng(seed)));
       } catch (error) {

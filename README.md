@@ -2,7 +2,7 @@
 
 *Working title. Early prototype: placeholder art, a combat slice inside a one-act run map, no levels or meta progression yet.*
 
-A turn-based roguelike for the web where **every action takes time, for both you and your enemies**. Attacks wind up, land, and leave you recovering, all on one shared clock. The game is about reading what an enemy is winding up, then choosing *when* to commit: dodge out of the tiles it will hit, interrupt it mid-windup, or trade blows.
+A turn-based roguelike for the web about **building a character that's truly your own** and taking it through roguelike runs. Fast but never urgent: time only moves when you act. The tree that builds are made of isn't built yet; in the current combat prototype, attacks wind up, land and recover on one shared clock.
 
 ## What's playable now
 

@@ -1,6 +1,14 @@
 # The Glint: A Turn-Based Roguelike (working title)
 
-A hobby turn-based roguelike for the web. Stage: **early combat slice + first run map** (arena, clock, movement, hits, interrupts, facing, statuses, obstacles, enemy AI, stat system, one-act branching map with fight/elite/heal/shop/boss rooms, XP/levels/gold/potions built). Next: reading enemies by posture and glint, with placeholder shapes; then the lobby and the meta tree, which is the core of build-crafting. Art is postponed.
+A hobby turn-based roguelike for the web. Stage: **early combat slice + first run map** (arena, clock, movement, hits, interrupts, facing, statuses, obstacles, enemy AI, stat system, one-act branching map with fight/elite/heal/shop/boss rooms, XP/levels/gold/potions built). Next: a prototype of combat that makes builds shine; then the lobby and the meta tree. Art is postponed.
+
+**Pillars, in priority order** (details: `docs/design/overview.md`):
+1. A skill tree complex enough to build a character that's truly your own.
+2. Roguelike runs.
+3. Combat that works the same in solo and multiplayer.
+4. Fast but never urgent: playable in a library or during a class. Time never moves without input.
+
+Reading poses and long commitments is one combat option we tried, not a pillar.
 Stack: TypeScript + PixiJS (see `docs/tech.md`).
 Dev environment: WSL + nvm (`nvm use`), project on the WSL filesystem, dev server opened from the Windows browser via localhost (see `docs/tech.md`).
 
@@ -12,6 +20,7 @@ Dev environment: WSL + nvm (`nvm use`), project on the WSL filesystem, dev serve
 | Combat rules | `docs/design/combat.md` |
 | Stats, damage, crits, cooldowns, Haste, effect system | `docs/design/stats.md` |
 | Action keywords, statuses, interrupts | `docs/design/keywords.md` |
+| The combat prototype being tried | `docs/design/brawl-prototype.md` |
 | Battle controls, playback, feedback, encounters | `docs/design/battle-ui.md` |
 | Run map, rooms, levels, shop | `docs/design/run.md` |
 | Meta tree, points, account identity | `docs/design/progression.md` |
@@ -37,7 +46,7 @@ Dev environment: WSL + nvm (`nvm use`), project on the WSL filesystem, dev serve
 ## Make it fun
 
 - Treat "make it fun" as the real goal of every feature, not just "make it work". Use your game design knowledge: you may adjust numbers, add feedback, or propose changes beyond the request if they make the game more fun, as long as they fit the pillars (`docs/design/overview.md`).
-- Fun in this game means: reading enemies, committing at the right moment, and punishing openings; builds that feel like your own; short, tense fights.
+- Fun in this game means: builds that feel like your own and combat that shows them off; spending HP on good trades, not avoiding every hit; short, snappy fights where each input does a lot.
 - You can't playtest feel, so for every change say what should feel fun, what to try, and what to watch for. The user judges the feel and gives feedback.
 - Big deviations from the request still go through a short plan first.
 
