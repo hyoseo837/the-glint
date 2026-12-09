@@ -23,6 +23,8 @@ export interface MenuState {
   onBack: () => void;
   onAbandon: () => void;
   onSkipIntro: () => void;
+  /** What the character brings into a run (D-124): its free attack and its skills. Null: nothing to choose. */
+  loadout: { attacks: (Option & { pressed: boolean })[]; skills: (Option & { pressed: boolean })[]; note: string } | null;
   /** Test tools, behind ?dev in the address. */
   dev: { onReset: () => void; onStress: () => void } | null;
 }
@@ -115,12 +117,17 @@ export function drawMenu(root: HTMLElement, s: MenuState): void {
       row([{ name: 'Tree', note: "look only: it can't change until the run is over", onClick: s.onTree }]),
       button({ name: 'Abandon the run', note: '', className: 'plain', onClick: s.onAbandon }),
     );
+    if (s.loadout) page.append(make('p', s.loadout.note));
   } else {
     if (s.practice) page.append(button({ name: `Back to ${s.practice}`, note: '', className: 'big', onClick: s.onBack }));
     page.append(
       button({ name: 'Start a run', note: 'one act: fights, elites, shops and rests, then the boss', className: 'big', onClick: s.onStartRun }),
       row([{ name: 'Tree', note: 'spend points on nodes: your character', onClick: s.onTree }]),
     );
+    if (s.loadout) {
+      const bring = fold(`Loadout: ${s.loadout.note}`, true);
+      bring.append(make('p', 'Attack (free):'), row(s.loadout.attacks), make('p', 'Skills you bring, in the run and in practice. Passive nodes are always on.'), row(s.loadout.skills));
+    }
     const practice = fold('Practice', false);
     practice.append(make('p', 'Single fights, outside a run, with your tree.'));
     practice.append(row(FIGHTS.filter((f) => !f.tier).map((f) => ({ name: f.name, note: f.note, onClick: () => s.onPractice(f) }))));
@@ -130,11 +137,12 @@ export function drawMenu(root: HTMLElement, s: MenuState): void {
   );
   const how = fold('How to play', false);
   for (const text of [
+    'Before a run, choose your loadout: the skills you bring (4 at most) and your attack. Upgrades of a skill left at home do nothing until you bring it.',
     'Your character is a tree. Every run pays meta points: one per room you fight in, win or lose, even the one you fall in. Spend them on nodes next to ones you have: the first few are free. Picks are permanent once a run starts with them; until then you can take them back.',
     'A run: climb the map to the boss. HP carries over between rooms; rests heal, shops sell potions, elites are tougher. Winning fights earns XP and gold, and level-ups make you stronger for the rest of the run. Pick an augment at the start and after each elite: a small boon until the run ends.',
     'One tap is one turn: you act, then every enemy does. Nothing moves until you tap.',
     'Blue tiles: step. Orange: attack. Once your tree has them: green tiles dash, for 2 Momentum, and tapping yourself braces.',
-    'With several weapons, pick the attack at the bottom left (or press its number). Out of its reach, another one is used if it can be.',
+    'With a second attack brought, pick the attack at the bottom left (or press its number). Out of its reach, another one is used if it can be.',
     'Badges over enemies show what they are about to do, and how much it hurts. Red tiles get hit this turn, outlined ones next turn.',
     'Hover an enemy (or tap and hold it) to see only its attack, with its damage on each tile.',
     'Hover a tile (or tap and hold it) to see what that tap would do: white on an enemy\'s HP bar is what it would lose.',

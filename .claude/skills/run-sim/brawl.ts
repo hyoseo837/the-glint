@@ -5,7 +5,7 @@
 //   a tree without the whole trunk gets the easing for the trunk nodes it has, as in the game.
 
 import { type Battle, type Unit, battleResult } from '../../../src/logic/battle.ts';
-import { AUGMENT_BUILDS, BUILDS, FIGHTS, HERO_ID, HERO_STATS, RETIRED_BUILDS, createBrawl } from '../../../src/content/brawl.ts';
+import { AUGMENT_BUILDS, BUILDS, FIGHTS, HERO_ID, HERO_STATS, PUNCH_BUILD, RETIRED_BUILDS, brought, createBrawl, defaultLoadout } from '../../../src/content/brawl.ts';
 import { ACT_1 } from '../../../src/content/acts.ts';
 import { TREE, TRUNK } from '../../../src/content/tree.ts';
 import { heroFrom, investment } from '../../../src/logic/tree.ts';
@@ -90,16 +90,19 @@ function fight(b: Battle, name: string, rng: Rng): Battle {
 }
 
 /** Every build, retired powers too. */
-const ALL = [...BUILDS, ...AUGMENT_BUILDS, ...RETIRED_BUILDS];
+const ALL = [PUNCH_BUILD, ...BUILDS, ...AUGMENT_BUILDS, ...RETIRED_BUILDS];
 /** Tree node ids or build ids joined by +; `trunk` is the whole trunk, `none` nothing. */
 const words = (set: string) => set.split('+').flatMap((w) => (w === 'trunk' ? TRUNK : w === 'none' ? [] : [w]));
 const buildsOf = (set: string) => ALL.filter((b) => words(set).includes(b.id));
 /** The hero a tree makes: node ids count with their stats and builds (as in the game); other words are build ids. */
 function treeHero(set: string): { stats: typeof HERO_STATS; builds: string[]; invested: Record<string, number> } {
   const ids = words(set);
-  const c = { id: 'sim', points: 0, picked: ids.filter((id) => TREE.has(id)), fresh: [] };
+  const c = { id: 'sim', points: 0, picked: ids.filter((id) => TREE.has(id)), fresh: [], attack: null, loadout: [] };
   const { stats, builds } = heroFrom(TREE, c, HERO_STATS);
-  return { stats, builds: [...builds, ...ids.filter((id) => !TREE.has(id))], invested: investment(TREE, c) };
+  // The loadout a player gets without choosing (D-124): first weapon, then skills in the order given, up to the slots.
+  const owned = builds.flatMap((id) => BUILDS.find((b) => b.id === id) ?? []);
+  const { attack, loadout } = defaultLoadout(owned);
+  return { stats, builds: [...brought(owned, attack, loadout), ...ids.filter((id) => !TREE.has(id))], invested: investment(TREE, c) };
 }
 
 /** Whole runs of act 1 with the real map, rewards, level-ups and shop: `run [runs] [trees] [bots]`. */

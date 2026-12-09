@@ -36,10 +36,13 @@ export interface Character {
   picked: string[];
   /** Picked since the last run started: these can still be refunded for free. */
   fresh: string[];
-  // (idea) usage-based evolution: counters per node would live here, e.g. uses: Record<string, number>.
+  /** The free attack brought into runs, by build id; null: Punch (D-124). */
+  attack: string | null;
+  /** The skills brought into runs, by build id, in slots (D-124). */
+  loadout: string[];
 }
 
-export const newCharacter = (id: string, points = 0): Character => ({ id, points, picked: [], fresh: [] });
+export const newCharacter = (id: string, points = 0): Character => ({ id, points, picked: [], fresh: [], attack: null, loadout: [] });
 
 export function rootOf(tree: Tree): TreeNode {
   for (const n of tree.values()) if (n.kind === 'root') return n;
@@ -97,7 +100,7 @@ export function lockPicks(c: Character): void {
   c.fresh = [];
 }
 
-/** The hero a character's picks make: base stats plus every minor's modifiers, and every major's build. All of it is always on. */
+/** The hero a character's picks make: base stats plus every minor's modifiers, and every major's build it owns (what a run brings is the loadout's business, D-124). */
 export function heroFrom(tree: Tree, c: Character, base: Stats): { stats: Stats; builds: string[] } {
   const nodes = c.picked.map((id) => tree.get(id)).filter((n) => n !== undefined);
   return { stats: withModifiers(base, nodes.flatMap((n) => n.modifiers ?? [])), builds: nodes.flatMap((n) => n.build ?? []) };

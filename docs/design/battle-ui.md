@@ -4,9 +4,9 @@ How fights are played and shown. Rules live in `combat.md`; the menu and map are
 
 ## Controls
 
-- Tap a tile: **blue** steps, **orange** attacks (or kicks, after the Kick button); once the tree has them, **green** dashes and tapping yourself braces.
+- Tap a tile: **blue** steps, **orange** attacks (or kicks, after the Kick button); once the loadout brings them, **green** dashes and tapping yourself braces.
 - Mouse first: the main target is a desktop browser on Windows. Touch works too, without polish.
-- With several weapons, the attack buttons at the bottom left (or keys 1, 2, ...) pick which attack a tap uses. Out of its reach, another one is used if it can be.
+- With a second attack brought, the attack buttons at the bottom left (or keys 1, 2, ...) pick which attack a tap uses. Out of its reach, another one is used if it can be.
 - **Kick** then tap an enemy next to you; Esc cancels. **Unleash** and **Brace** are buttons.
 - Hover, or tap and hold, an enemy, keg or button for a card about it. Holding never acts. Exact numbers (HP, damage) are in the cards.
 - **Menu** opens the menu at any time; a fight in a run resumes from it.
@@ -39,7 +39,7 @@ Results show only when asked for, so working out incoming damage is part of the 
 - **Netted** (D-118): a net at your feet, and "Netted: you can't step this turn" in the top bar; the step tiles are gone. If nothing else is possible, your own tile lights up: tap it to Wait.
 - **Crit-able enemies** (D-115): an enemy that any hit would crit right now (dazed, vulnerable, or winding up) gets a gold ring at its feet, and its card says so. Back attacks depend on where you hit from, so they show only in the hover preview.
 - Top bar: HP, Momentum and Mana (each once the hero has a skill that spends it), and the floor, fight and turn. Mana also shows as blue dots under the hero's HP bar; a Mana skill's button says its cost and greys out while Mana is short.
-- Kick, Unleash and Brace buttons show only once the tree has them.
+- Kick, Unleash and Brace buttons show only when the loadout brings them (D-124).
 
 ## An easy way in
 

@@ -2,7 +2,7 @@
 
 import { Application, Container } from 'pixi.js';
 import { ACT_1 } from './content/acts.ts';
-import { BUILDS, type Build, FIGHTS, type Fight, HERO_ID, HERO_STATS, AUGMENT_BUILDS, RETIRED_BUILDS, attackLines, createBrawl, titleCase } from './content/brawl.ts';
+import { BUILDS, type Build, FIGHTS, type Fight, HERO_ID, HERO_STATS, AUGMENT_BUILDS, PUNCH_BUILD, RETIRED_BUILDS, SLOTS, attackLines, brought, createBrawl, defaultLoadout, isActive, titleCase } from './content/brawl.ts';
 import { GROWTH } from './content/growth.ts';
 import { NODES, TREE } from './content/tree.ts';
 import { ANGLE, HOME, LAYOUT, type Spot } from './content/treeLayout.ts';
@@ -25,7 +25,7 @@ import { spawnPopups } from './render/popups.ts';
 import { BUTTON_CARDS, type Card, cardFor, keywordText, nodeCard, nodeName, nodeText } from './ui/cards.ts';
 import { type Keyword, keywordsIn } from './content/keywords.ts';
 import { currentLesson, learn } from './ui/coach.ts';
-import { drawChoice, drawMenu, modifierNote, modifierText } from './ui/menu.ts';
+import { type MenuState, drawChoice, drawMenu, modifierNote, modifierText } from './ui/menu.ts';
 import { type Beat, type Before, MAX_MS, advance, isBoom, lookBefore, plan } from './ui/playback.ts';
 
 /** How long the player's own action is shown, at least. */
@@ -44,7 +44,7 @@ const SEEN_KEY = 'glint-brawl-seen';
 const SAVE_VERSION = 7;
 /** The characters: each one a tree and its points, apart from the run save. */
 const CHARACTERS_KEY = 'glint-characters';
-const CHARACTERS_VERSION = 2;
+const CHARACTERS_VERSION = 3;
 /** Version 1 characters grew on the old trunk (D-096), whose links are gone: every pick is paid back, at its old cost. */
 const V1_COST = (id: string) => (['bow', 'pierce', 'reaper'].includes(id) ? 5 : 2);
 /** Test tools (20 points to start, a reset, the thousand-node tree) when the address has ?dev. */
@@ -152,7 +152,12 @@ function save(battle = session?.battle): void {
 const saveCharacters = () => remember(CHARACTERS_KEY, JSON.stringify(characters));
 
 /** Builds by id. Runs started before the tree may still carry retired powers: they play on until the run ends. */
-const buildsOf = (ids: string[]) => [...BUILDS, ...AUGMENT_BUILDS, ...RETIRED_BUILDS].filter((b) => ids.includes(b.id));
+const buildsOf = (ids: string[]) => [PUNCH_BUILD, ...BUILDS, ...AUGMENT_BUILDS, ...RETIRED_BUILDS].filter((b) => ids.includes(b.id));
+
+/** The builds a character's tree owns, in the order they were bought. */
+const owned = (c: Character) => heroFrom(TREE, c, HERO_STATS).builds.flatMap((id) => BUILDS.find((b) => b.id === id) ?? []);
+/** What a character brings into a fight: passives, its attack and its loadout (D-124). */
+const bringing = (c: Character) => brought(owned(c), c.attack, c.loadout);
 
 function load(): void {
   numbers = recall(NUMBERS_KEY) === '1';
@@ -164,7 +169,9 @@ function load(): void {
         c.picked = [];
         c.fresh = [];
       }
-    if (saved?.v === 1 || saved?.v === CHARACTERS_VERSION) characters = { ...saved, v: CHARACTERS_VERSION };
+    // Before loadouts (D-124): the first weapon as the attack, then skills in the order bought, up to the slots.
+    if (saved?.v === 1 || saved?.v === 2) for (const c of saved.list as Character[]) Object.assign(c, defaultLoadout(owned(c)));
+    if (saved?.v === 1 || saved?.v === 2 || saved?.v === CHARACTERS_VERSION) characters = { ...saved, v: CHARACTERS_VERSION };
   } catch {
     // unreadable: a fresh character
   }
@@ -202,7 +209,8 @@ function startFight(fight: Fight, builds: Build[], hero?: { hp: number; stats: U
 /** A fight outside a run, with the character's tree. The first fight lends Kick, to teach it before it's bought. */
 function practice(fight: Fight): void {
   if (playing) return;
-  const { stats, builds } = heroFrom(TREE, me(), HERO_STATS);
+  const { stats } = heroFrom(TREE, me(), HERO_STATS);
+  const builds = bringing(me());
   startFight(fight, buildsOf(fight.first ? [...builds, 'kick'] : builds), { hp: stats.maxHp, stats });
   closeMenu();
 }
@@ -778,12 +786,29 @@ function drawTreePanel(): void {
     // On top: the panel grows upward from the bottom, so the keyword under the mouse stays put.
     parts.push(definition, line('b', card.title), ...card.lines.map((l) => line('p', l)));
     if (isPicked(tree, c, n.id)) {
-      if (!treeLocked() && canRefund(tree, c, n.id)) parts.push(action(n.cost ? `Take back (+${points(n.cost)})` : 'Take back', () => refund(tree, c, n.id)));
+      if (!treeLocked() && canRefund(tree, c, n.id))
+        parts.push(
+          action(n.cost ? `Take back (+${points(n.cost)})` : 'Take back', () => {
+            refund(tree, c, n.id);
+            if (c.attack === n.build) c.attack = null;
+            c.loadout = c.loadout.filter((id) => id !== n.build);
+          }),
+        );
       else parts.push(tag('p', n.kind === 'root' ? 'Yours from the start.' : c.fresh.includes(n.id) ? 'Picked. Take back what grows from it first.' : 'Picked: permanent since a run started with it.'));
     } else if (treeLocked()) parts.push(tag('p', "The tree can't change during a run."));
     else if (!isReachable(tree, c, n.id)) parts.push(tag('p', `${n.cost ? points(n.cost) : 'Free'}. Pick a node next to it first.`));
     else if (!canPick(tree, c, n.id)) parts.push(tag('p', `Needs ${points(n.cost)}: you have ${c.points}.`));
-    else parts.push(action(n.cost ? `Pick for ${points(n.cost)}` : 'Pick (free)', () => pick(tree, c, n.id)));
+    else
+      parts.push(
+        action(n.cost ? `Pick for ${points(n.cost)}` : 'Pick (free)', () => {
+          pick(tree, c, n.id);
+          // A new skill goes into the loadout if there's room; a first weapon takes Punch's place (D-124).
+          const b = BUILDS.find((x) => x.id === n.build);
+          if (stress || !b || !isActive(b)) return;
+          if (b.weapon && !c.attack) c.attack = b.id;
+          else if (c.loadout.length < SLOTS) c.loadout.push(b.id);
+        }),
+      );
   } else if (!localStorage.getItem(HINT_SEEN)) parts.push(tag('p', 'Tap a node to pin its card. Hover a highlighted keyword in it to light up every node that has it.'));
   const center = tag('button', 'Center');
   center.className = 'plain';
@@ -798,6 +823,40 @@ function closeMenu(): void {
   show();
 }
 
+/** The lobby's loadout: the free attack, then the skills in slots. During a run it's only shown. */
+function loadoutMenu(c: Character, locked: boolean): MenuState['loadout'] {
+  const mine = owned(c).filter(isActive);
+  if (!mine.length) return null;
+  const names = [c.attack ? titleCase(BUILDS.find((b) => b.id === c.attack)!.weapon!.id) : 'Punch', ...c.loadout.map((id) => BUILDS.find((b) => b.id === id)!.name)];
+  const note = `${names.join(', ')} (${c.loadout.length} of ${SLOTS} slots)`;
+  if (locked) return { attacks: [], skills: [], note: `Loadout: ${note}` };
+  const change = (act: () => void) => () => {
+    act();
+    saveCharacters();
+    openMenu();
+  };
+  const upgrades = (b: Build) => owned(c).filter((x) => x.skills?.[b.adds?.id ?? b.weapon!.id] || (b.weapon && x.modifies && b.weapon.tags?.includes(x.modifies.tag))).length;
+  const extra = (b: Build) => (upgrades(b) ? ` · ${upgrades(b)} upgrade${upgrades(b) === 1 ? '' : 's'}` : '');
+  const weapons = mine.filter((b) => b.weapon);
+  const attacks = [
+    { name: 'Punch', note: 'free: 20 to an enemy next to you', pressed: !c.attack, onClick: change(() => (c.attack = null)) },
+    ...weapons.map((b) => ({ name: titleCase(b.weapon!.id), note: `free${extra(b)}`, pressed: c.attack === b.id, onClick: change(() => ((c.attack = b.id), (c.loadout = c.loadout.filter((id) => id !== b.id)))) })),
+  ];
+  const skills = mine
+    .filter((b) => b.id !== c.attack)
+    .map((b) => {
+      const on = c.loadout.includes(b.id);
+      return {
+        name: b.adds ? b.name : `${titleCase(b.weapon!.id)} (a second attack)`,
+        note: `${on ? 'brought' : 'left at home'}${extra(b)}`,
+        pressed: on,
+        disabled: !on && c.loadout.length >= SLOTS,
+        onClick: change(() => (c.loadout = on ? c.loadout.filter((id) => id !== b.id) : [...c.loadout, b.id])),
+      };
+    });
+  return { attacks, skills, note };
+}
+
 function openMenu(): void {
   if (playing) return;
   showCard(null);
@@ -810,6 +869,7 @@ function openMenu(): void {
     run: r && `Floor ${(currentRoom(r)?.floor ?? 0) + 1} of ${r.act.floors + 1}`,
     practice: !r && session ? session.fight.name : null,
     character: `Character 1 · ${c.points} point${c.points === 1 ? '' : 's'} · ${c.picked.length} node${c.picked.length === 1 ? '' : 's'}`,
+    loadout: loadoutMenu(c, !!r),
     numbers,
     onNumbers: () => {
       numbers = !numbers;
@@ -821,8 +881,8 @@ function openMenu(): void {
       // Picks become permanent once a run starts with them.
       lockPicks(c);
       saveCharacters();
-      const { stats, builds } = heroFrom(TREE, c, HERO_STATS);
-      run = newRun(ACT_1, GROWTH, Date.now() >>> 0, stats, builds, investment(TREE, c));
+      const { stats } = heroFrom(TREE, c, HERO_STATS);
+      run = newRun(ACT_1, GROWTH, Date.now() >>> 0, stats, bringing(c), investment(TREE, c));
       session = null;
       result = null;
       note = '';

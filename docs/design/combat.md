@@ -12,7 +12,7 @@ The Momentum brawl (D-088): you against a crowd, one tap per turn. Its goals are
 
 ## The hero (100 HP)
 
-What the hero can do comes from the character's tree (`progression.md`). Passive nodes are always on; active skills come from the loadout chosen before the run (D-124, not built yet: today every picked skill is brought).
+What the hero can do comes from the character's tree (`progression.md`). Passive nodes are always on; active skills come from the loadout chosen before the run (D-124, D-127).
 
 - **Everyone:** **Step** (one tile) and **Punch**, the basic attack: 20 to an adjacent enemy. Weapon nodes replace Punch with their own attacks.
 - **Kick** (the trunk, D-104): pushes one adjacent enemy 2 tiles, for 10. If it hits something, 20 more: into a rock, a keg or the edge it's also Dazed (a keg explodes); into another enemy, that one takes 20 too. Ready every fourth turn. The damage is in where it lands: kicked into anything (30) and punched (20), an archer dies; a goblin kicked into a rock (30) is dazed, and the next Punch, a crit on a dazed enemy (30), kills it.
@@ -32,7 +32,7 @@ Each node's effect is a **build** in `src/content/brawl.ts`: a weapon, a skill i
 - **Piercing:** a projectile along a straight line goes through everyone in it. A shot aimed off the lines hits just its target.
 - **Reaper:** kills explode for 20.
 
- The first weapon replaces Punch; each further one adds its own attack. Modifiers apply by tag; Kick, Dash and Unleash have none.
+ One attack is free (Punch, or one weapon in its place); each further weapon brought adds its own attack and takes a skill slot (D-127). Modifiers apply by tag; Kick, Dash and Unleash have none.
 
 The prototype's other powers (Sword, Stunning Blow, Thorns, Wind, Fire Staff, Arcane Mark, Mines, Engine, Breaker) are off the tree (D-097). Their builds stay in the code, unused, so the engine features they rely on (dazing hits, marks, thorns, mines, kicked enemies hitting each other) stay tested.
 

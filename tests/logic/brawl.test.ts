@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ACT_1 } from '../../src/content/acts.ts';
-import { BUILDS, FIGHTS, HERO_ID, HERO_STATS, RETIRED_BUILDS, attackLines, createBrawl } from '../../src/content/brawl.ts';
+import { BUILDS, FIGHTS, HERO_ID, HERO_STATS, PUNCH_BUILD, RETIRED_BUILDS, SLOTS, attackLines, brought, createBrawl, defaultLoadout } from '../../src/content/brawl.ts';
 /** The skills the tree can give, for fights that test them all. */
 const BASICS = ['kick', 'dash', 'brace', 'unleash'];
 import { KEG, ROCK } from '../../src/content/obstacles.ts';
@@ -16,7 +16,7 @@ const at = (q: number, r: number) => ({ q, r });
 const club: ActionDef = { id: 'club', windup: 0, active: 1, recovery: 1, effect: { type: 'hit', powerPercent: 100, pattern: [at(1, 0), at(2, 0)] } };
 
 /** Every build, the retired powers too: their engine features stay tested. */
-const ALL = [...BUILDS, ...RETIRED_BUILDS];
+const ALL = [PUNCH_BUILD, ...BUILDS, ...RETIRED_BUILDS];
 const builds = (ids: string[]) => ALL.filter((b) => ids.includes(b.id));
 
 /** The hero (with the trunk's basics) at (5,4) with dummies; no enemy acts unless it's given a skill. */
@@ -492,4 +492,25 @@ test('a summoner calls a goblin onto its outlined tile, 2 at most; a kick while 
   resolveTurn(c, [legalChoices(c, hero(c)).find((x) => x.action.id === 'kick')!]);
   resolveTurn(c, [legalChoices(c, hero(c)).find((x) => x.action.id === 'step')!]);
   assert.equal(c.units.filter((u) => u.summonedBy).length, 0);
+});
+
+test('the loadout (D-124): skills left at home are gone, their upgrades idle; Punch stays free next to a weapon in a slot', () => {
+  const own = builds(['kick', 'dash', 'dash-cut', 'brace', 'unleash', 'arcane', 'bow', 'bow-aim']);
+  const ids = (attack: string | null, loadout: string[]) => brought(own, attack, loadout);
+  const skills = (attack: string | null, loadout: string[]) => hero(createBrawl(FIGHTS[0]!, builds(ids(attack, loadout)))).skills;
+  // Dash at home: no Dash, Cutting Dash does nothing, nothing breaks.
+  const noDash = skills(null, ['kick']);
+  assert.ok(!noDash.some((s) => s.id === 'dash'));
+  assert.ok(noDash.some((s) => s.id === 'kick'));
+  // Punch as the attack: Free Aim finds no projectile; Punch is unchanged.
+  const punch = noDash.find((s) => s.id === 'punch')!;
+  assert.ok(punch.effect?.type === 'line' && !punch.effect.anywhere && punch.effect.range === 1);
+  assert.ok(!noDash.some((s) => s.id === 'arrow shot'));
+  // Bow brought in a slot as a second attack: Punch stays too.
+  const both = skills(null, ['bow']).map((s) => s.id);
+  assert.ok(both.includes('punch') && both.includes('arrow shot'));
+  // Bow as the attack: Punch is gone, and the Bow never takes a slot as well.
+  assert.deepEqual(ids('bow', ['bow', 'kick']).filter((id) => id === 'bow' || id === 'punch'), ['bow']);
+  // Without choosing: the first weapon is the attack, then skills in the order bought, up to the slots.
+  assert.deepEqual(defaultLoadout(own), { attack: 'bow', loadout: ['kick', 'dash', 'brace', 'unleash'].slice(0, SLOTS) });
 });

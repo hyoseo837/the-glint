@@ -491,7 +491,7 @@ Status: Active
 - **Why:** taking the harder room is how you get stronger, every run has its own flavor from the first fight, and each augment stays an event.
 
 ### D-087 · 2026-12-08 · Attacks are a skill list; modifiers go by tag
-Status: Active (the prototype's weapons and Mines superseded by D-097)
+Status: Active (the prototype's weapons and Mines superseded by D-097; every weapon always available superseded by D-127: one free attack, further weapons take a skill slot)
 - **Decision:** taking a weapon node removes Punch and adds that weapon's attack as its own skill (e.g. Bow adds Arrow Shot). A second weapon adds a second attack, and both stay available. Modifier nodes apply to attacks by tag (melee, projectile, spell): e.g. Piercing to projectiles, Stunning Blow to melee. Claude's calls in the prototype: the weapons are Sword, Bow and Fire Staff; Fire Blast reaches 2 tiles; Kick, Dash and Unleash have no tag, so Stunning Blow doesn't make kicking into walls pointless; Mines can't be combined with weapons; buttons pick which attack a tap uses, and one that can't reach gives way to one that can.
 - **Why:** to play something like a spellblade, mixing Sword Slash and Fire Blast. Sword damage on a ranged attack feels wrong. It fits one damage type plus tags.
 - **Rejected:** merging every modifier into one attack.
@@ -831,7 +831,7 @@ Status: Active (counting uses, which nodes have mastery and the popup superseded
 - **Replaces:** the open "usage-based node evolution" idea (D-006), which read as nodes evolving into new effects.
 
 ### D-124 · 2026-12-09 · A limited skill loadout
-Status: Active (not built yet)
+Status: Active (slots, the attack and the build order settled by D-127)
 - **Decision:**
   - The tree is the library of everything the character owns. Picks stay permanent.
   - Active skills (the ones you press: Kick, Dash, Brace, Unleash, Arcane Bolt, weapon attacks) go into a limited number of loadout slots. Passive nodes stay always on, so the permanent "this is my character" feeling holds.
@@ -868,3 +868,14 @@ Status: Active (the target is not set yet)
   - The real economy tuning happens after acts 2-3 and depths exist and the tree has real content, re-applying the same target pace.
   - Built after the current work.
 - **Why:** the user wants each node to feel earned.
+
+### D-127 · 2026-12-09 · The loadout: 4 slots, a free attack, built before mastery
+Status: Active
+- **Decision:**
+  - **4 skill slots.** Today a character can own at most 5 skills (one is left at home); a mature one about 6-10.
+  - **One attack is free:** Punch, or one weapon's attack in its place. Any further weapon can be brought too, as another attack, but it takes a skill slot like any other skill.
+  - **New skills fill a free slot on their own**; a first weapon becomes the free attack in Punch's place. Taking a pick back takes it out of the loadout.
+  - Built **before** the in-run growth work and mastery: it's small, the slot count decides how many skills each direction's content needs, and mastery only counts brought skills.
+  - Claude's calls: upgrades of a skill left at home do nothing that run; practice fights use the loadout; the first fight still lends Kick outside the slots; existing characters get their first weapon as the attack and their skills in the order bought, up to 4; the loadout sits in the lobby under Start a run, shown but not changeable during a run.
+- **Why:** the user's choices of Claude's proposed defaults. A fight without an attack doesn't work, so the basic attack never costs a slot; several weapons stay possible (D-087's spellblade), at the price of a slot.
+- **Replaces:** D-087's "a second weapon adds a second attack, and both stay available" (now: in a slot); D-124's open slot count, attack slot and its "after the current work".

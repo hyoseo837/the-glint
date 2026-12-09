@@ -145,6 +145,26 @@ export const RETIRED_BUILDS: Build[] = [
   { id: 'breaker', name: 'Breaker', text: 'Kick every other turn. Collisions deal 20, and kicked enemies hit each other for double.', skills: { kick: { cooldown: 1, effect: { collide: 200, turncoat: true } } } },
 ];
 
+// --- The loadout (D-124): skills you press are brought in slots; passives are always on ---------
+
+/** Punch as a build: the free attack when no weapon is chosen, kept even next to a weapon brought in a slot. */
+export const PUNCH_BUILD: Build = { id: 'punch', name: 'Punch', text: '', weapon: PUNCH };
+/** Slots for skills you press; the free attack takes none. */
+export const SLOTS = 4;
+/** A skill you press (a skill or a weapon), as opposed to a passive that's always on. */
+export const isActive = (b: Build) => !!(b.adds || b.weapon);
+
+/** What a character brings into a run: its free attack (Punch when none), every passive it owns, and its loadout's skills. */
+export function brought(owned: Build[], attack: string | null, loadout: string[]): string[] {
+  return [attack ?? 'punch', ...owned.filter((b) => !isActive(b) || (loadout.includes(b.id) && b.id !== attack)).map((b) => b.id)];
+}
+
+/** The loadout a character gets without choosing: its first weapon as the attack, then its other skills in the order bought. */
+export function defaultLoadout(owned: Build[]): { attack: string | null; loadout: string[] } {
+  const attack = owned.find((b) => b.weapon)?.id ?? null;
+  return { attack, loadout: owned.filter((b) => isActive(b) && b.id !== attack).slice(0, SLOTS).map((b) => b.id) };
+}
+
 /** The hero's attacks: every weapon's, each with the modifiers for its tag. */
 function attacks(builds: Build[]): ActionDef[] {
   const own = builds.flatMap((b) => b.weapon ?? []);

@@ -10,9 +10,12 @@
 - **Keywords** are words inside a node's description, not a separate tag list (D-101). In "Dash hits every enemy it passes", **Dash** is a keyword, highlighted in the card. Hovering a highlighted keyword in a pinned card lights up every node whose description has that word, so combos across directions are hints the player discovers (the only thing tying directions together), not paths laid out. A one-line definition of the keyword shows below the card (like Slay the Spire's).
   - **One list of terms** (`src/content/keywords.ts`), each written exactly the same way everywhere (capitalized, e.g. Momentum, Knockback, Dazed, Keg, Explosion, Projectile, Max HP). A node with the right words is linked; nothing else to fill in. A test fails if a node writes a term another way (e.g. "projectile").
   - *(idea)* Search by keyword, and a preview of the path to a node.
-- **The tree is the library of everything the character owns** (D-124, not built yet). Picks stay permanent. **Passive nodes** (stats, skill upgrades, rule changes) are always on. **Active skills** (the ones you press: Kick, Dash, Brace, Unleash, Arcane Bolt, weapon attacks) go into a limited **loadout**:
-  - A bit fewer slots than a mature character owns, so choosing what to bring matters, but enough for a focused build of one to three directions. The number, and whether the basic attack (Punch or a weapon's attacks) takes a slot: open.
-  - Chosen freely in the lobby before each run. Kick is one skill among the others; it doesn't have to be brought.
+- **The tree is the library of everything the character owns** (D-124, D-127). Picks stay permanent. **Passive nodes** (stats, skill upgrades, rule changes) are always on. **Active skills** (the ones you press: Kick, Dash, Brace, Unleash, Arcane Bolt, weapon attacks) go into a limited **loadout**:
+  - **4 skill slots**, a bit fewer than a mature character owns (about 6–10 skills), so choosing what to bring matters, but enough for a focused build of one to three directions.
+  - **One attack is free:** Punch, or one weapon's attack. Any further weapon can be brought too, as a second attack, but it takes a skill slot like any other skill.
+  - Chosen freely in the lobby before each run (practice fights use it too). Kick is one skill among the others; it doesn't have to be brought. The first fight still lends Kick, outside the slots.
+  - A newly bought skill goes into the loadout on its own if a slot is free; a first weapon becomes the free attack in Punch's place. Taking a pick back takes it out.
+  - **Upgrades of a skill left at home do nothing that run** (e.g. Cutting Dash without Dash, Free Aim with Punch as the attack). The Mana and Momentum bars show only if a brought skill uses them; augments are offered only for brought skills.
   - Fixed for the run: no swapping in rest rooms. *(idea)* An occasional swap as an event, once event rooms exist.
   - Mastery (D-123) only grows for skills actually used, so a skill left at home doesn't progress.
 - **Changed only between runs** (D-084). During a run the tree can be looked at, not changed.
@@ -34,7 +37,7 @@
 ## Punch, weapons and tags
 
 - Everyone starts with the same classless **Punch**.
-- **Weapon nodes** remove Punch and add their own attack as a skill (e.g. "Replaces Punch with Arrow Shot"). Every further weapon adds another attack, and all stay available.
+- **Weapon nodes** add their own attack as a skill (e.g. "Replaces Punch with Arrow Shot"). One attack is the free one in the loadout (Punch or one weapon); every further weapon can be brought as another attack in a skill slot, and the brought ones all stay available (D-127).
 - **Modifier nodes** apply to every attack with a matching tag (melee, projectile, spell): e.g. Piercing to projectiles. An attack's tooltip lists the modifiers on it.
 - **Kick** is on the trunk, before any direction: it pushes one enemy (`combat.md`). *(idea)* The old wide kick may come back as a node.
 
