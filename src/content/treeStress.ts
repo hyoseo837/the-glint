@@ -8,11 +8,11 @@ import { ANGLE, LAYOUT, RING, type Spot, polar } from './treeLayout.ts';
 
 const ROUTES = 4;
 const LENGTH = 40;
-const STEP = 55;
+const STEP = 40;
 /** How far each route curves away from its direction's spoke, in degrees, by the time it's far out. */
 const SPREAD = [-24, -8, 8, 24];
 /** And how far apart routes sit across the spoke from the start, so they never pile up near it. */
-const ACROSS = [-60, -20, 20, 60];
+const ACROSS = [-45, -15, 15, 45];
 
 export function stressTree(): { nodes: TreeNode[]; layout: Map<string, Spot> } {
   const trunk = NODES.filter((n) => !n.direction);
@@ -39,7 +39,7 @@ export function stressTree(): { nodes: TreeNode[]; layout: Map<string, Spot> } {
         const big = k % 8 === 0;
         add(big ? { id, kind: 'major', parents, direction, cost: 5, build: 'reaper' } : { id, kind: 'minor', parents, direction, cost: 2, modifiers: [{ stat: 'power', add: 1 }] }, polar(deg, out(k), ACROSS[r]));
         // Twigs sit between two routes and two steps, clear of both.
-        if (k % 5 === 2) add({ id: `${id}-twig`, kind: 'minor', parents: [id], direction, cost: 2, modifiers: [{ stat: 'defense', add: 3 }] }, polar(deg, out(k) + STEP / 2, ACROSS[r]! + 20));
+        if (k % 5 === 2) add({ id: `${id}-twig`, kind: 'minor', parents: [id], direction, cost: 2, modifiers: [{ stat: 'defense', add: 3 }] }, polar(deg, out(k) + STEP / 2, ACROSS[r]! + 15));
       }
     }
   }

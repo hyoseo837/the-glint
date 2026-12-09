@@ -693,7 +693,7 @@ Status: Active
 - **Why:** the user's answer to whether ten-enemy elites felt out of place right after the three-enemy fights.
 
 ### D-110 · 2026-12-09 · The tree screen: the trunk curls at the centre, directions get slices and names
-Status: Active
+Status: Active (the curl, the direction names and the node spacing superseded by D-111)
 - **Decision:** layout only; rules unchanged. All six fixes Claude proposed, approved:
   - The trunk is a small curl at the centre: from the root at the bottom it winds in to its last node in the middle, where every direction starts; its nodes sit between the spokes.
   - Each direction's first nodes sit closer in.
@@ -703,4 +703,14 @@ Status: Active
   - Labels and the hint out of the way: the trunk's names sit on the outer side of their nodes; the panel's hint shows until the first node is tapped.
 - **Why:** the user didn't like how the tree looked: the trunk stuck out, the spokes were long and empty, directions were hard to tell apart, and the big tree shrank to a speck.
 - **Replaces:** D-105's layout (the trunk as an upright stem).
+
+### D-111 · 2026-12-09 · The tree screen: a straight trunk, no direction names, denser
+Status: Active
+- **Decision:** layout only; rules unchanged.
+  - No direction names on the tree. A node's card still says which direction it belongs to.
+  - The trunk is a short straight line coming up from the bottom to the centre, where the directions start. No curl.
+  - Linked nodes sit closer together, so the tree feels denser and less empty, still readable zoomed in and smooth with the thousand-node tree. Claude's numbers: first nodes 130 from the centre (was 170), 60 between nodes (was 80), 45 between trunk nodes; the thousand-node tree's routes 40 apart along and 30 across.
+  - The faint coloured slices stay for now; the user isn't fond of them, a visual design question for later (`open-questions.md`).
+- **Why:** the user's call after seeing the screenshots.
+- **Replaces:** D-110's curl at the centre, its direction names and its spacing.
 

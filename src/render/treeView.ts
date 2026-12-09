@@ -16,7 +16,7 @@ export interface TreeScene {
   look: (id: string) => NodeLook;
   /** Shown on big nodes once zoomed in. */
   name: (n: TreeNode) => string;
-  /** Each direction's spoke, in degrees clockwise from straight up: drawn as a faint coloured slice with its name. */
+  /** Each direction's spoke, in degrees clockwise from straight up: drawn as a faint coloured slice. */
   angles: Record<string, number>;
 }
 
@@ -36,7 +36,7 @@ const LINK = 0x3a3a4a;
 const BACKGROUND = 0x15151c;
 const GOLD = 0xffc94a;
 const RADIUS = { root: 16, major: 17, minor: 10 };
-const ZOOM = { max: 2.5, open: 1, labels: 0.55, names: 0.35 };
+const ZOOM = { max: 2.5, open: 1, labels: 0.55 };
 /** Half of each direction's slice of the ring, in degrees (a little under 30, so slices don't touch). */
 const SLICE = 27;
 /** A press that moves further than this (in pixels) is a drag, not a tap. */
@@ -55,8 +55,7 @@ export function createTreeView(root: Container, renderer: Renderer, screen: () =
   const dots = new Container();
   const rings = new Graphics();
   const labels = new Container();
-  const directionNames = new Container();
-  world.addChild(slices, links, lit, dots, rings, labels, directionNames);
+  world.addChild(slices, links, lit, dots, rings, labels);
   root.addChild(world);
   let scene: TreeScene | null = null;
   let byId = new Map<string, TreeNode>();
@@ -66,20 +65,11 @@ export function createTreeView(root: Container, renderer: Renderer, screen: () =
   const names = new Map<string, Text>();
   /** How far out the tree reaches, so zooming out stops once all of it fits. */
   let reach = 1000;
-  /** Each direction's name and where it goes: just inside its first nodes when zoomed in, mid-slice when zoomed out. */
-  let directionSpots: { text: Text; near: Spot; far: Spot }[] = [];
   const minZoom = () => {
     const { width, height } = screen();
     return Math.min(ZOOM.open, (0.95 * Math.min(width, height)) / (2 * reach));
   };
-  /** Direction names stay the same size on screen, and move out to the middle of their slice when zoomed out. */
-  const placeNames = (s: number) => {
-    for (const { text, near, far } of directionSpots) {
-      const at = s >= ZOOM.names ? near : far;
-      text.position.set(at.x, at.y);
-      text.scale.set(1 / s);
-    }
-  };
+
 
   /** One small texture per size, look and color, shared by every node that looks like that. Made at 3x, to stay sharp zoomed in. */
   const textures = new Map<string, Texture>();
@@ -106,7 +96,6 @@ export function createTreeView(root: Container, renderer: Renderer, screen: () =
     world.position.set(at.x - (at.x - world.x) * k, at.y - (at.y - world.y) * k);
     world.scale.set(s);
     labels.visible = s >= ZOOM.labels;
-    placeNames(s);
   };
 
   /** The node under a point on the screen, if any. */
@@ -184,12 +173,12 @@ export function createTreeView(root: Container, renderer: Renderer, screen: () =
   const build = (nodes: TreeNode[], layout: Map<string, Spot>, name: (n: TreeNode) => string, angles: Record<string, number>) => {
     builtFor = nodes;
     byId = new Map(nodes.map((n) => [n.id, n]));
-    for (const layer of [dots, labels, directionNames]) layer.removeChildren().forEach((c) => c.destroy());
+    for (const layer of [dots, labels]) layer.removeChildren().forEach((c) => c.destroy());
     const out = (n: TreeNode) => Math.hypot(layout.get(n.id)!.x, layout.get(n.id)!.y);
     reach = Math.max(...nodes.map(out)) + 60;
-    // A faint slice of the ring per direction, from just inside its first nodes to just past its last, with its name.
+    // ponytail: a faint slice of the ring per direction, from just inside its first nodes to just past its last; whether
+    // to keep them is a visual design question for later (open-questions.md).
     slices.clear();
-    directionSpots = [];
     for (const [direction, deg] of Object.entries(angles)) {
       const own = nodes.filter((n) => n.direction === direction).map(out);
       if (!own.length) continue;
@@ -201,13 +190,7 @@ export function createTreeView(root: Container, renderer: Renderer, screen: () =
         .arc(0, 0, inner, b, a, true)
         .closePath()
         .fill({ color: COLORS[direction] ?? TRUNK_COLOR, alpha: 0.07 });
-      const spot = (r: number): Spot => ({ x: Math.sin((deg * Math.PI) / 180) * r, y: -Math.cos((deg * Math.PI) / 180) * r });
-      const text = new Text({ text: direction, style: { fill: COLORS[direction] ?? TRUNK_COLOR, fontSize: 15, fontWeight: '700', fontFamily: 'system-ui, sans-serif', stroke: { color: BACKGROUND, width: 5 } }, resolution: 2 });
-      text.anchor.set(0.5);
-      directionNames.addChild(text);
-      directionSpots.push({ text, near: spot(inner - 6), far: spot((inner + outer) / 2) });
     }
-    placeNames(world.scale.x);
     sprites.clear();
     names.clear();
     links.clear();
@@ -222,14 +205,13 @@ export function createTreeView(root: Container, renderer: Renderer, screen: () =
       if (n.kind === 'minor') continue;
       // ponytail: one Text per big node; switch to BitmapText if there are ever thousands.
       const label = new Text({ text: name(n), style: { fill: 0xe6e6ee, fontSize: 13, fontFamily: 'system-ui, sans-serif', stroke: { color: BACKGROUND, width: 4 } }, resolution: 2 });
-      // Trunk names go on the outer side of their node, away from the links in the middle; others below.
-      const d = Math.hypot(at.x, at.y);
-      if (n.direction || !d) {
+      // Trunk names go beside their node, clear of the line it's on; others below.
+      if (n.direction) {
         label.anchor.set(0.5, 0);
         label.position.set(at.x, at.y + RADIUS[n.kind] + 4);
       } else {
-        label.anchor.set(0.5);
-        label.position.set(at.x + (at.x / d) * (RADIUS[n.kind] + 14), at.y + (at.y / d) * (RADIUS[n.kind] + 12));
+        label.anchor.set(0, 0.5);
+        label.position.set(at.x + RADIUS[n.kind] + 6, at.y);
       }
       labels.addChild(label);
       names.set(n.id, label);
@@ -280,7 +262,6 @@ export function createTreeView(root: Container, renderer: Renderer, screen: () =
       world.scale.set(ZOOM.open);
       world.position.set(width / 2 - spot.x * ZOOM.open, height / 2 - spot.y * ZOOM.open);
       labels.visible = ZOOM.open >= ZOOM.labels;
-      placeNames(ZOOM.open);
     },
   };
 }

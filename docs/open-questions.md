@@ -5,7 +5,7 @@ Collected from the design docs. When one is answered, update the relevant design
 ## Next topics
 
 **Where things stand (2026-12-09):**
-- **Released:** v0.2.0 on https://glint.hyoseo.dev (`stable` = tag `v0.2.0`). **In progress:** `feature/meta-tree`, branched from `main`: the meta tree's structure, the lobby and characters (D-096 to D-110). Not merged, no version bump.
+- **Released:** v0.2.0 on https://glint.hyoseo.dev (`stable` = tag `v0.2.0`). **In progress:** `feature/meta-tree`, branched from `main`: the meta tree's structure, the lobby and characters (D-096 to D-111). Not merged, no version bump.
 - **The game is the Momentum brawl** (D-092): one tap per turn against a crowd. Step and Punch for everyone; Kick (a one-enemy push, played as kick, slide, impact: D-107) from the tree's trunk; Dash (Rogue), Brace (Warrior) and Unleash (Mage); Momentum once the tree uses it; combos (daze, kegs that hurt everyone and slide when kicked, marks); intent badges and danger tiles; one-at-a-time playback that a tap skips. Details: `design/combat.md`, `design/battle-ui.md`.
 - **The meta tree (first slice):** the lobby (start a run, the tree, practice), a tree screen that pans and zooms, picking connected nodes with meta points, free take-backs until the next run, one character saved apart from the run. The tree is six directions drawn around a ring, the trunk in the middle; each direction gives its own skills, nothing links two directions, links only point outward (D-103, D-105). Placeholder content only: a short trunk (two free stat nodes, Kick for 1 point, two stat nodes), stat stubs, Dash and the Dash chain (Rogue), Brace (Warrior), Unleash and Reaper (Mage), Bow and Piercing (Archer). Runs pay 1 point per room fought in, the one you fall in too, and 10 for a win (depth 1's numbers). No easing (D-104); instead every run's normal fights and elites ramp up by floor (D-106, D-109). Details: `design/progression.md`.
 - **Results only on request** (D-094): hover an enemy for its attack tiles and damage; hover (touch: hold) a tile for what that tap would do. HP costs on every tile are behind the lobby's learning aid, off by default.
@@ -45,7 +45,7 @@ After those (the user decides): difficulty depths (D-089, D-090, D-102); upgrade
 - Combat: friendly fire (e.g. a keyword for hits that hurt everyone)?
 - Combat: can obstacles be created (e.g. an engineer's barricade)? Kegs can already be destroyed.
 - Combat: should bleed stacks add up?
-- Tree screen: does the curl at the centre read well, with the spokes crossing its links (D-110)?
+- Tree screen, visual design for later: the faint coloured slice behind each direction stays for now, but the user isn't fond of it (D-111).
 - Kegs: should an archer's arrow set off a keg it hits, instead of the keg being cover (D-108)?
 - *(idea, tried and removed, D-105)* Border zones between neighbouring directions; removed because they push everyone to the same blends. May fit once the tree has many more nodes.
 - Run: is HP the right pressure across 10 rooms (hero has 100 HP, heal rooms give 30%)? Other heal sources (after fights, potions)?
