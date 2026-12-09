@@ -7,7 +7,7 @@ Collected from the design docs. When one is answered, update the relevant design
 **Where things stand (2026-12-08):**
 - **The game is the Momentum brawl** (D-092): one tap per turn against a crowd, Punch and Kick, 12 powers picked before a run, combos, intents over enemies, one-at-a-time playback. Details: `design/combat.md`, `design/battle-ui.md`.
 - **Run:** one act on a generated map (fight, elite, rest, shop, boss), HP carrying over, a death ends the run, XP and level-ups (pick 1 of 3 stat bonuses), gold, potions. Saved every turn and every room. Details: `design/run.md`.
-- **Released:** v0.1.0 on glint.hyoseo.dev (the prototype round two). This version is on `feature/brawl-run`, with a preview at its branch address (`tech.md` → Hosting).
+- **Released:** v0.2.0 on glint.hyoseo.dev: the brawl as the main game, one act of a run, results only on request. Built on `feature/brawl-run` (not merged into `main` yet).
 - **Not built:** the lobby, the meta tree, augments, difficulty depths, upgrade and event rooms, equipment, real bosses.
 - **Design direction:** reset on 2026-12-08 (D-078). The pillars, in order: the skill tree, roguelike runs, combat that's the same in solo and multiplayer, fast but never urgent (`design/overview.md`). Bosses will be Korean folklore monsters (D-065). Art is postponed (D-066).
 - **Shelved:** the longer-attacks work (D-075, D-076), kept in a git stash ("feature/commitment"), now for the old combat only.
@@ -28,7 +28,7 @@ After that (the user decides):
 
 ## Open questions
 
-- Battle UI: should the learning aid (HP costs on every tile) stay off by default? Revisit after playtests (D-094).
+- Battle UI: should the learning aid (HP costs on every tile) stay off by default? Revisit after more playtests (D-094). Playtest 2026-12-09: with results hidden until asked for, working out the damage yourself is fun, and it's clear why you died. Off stays the default for now.
 
 - Combat: friendly fire (e.g. a keyword for hits that hurt everyone)?
 - Combat: can obstacles be created (e.g. an engineer's barricade)? Kegs can already be destroyed.
