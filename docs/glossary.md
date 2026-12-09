@@ -23,6 +23,7 @@ Use these terms consistently in code, docs and conversation.
 - **Kick**: the classless basic knockback skill, a node near the root of the tree.
 - **Momentum**: the resource earned by fighting and spent on dashes and Unleash.
 - **Intent**: what an enemy will do next, shown above its head.
+- **Learning aid**: a menu switch, off by default, that shows the HP every tap would cost you.
 - **Dazed**: can't act and takes 150%. **Marked**: explodes the next time it's hurt. **Keg**: an obstacle that explodes when hit or kicked into.
 - **Crit**: a hit that deals Crit Damage % of its damage (base 120%). Never random: only from conditions (vulnerable target, back attack, mid-windup target) or skills that say so.
 - **Swift action**: a player action with the swift keyword: no windup or recovery, doesn't advance time, limited by charges.

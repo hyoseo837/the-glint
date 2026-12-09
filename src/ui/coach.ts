@@ -11,10 +11,10 @@ interface Lesson {
 
 const LESSONS: Lesson[] = [
   { id: 'step', text: 'Tap a blue tile to step. One tap is one turn: you act, then they do.', done: (c) => c.action.id === 'step' || c.action.id === 'dash' },
-  { id: 'attack', text: "Get next to an enemy and tap it to punch. The red badge over its head is the damage it's about to do.", done: (c) => c.action.effect?.type === 'line' },
+  { id: 'attack', text: "Get next to an enemy and tap it to punch. The red badge over its head is the damage it's about to do. Hover it to see where.", done: (c) => c.action.effect?.type === 'line' },
   {
     id: 'kill',
-    text: 'Red numbers are the HP a tap costs you. Taking a hit to land a punch is often worth it. Finish one off!',
+    text: 'Hover a tile before you tap: white on an HP bar is what it would take off. Taking a hit to land a punch is often worth it. Finish one off!',
     done: (c, events) => events.some((e) => (e.type === 'hit' || e.type === 'strike') && e.unitId === c.unitId && e.hits.some((h) => h.killed)),
   },
   { id: 'dash', text: 'Punching and getting hit fill your gold Momentum. Spend 2: tap a green tile to dash through enemies.', done: (c) => c.action.id === 'dash' },

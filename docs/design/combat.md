@@ -5,7 +5,7 @@ The Momentum brawl (D-088): you against a crowd, one tap per turn. Its goals are
 ## A turn
 
 - One tap. The player acts at once, then every enemy acts, then enemies decide what they'll do next and wait. Several players would choose at the same time and resolve together (`src/logic/turn.ts`).
-- Deterministic: no chance anywhere, so every tap shows the exact HP it costs and, for attacks, the damage it deals. It never says whether anyone will die: that's for the player to work out (D-093).
+- Deterministic: no chance anywhere. A tap's result can be looked up before tapping, but only on request (`battle-ui.md` → Looking things up); working out the incoming damage is the player's job.
 - **Momentum** (0-6, start at 4): +1 per enemy hit by an attack or Kick, +1 per hit taken. Kills heal 3.
 - A fight is won when no enemies are left, lost when the hero falls. In a run the hero comes in with the run's HP and stats (`run.md`).
 

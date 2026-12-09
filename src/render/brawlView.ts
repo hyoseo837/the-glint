@@ -1,4 +1,4 @@
-// Draws the brawl prototype. Reads state only. Like battleView, it redraws from scratch on every change.
+// Draws a fight. Reads state only, and redraws from scratch on every change; hovering changes what's shown without a redraw.
 
 import { Container, Graphics, Rectangle, Text } from 'pixi.js';
 import { type Battle, type Obstacle, type TickEvent, type Unit, phaseOf, ticksToStrike } from '../logic/battle.ts';
@@ -17,12 +17,15 @@ const SLIDE_MS = 130;
 const FLASH_MS = 200;
 const DANGER = 0xe0402f;
 
-/** A tile the player can tap, what it costs and what it gets. */
+/** A tile the player can tap. `cost` shows all the time (empty unless the learning aid is on); the rest only while it's hovered or held. */
 export interface Tap {
   tile: Hex;
   kind: 'attack' | 'move' | 'dash' | 'self';
   cost: string;
+  /** A word for what else it does (DAZE, BOOM), or empty. */
   gain: string;
+  /** HP each enemy would lose, by id: shown as a white part of its HP bar. */
+  dealt: Record<string, number>;
   onTap: () => void;
   onHover: (over: boolean) => void;
 }
@@ -47,6 +50,8 @@ export interface BrawlShow {
 /** What changes while something is hovered, without redrawing. */
 export interface BrawlHandles {
   inspect: (unit: Unit | null) => void;
+  /** Shows what an action would take off each enemy's HP bar (null: stop). */
+  preview: (dealt: Record<string, number> | null) => void;
 }
 
 const TAP_COLOR = { attack: 0xffa040, move: 0x5fb4ff, dash: 0x4fe0c0, self: 0xcfd6e6 } as const;
@@ -94,6 +99,8 @@ export function drawBrawl(root: Container, battle: Battle, width: number, height
     if (hero && now.has(hexKey(hero.pos))) danger.poly(tileCorners(hero.pos, 0.95)).stroke({ width: 0.07, color: DANGER });
   }
   const focus = new Graphics();
+  const focusText = new Container();
+  focusText.eventMode = 'none';
   root.addChild(danger, focus, drawFlashes(battle, show.events));
 
   const labels = new Container();
@@ -105,24 +112,20 @@ export function drawBrawl(root: Container, battle: Battle, width: number, height
     const halo = new Graphics().poly(tileCorners(tap.tile, 0.95)).fill({ color, alpha: 0.3 }).stroke({ width: 0.08, color: 0xffffff });
     halo.visible = false;
     halo.eventMode = 'none';
-    const thing = unitOn(tap.tile) ?? battle.obstacles.find((o) => hexEquals(o.pos, tap.tile) && o.kind === 'keg');
-    hoverable(target, {
-      over: () => {
-        halo.visible = true;
-        tap.onHover(true);
-        if (thing) show.onInspect(thing);
-      },
-      out: () => {
-        halo.visible = false;
-        tap.onHover(false);
-        if (thing) show.onInspect(null);
-      },
-      tap: tap.onTap,
-    });
-    root.addChild(target, halo);
     const c = tileCenter(tap.tile);
     if (tap.cost) labels.addChild(boldText(tap.cost, 0xff6b5c, 0.42, size, c.x, c.y + 0.3));
-    if (tap.gain) labels.addChild(boldText(tap.gain, 0xffd76a, 0.3, size, c.x, c.y + (tap.cost ? 0.62 : 0.36)));
+    const gain = boldText(tap.gain, 0xffd76a, 0.3, size, c.x, c.y + (tap.cost ? 0.62 : 0.36));
+    gain.visible = false;
+    labels.addChild(gain);
+    const thing = unitOn(tap.tile) ?? battle.obstacles.find((o) => hexEquals(o.pos, tap.tile) && o.kind === 'keg');
+    const hovering = (on: boolean) => {
+      halo.visible = gain.visible = on;
+      tap.onHover(on);
+      if (thing) show.onInspect(on ? thing : null);
+      handles.preview(on ? tap.dealt : null);
+    };
+    hoverable(target, { over: () => hovering(true), out: () => hovering(false), tap: tap.onTap });
+    root.addChild(target, halo);
   }
   // Enemies and kegs out of reach can be hovered too.
   if (show.waiting) {
@@ -137,8 +140,8 @@ export function drawBrawl(root: Container, battle: Battle, width: number, height
   const units = new Container();
   units.eventMode = 'none';
   const badges = new Container();
-  root.addChild(units, labels, badges);
-  const views = new Map<Unit, { view: Container; bar: Graphics }>();
+  root.addChild(units, focusText, labels, badges);
+  const views = new Map<Unit, Drawn>();
   const things = [...battle.units, ...battle.obstacles.filter((o) => o.kind !== 'mine')].sort((a, b) => a.pos.r - b.pos.r);
   for (const t of things) {
     if (!('id' in t)) units.addChild(t.kind === 'keg' ? drawKeg(t) : drawBlock(t));
@@ -157,21 +160,40 @@ export function drawBrawl(root: Container, battle: Battle, width: number, height
     }
   }
 
-  return {
+  const handles: BrawlHandles = {
+    // Only this enemy's attack: its tiles, each with the damage it would do to you there.
     inspect: (unit) => {
       danger.visible = !unit;
       focus.clear();
-      const soon = unit && ticksToStrike(unit) === 0;
-      for (const tile of unit?.current?.tiles ?? []) {
-        focus.poly(tileCorners(tile, 0.95)).fill({ color: soon ? DANGER : 0xff9a3c, alpha: 0.5 });
+      focusText.removeChildren().forEach((c) => c.destroy());
+      const ticks = unit ? ticksToStrike(unit) : null;
+      const effect = unit?.current?.action.effect;
+      if (unit && hero && ticks !== null && effect?.type === 'hit') {
+        const damage = String(hitDamage(effect.powerPercent, unit.stats, hero.stats, false));
+        for (const tile of unit.current!.tiles) {
+          focus.poly(tileCorners(tile, 0.95)).fill({ color: ticks === 0 ? DANGER : 0xff9a3c, alpha: 0.5 });
+          const c = tileCenter(tile);
+          focusText.addChild(boldText(damage, 0xffffff, 0.34, size, c.x, c.y));
+        }
       }
       for (const [u, { view, bar }] of views) {
         view.alpha = !unit || u === unit || u.team === 'player' ? 1 : 0.45;
-        bar.visible = u.team === 'player' || u.hp < u.stats.maxHp || u === unit;
+        bar.visible = restingBar(u) || u === unit;
       }
       badges.alpha = unit ? 0.55 : 1;
     },
+    // Only the enemies the action would hurt keep a bar, so a big fight stays readable.
+    preview: (dealt) => {
+      for (const [u, { view, bar, mark }] of views) {
+        if (u.team !== 'enemy') continue;
+        const loss = dealt?.[u.id] ?? 0;
+        mark(loss);
+        bar.visible = dealt ? loss > 0 : restingBar(u);
+        if (loss > 0) view.alpha = 1; // even while another enemy is inspected
+      }
+    },
   };
+  return handles;
 }
 
 function boldText(text: string, fill: number, scale: number, size: number, x: number, y: number): Text {
@@ -225,8 +247,8 @@ function drawBadge(unit: Unit, hero: Unit, size: number): Container | null {
   if (hasRule(unit.statuses, 'preventsActions')) return null;
   const c = tileCenter(unit.pos);
   const badge = new Container();
-  const hurt = unit.hp < unit.stats.maxHp;
-  badge.position.set(c.x, c.y - UNIT_LIFT - lookFor(unit).radius - (hurt ? 0.5 : 0.28));
+  // Always above the HP bar, which can show up under it while a tile is hovered.
+  badge.position.set(c.x, c.y - UNIT_LIFT - lookFor(unit).radius - 0.5);
   badge.hitArea = new Rectangle(-0.45, -0.3, 0.9, 0.6);
   const ticks = ticksToStrike(unit);
   const effect = unit.current?.action.effect;
@@ -252,7 +274,17 @@ function drawBadge(unit: Unit, hero: Unit, size: number): Container | null {
   return badge;
 }
 
-function drawUnit(unit: Unit, battle: Battle, size: number, show: BrawlShow, hero: Unit | undefined): { view: Container; bar: Graphics } {
+interface Drawn {
+  view: Container;
+  bar: Graphics;
+  /** Marks this much HP white at the end of the bar (0: none). */
+  mark: (hp: number) => void;
+}
+
+/** Bars show when there's something to see: the hero's, and hurt enemies'. */
+const restingBar = (u: Unit) => u.team === 'player' || u.hp < u.stats.maxHp;
+
+function drawUnit(unit: Unit, battle: Battle, size: number, show: BrawlShow, hero: Unit | undefined): Drawn {
   const { events } = show;
   const c = tileCenter(unit.pos);
   let slide = slides.get(unit);
@@ -371,14 +403,22 @@ function drawUnit(unit: Unit, battle: Battle, size: number, show: BrawlShow, her
 
   const [w, h] = [Math.max(0.9, look.radius * 2) * size, 0.15 * size];
   const top = -(UNIT_LIFT + look.radius + 0.24) * size;
+  const hp = show.hp?.get(unit.id) ?? unit.hp;
   const bar = new Graphics().rect(-w / 2 - 1, top - 1, w + 2, h + 2).fill(0x0c0c12);
-  bar.rect(-w / 2, top, (w * (show.hp?.get(unit.id) ?? unit.hp)) / unit.stats.maxHp, h).fill(unit.team === 'player' ? 0x4fae5c : 0xd9483b);
+  bar.rect(-w / 2, top, (w * hp) / unit.stats.maxHp, h).fill(unit.team === 'player' ? 0x4fae5c : 0xd9483b);
+  const marked = new Graphics();
   // A notch per 20 HP: a Punch's worth.
-  for (let hp = 20; hp < unit.stats.maxHp; hp += 20) bar.rect(-w / 2 + (w * hp) / unit.stats.maxHp, top, 1.5, h).fill(0x0c0c12);
+  for (let n = 20; n < unit.stats.maxHp; n += 20) bar.rect(-w / 2 + (w * n) / unit.stats.maxHp, top, 1.5, h).fill(0x0c0c12);
   if (unit.team === 'player') {
     for (let i = 0; i < MAX_MOMENTUM; i++) bar.circle((i - (MAX_MOMENTUM - 1) / 2) * 0.2 * size, top - 0.17 * size, 0.08 * size).fill(i < unit.momentum ? 0xffc94a : 0x3a3a48);
   }
-  bar.visible = unit.team === 'player' || (show.hp?.get(unit.id) ?? unit.hp) < unit.stats.maxHp;
+  bar.visible = unit.team === 'player' || hp < unit.stats.maxHp;
+  bar.addChild(marked);
   view.addChild(bar);
-  return { view, bar };
+  const mark = (loss: number) => {
+    const lost = Math.min(loss, hp);
+    marked.clear();
+    if (lost > 0) marked.rect(-w / 2 + (w * (hp - lost)) / unit.stats.maxHp, top, (w * lost) / unit.stats.maxHp, h).fill(0xffffff);
+  };
+  return { view, bar, mark };
 }

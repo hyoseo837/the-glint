@@ -12,7 +12,7 @@ Collected from the design docs. When one is answered, update the relevant design
 - **Design direction:** reset on 2026-12-08 (D-078). The pillars, in order: the skill tree, roguelike runs, combat that's the same in solo and multiplayer, fast but never urgent (`design/overview.md`). Bosses will be Korean folklore monsters (D-065). Art is postponed (D-066).
 - **Shelved:** the longer-attacks work (D-075, D-076), kept in a git stash ("feature/commitment"), now for the old combat only.
 
-**Now: playtest the run.** First playtest: a no-powers run to the boss was fun but a little too easy, so previews no longer say who dies (D-093). Bots: a careful player wins nearly every run even with no powers; a casual one wins about 45% with none and almost all with three. Enemies stay as they are: depth 1 is meant to be easy. Watch whether rests and shops matter, and the stand-in boss.
+**Now: playtest the run.** First playtest: a no-powers run to the boss was fun but a little too easy, so results now show only on request, with HP costs behind a learning aid that's off by default (D-094). Bots: a careful player wins nearly every run even with no powers; a casual one wins about 45% with none and almost all with three. Enemies stay as they are: depth 1 is meant to be easy. Watch whether rests and shops matter, and the stand-in boss.
 
 **Then: the lobby and the meta tree.** The difficulty steps (D-090) set how strong nodes can be. The lobby is the screen outside a run: start a run, the meta tree, equipping unlocked skills. Settle with the user before building (ask with recommended defaults):
 - What the lobby holds in the first slice (start run, tree view, skill loadout, account/cosmetics later?).
@@ -28,7 +28,7 @@ After that (the user decides):
 
 ## Open questions
 
-- Combat: should the hover text also stop showing a kill's heal (+3), and "BOOM" for a Reaper kill? Both can give a kill away (D-093).
+- Battle UI: should the learning aid (HP costs on every tile) stay off by default? Revisit after playtests (D-094).
 
 - Combat: friendly fire (e.g. a keyword for hits that hurt everyone)?
 - Combat: can obstacles be created (e.g. an engineer's barricade)? Kegs can already be destroyed.

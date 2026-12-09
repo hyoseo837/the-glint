@@ -10,7 +10,7 @@ export interface Card {
 
 export const BUTTON_CARDS: Record<string, Card> = {
   kick: { title: 'Kick', lines: ['Knock the three tiles in front of you back 2.', 'Into a rock or the edge: dazed. Into a keg: boom!'] },
-  unleash: { title: 'Unleash', lines: ['Spend all 6 Momentum: 30 to every enemy within 2 tiles.'] },
+  unleash: { title: 'Unleash', lines: ['Spend all 6 Momentum: 30 to every enemy within 2 tiles.', 'White on their HP bars: what it would take off.'] },
   brace: { title: 'Brace', lines: ['Take half damage this turn.'] },
 };
 
@@ -25,7 +25,7 @@ export function cardFor(thing: Unit | Obstacle): Card {
       ENEMY_TEXT[kind],
       ...(has('dazed') ? ["Dazed: can't act. Your hits deal half again as much."] : []),
       ...(has('marked') ? ['Marked: the next thing that hurts it makes it explode.'] : []),
-      ...(ticks === 0 ? ['Hits the red tiles this turn.'] : ticks === 1 ? ['Hits the orange tiles next turn.'] : []),
+      ...(ticks === 0 ? ['Hits the red tiles this turn, for the number on them.'] : ticks === 1 ? ['Hits the orange tiles next turn, for the number on them.'] : []),
     ],
   };
 }

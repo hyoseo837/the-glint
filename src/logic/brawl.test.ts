@@ -232,7 +232,7 @@ test('two players choose, then everything resolves together', () => {
   assert.equal(getUnit(b, 'd0').hp, 50); // 20 in front, 30 in the back
 });
 
-test('random play: what a tap shows is what happens, and a saved fight plays on the same', () => {
+test('random play: what a tap would do is what happens, and a saved fight plays on the same', () => {
   for (let seed = 0; seed < 40; seed++) {
     const rng = createRng(seed);
     // Half the time with Lifesteal and more Power, as a run can give.
@@ -245,11 +245,14 @@ test('random play: what a tap shows is what happens, and a saved fight plays on 
       const c = pick(rng, legalChoices(b, hero(b)));
       const me = hero(b);
       const [hp, seen] = [me.hp, preview(b, c)];
+      const enemyHp = new Map(b.units.filter((u) => u.team === 'enemy').map((u) => [u.id, u.hp]));
       assert.equal(JSON.stringify(b), before, 'looking ahead changed something');
       resolveTurn(b, [c]);
       resolveTurn(saved, [JSON.parse(JSON.stringify(c)) as Choice]);
       assert.deepEqual(JSON.parse(JSON.stringify(saved)), JSON.parse(JSON.stringify(b)));
       assert.equal(me.hp, hp - seen.hpLost + seen.healed);
+      // The white part of each HP bar is what it really loses (more than it has: all of it).
+      for (const [id, was] of enemyHp) assert.equal(was - (b.units.find((u) => u.id === id)?.hp ?? 0), Math.min(seen.dealt[id] ?? 0, was), id);
       assert.equal(new Set(b.units.map((u) => hexKey(u.pos))).size, b.units.length, 'two units on one tile');
       assert.ok(b.units.every((u) => u.hp > 0));
     }

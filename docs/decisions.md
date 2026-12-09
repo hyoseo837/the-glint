@@ -531,6 +531,16 @@ Status: Active
 - **Replaces:** D-061's bonus pool and potions.
 
 ### D-093 · 2026-12-08 · Previews don't say who dies
-Status: Active
+Status: Superseded by D-094
 - **Decision:** tap previews keep the HP a tap costs and the damage it deals, but never say in advance that anyone will die: no "DEATH" for the hero, no "KO" counts for enemies, on tiles, buttons or in the hover text. Kept for now, as they're not death indicators as such: the heal shown in the hover text (a kill heals 3, so it can give a kill away), "BOOM" when a Reaper kill would explode, and the enemy HP bars and damage numbers, from which a kill can be worked out. No change to enemies.
 - **Why:** playtest: with exact damage and deaths shown, a no-powers run to the boss was fun but a little too easy. Working out whether a hit kills is a decision worth keeping. Damage numbers stay: they're a core pillar. Depth 1 is meant to be easy, and the depths will handle difficulty later.
+
+### D-094 · 2026-12-09 · Results only on request; HP costs behind a learning aid
+Status: Active
+- **Decision:** the main target is a desktop browser on Windows with a mouse; hover is the main way to look things up. Touch keeps working without polish. Damage previews are no longer shown all the time:
+  - **Off by default, behind a toggle** in the menu (remembered): the HP each tap would cost you, on every tile and on the Brace and Unleash buttons. Dangerous tiles (red this turn, outlined next turn) and the intent badges stay as they are.
+  - **Hovering an enemy** shows only its attack's tiles, with that attack's damage on them, and keeps its card. With nothing hovered, no damage numbers are on the floor.
+  - **Hovering a tile** (or the Unleash button) shows only that action's result, whatever the toggle: a white part on the HP bar of each enemy it would hurt (covering the whole bar reveals a kill, which is accepted), DAZE or BOOM on the tile. No damage numbers by enemy HP bars; exact numbers only in the cards.
+  - Claude's calls: on touch, tap and hold a tile previews it (the existing hold, so normal play needs no extra taps). While a tile is previewed, every other enemy's HP bar hides, so a big fight stays readable. The top bar names the action, how many it hits, dazes and Momentum, and HP lost and healed only with the toggle on. Hovering an enemy you can attack shows both its attack and your attack's result.
+- **Why:** playtest: showing every expected result all the time is too easy. The player wants to work incoming damage out, still see why they got hit, and look up a result only when asking for it. No change to enemies; the user judges difficulty by playing.
+- **Replaces:** D-093, including its list of kept hints (the heal and BOOM in the hover text, damage numbers by HP bars).

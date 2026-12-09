@@ -11,7 +11,7 @@ You against a crowd, on a hex board. One tap is one turn: you act, then every en
 - Punch, Kick, dashes and Unleash, fuelled by Momentum you earn by fighting.
 - 12 powers in four directions (Warrior, Archer, Mage, Engineer): weapons add attacks, modifiers change them by tag.
 - Combos: kick enemies into rocks to daze them, blow up kegs, mark enemies so they explode.
-- Enemies show what they'll do next; every tap shows the HP it costs.
+- Enemies show what they'll do next; hover an enemy for its damage, or a tile for what your tap would do.
 - A run: a generated branching map (fights, elites, rests, shops, a boss), HP carrying over, XP and level-ups, gold and potions. Saved every turn.
 - A first fight that teaches the basics, and practice fights.
 

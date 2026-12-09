@@ -35,6 +35,8 @@ const SEEN_KEY = 'glint-brawl-seen';
 /** The powers picked last, for the next run. */
 const POWERS_KEY = 'glint-powers';
 const SAVE_VERSION = 5;
+/** The learning aid: HP costs on every tile (D-094). */
+const NUMBERS_KEY = 'glint-numbers';
 
 interface Session {
   fight: Fight;
@@ -55,6 +57,8 @@ let picked: Build[] = [];
 let result: string | null = null;
 /** What just happened, shown on the map until the next room. */
 let note = '';
+/** The learning aid is on: show what every tap would cost you. */
+let numbers = false;
 let kicking = false;
 /** The attack a tap uses, by id, if several reach. */
 let chosen = '';
@@ -121,6 +125,7 @@ function save(battle = session?.battle): void {
 }
 
 function load(): void {
+  numbers = recall(NUMBERS_KEY) === '1';
   picked = BUILDS.filter((b) => (recall(POWERS_KEY) ?? '').split(',').includes(b.id));
   try {
     const data = JSON.parse(recall(SAVE_KEY) ?? 'null');
@@ -346,31 +351,34 @@ function taps(choices: Choice[]): Tap[] {
       kind: id === 'brace' ? 'self' : id === 'dash' ? 'dash' : id === 'step' ? 'move' : 'attack',
       cost: price(o),
       gain: gain(choice, o),
+      dealt: o.dealt,
       onTap: () => void take(choice),
       onHover: (over) => (el('info').textContent = over ? describe(choice, o) : hint()),
     };
-    // A piercing attack can be tapped anywhere along its line; the numbers go on the first tile.
-    return tiles.map((tile, i) => (i === 0 ? { ...tap, tile } : { ...tap, tile, cost: '', gain: '' }));
+    // A piercing attack can be tapped anywhere along its line; the cost goes on the first tile.
+    return tiles.map((tile, i) => (i === 0 ? { ...tap, tile } : { ...tap, tile, cost: '' }));
   });
 }
 
-const price = (o: Outcome) => (o.hpLost ? `-${o.hpLost}` : '');
+/** The HP a tap costs you: only with the learning aid on (D-094). */
+const price = (o: Outcome) => (numbers && o.hpLost ? `-${o.hpLost}` : '');
 
-function gain({ action: { id, effect } }: Choice, o: Outcome): string {
-  if (effect?.type !== 'line' && id !== 'kick') return id !== 'brace' && o.booms ? 'BOOM' : '';
+/** What else a tap does, in a word, shown while its tile is hovered. Damage shows on the HP bars instead. */
+function gain({ action: { id } }: Choice, o: Outcome): string {
+  if (id === 'brace') return '';
   if (o.booms) return o.booms > 1 ? `${o.booms} BOOM` : 'BOOM';
-  return o.dazed ? 'DAZE' : o.damage ? String(o.damage) : '';
+  return o.dazed ? 'DAZE' : '';
 }
 
+/** The top bar while a tile is hovered: no exact numbers, except your own HP with the learning aid on. */
 function describe(choice: Choice, o: Outcome): string {
   const parts = [
-    o.hpLost ? `you lose ${o.hpLost} HP` : 'no damage to you',
-    ...(o.hit ? [`${o.damage} damage to ${o.hit} ${o.hit > 1 ? 'enemies' : 'enemy'}`] : []),
+    ...(numbers ? [o.hpLost ? `you lose ${o.hpLost} HP` : 'no damage to you', ...(o.healed ? [`heal ${o.healed}`] : [])] : []),
+    ...(o.hit ? [`hits ${o.hit} ${o.hit > 1 ? 'enemies' : 'enemy'}`] : []),
     ...(o.dazed ? [`${o.dazed} dazed`] : []),
-    ...(o.healed ? [`heal ${o.healed}`] : []),
     ...(o.momentum ? [`${o.momentum > 0 ? '+' : ''}${o.momentum} Momentum`] : []),
   ];
-  return `${titleCase(choice.action.id)}: ${parts.join(' · ')}`;
+  return [titleCase(choice.action.id), parts.join(' · ')].filter(Boolean).join(': ');
 }
 
 function hint(): string {
@@ -447,7 +455,7 @@ function renderFight(): void {
   el('kick').setAttribute('aria-pressed', String(kicking));
   const [unleash, brace] = [find('unleash'), find('brace')];
   const [u, b] = [outcome(unleash), outcome(brace)];
-  label('unleash', 'Unleash', u ? `hits ${u.hit}` : hero.momentum < MAX_MOMENTUM ? 'needs full Momentum' : 'nobody near', !!u, u && price(u));
+  label('unleash', 'Unleash', u ? '30 to all within 2' : hero.momentum < MAX_MOMENTUM ? 'needs full Momentum' : 'nobody near', !!u, u && price(u));
   label('brace', 'Brace', 'half damage this turn', !!b, b && price(b));
 }
 
@@ -478,16 +486,26 @@ function choose(id: string): void {
 }
 
 for (const id of ['kick', 'unleash', 'brace']) {
+  const choice = () => session && !playing && !battleResult(session.battle) && legalChoices(session.battle, session.hero).find((c) => c.action.id === id);
   hoverableElement(el(id), {
-    over: () => !playing && showCard(BUTTON_CARDS[id]!),
-    out: () => showCard(null),
+    over: () => {
+      if (playing) return;
+      showCard(BUTTON_CARDS[id]!);
+      // Hovering Unleash asks what it would do, like hovering a tile.
+      const c = id === 'unleash' && choice();
+      if (c) handles?.preview(preview(session!.battle, c).dealt);
+    },
+    out: () => {
+      showCard(null);
+      handles?.preview(null);
+    },
     tap: () => {
       if (stray) return;
-      const choice = session && !playing && !battleResult(session.battle) && legalChoices(session.battle, session.hero).find((c) => c.action.id === id);
+      const c = choice();
       if (id === 'kick') {
-        kicking = !!choice && !kicking;
+        kicking = !!c && !kicking;
         render();
-      } else if (choice) void take(choice);
+      } else if (c) void take(c);
     },
   });
 }
@@ -558,6 +576,12 @@ function openMenu(): void {
     run: r && `Floor ${(currentRoom(r)?.floor ?? 0) + 1} of ${r.act.floors + 1} · ${r.powers.length ? BUILDS.filter((b) => r.powers.includes(b.id)).map((b) => b.name).join(', ') : 'no powers'}`,
     practice: !r && session ? session.fight.name : null,
     picked,
+    numbers,
+    onNumbers: () => {
+      numbers = !numbers;
+      remember(NUMBERS_KEY, numbers ? '1' : '');
+      openMenu();
+    },
     onPick: (builds) => {
       picked = builds;
       remember(POWERS_KEY, builds.map((b) => b.id).join(','));

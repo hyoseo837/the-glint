@@ -13,6 +13,9 @@ export interface MenuState {
   /** A practice fight in progress. */
   practice: string | null;
   picked: Build[];
+  /** The learning aid: HP costs on every tile. */
+  numbers: boolean;
+  onNumbers: () => void;
   onPick: (builds: Build[]) => void;
   onStartRun: () => void;
   onPractice: (fight: Fight) => void;
@@ -135,14 +138,19 @@ export function drawMenu(root: HTMLElement, s: MenuState): void {
     practice.append(make('p', 'Single fights, outside a run, with the powers above (the first fight teaches the basics, with none).'));
     practice.append(row(FIGHTS.filter((f) => !f.tier).map((f) => ({ name: f.name, note: f.note, onClick: () => s.onPractice(f) }))));
   }
+  page.append(
+    row([{ name: 'Learning aid: HP costs', note: s.numbers ? 'on: every tile shows the HP a tap costs you' : 'off: work out what you take yourself', pressed: s.numbers, onClick: s.onNumbers }]),
+  );
   const how = fold('How to play', false);
   for (const text of [
     'A run: climb the map to the boss. HP carries over between rooms; rests heal, shops sell potions, elites are tougher. Winning fights earns XP and gold, and level-ups make you stronger for the rest of the run.',
     'One tap is one turn: you act, then every enemy does. Nothing moves until you tap.',
     'Blue tiles: step. Green: dash, for 2 Momentum. Orange: attack. Yourself: brace.',
     'With several weapons, pick the attack at the bottom left (or press its number). Out of its reach, another one is used if it can be.',
-    'Badges over enemies show what they are about to do. Red tiles get hit this turn.',
-    'On a tile, red is the HP a tap costs you, yellow is what you get.',
+    'Badges over enemies show what they are about to do, and how much it hurts. Red tiles get hit this turn, outlined ones next turn.',
+    'Hover an enemy (or tap and hold it) to see only its attack, with its damage on each tile.',
+    'Hover a tile (or tap and hold it) to see what that tap would do: white on an enemy\'s HP bar is what it would lose.',
+    'Want the HP each tap costs you on every tile? Turn on the learning aid above.',
     'Attacking and getting hit earn Momentum. Kills heal 3.',
     'Hover over an enemy or a button, or tap and hold it, to find out more. A tap while a turn plays skips to its end.',
   ]) {

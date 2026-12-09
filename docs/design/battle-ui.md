@@ -4,10 +4,11 @@ How fights are played and shown. Rules live in `combat.md`; the menu and map are
 
 ## Controls
 
-- Tap a tile: **blue** steps, **green** dashes, **orange** attacks (or kicks, after the Kick button), yourself braces. Each tile shows the HP the tap costs (red) and what it gets (yellow): damage, DAZE or BOOM. Nothing says in advance that a unit will die (D-093).
+- Tap a tile: **blue** steps, **green** dashes, **orange** attacks (or kicks, after the Kick button), yourself braces.
+- Mouse first: the main target is a desktop browser on Windows. Touch works too, without polish.
 - With several weapons, the attack buttons at the bottom left (or keys 1, 2, ...) pick which attack a tap uses. Out of its reach, another one is used if it can be.
 - **Kick** then pick a direction; Esc cancels. **Unleash** and **Brace** are buttons.
-- Hover, or tap and hold, an enemy, keg or button for a card about it. Holding never acts.
+- Hover, or tap and hold, an enemy, keg or button for a card about it. Holding never acts. Exact numbers (HP, damage) are in the cards.
 - **Menu** opens the menu at any time; a fight in a run resumes from it.
 
 ## Playback
@@ -17,9 +18,17 @@ How fights are played and shown. Rules live in `combat.md`; the menu and map are
 - A tap skips to the end of the turn and does nothing else. Taps up to 0.15 seconds too late are ignored too.
 - Popups: damage red, heals green, KO and statuses yellow, "interrupted!" big. They live on their own clock.
 
+## Looking things up (D-094)
+
+Results show only when asked for, so working out incoming damage is part of the game.
+- **Nothing hovered:** no damage numbers on the floor. Red tiles (this turn), outlined tiles (next turn) and the intent badges always show.
+- **Hover an enemy** (or tap and hold it): only its attack shows, its tiles with the damage on each; everyone else dims. Its card stays.
+- **Hover a tile** (or tap and hold it): what that tap would do, and nothing else. On each enemy it would hurt, a white part of the HP bar is what it would lose (all of it: it dies). Every other enemy's bar hides meanwhile, so big fights stay readable. DAZE or BOOM shows on the tile, and the top bar names the action, how many it hits, dazes and Momentum. Hovering Unleash does the same for Unleash.
+- **Learning aid** (menu, off by default, remembered): every tile shows the HP the tap costs you, in red, and the Brace and Unleash buttons too; the top bar adds HP lost and healed while hovering.
+
 ## What's on screen
 
-- **Intents:** a badge over each head: red = damage this turn, orange with a clock = next turn, arrow = moving, dots = recovering. Red tiles get hit this turn, outlined ones next turn. Hovering an enemy shows only its tiles.
+- **Intents:** a badge over each head: red = damage this turn, orange with a clock = next turn, arrow = moving, dots = recovering. Red tiles get hit this turn, outlined ones next turn.
 - **Poses:** an enemy about to hit leans in, shakes and gets a pale outline; each type attacks in its own way. Whoever hit you keeps a red ring until your next tap, and the top bar says who did how much.
 - Top bar: HP, Momentum, and the floor, fight, turn and powers.
 
