@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BUILDS, FIGHTS, HERO_ID, createBrawl } from '../content/brawl.ts';
+import { BUILDS, FIGHTS, HERO_ID, HERO_STATS, createBrawl } from '../content/brawl.ts';
 import { battleResult, endTick, teamSteps } from '../logic/battle.ts';
 import { createRng, pick } from '../logic/random.ts';
 import { enemiesDecide, legalChoices, startChoices } from '../logic/turn.ts';
@@ -10,7 +10,7 @@ test('playback: one explosion per beat, never over the time limit, and it ends a
   let chains = 0;
   for (let seed = 0; seed < 30; seed++) {
     const rng = createRng(seed);
-    const battle = createBrawl(FIGHTS[seed % FIGHTS.length]!, BUILDS.filter((b) => ['reaper', 'staff', 'wind', 'thorns'].includes(b.id)));
+    const battle = createBrawl(FIGHTS[seed % FIGHTS.length]!, BUILDS.filter((b) => ['reaper', 'staff', 'wind', 'thorns'].includes(b.id)), { hp: 100, stats: { ...HERO_STATS, lifesteal: 20 } });
     enemiesDecide(battle);
     while (!battleResult(battle) && battle.tick < 30) {
       const hero = battle.units.find((u) => u.id === HERO_ID)!;

@@ -1,86 +1,65 @@
 # Combat
 
-How the combat built so far works. Its goals are in `overview.md` (Combat's job, Fast but never urgent); it predates them. The combat being developed instead is in `brawl-prototype.md`.
+The Momentum brawl (D-088): you against a crowd, one tap per turn. Its goals are in `overview.md`. All numbers are data in `src/content/brawl.ts`. Controls, playback and what's on screen: `battle-ui.md`.
 
-## Core
+## A turn
 
-- Turn-based, on a small **hex-grid arena**. Hex gives uniform distances, so ring-shaped areas are fair.
-- One player = one character.
-- Every action is **windup → active → recovery**, counted in ticks on one shared clock.
-- **The clock waits while the player is idle.** The game stays turn-based: no real-time or auto-ticking clock, so it can be put down at any moment.
-- Actions trade off: cancelable = weaker, uncancelable = stronger. Actions also differ in interruptibility and in being tile-locked or tracking.
+- One tap. The player acts at once, then every enemy acts, then enemies decide what they'll do next and wait. Several players would choose at the same time and resolve together (`src/logic/turn.ts`).
+- Deterministic: no chance anywhere, so every tap shows the exact HP it costs and, for attacks, the damage it deals. It never says whether anyone will die: that's for the player to work out (D-093).
+- **Momentum** (0-6, start at 4): +1 per enemy hit by an attack or Kick, +1 per hit taken. Kills heal 3.
+- A fight is won when no enemies are left, lost when the hero falls. In a run the hero comes in with the run's HP and stats (`run.md`).
 
-## Clock and arena (built)
+## The hero (100 HP)
 
-- The arena is a hexagon-shaped board with sides of 6, 4 and 6 tiles (69 tiles): two short sides of 4 cap the bottom-left and top-right ends, so it stretches diagonally (bottom-left to top-right). Arena shape is data: any side lengths work.
-- **Obstacles (built):** some rooms place obstacles on tiles. Each kind is data with two flags: blocks movement, blocks projectiles.
-  - **Rock:** blocks both. Cover from arrows. **Pond:** blocks movement only; arrows fly over it.
-  - Hits marked **projectile** (e.g. the archer's shot) skip any tile whose straight line from the attacker crosses a projectile-blocking obstacle. Other hits (melee, lobbed like the mortar) ignore obstacles.
-  - Nothing can stand on, step onto or be knocked onto a movement-blocking obstacle.
-- **Starting positions:** the player starts at the bottom-left end of the board and enemies at the top-right, for a Pokémon-battle framing.
-- An action starts in the current tick. Its phase lengths are whole ticks: windup and recovery may be 0 (skipped), active is at least 1.
-- Ending a tick first **resolves** units one at a time in resolution order (below): an action's effect happens on its first active tick. Then every action advances one tick. Idle units just wait.
-- Example: windup 2, active 1, recovery 1, started at tick 0 → windup on ticks 0–1, active on tick 2, recovery on tick 3, idle again at tick 4.
+- **Step:** one tile. **Dash:** 2 Momentum, 2-3 tiles in a line through enemies, 10 each. **Brace:** half damage.
+- **Punch,** the basic attack: 20 to an adjacent enemy. Weapons replace it with their own attacks.
+- **Kick:** knocks the three front tiles back 2, 10 damage, 10 more on collision, every fourth turn.
+- **Unleash:** 6 Momentum, 30 to everything within 2.
+- Back attacks and hits on dazed enemies deal 150%.
 
-## Movement (built)
+## Powers (stand-ins for tree nodes, up to 3)
 
-- Moving is an action like any other: one **step** to an adjacent, free board tile.
-- The unit changes tile when the step's first active tick resolves. If the tile is taken by then, the unit stays put (the time is still spent).
-- Two units stepping into the same tile on the same tick: the one that resolves first gets it (see Resolution order).
-- Placeholder step timing: windup 0, active 1, recovery 0 (one tick per tile).
-- No Move stat: a move action is always one tile. Extra mobility comes from Swift steps and dash/leap skills (`stats.md`).
-- Controls, playback and on-screen feedback: see `battle-ui.md`.
+Picked in the menu before a run; they can't change during one (D-085).
 
-## Resolution order
+| Direction | Powers |
+|---|---|
+| Warrior | **Sword** (Sword Slash, melee: 40 to an adjacent enemy), Stunning Blow (melee dazes), Thorns (attackers take 20) |
+| Archer | **Bow** (Arrow Shot, projectile: 20, reaches 4 tiles), Piercing (projectiles hit everyone in the line, +1 reach), Wind (dashes cut for 20 and earn Momentum) |
+| Mage | **Fire Staff** (Fire Blast, spell: 20, reaches 2 tiles, 10 to everyone around), Arcane Mark (spells mark), Reaper (kills explode for 20) |
+| Engineer | Mines (no attack, so no weapons; drops mines, up to 2, 15 each), Engine (+1 Momentum a turn), Breaker (Kick every other turn, collisions 20, kicked enemies hit each other) |
 
-- Within a tick, units resolve **one at a time**: the **player always first**, then enemies in **speed** order (higher first).
-- Same-tick conflicts (two steps into one tile, two hits on the same tick) are settled by this order. An enemy interrupted by the player's hit on that tick never gets to act.
-- Speed is a fixed unit property used only for this order. There is no Speed stat.
+Weapons are in bold. The first replaces Punch; each adds its own attack. Modifiers apply by tag; Kick, Dash and Unleash have none.
 
-## Facing
+Attacks resolve in one fixed order: damage (setting off marks) → kegs explode → each enemy hit bursts → daze and mark go on whoever's left. So an attack never sets off its own mark.
 
-- Every unit faces one of the six hex directions: the **direction of its last action** (a step faces where it stepped; an attack faces where it struck).
-- **Front** = the facing direction plus the one on each side (3 of 6 directions, 180°). The other half is the back.
-- Skills can depend on facing (front-only arcs, back-attack bonuses, turning). Target tiles are defined relative to facing.
+## Combos
 
-## Hits (built)
+- **Dazed:** kicked into a rock, a keg or the edge. Can't act this turn or next, and takes 150%.
+- **Keg:** explodes for 30 when hit, kicked into or caught in an explosion.
+- **Marked:** the next thing that hurts it makes it explode for 20.
+- Explosions set off kegs, mines and marks, and never hurt the hero.
+- Collisions deal a % of the kicker's Power, so Power potions and level-ups make kicks hit harder too.
 
-- Units have **HP**. A unit at 0 HP is removed; the battle is won when no enemies are left and lost when the player falls.
-- A hit's **pattern** is a list of tiles relative to the attacker facing right, rotated to the action's direction.
-- Hits are **tile-locked**: the tiles are fixed when the action starts, so stepping out during the windup dodges. Only knocking the attacker back moves them (`keywords.md`).
-- A hit lands once, on its first active tick, and only hurts the opposing team.
-- A unit killed or interrupted earlier in the tick doesn't act that tick.
-- Damage, Defense, crits and cooldowns: `stats.md`.
-- Hits can also apply **statuses** and **knockback**; see `keywords.md`. At tick end, after all actions, statuses tick (bleed damage, durations count down).
+## Enemies
 
-## Enemy AI (built)
+| Enemy | HP | Attack | Answer |
+|---|---|---|---|
+| Goblin | 40 | runs up, then a wide swing, 15 | get behind it, kick it |
+| Flailer | 30 | runs up, then everything within 2, 15 | kill it first, dash away |
+| Archer | 20 | straight lines 2-5 tiles away, 10 | get next to it |
+| Brute | 80 | a turn's warning, then everything within 2, 25 | kick it to interrupt |
+| Chief (stand-in boss) | 200 | the brute's stomp, but a kick won't interrupt it | kick it into a rock to daze it |
 
-- Each unit has a list of **skills** in its content data; walking is just a skill with a move effect.
-- An idle enemy picks, in order: (1) the first skill that would hit the nearest foe from where it stands, turning to face it (current facing tried first); (2) otherwise a step along the shortest walking path around obstacles; (3) otherwise it waits (e.g. an ally is ahead of it in a corridor).
-- No randomness, so behavior can be read and learned. Enemies decide at the start of a tick, before the player, so the player always sees enemy windups before choosing.
-- Placeholder: enemies walk at half the player's pace (2 ticks per tile). Pathfinding ignores other units, so enemies queue behind each other instead of taking long detours.
+Each recovers for a turn after attacking. Enemies have no crits.
 
-## Interrupts and keywords
+- **AI:** no randomness. Each enemy attacks if it can; otherwise it walks one tile along the shortest path around obstacles, spreading out around the hero. Goblins and flailers step in first if they can, so one step back isn't enough to dodge them.
+- The chief is a placeholder until the real bosses (Korean folklore monsters, D-065).
 
-- A hit during windup interrupts the action, modified by keywords (unflinching, chip, breaker, and more planned). See `keywords.md`.
+## Board
 
-## Reading enemies
+- A hexagon of 8 × 5 × 5 tiles. **Rocks** block movement and arrows. **Kegs** block both until they blow.
+- Fights are data: which enemies stand where, rocks and kegs, and the tier (fight, elite, boss) that puts them on the run map. See `battle-ui.md` → Fights.
 
-- One option we tried, not a pillar (`overview.md`). In this version, enemy intent is not shown directly: the player reads **postures**.
-- Postures must be readable **visually, at a glance**. Text labels alone are too hard to read (lesson from the dropped v0.1 prototype).
-- Interrupts, counters and openings should be clearly felt.
-- **The glint:** a bright star on the weapon during the tick its hit lands: too late to interrupt, but a step still dodges. It stays lit while the player thinks, so it's never a reflex test.
-- **Built so far: the goblin only**, with placeholder shapes. Its club goes back over the shoulder (first windup tick: a slash still lands in time to interrupt), then overhead (too late for a slash: get out), then glints, slams the front tile, and lies on the ground while the goblin recovers (the opening). Interrupted, it staggers.
-- **Help switch:** threat tiles and enemy action text will be off by default, with a switch to bring them back as a learning aid. Built, but still on by default until every enemy has a posture; with it off, enemies without one keep their tiles and text.
-- Where a pose can't show distance (the mortar), a shadow marks the middle tile of the blast. Not built yet.
-- *(idea)* A feint shows a false glint.
-- **Feints** look identical to real attacks but punish interrupts. They must stay readable through clues, never a pure coin flip.
+## Engine underneath
 
-## Length and pacing
-
-- Fights must be **short**: roughly 2–4 minutes for a normal fight.
-- Levers: small arenas, few enemies (1–3 in normal fights), fast skipping of ticks the player is committed to.
-
-## Stats
-
-- All unit stats (Max HP, Power, Defense, Haste, ...), damage, crits, cooldowns, Swift actions and the effect system: `stats.md`.
+The rules engine (`src/logic/battle.ts`) still has more than the brawl uses: actions with windup, active and recovery ticks; interrupt keywords (`keywords.md`); statuses; facing; tile patterns rotated to the action's direction; the stats in `stats.md`. Player actions are 0/1/0 ticks, enemy attacks have a windup of 0 or 1 tick.

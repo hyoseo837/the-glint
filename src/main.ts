@@ -1,404 +1,612 @@
-// Browser entry point: wires the battle logic to the view and to player input.
+// The game: the menu, the run map, rooms and fights. One tap is one full turn; time only moves when the player acts.
 
-import { Application, Container, Text } from 'pixi.js';
-import { BASH, REND, SLASH, STEP } from './content/actions.ts';
+import { Application, Container } from 'pixi.js';
 import { ACT_1 } from './content/acts.ts';
-import { ENCOUNTERS } from './content/encounters.ts';
+import { BUILDS, type Build, FIGHTS, type Fight, HERO_ID, HERO_STATS, attackLines, createBrawl, titleCase } from './content/brawl.ts';
 import { GROWTH } from './content/growth.ts';
-import { HERO } from './content/units.ts';
-import { arrowDirection } from './input/arrows.ts';
-import { chooseAction } from './logic/ai.ts';
-import {
-  type ActionDef,
-  type Battle,
-  battleResult,
-  cooldownLeft,
-  createBattle,
-  effectiveWindup,
-  getUnit,
-  hitTiles,
-  idleUnits,
-  inArena,
-  isFreeToAct,
-  moveTargets,
-  startAction,
-  type TickEvent,
-  tickSteps,
-  type Unit,
-} from './logic/battle.ts';
-import { type Direction, type Hex, HEX_DIRECTIONS, hexAdd, hexBoard, hexDirection, hexEquals } from './logic/hex.ts';
+import { type Battle, type Obstacle, type Team, type TickEvent, type Unit, battleResult, cooldownLeft, endTick, lineTargets, teamSteps } from './logic/battle.ts';
 import { xpToNext } from './logic/growth.ts';
-import { createRng } from './logic/random.ts';
-import {
-  buyPotion,
-  currentRoom,
-  enterRoom,
-  finishFight,
-  heroStats,
-  leaveShop,
-  newRun,
-  nextRooms,
-  pickLevelUp,
-  type Run,
-} from './logic/run.ts';
-import { BASE_STATS } from './logic/stats.ts';
-import { drawBattle, type TileInput } from './render/battleView.ts';
+import { type Hex, hexDistance } from './logic/hex.ts';
+import { hexKey } from './logic/path.ts';
+import { type Run, buyPotion, currentRoom, enterRoom, finishFight, heroStats, leaveShop, newRun, nextRooms, pickLevelUp } from './logic/run.ts';
+import { MAX_MOMENTUM } from './logic/triggers.ts';
+import { type Choice, type Outcome, choiceTile, enemiesDecide, legalChoices, preview, startChoices } from './logic/turn.ts';
+import { boom, enemyStrike, heroStrike } from './render/brawlMotion.ts';
+import { type BrawlHandles, type Tap, drawBrawl } from './render/brawlView.ts';
+import { tileCenter } from './render/board.ts';
+import { hoverableElement } from './render/hover.ts';
 import { drawMap } from './render/mapView.ts';
-import { drawMenu, type MenuOption, modifierText } from './render/menuView.ts';
 import { spawnPopups } from './render/popups.ts';
+import { BUTTON_CARDS, type Card, cardFor } from './ui/cards.ts';
+import { currentLesson, learn } from './ui/coach.ts';
+import { drawChoice, drawMenu, modifierNote, modifierText } from './ui/menu.ts';
+import { type Beat, type Before, MAX_MS, advance, isBoom, lookBefore, plan } from './ui/playback.ts';
 
-const PLAYER_ID = 'hero';
-/** Pause between automatic ticks while the player is committed to an action. */
-const TICK_MS = 300;
-/** How long each unit's action is shown before the next one resolves. Later: animation length. */
-const EVENT_MS = 450;
-/** Same, for a step: moves need less reading time than hits. */
-const MOVE_EVENT_MS = 250;
-/** Screen shake: how long, and how far in pixels when the player is hurt / an enemy is interrupted / an enemy is hurt. */
-const SHAKE_MS = 220;
-const SHAKE_PX = { hurt: 12, interrupt: 8, hit: 4 };
-const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+/** How long the player's own action is shown, at least. */
+const PLAYER_MS = 140;
+const AFTER_MS = 100;
+/** Taps this soon after a turn has played were probably meant to skip it. */
+const STRAY_MS = 150;
+/** After the last blow, before the result. */
+const END_MS = 800;
+const SHAKE_MS = 200;
+const SAVE_KEY = 'glint';
+const SEEN_KEY = 'glint-brawl-seen';
+/** The powers picked last, for the next run. */
+const POWERS_KEY = 'glint-powers';
+const SAVE_VERSION = 5;
 
-/** Player skills: press the key (or tap the button), then pick a direction. */
-const SKILLS = [
-  { key: 'KeyA', label: 'A: slash', action: SLASH },
-  { key: 'KeyS', label: 'S: bash (breaker, knockback)', action: BASH },
-  { key: 'KeyD', label: 'D: rend (chip, bleed)', action: REND },
-];
+interface Session {
+  fight: Fight;
+  builds: Build[];
+  battle: Battle;
+  hero: Unit;
+  /** Lessons done so far, in the first fight. Null: no lessons. */
+  lessons: string[] | null;
+}
 
-let run: Run;
-/** HP restored by the last heal room, shown on the map until the next room. */
-let healed = 0;
-/** The current room's fight; only meaningful while run.state is 'fight'. */
-let battle: Battle;
-let hero: Unit;
-/** Skill waiting for a direction, or null when the next direction input is a step. */
-let aiming: ActionDef | null = null;
-/** True while a tick is being played back; input waits until it's done. */
+/** The run in progress, if any. */
+let run: Run | null = null;
+/** The fight on the board: the run's current room, or practice. */
+let session: Session | null = null;
+/** Picked in the menu, for the next run. */
+let picked: Build[] = [];
+/** How the last fight or run ended, for the menu. */
+let result: string | null = null;
+/** What just happened, shown on the map until the next room. */
+let note = '';
+let kicking = false;
+/** The attack a tap uses, by id, if several reach. */
+let chosen = '';
 let playing = false;
-/** The action being shown right now, if any. */
-let shownEvent: TickEvent | undefined;
-/** Learning aid: show what enemies intend (threat tiles, action text) instead of leaving it to their postures. */
-let showIntent = true;
-const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+let shown: TickEvent[] = [];
+/** During a chain of explosions: the board without what the next ones will do. */
+let staged: Before | null = null;
+/** The enemy acting right now, and everyone who already has this turn. */
+let acting: string | null = null;
+let acted = new Set<string>();
+/** Skipping to the end of this turn. */
+let hurry = false;
+let skip = () => {};
+let endedAt = 0;
+/** The current tap or key press is for skipping. */
+let stray = false;
+/** Who hit the hero last turn, and for how much. */
+let blamed = new Set<string>();
+let blame = '';
+let handles: BrawlHandles | null = null;
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
-/** Idle enemies decide before the player does, so the player can read and react. */
-function startEnemyActions(): void {
-  for (const unit of idleUnits(battle)) {
-    if (unit.team !== 'enemy') continue;
-    const choice = chooseAction(battle, unit);
-    if (choice) startAction(battle, unit.id, choice.action, choice.dir);
+const app = new Application();
+await app.init({ resizeTo: el('board'), background: 0x15151c, antialias: true, autoDensity: true, resolution: window.devicePixelRatio });
+el('board').prepend(app.canvas);
+app.canvas.addEventListener('contextmenu', (e) => e.preventDefault()); // holding on touch
+const arena = new Container();
+const mapLayer = new Container();
+/** Streaks and popups, on top of the board. */
+const fxLayer = new Container();
+const popupLayer = new Container();
+fxLayer.eventMode = popupLayer.eventMode = 'none';
+app.stage.addChild(arena, mapLayer, fxLayer, popupLayer);
+
+// --- Saving: at the start of every turn's playback, so closing the page at any point loses nothing --
+
+const remember = (key: string, value: string) => {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // Storage blocked or full: play on without saving.
+  }
+};
+const recall = (key: string) => {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+};
+const forget = (key: string) => {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    // Nothing was saved either.
+  }
+};
+
+/** Saves the run and the fight on the board (or `battle`: how the turn being shown will end). */
+function save(battle = session?.battle): void {
+  const fight = session && { name: session.fight.name, builds: session.builds.map((b) => b.id), lessons: session.lessons, battle };
+  remember(SAVE_KEY, JSON.stringify({ v: SAVE_VERSION, run, fight }));
+}
+
+function load(): void {
+  picked = BUILDS.filter((b) => (recall(POWERS_KEY) ?? '').split(',').includes(b.id));
+  try {
+    const data = JSON.parse(recall(SAVE_KEY) ?? 'null');
+    if (data?.v !== SAVE_VERSION) return;
+    run = data.run;
+    const fight = FIGHTS.find((f) => f.name === data.fight?.name);
+    if (!fight) return;
+    const battle = data.fight.battle as Battle;
+    session = { fight, builds: BUILDS.filter((b) => data.fight.builds.includes(b.id)), battle, hero: battle.units.find((u) => u.id === HERO_ID)!, lessons: data.fight.lessons };
+    // The page was closed while the last blow played: what happened, happened.
+    if (battleResult(battle)) endFight();
+  } catch {
+    forget(SAVE_KEY); // unreadable: start over
   }
 }
 
-const app = new Application();
-await app.init({ resizeTo: window, background: 0x15151c, antialias: true });
-document.body.appendChild(app.canvas);
-
-const style = { fill: 0xcccccc, fontSize: 16, fontFamily: 'monospace' };
-const arena = new Container();
-const mapLayer = new Container();
-/** Level-up picks and the shop. */
-const menuLayer = new Container();
-/** Floating combat text; not cleared on redraw, so popups outlive ticks. */
-const popupLayer = new Container();
-popupLayer.eventMode = 'none';
-const hud = new Text({ text: '', style });
-hud.position.set(12, 12);
-
-function button(label: string, y: number, onTap: () => void): Text {
-  const b = new Text({ text: `[ ${label} ]`, style: { ...style, fill: 0xffffff } });
-  b.position.set(12, y);
-  b.eventMode = 'static';
-  b.cursor = 'pointer';
-  b.on('pointertap', onTap);
-  return b;
+function startFight(fight: Fight, builds: Build[], hero?: { hp: number; stats: Unit['stats'] }): void {
+  remember(SEEN_KEY, '1');
+  const battle = createBrawl(fight, builds, hero);
+  enemiesDecide(battle);
+  session = { fight, builds, battle, hero: battle.units.find((u) => u.id === HERO_ID)!, lessons: fight.first ? [] : null };
+  kicking = false;
+  blamed = new Set();
+  blame = '';
+  for (const layer of [popupLayer, fxLayer]) layer.removeChildren().forEach((c) => c.destroy());
+  showAttacks();
+  save();
 }
-const skillButtons = SKILLS.map((s, i) => button(s.label, 66 + i * 26, () => toggleAim(s.action)));
-const actionButtons = [button('wait', 40, wait), ...skillButtons];
-// Restarting resumes the fight from its start, like quitting mid-fight will (HP as on entry).
-const restartButton = button('R: restart fight', 66 + SKILLS.length * 26 + 16, startFight);
-const intentButton = button('', 66 + SKILLS.length * 26 + 42, toggleIntent);
-const continueButton = button('Enter: continue', 40, continueRun);
-/** Below the map HUD (up to four lines). */
-const newRunButton = button('new run', 104, startNewRun);
-app.stage.addChild(arena, mapLayer, menuLayer, popupLayer, hud, ...actionButtons, restartButton, intentButton, continueButton, newRunButton);
 
-function startNewRun(): void {
+/** A fight outside a run. The first fight teaches the basics, so no powers. */
+function practice(fight: Fight): void {
   if (playing) return;
-  run = newRun(ACT_1, GROWTH, createRng(Date.now()), { ...BASE_STATS, maxHp: HERO.hp, ...HERO.stats });
-  healed = 0;
+  startFight(fight, fight.first ? [] : picked);
+  closeMenu();
+}
+
+/** The fight in the run's current room, with the run's HP and stats. */
+function startRoomFight(): void {
+  const r = run!;
+  startFight(FIGHTS.find((f) => f.name === currentRoom(r)!.encounter)!, BUILDS.filter((b) => r.powers.includes(b.id)), { hp: r.hp, stats: heroStats(r) });
+}
+
+/** After the last blow: back to the run (map, level-up or its end), or to the menu after practice. */
+function endFight(): void {
+  const { battle, hero, fight } = session!;
+  const won = battleResult(battle) === 'won';
+  session = null;
+  if (run?.state === 'fight') {
+    const level = run.level;
+    const reward = run.act.rewards[currentRoom(run)!.type as 'fight'];
+    finishFight(run, won ? hero.hp : 0);
+    const state = run.state as Run['state']; // changed by finishFight
+    note = won ? `Won ${fight.name}: +${reward.gold} gold, +${reward.xp} XP${run.level > level ? ', level up!' : ''}` : '';
+    if (state === 'lost') result = `Run over on floor ${currentRoom(run)!.floor + 1}: ${fight.name} beat you. ${blame}`;
+    if (state === 'won') result = `Run cleared! The boss fell with ${run.hp} HP left in you.`;
+    if (state === 'lost' || state === 'won') run = null;
+  } else result = won ? `You won ${fight.name} in ${battle.tick} turns, with ${hero.hp} HP left` : `${fight.name} beat you on turn ${battle.tick}. ${blame}`;
+  save();
+}
+
+// --- A turn -------------------------------------------------------------------------------------
+
+async function take(choice: Choice): Promise<void> {
+  if (!session || playing || stray || battleResult(session.battle)) return;
+  const { battle, hero } = session;
+  playing = true;
+  hurry = false;
+  kicking = false;
+  blamed = new Set();
+  blame = '';
+  acted = new Set();
+  showCard(null);
+
+  // How the turn ends is known before it's shown: it's saved right away, and the playback is timed to fit.
+  const done = structuredClone(battle);
+  startChoices(done, [choice]);
+  const turn = { player: [...teamSteps(done, 'player')], enemy: [...teamSteps(done, 'enemy')] };
+  for (const _ of endTick(done));
+  if (session.lessons) session.lessons = learn(session.lessons, choice, [...turn.player, ...turn.enemy].flat());
+  if (!battleResult(done)) enemiesDecide(done);
+  save(done);
+
+  const { effect } = choice.action;
+  if ((effect?.type === 'line' || choice.action.id === 'kick') && choice.dir !== undefined) {
+    const last = effect?.type === 'line' ? lineTargets(battle, hero, effect, choice.dir).at(-1) : undefined;
+    heroStrike(fxLayer, app.ticker, hero, choice.dir, last && hexDistance(last, hero.pos) > 1 ? tileCenter(last) : null, choice.action.tags?.includes('spell') ? 0xff8a3c : 0xbfe0ff);
+  }
+  startChoices(battle, [choice]);
+  await play('player', plan(turn.player, MAX_MS.player));
+  await play('enemy', plan(turn.enemy, MAX_MS.enemy));
+  acting = null;
+  shown = [...endTick(battle)];
+  feedback(shown);
   render();
+  const over = battleResult(battle);
+  if (over) {
+    hurry = false; // skipping to the end still shows the end
+    await until(performance.now() + END_MS);
+  } else {
+    await until(performance.now() + AFTER_MS);
+    enemiesDecide(battle);
+  }
+  shown = [];
+  acted = new Set();
+  playing = false;
+  endedAt = performance.now();
+  if (over) {
+    endFight();
+    show();
+  } else render();
 }
 
-/** Test link: ?fight=lone-goblin opens that fight directly, as the run's first room. */
-function openTestFight(): void {
-  const slug = (name: string) => name.toLowerCase().replaceAll(' ', '-');
-  const wanted = new URLSearchParams(location.search).get('fight');
-  const encounter = wanted && ENCOUNTERS.find((e) => slug(e.name) === slug(wanted));
-  if (!encounter) return;
-  const room = nextRooms(run)[0]!;
-  room.encounter = encounter.name;
-  pickRoom(room.id);
+/** Plays one team's part of the turn: unit by unit, explosion by explosion. */
+async function play(team: Team, script: Beat[][]): Promise<void> {
+  const { battle, hero } = session!;
+  const lost = { hp: 0, to: [] as string[] };
+  let n = 0;
+  let clock = performance.now();
+  let before = lookBefore(battle);
+  for (const _ of teamSteps(battle, team)) {
+    const beats = script[n++]!;
+    const units = before.units;
+    for (const [i, beat] of beats.entries()) {
+      if (beat.events.length === 0) continue;
+      advance(before, beat);
+      const last = i === beats.length - 1;
+      shown = beat.events;
+      feedback(beat.events, i);
+      for (const e of beat.events) {
+        const unit = e.type === 'hit' && units.find((u) => u.id === e.unitId);
+        if (e.type !== 'hit' || !unit || unit.team !== 'enemy') continue;
+        const hit = e.hits.find((h) => h.unitId === HERO_ID);
+        enemyStrike(fxLayer, app.ticker, unit, hero, !!hit);
+        if (!hit) continue;
+        blamed.add(unit.id);
+        lost.hp += hit.damage;
+        lost.to.push(unit.kind ?? unit.id);
+      }
+      if (lost.hp) blame = `You lost ${lost.hp}: ${[...new Set(lost.to)].map((k) => `${k} ×${lost.to.filter((x) => x === k).length}`).join(', ')}`;
+      if (team === 'enemy') {
+        acting = beat.events[0]!.unitId;
+        acted.add(acting);
+      }
+      if (hurry) continue;
+      staged = last ? null : before;
+      render();
+      clock += Math.max(beat.ms, team === 'player' && last ? PLAYER_MS : 0);
+      await until(clock);
+    }
+    before = lookBefore(battle);
+  }
+  staged = null;
 }
 
-function pickRoom(id: number): void {
-  if (playing || run.state !== 'map') return;
-  const hpBefore = run.hp;
-  enterRoom(run, id);
-  healed = run.hp - hpBefore;
-  const type = run.rooms[id]!.type;
-  if (type === 'heal' || type === 'shop') render();
-  else startFight();
+/** Waits until then, or until a tap skips the rest of the turn. */
+function until(time: number): Promise<void> {
+  return new Promise((resolve) => {
+    if (hurry) return resolve();
+    const timer = window.setTimeout(resolve, Math.max(0, time - performance.now()));
+    skip = () => {
+      hurry = true;
+      window.clearTimeout(timer);
+      resolve();
+    };
+  });
 }
 
-/** After a fight ends: back to the map (or the end of the run) with the HP left. */
-function continueRun(): void {
-  const result = run.state === 'fight' ? battleResult(battle) : null;
-  if (playing || !result) return;
-  finishFight(run, result === 'won' ? hero.hp : 0);
-  popupLayer.removeChildren().forEach((c) => c.destroy());
-  render();
+// A tap while a turn plays skips to its end. It does nothing else, and neither does one that came just too late.
+for (const type of ['pointerdown', 'keydown']) {
+  window.addEventListener(
+    type,
+    () => {
+      stray = playing || performance.now() - endedAt < STRAY_MS;
+      if (playing) skip();
+    },
+    { capture: true },
+  );
 }
 
-/** Starts (or restarts) the current room's fight, with the hero's HP from the run. */
-function startFight(): void {
-  if (playing || run.state !== 'fight') return;
-  const name = currentRoom(run)!.encounter;
-  const encounter = ENCOUNTERS.find((e) => e.name === name);
-  if (!encounter) throw new Error(`Unknown encounter: ${name}`);
-  const units = encounter.units.map((u) => (u.id === PLAYER_ID ? { ...u, hp: run.hp, stats: heroStats(run) } : u));
-  battle = createBattle(hexBoard(...encounter.board), units, encounter.obstacles);
-  hero = getUnit(battle, PLAYER_ID);
-  aiming = null;
-  popupLayer.removeChildren().forEach((c) => c.destroy());
-  startEnemyActions();
-  render();
+/** Popups, explosions and the shake. `link`: how far down a chain of explosions this is. */
+function feedback(events: TickEvent[], link = 0): void {
+  const { battle } = session!;
+  for (const e of events) {
+    if (e.type === 'move' || (e.type === 'hit' && e.hits.length === 0)) continue;
+    spawnPopups(popupLayer, app.ticker, e, battle.units.find((u) => u.id === e.unitId)?.pos);
+    if (e.type !== 'hit' && e.type !== 'strike') continue;
+    const hurt = e.hits.filter((h) => h.unitId === HERO_ID).reduce((sum, h) => sum + h.damage, 0);
+    if (e.type === 'strike' && e.pos) boom(fxLayer, app.ticker, e.pos);
+    // Each explosion in a chain shakes a little harder than the last.
+    shake(Math.min(12, hurt ? 3 + hurt / 5 : isBoom(e) ? 5 + link : 4));
+  }
 }
 
-function canAct(): boolean {
-  return run.state === 'fight' && !playing && isFreeToAct(hero) && !battleResult(battle);
+let shaking = { px: 0, start: -SHAKE_MS };
+function shake(px: number): void {
+  if (!reducedMotion.matches) shaking = { px, start: performance.now() };
+}
+app.ticker.add(() => {
+  const age = performance.now() - shaking.start;
+  const left = Math.max(0, 1 - age / SHAKE_MS);
+  const x = (Math.sin(age / 14) * shaking.px * left) / arena.scale.x;
+  arena.pivot.set(x, 0);
+});
+
+// --- Showing it ---------------------------------------------------------------------------------
+
+/** What each tappable tile does right now. */
+function taps(choices: Choice[]): Tap[] {
+  const { battle, hero } = session!;
+  // Attacks first, the chosen one before the others: the first to claim a tile gets it.
+  const order = (c: Choice) => (c.action.id === chosen ? 0 : c.action.effect?.type === 'line' ? 1 : 2);
+  const taken = new Set<string>();
+  return [...choices].sort((a, b) => order(a) - order(b)).flatMap((choice): Tap[] => {
+    const { id, effect } = choice.action;
+    if (kicking !== (id === 'kick')) return [];
+    const at = id === 'brace' ? hero.pos : choiceTile(hero, choice);
+    const all: Hex[] = effect?.type === 'line' ? lineTargets(battle, hero, effect, choice.dir!) : at ? [at] : [];
+    const tiles = all.filter((t) => !taken.has(hexKey(t)));
+    if (tiles.length === 0) return [];
+    for (const t of tiles) taken.add(hexKey(t));
+    const o = preview(battle, choice);
+    const tap: Omit<Tap, 'tile'> = {
+      kind: id === 'brace' ? 'self' : id === 'dash' ? 'dash' : id === 'step' ? 'move' : 'attack',
+      cost: price(o),
+      gain: gain(choice, o),
+      onTap: () => void take(choice),
+      onHover: (over) => (el('info').textContent = over ? describe(choice, o) : hint()),
+    };
+    // A piercing attack can be tapped anywhere along its line; the numbers go on the first tile.
+    return tiles.map((tile, i) => (i === 0 ? { ...tap, tile } : { ...tap, tile, cost: '', gain: '' }));
+  });
+}
+
+const price = (o: Outcome) => (o.hpLost ? `-${o.hpLost}` : '');
+
+function gain({ action: { id, effect } }: Choice, o: Outcome): string {
+  if (effect?.type !== 'line' && id !== 'kick') return id !== 'brace' && o.booms ? 'BOOM' : '';
+  if (o.booms) return o.booms > 1 ? `${o.booms} BOOM` : 'BOOM';
+  return o.dazed ? 'DAZE' : o.damage ? String(o.damage) : '';
+}
+
+function describe(choice: Choice, o: Outcome): string {
+  const parts = [
+    o.hpLost ? `you lose ${o.hpLost} HP` : 'no damage to you',
+    ...(o.hit ? [`${o.damage} damage to ${o.hit} ${o.hit > 1 ? 'enemies' : 'enemy'}`] : []),
+    ...(o.dazed ? [`${o.dazed} dazed`] : []),
+    ...(o.healed ? [`heal ${o.healed}`] : []),
+    ...(o.momentum ? [`${o.momentum > 0 ? '+' : ''}${o.momentum} Momentum`] : []),
+  ];
+  return `${titleCase(choice.action.id)}: ${parts.join(' · ')}`;
+}
+
+function hint(): string {
+  if (!session) return '';
+  if (kicking) return 'Pick a direction to kick';
+  const where = run ? `Floor ${currentRoom(run)!.floor + 1}: ` : '';
+  return blame || [`${where}${session.fight.name} · turn ${session.battle.tick + 1}`, ...session.builds.map((b) => b.name)].join(' · ');
+}
+
+function showCard(card: Card | null): void {
+  el('card').hidden = !card;
+  if (card) el('card').replaceChildren(...[card.title, ...card.lines].map((text, i) => Object.assign(document.createElement(i ? 'p' : 'b'), { textContent: text })));
+}
+
+function inspect(thing: Unit | Obstacle | null): void {
+  if (playing) return;
+  handles?.inspect(thing && 'id' in thing ? thing : null);
+  showCard(thing && cardFor(thing));
 }
 
 function render(): void {
-  const inFight = run.state === 'fight';
-  const inMenu = run.state === 'levelUp' || run.state === 'shop';
-  arena.visible = popupLayer.visible = inFight;
-  mapLayer.visible = !inFight && !inMenu;
-  menuLayer.visible = inMenu;
-  newRunButton.visible = !inFight;
-  if (!inFight) for (const b of [...actionButtons, restartButton, intentButton, continueButton]) b.visible = false;
-  if (inFight) renderBattle();
-  else if (inMenu) renderMenu();
-  else renderMap();
+  arena.visible = fxLayer.visible = popupLayer.visible = !!session;
+  mapLayer.visible = !session && run?.state === 'map';
+  // Hidden, not removed, so the board keeps its size.
+  for (const id of ['momentum', 'attacks', 'kick', 'unleash', 'brace']) el(id).style.visibility = session ? '' : 'hidden';
+  if (session) renderFight();
+  else if (run?.state === 'map') renderMap();
 }
 
-/** Level, XP, gold, stats and potions: what the run has grown so far. */
-function runSummary(): string {
-  const stats = heroStats(run);
-  const potions = run.potions.map((a) => `${a.potion.name} (${a.fightsLeft} fights)`).join(', ');
-  return [
-    `Lv ${run.level} (XP ${run.xp}/${xpToNext(GROWTH, run.level)})   HP ${run.hp}/${stats.maxHp}   Gold ${run.gold}`,
-    `Power ${stats.power}  Defense ${stats.defense}  Haste ${stats.haste}%  Crit ${stats.critDamage}%` +
-      `  Lifesteal ${stats.lifesteal}%  Tenacity ${stats.tenacity}%  CDR ${stats.cooldownReduction}%`,
-    ...(potions ? [`Potions: ${potions}`] : []),
-  ].join('\n');
-}
-
-/** The options of the level-up pick or the shop, numbered in order. */
-function menuOptions(): MenuOption[] {
-  if (run.state === 'levelUp') {
-    return run.offer.map((m, i) => ({ label: modifierText(m), enabled: true, onPick: () => menuPick(() => pickLevelUp(run, i)) }));
-  }
-  if (run.state !== 'shop') return [];
-  return [
-    ...GROWTH.potions.map((p) => {
-      const inStock = run.stock.includes(p.id);
-      const effect = p.modifiers.map(modifierText).join(', ');
-      return {
-        label: `${p.name}: ${effect} for ${p.fights} fights · ${inStock ? `${p.price} gold` : 'sold'}`,
-        enabled: inStock && run.gold >= p.price,
-        onPick: () => menuPick(() => buyPotion(run, p.id)),
-      };
-    }),
-    { label: 'leave', enabled: true, key: 'Enter', onPick: () => menuPick(() => leaveShop(run)) },
-  ];
-}
-
-function menuPick(choose: () => void): void {
-  if (playing) return;
-  choose();
-  render();
-}
-
-function renderMenu(): void {
-  const title =
-    run.state === 'levelUp'
-      ? `Level ${run.level - run.pendingLevels + 1}! Pick one`
-      : `Shop · ${run.gold} gold · potions are drunk at once`;
-  drawMenu(menuLayer, app.screen.width, app.screen.height, title, menuOptions());
-  hud.text = `Act 1   ${runSummary()}`;
+function meter(hp: number, max: number): void {
+  el('hp').querySelector('div')!.style.width = `${(hp / max) * 100}%`;
+  el('hp').querySelector('span')!.textContent = `${hp} HP`;
 }
 
 function renderMap(): void {
-  drawMap(mapLayer, run, app.screen.width, app.screen.height, pickRoom);
-  const status =
-    run.state === 'won'
-      ? 'Run cleared!   Enter: new run'
-      : run.state === 'lost'
-        ? `Run over on floor ${currentRoom(run)!.floor + 1}.   Enter: new run`
-        : `pick the next room: tap it or press its number${healed ? `   rested: +${healed} HP` : ''}`;
-  hud.text = `Act 1   ${status}   (F fight, E elite, H heal, S shop, B boss)\n${runSummary()}`;
+  const r = run!;
+  const stats = heroStats(r);
+  drawMap(mapLayer, r, app.screen.width, app.screen.height, pickRoom);
+  meter(r.hp, stats.maxHp);
+  const potions = r.potions.map((a) => `${a.potion.name} (${a.fightsLeft})`);
+  // The room key goes last: on a narrow screen it's the part that can be cut off.
+  el('info').textContent = [note, `Level ${r.level + 1} (${r.xp}/${xpToNext(r.growth, r.level)} XP)`, `${r.gold} gold`, ...potions, note ? '' : 'Rooms: F fight, E elite, H rest, S shop, B boss'].filter(Boolean).join(' · ');
+  el('coach').hidden = true;
 }
 
-function renderBattle(): void {
-  let input: TileInput | undefined;
-  const skill = aiming;
-  if (canAct()) {
-    input = skill
-      ? {
-          kind: 'attack',
-          tiles: HEX_DIRECTIONS.map((d) => hexAdd(hero.pos, d)).filter((h) => inArena(battle, h)),
-          onTap: tapTile,
-          preview: (tile) => hitTiles(battle, hero.pos, skill, hexDirection(hero.pos, tile)!),
-        }
-      : { kind: 'move', tiles: moveTargets(battle, PLAYER_ID), onTap: tapTile };
+function renderFight(): void {
+  const { battle, hero } = session!;
+  const free = !playing && !battleResult(battle);
+  const choices = free ? legalChoices(battle, hero) : [];
+  handles = drawBrawl(arena, staged ? { ...battle, units: staged.units, obstacles: staged.obstacles } : battle, app.screen.width, app.screen.height, { taps: free ? taps(choices) : [], events: shown, waiting: free, hp: staged?.hp ?? null, acting, acted, blamed, onInspect: inspect });
+  for (const layer of [popupLayer, fxLayer]) {
+    layer.position.copyFrom(arena.position);
+    layer.scale.copyFrom(arena.scale);
   }
-  drawBattle(arena, battle, app.screen.width, app.screen.height, showIntent, input, shownEvent);
-  popupLayer.position.copyFrom(arena.position);
-  popupLayer.scale.copyFrom(arena.scale);
 
-  const result = battleResult(battle);
-  const help = result
-    ? `${result === 'won' ? 'Victory!' : 'Defeated.'}   Enter: continue`
-    : aiming
-      ? `${aiming.id}: pick a direction (orange tile or arrows), Esc to cancel`
-      : 'move: blue tile or ←/→ (hold ↑/↓ for diagonals)   wait: space   skills: A, S, D';
-  const room = currentRoom(run)!;
-  hud.text = `Floor ${room.floor + 1} ${room.type}: ${room.encounter}   tick ${battle.tick}   ${help}`;
-  for (const b of actionButtons) b.visible = canAct();
-  SKILLS.forEach((s, i) => {
-    // Base and effective windup (Haste), so players can work out breakpoints; cooldown if any.
-    const windup = effectiveWindup(hero, s.action);
-    const cd = cooldownLeft(battle, hero, s.action);
-    const timing = `windup ${s.action.windup}${windup === s.action.windup ? '' : `→${windup}`}`;
-    skillButtons[i]!.text = `[ ${s.label} · ${timing}${cd > 0 ? ` · cooldown ${cd}` : ''} ]`;
-    skillButtons[i]!.alpha = cd > 0 ? 0.45 : 1;
-  });
-  restartButton.visible = !playing && !result;
-  intentButton.visible = !result;
-  intentButton.text = `[ T: ${showIntent ? 'hide' : 'show'} enemy intent ]`;
-  continueButton.visible = !playing && !!result;
-}
+  meter(staged?.hp.get(HERO_ID) ?? hero.hp, hero.stats.maxHp);
+  el('momentum').innerHTML = Array.from({ length: MAX_MOMENTUM }, (_, i) => `<i class="${i < hero.momentum ? 'on' : ''}"></i>`).join('');
+  el('info').textContent = hint();
+  const lesson = session!.lessons && currentLesson(session!.lessons);
+  el('coach').hidden = !lesson;
+  el('coach').querySelector('span')!.textContent = lesson ?? '';
 
-/**
- * Plays the current tick one action at a time (player first, then enemies by speed), then
- * keeps ticking on its own while the player is committed.
- */
-async function advance(): Promise<void> {
-  playing = true;
-  for (;;) {
-    /** The tile the player stepped off this tick, if any: stepping out of a hit as it lands is a dodge. */
-    let steppedOff: Hex | undefined;
-    for (const event of tickSteps(battle)) {
-      shownEvent = event;
-      render();
-      if (event.type === 'move' && event.unitId === PLAYER_ID && event.moved) steppedOff = event.from;
-      const off = steppedOff;
-      const dodged = event.type === 'hit' && event.hits.length === 0 && off && event.tiles.some((t) => hexEquals(t, off));
-      spawnPopups(popupLayer, app.ticker, event, battle.units.find((u) => u.id === event.unitId)?.pos, dodged ? hero.pos : undefined);
-      if (event.type === 'hit' && event.hits.length > 0) {
-        const hurt = event.hits.some((h) => h.unitId === PLAYER_ID);
-        shake(hurt ? SHAKE_PX.hurt : event.hits.some((h) => h.interrupted) ? SHAKE_PX.interrupt : SHAKE_PX.hit);
-      }
-      await sleep(event.type === 'move' ? MOVE_EVENT_MS : EVENT_MS); // ponytail: fixed delay; await the event's animation once sprites exist
-    }
-    shownEvent = undefined;
-    startEnemyActions();
-    render();
-    // Keep going while the player is committed or can't act (e.g. stunned).
-    if (battleResult(battle) || isFreeToAct(hero)) break;
-    await sleep(TICK_MS);
-  }
-  playing = false;
-  render();
-}
+  for (const b of el('attacks').children) b.setAttribute('aria-pressed', String(!kicking && b.id === chosen));
 
-/** Shakes the board sideways, dying out over SHAKE_MS. */
-function shake(px: number): void {
-  if (reducedMotion.matches) return;
-  const born = performance.now();
-  const update = () => {
-    const age = performance.now() - born;
-    const left = Math.max(0, 1 - age / SHAKE_MS);
-    arena.pivot.set((Math.sin(age / 14) * px * left) / arena.scale.x, 0);
-    if (left === 0) app.ticker.remove(update);
+  const label = (id: string, name: string, note: string, usable: boolean, cost = '') => {
+    const b = el(id);
+    b.innerHTML = `${name}${cost ? ` <b class="cost">${cost}</b>` : ''}<small>${note}</small>`;
+    b.setAttribute('aria-disabled', String(!usable));
   };
-  app.ticker.add(update);
+  const find = (id: string) => choices.find((c) => c.action.id === id);
+  const outcome = (c: Choice | undefined) => (c ? preview(battle, c) : undefined);
+  const wait = cooldownLeft(battle, hero, hero.skills.find((a) => a.id === 'kick')!);
+  label('kick', 'Kick', wait ? `ready in ${wait}` : 'push them into things', !!find('kick'));
+  el('kick').setAttribute('aria-pressed', String(kicking));
+  const [unleash, brace] = [find('unleash'), find('brace')];
+  const [u, b] = [outcome(unleash), outcome(brace)];
+  label('unleash', 'Unleash', u ? `hits ${u.hit}` : hero.momentum < MAX_MOMENTUM ? 'needs full Momentum' : 'nobody near', !!u, u && price(u));
+  label('brace', 'Brace', 'half damage this turn', !!b, b && price(b));
 }
 
-function toggleIntent(): void {
-  if (run.state !== 'fight') return;
-  showIntent = !showIntent;
+/** A button per attack: which one a tap uses. */
+function showAttacks(): void {
+  const { hero, builds } = session!;
+  const attacks = hero.skills.filter((a) => a.effect?.type === 'line');
+  chosen = attacks[0]?.id ?? '';
+  el('attacks').replaceChildren(
+    ...attacks.map((a) => {
+      const b = Object.assign(document.createElement('button'), { id: a.id, textContent: titleCase(a.id) });
+      b.append(Object.assign(document.createElement('small'), { textContent: a.tags?.join(', ') }));
+      hoverableElement(b, {
+        over: () => !playing && showCard({ title: titleCase(a.id), lines: attackLines(a, builds) }),
+        out: () => showCard(null),
+        tap: () => !stray && choose(a.id),
+      });
+      return b;
+    }),
+  );
+}
+
+function choose(id: string): void {
+  if (playing) return;
+  chosen = id;
+  kicking = false;
   render();
 }
 
-/** Starts the aimed skill, or a step, in `dir`. Blocked steps are ignored. */
-function act(dir: Direction): void {
-  if (!canAct()) return;
-  const action = aiming ?? STEP;
-  const to = hexAdd(hero.pos, HEX_DIRECTIONS[dir]!);
-  if (action === STEP && !moveTargets(battle, PLAYER_ID).some((h) => hexEquals(h, to))) return;
-  aiming = null;
-  startAction(battle, PLAYER_ID, action, dir);
-  void advance();
+for (const id of ['kick', 'unleash', 'brace']) {
+  hoverableElement(el(id), {
+    over: () => !playing && showCard(BUTTON_CARDS[id]!),
+    out: () => showCard(null),
+    tap: () => {
+      if (stray) return;
+      const choice = session && !playing && !battleResult(session.battle) && legalChoices(session.battle, session.hero).find((c) => c.action.id === id);
+      if (id === 'kick') {
+        kicking = !!choice && !kicking;
+        render();
+      } else if (choice) void take(choice);
+    },
+  });
 }
-
-function tapTile(tile: Hex): void {
-  const dir = hexDirection(hero.pos, tile);
-  if (dir !== null) act(dir);
-}
-
-function wait(): void {
-  if (!canAct()) return;
-  aiming = null;
-  void advance();
-}
-
-function toggleAim(action: ActionDef): void {
-  if (!canAct() || cooldownLeft(battle, hero, action) > 0) return;
-  aiming = aiming === action ? null : action;
+el('skip').onclick = () => {
+  if (!session || playing) return;
+  session.lessons = null;
+  save(session.battle);
   render();
+};
+
+// --- Between fights --------------------------------------------------------------------------------
+
+function pickRoom(id: number): void {
+  if (playing || run?.state !== 'map') return;
+  const before = run.hp;
+  enterRoom(run, id);
+  note = run.hp > before ? `Rested: +${run.hp - before} HP` : '';
+  if ((run.state as Run['state']) === 'fight') startRoomFight();
+  save();
+  show();
 }
 
-startNewRun();
-openTestFight();
+/** Whatever comes now: the fight, the map, a level-up, the shop, or the menu. */
+function show(): void {
+  showCard(null);
+  const r = run;
+  if (session || r?.state === 'map') {
+    el('menu').hidden = true;
+    render();
+    return;
+  }
+  render();
+  if (r?.state === 'levelUp') {
+    const stats = heroStats(r);
+    drawChoice(el('menu'), `Level ${r.level - r.pendingLevels + 2}! Pick one`, [`${r.hp}/${stats.maxHp} HP · Power ${stats.power} · Defense ${stats.defense} · Lifesteal ${stats.lifesteal}%`],
+      r.offer.map((m, i) => ({ name: modifierText(m), note: modifierNote(m), onClick: () => betweenFights(() => pickLevelUp(r, i)) })));
+  } else if (r?.state === 'shop') {
+    drawChoice(el('menu'), `Shop · ${r.gold} gold`, ['Potions are drunk at once and last 3 fights.'],
+      r.growth.potions.map((p) => {
+        const sold = !r.stock.includes(p.id);
+        return { name: p.name, note: `${p.modifiers.map(modifierText).join(', ')} · ${sold ? 'sold' : `${p.price} gold`}`, disabled: sold || r.gold < p.price, onClick: () => betweenFights(() => buyPotion(r, p.id)) };
+      }),
+      { name: 'Leave', note: '', onClick: () => betweenFights(() => leaveShop(r)) });
+  } else return openMenu();
+  el('menu').hidden = false;
+}
+
+function betweenFights(act: () => void): void {
+  act();
+  save();
+  show();
+}
+
+// --- The menu -----------------------------------------------------------------------------------
+
+function closeMenu(): void {
+  el('menu').hidden = true;
+  show();
+}
+
+function openMenu(): void {
+  if (playing) return;
+  showCard(null);
+  const r = run;
+  drawMenu(el('menu'), {
+    newcomer: !recall(SEEN_KEY) && !r && !session,
+    result,
+    run: r && `Floor ${(currentRoom(r)?.floor ?? 0) + 1} of ${r.act.floors + 1} · ${r.powers.length ? BUILDS.filter((b) => r.powers.includes(b.id)).map((b) => b.name).join(', ') : 'no powers'}`,
+    practice: !r && session ? session.fight.name : null,
+    picked,
+    onPick: (builds) => {
+      picked = builds;
+      remember(POWERS_KEY, builds.map((b) => b.id).join(','));
+      openMenu();
+    },
+    onStartRun: () => {
+      run = newRun(ACT_1, GROWTH, Date.now() >>> 0, HERO_STATS, picked.map((b) => b.id));
+      session = null;
+      result = null;
+      note = '';
+      remember(SEEN_KEY, '1');
+      save();
+      closeMenu();
+    },
+    onPractice: (fight) => {
+      result = null;
+      practice(fight);
+    },
+    onBack: closeMenu,
+    onAbandon: () => {
+      if (!confirm('Abandon this run? It ends here.')) return;
+      run = null;
+      session = null;
+      result = 'Run abandoned.';
+      save();
+      openMenu();
+    },
+    onSkipIntro: () => {
+      remember(SEEN_KEY, '1');
+      openMenu();
+    },
+  });
+  el('menu').hidden = false;
+}
+el('open-menu').onclick = openMenu;
+
+load();
 app.renderer.on('resize', render);
 window.addEventListener('keydown', (e) => {
-  if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
-  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-  const dir = arrowDirection(e.code);
-  const skill = SKILLS.find((s) => s.key === e.code);
-  const digit = /^Digit([1-9])$/.exec(e.code);
-  if (digit) {
-    const i = Number(digit[1]) - 1;
-    if (run.state === 'levelUp' || run.state === 'shop') {
-      const option = menuOptions().filter((o) => !o.key)[i];
-      if (option?.enabled) option.onPick();
-    } else {
-      const room = nextRooms(run)[i];
-      if (room) pickRoom(room.id);
-    }
-  } else if (e.code === 'Enter') {
-    if (run.state === 'fight') continueRun();
-    else if (run.state === 'shop') menuPick(() => leaveShop(run));
-    else if (run.state === 'won' || run.state === 'lost') startNewRun();
-  } else if (dir !== undefined) act(dir);
-  else if (e.code === 'Space') wait();
-  else if (e.code === 'Escape' && aiming) {
-    aiming = null;
+  const n = Number(e.key) - 1;
+  const attack = el('attacks').children[n];
+  if (!el('menu').hidden || stray) return;
+  if (session && attack) choose(attack.id);
+  const room = !session && run && nextRooms(run)[n];
+  if (room) pickRoom(room.id);
+  if (e.key === 'Escape' && kicking) {
+    kicking = false;
     render();
-  } else if (e.code === 'KeyR' && run.state === 'fight' && !battleResult(battle)) startFight();
-  else if (e.code === 'KeyT') toggleIntent();
-  else if (skill) toggleAim(skill.action);
+  }
 });
+if (session) showAttacks();
+show();

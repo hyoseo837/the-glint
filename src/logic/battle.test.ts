@@ -8,13 +8,11 @@ import {
   cooldownLeft,
   createBattle,
   getUnit,
-  idleUnits,
   moveTargets,
   phaseOf,
   startAction,
   tick,
   tickSteps,
-  ticksLeft,
   ticksToStrike,
 } from './battle.ts';
 
@@ -66,10 +64,9 @@ test('units share one clock; idle units wait', () => {
   tick(b);
   assert.equal(phaseOf(getUnit(b, 'hero')), 'active');
   assert.equal(phaseOf(getUnit(b, 'goblin')), 'windup');
-  assert.equal(ticksLeft(getUnit(b, 'goblin')), 4);
   tick(b);
   tick(b);
-  assert.deepEqual(idleUnits(b).map((u) => u.id), ['hero']);
+  assert.deepEqual(b.units.filter((u) => !u.current).map((u) => u.id), ['hero']);
 });
 
 test('startAction rejects busy units, invalid timings and chip+breaker', () => {

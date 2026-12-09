@@ -1,35 +1,29 @@
 # The Glint: A Turn-Based Roguelike
 
-*Working title. Early prototype: placeholder art, a combat slice inside a one-act run map, no levels or meta progression yet.*
+*Working title. Early prototype: placeholder art, one act of a run, no meta progression yet.*
 
-A turn-based roguelike for the web about **building a character that's truly your own** and taking it through roguelike runs. Fast but never urgent: time only moves when you act. The tree that builds are made of isn't built yet; in the current combat prototype, attacks wind up, land and recover on one shared clock.
+A turn-based roguelike for the web about **building a character that's truly your own** and taking it through roguelike runs. Fast but never urgent: time only moves when you act. The skill tree isn't built yet; for now you pick up to three powers before a run.
 
 ## What's playable now
 
-A single fight on a hex board, with five practice encounters:
+You against a crowd, on a hex board. One tap is one turn: you act, then every enemy does.
 
-- Shared tick clock: every action is windup → active → recovery.
-- Movement, facing, and attacks whose hit tiles depend on the direction you face.
-- Interrupts decided by keywords (unflinching, chip, breaker).
-- Statuses: bleed, weak, vulnerable, stun, rooted; plus knockback.
-- Stats: Power, Defense, Haste, cooldowns, Lifesteal, Tenacity; crits only from conditions (vulnerable, back attacks, mid-windup targets), never chance.
-- Obstacles: rocks block movement and arrows; ponds block movement only; mortars lob over everything.
-- Deterministic enemy AI with pathfinding.
-- A generated, branching run map (fight, elite, heal, shop and boss rooms); HP carries over between fights.
-- XP and levels (pick 1 of 3 stat bonuses per level), gold, and potions bought in shops.
+- Punch, Kick, dashes and Unleash, fuelled by Momentum you earn by fighting.
+- 12 powers in four directions (Warrior, Archer, Mage, Engineer): weapons add attacks, modifiers change them by tag.
+- Combos: kick enemies into rocks to daze them, blow up kegs, mark enemies so they explode.
+- Enemies show what they'll do next; every tap shows the HP it costs.
+- A run: a generated branching map (fights, elites, rests, shops, a boss), HP carrying over, XP and level-ups, gold and potions. Saved every turn.
+- A first fight that teaches the basics, and practice fights.
 
 ## Controls
 
 | Input | Action |
 |---|---|
-| Tap a blue tile, or ← / → (hold ↑ or ↓ for diagonals) | Step |
-| Space | Wait one tick |
-| A / S / D, then a direction | Slash / bash / rend |
-| Esc | Cancel aiming |
-| R | Restart the fight (from the HP you entered with) |
-| Enter | Continue after a fight / new run after the run ends |
-| Tap a room, or 1–9 | Pick the next room on the map, a level-up bonus, or a potion in the shop |
-| Enter (in a shop) | Leave the shop |
+| Tap a tile | Step (blue), dash (green), attack (orange), brace (yourself) |
+| Kick, Unleash, Brace buttons | The other moves; Esc cancels a kick |
+| 1, 2, ... | Pick an attack (several weapons), or the next room on the map |
+| Hover, or tap and hold | What an enemy, keg or button does |
+| Tap during a turn | Skip to its end |
 
 ## Run it
 
@@ -44,7 +38,7 @@ npm test        # game logic tests (Node's built-in test runner)
 
 ## Tech
 
-TypeScript + [PixiJS](https://pixijs.com/), built with Vite. Game rules are plain TypeScript in `src/logic/` with no rendering code, so they run and are tested in Node; content (actions, units, obstacles, encounters) is data in `src/content/`.
+TypeScript + [PixiJS](https://pixijs.com/), built with Vite. Game rules are plain TypeScript in `src/logic/` with no rendering code, so they run and are tested in Node; content (attacks, powers, enemies, fights) is data in `src/content/`.
 
 ## Design docs
 

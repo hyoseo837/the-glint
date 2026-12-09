@@ -1,7 +1,7 @@
 // A run: the map of rooms and the hero's way through it. Plain data, no rendering.
 
 import { type ActivePotion, type GrowthConfig, addXp, drinkPotion, rollLevelChoices, tickPotions } from './growth.ts';
-import { type Rng, pick, pickWeighted, randInt } from './random.ts';
+import { type Rng, createRng, pickWeighted, randInt, shuffled } from './random.ts';
 import { type Modifier, type Stats, withModifiers } from './stats.ts';
 
 export type RoomType = 'fight' | 'elite' | 'heal' | 'shop' | 'boss';
@@ -44,8 +44,10 @@ export interface Room {
 export interface Run {
   act: ActConfig;
   growth: GrowthConfig;
-  /** ponytail: a closure, so a mid-run save will need a serializable RNG state instead. */
-  rng: Rng;
+  /** Everything random in the run comes from it, so a saved run plays on the same. */
+  seed: number;
+  /** The powers picked before the run (a stand-in for the tree, which can't change during a run). */
+  powers: string[];
   rooms: Room[];
   /** Rooms entered so far, in order; the last one is where the hero is. */
   path: number[];
@@ -99,6 +101,9 @@ export function generateMap(rng: Rng, act: ActConfig): Room[] {
     }
   }
 
+  // Each pool is shuffled once and dealt out by position, so a route rarely meets the same fight twice in a row.
+  const pools = { fight: shuffled(rng, act.encounters.fight), elite: shuffled(rng, act.encounters.elite), boss: shuffled(rng, act.encounters.boss) };
+  const deal = (tier: FightTier, floor: number, col: number) => pools[tier][(floor * 2 + col) % pools[tier].length]!;
   const cells = [...used].sort((a, b) => a - b);
   const idOf = new Map(cells.map((c, i) => [c, i]));
   const bossId = cells.length;
@@ -110,11 +115,11 @@ export function generateMap(rng: Rng, act: ActConfig): Room[] {
       floor,
       col: c % cols,
       type,
-      ...(isFight(type) ? { encounter: pick(rng, act.encounters[type]) } : {}),
+      ...(isFight(type) ? { encounter: deal(type, floor, c % cols) } : {}),
       next: floor === floors - 1 ? [bossId] : [...(links.get(c) ?? [])].map((n) => idOf.get(n)!).sort((a, b) => a - b),
     };
   });
-  rooms.push({ id: bossId, floor: floors, col: (cols - 1) / 2, type: 'boss', encounter: pick(rng, act.encounters.boss), next: [] });
+  rooms.push({ id: bossId, floor: floors, col: (cols - 1) / 2, type: 'boss', encounter: deal('boss', floors, 0), next: [] });
   return rooms;
 }
 
@@ -125,12 +130,13 @@ function roomType(rng: Rng, act: ActConfig, floor: number): Exclude<RoomType, 'b
   return pickWeighted(rng, act.weights);
 }
 
-export function newRun(act: ActConfig, growth: GrowthConfig, rng: Rng, heroBase: Stats): Run {
+export function newRun(act: ActConfig, growth: GrowthConfig, seed: number, heroBase: Stats, powers: string[] = []): Run {
   return {
     act,
     growth,
-    rng,
-    rooms: generateMap(rng, act),
+    seed,
+    powers,
+    rooms: generateMap(createRng(seed), act),
     path: [],
     heroBase,
     bonuses: [],
@@ -206,7 +212,8 @@ export function finishFight(run: Run, hpLeft: number): void {
 /** Offers the next pending level-up, or returns to the map. */
 function nextLevelUp(run: Run): void {
   if (run.pendingLevels > 0) {
-    run.offer = rollLevelChoices(run.rng, run.growth);
+    // A fresh stream per pick: reloading the page can't reroll an offer.
+    run.offer = rollLevelChoices(createRng(run.seed + 1 + run.bonuses.length), run.growth);
     run.state = 'levelUp';
   } else {
     run.offer = [];

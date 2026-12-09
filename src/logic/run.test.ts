@@ -75,7 +75,7 @@ test('room types follow the floor rules', () => {
 });
 
 test('a run: rooms in order, HP carries over, heal caps at max', () => {
-  const run = newRun(act, noLevels, createRng(3), hero);
+  const run = newRun(act, noLevels, 3, hero);
   assert.throws(() => enterRoom(run, run.rooms.length - 1), /can't be entered/); // the boss, from the start
   enterRoom(run, nextRooms(run)[0]!.id);
   assert.equal(run.state, 'fight');
@@ -99,7 +99,7 @@ test('a run: rooms in order, HP carries over, heal caps at max', () => {
 });
 
 test('a run is lost when the hero falls', () => {
-  const run = newRun(act, noLevels, createRng(3), hero);
+  const run = newRun(act, noLevels, 3, hero);
   enterRoom(run, nextRooms(run)[0]!.id);
   finishFight(run, 0);
   assert.deepEqual([run.state, run.hp], ['lost', 0]);
@@ -126,7 +126,7 @@ const growth: GrowthConfig = {
 
 /** A run whose first room is `type`, entered (fights wait for finishFight). */
 function runInto(type: Run['rooms'][number]['type'], hp = 100): Run {
-  const run = newRun(act, growth, createRng(5), { ...BASE_STATS, maxHp: 100 });
+  const run = newRun(act, growth, 5, { ...BASE_STATS, maxHp: 100 });
   run.hp = hp;
   run.rooms.find((r) => r.floor === 0)!.type = type; // ponytail: test-only override of the map
   enterRoom(run, nextRooms(run).find((r) => r.type === type)!.id);
@@ -197,4 +197,25 @@ test('a lost fight pays nothing; the boss ends the run', () => {
   const boss = runInto('boss');
   finishFight(boss, 1);
   assert.equal(boss.state, 'won');
+});
+
+test('a run survives saving: the same offers after a reload', () => {
+  const growth: GrowthConfig = { xpBase: 5, xpStep: 0, levelChoices: 2, levelPool: [{ stat: 'power', add: 4 }, { stat: 'maxHp', add: 15 }, { stat: 'defense', add: 15 }], potions: [] };
+  const run = newRun(act, growth, 9, hero, ['sword']);
+  enterRoom(run, nextRooms(run)[0]!.id);
+  finishFight(run, 5);
+  const saved = JSON.parse(JSON.stringify(run)) as Run;
+  assert.deepEqual(saved, run);
+  pickLevelUp(run, 0);
+  pickLevelUp(saved, 0);
+  assert.deepEqual(saved.offer, run.offer);
+  assert.deepEqual(saved, run);
+});
+
+test('fights are dealt so that a room never leads to the same fight', () => {
+  const many: ActConfig = { ...act, encounters: { fight: ['a', 'b', 'c', 'd', 'e', 'f', 'g'], elite: ['e1', 'e2'], boss: ['b1'] } };
+  for (const seed of SEEDS) {
+    const rooms = generateMap(createRng(seed), many);
+    for (const r of rooms) for (const n of r.next) if (r.type === 'fight' && rooms[n]!.type === 'fight') assert.notEqual(rooms[n]!.encounter, r.encounter, `seed ${seed}`);
+  }
 });

@@ -4,11 +4,10 @@ The one place for unit stats, damage, crits, cooldowns and how sources change st
 
 ## Built numbers and rounding
 
-- Every unit starts from base stats: Power 10, Defense 0, Crit Damage 120%, everything else 0. Content sets only what differs (e.g. `maxHp` from the unit's HP).
-- **Skill damage is a % of Power:** a hit deals Power × skill% / 100 (slash 200% of Power 10 = 20). The same rule will scale healing and summons.
+- Every unit starts from base stats: Power 10, Defense 0, Crit Damage 120%, everything else 0. Content sets only what differs: the hero has 100 HP and Crit Damage 150% (`HERO_STATS`), enemies 100% (no crits).
+- **Skill damage is a % of Power:** a hit deals Power × skill% / 100 (Punch 200% of Power 10 = 20). The same rule will scale healing and summons.
 - Damage pipeline: skill % of Power → weak (attacker) → crit → Defense; rounded to the nearest whole number once at the end. A hit that deals anything deals at least 1.
 - Lifesteal and Healing Bonus round down. Healing Bonus applies to healing the unit does (Lifesteal now); heal rooms aren't the unit's healing.
-- Placeholder content is today's old numbers ×10: hero 100 HP, goblin 60, archer 40, brute 100, mortar 30; bleed 10 per tick; weak 50%.
 
 ## Stat list
 
@@ -35,6 +34,7 @@ Start with few stats; add a new one only when two or more sources need it. Speed
 - Haste never removes a windup: 0-tick actions would blur into Swift actions. An action whose base windup is 0 (a step) stays 0.
 - Stepwise on purpose. Breakpoints are a feature: players work them out per skill, and meta tree builds can aim for them. A 3-tick windup needs 34% Haste to become 2 ticks; 4 ticks need 25%; 5 ticks need 20%.
 - Haste does not affect recovery.
+- **In the brawl, Haste does almost nothing:** player actions have no windup. So it isn't offered as a reward (D-092). A "fast character" needs another way to be expressed (`open-questions.md`).
 - Skill tooltips show the base and the effective windup (built: on the skill buttons, `windup 3→2`); the player works out breakpoints.
 
 ## Damage
@@ -57,7 +57,7 @@ Start with few stats; add a new one only when two or more sources need it. Speed
 
 - Every skill has a cooldown, default 0 (none). Only strong skills get a real cooldown.
 - The cooldown starts when the action fires (its first active tick) and counts tick ends after that tick: cooldown 3 fired on tick 2 is ready again on tick 6. Skill buttons show the ticks left.
-- Built: **bash** has cooldown 3 (it's the only breaker).
+- Built: **Kick** has cooldown 3.
 - Cancelled or interrupted actions don't trigger the cooldown, unless the skill has the **committed** keyword: its cooldown starts when the action fires or, if it never gets that far, when it is interrupted or cancelled.
 - Other timing changes come from upgrade rooms (per-skill windup/recovery numbers).
 
@@ -83,6 +83,6 @@ How anything changes stats. Three layers, shared by meta nodes, equipment and po
 
 1. **Stats:** the list above, plus numeric effects reused by two or more sources.
 2. **Modifiers:** one shared way for any source to change stats. Built: `{ stat, add }`, summed onto the unit's stats, reduction stats capped at 100; used by level-up bonuses and potions.
-3. **Triggered effects:** event → condition → effect (e.g. onInterrupt, onHit, onWindupStart, onKill, onCounter). A first version is in the brawl prototype (`src/logic/triggers.ts`); the status rule hooks (`keywords.md`, `src/logic/statuses.ts`) are an early form of it.
+3. **Triggered effects:** event → condition → effect (e.g. onInterrupt, onHit, onWindupStart, onKill, onCounter). A first version runs the powers (`src/logic/triggers.ts`); the status rule hooks (`keywords.md`, `src/logic/statuses.ts`) are an early form of it.
 
 - Rule: a number used by two or more sources becomes a stat; anything one-off or conditional is a triggered effect.

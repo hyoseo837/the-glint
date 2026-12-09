@@ -77,11 +77,9 @@ export interface Outcome {
   /** HP the unit loses to hits, before any healing. */
   hpLost: number;
   healed: number;
-  dies: boolean;
-  /** Enemies damaged, the damage, and how many of them die. */
+  /** Enemies damaged, and the damage. Whether anyone dies is left to the player to work out (D-093). */
   hit: number;
   damage: number;
-  kills: number;
   /** Enemies dazed, and explosions set off. */
   dazed: number;
   booms: number;
@@ -93,10 +91,11 @@ export function preview(battle: Battle, choice: Choice): Outcome {
   const copy = structuredClone(battle);
   const before = copy.units.find((u) => u.id === choice.unitId)!;
   const momentum = before.momentum;
-  const out: Outcome = { hpLost: 0, healed: 0, dies: false, hit: 0, damage: 0, kills: 0, dazed: 0, booms: 0, momentum: 0 };
+  const out: Outcome = { hpLost: 0, healed: 0, hit: 0, damage: 0, dazed: 0, booms: 0, momentum: 0 };
   const hurt = new Set<string>();
   for (const e of resolveTurn(copy, [choice])) {
     if (e.type === 'heal' && e.unitId === choice.unitId) out.healed += e.amount;
+    if (e.type === 'hit' && e.unitId === choice.unitId) out.healed += e.healed;
     if (e.type !== 'hit' && e.type !== 'strike') continue;
     if (e.type === 'strike' && (e.kind === 'blast' || e.kind === 'mark')) out.booms++;
     if (e.type === 'hit' && e.unitId === choice.unitId) out.dazed += e.hits.filter((h) => !h.killed && h.statuses.includes('dazed')).length;
@@ -105,9 +104,8 @@ export function preview(battle: Battle, choice: Choice): Outcome {
       else {
         hurt.add(h.unitId);
         out.damage += h.damage;
-        if (h.killed) out.kills++;
       }
     }
   }
-  return { ...out, hit: hurt.size, dies: before.hp <= 0, momentum: before.momentum - momentum };
+  return { ...out, hit: hurt.size, momentum: before.momentum - momentum };
 }

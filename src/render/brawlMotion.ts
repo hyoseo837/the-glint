@@ -3,7 +3,7 @@
 import { type Container, Graphics, type Ticker } from 'pixi.js';
 import type { Unit } from '../logic/battle.ts';
 import { HEX_DIRECTIONS, type Hex } from '../logic/hex.ts';
-import { UNIT_LIFT, tileCenter } from './battleView.ts';
+import { UNIT_LIFT, tileCenter } from './board.ts';
 
 type Point = [x: number, y: number];
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -76,7 +76,8 @@ function streak(layer: Container, ticker: Ticker, [ax, ay]: Point, [bx, by]: Poi
 
 /** An enemy's attack. `landed`: it hit `target`. */
 export function enemyStrike(layer: Container, ticker: Ticker, unit: Unit, target: Unit, landed: boolean): void {
-  if (!landed && unit.kind !== 'brute') {
+  const stomps = unit.kind === 'brute' || unit.kind === 'chief';
+  if (!landed && !stomps) {
     const f = tileCenter(HEX_DIRECTIONS[unit.facing]!);
     const d = Math.hypot(f.x, f.y);
     nudge(unit, [(f.x / d) * 0.35, (f.y / d) * 0.35], 60, 120);
@@ -86,7 +87,7 @@ export function enemyStrike(layer: Container, ticker: Ticker, unit: Unit, target
   if (unit.kind === 'archer') {
     nudge(unit, [-x * 0.12, -y * 0.12], 40, 120);
     streak(layer, ticker, chest(unit), chest(target), 0xffffff, 0.06, 220);
-  } else if (unit.kind === 'brute') {
+  } else if (stomps) {
     nudge(unit, [0, -0.5], 70, 60);
     const c = tileCenter(unit.pos);
     animate(layer, ticker, 260, (g, t) => g.ellipse(c.x, c.y, 3.6 * t, 2.5 * t).stroke({ width: 0.25 * (1 - t) + 0.03, color: 0xff8a5c, alpha: 1 - t }));

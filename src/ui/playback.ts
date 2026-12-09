@@ -48,6 +48,7 @@ export function advance(before: Before, beat: Beat): void {
   const add = (id: string, hp: number) => before.hp.set(id, Math.max(0, (before.hp.get(id) ?? 0) + hp));
   for (const e of beat.events) {
     if (e.type === 'heal') add(e.unitId, e.amount);
+    if (e.type === 'hit') add(e.unitId, e.healed);
     if (e.type !== 'hit' && e.type !== 'strike') continue;
     for (const h of e.hits) {
       add(h.unitId, -h.damage);

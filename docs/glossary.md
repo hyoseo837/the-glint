@@ -9,10 +9,9 @@ Use these terms consistently in code, docs and conversation.
   - **Minor node**: small, mostly stats; connects the tree.
   - **Major node**: big; changes rules or mechanics.
 - **Direction**: one of the ~6 broad regions of the meta tree (sometimes called "classes"). Not a class lock.
-- **Posture**: what an enemy visibly does while winding up an action.
-- **Glint**: the bright star on an enemy's weapon on the tick its hit lands: too late to interrupt, not too late to step away.
+- **Pose**: how an enemy looks while it's about to hit (leaning in, shaking, a pale outline).
 - **Windup / active / recovery**: the three phases of every action, counted in ticks.
-- **Tick**: one step of the shared combat clock (a "turn").
+- **Tick**: one step of the shared combat clock: one turn.
 - **Facing**: the hex direction a unit points, set by its last action. **Front** = facing ± one direction (180°); the rest is the back.
 - **Speed**: fixed unit property that orders enemy resolution within a tick (the player always resolves first). There is no Speed stat.
 - **Stat**: a number on a unit that sources can change (Max HP, Power, Defense, Haste, ...). See `design/stats.md`.
@@ -24,18 +23,20 @@ Use these terms consistently in code, docs and conversation.
 - **Kick**: the classless basic knockback skill, a node near the root of the tree.
 - **Momentum**: the resource earned by fighting and spent on dashes and Unleash.
 - **Intent**: what an enemy will do next, shown above its head.
-- **Dazed** (brawl): can't act and takes 150%. **Marked** (brawl): explodes the next time it's hurt. **Keg** (brawl): an obstacle that explodes when hit or kicked into.
+- **Dazed**: can't act and takes 150%. **Marked**: explodes the next time it's hurt. **Keg**: an obstacle that explodes when hit or kicked into.
 - **Crit**: a hit that deals Crit Damage % of its damage (base 120%). Never random: only from conditions (vulnerable target, back attack, mid-windup target) or skills that say so.
 - **Swift action**: a player action with the swift keyword: no windup or recovery, doesn't advance time, limited by charges.
 - **Interrupt**: a hit during windup that cancels the action. Keywords decide whether it happens.
 - **Status**: a lasting condition on a unit with a duration in ticks (bleed, weak, vulnerable, stun, rooted). See `design/keywords.md`.
-- **Obstacle**: terrain on a tile that blocks movement and/or projectiles (rock: both; pond: movement only).
-- **Projectile**: a hit that travels in straight lines and is stopped by projectile-blocking obstacles. Lobbed hits (mortar) and melee ignore obstacles.
+- **Obstacle**: terrain on a tile that blocks movement and/or projectiles (rocks and kegs block both).
+- **Projectile**: a hit that travels in straight lines and is stopped by projectile-blocking obstacles. Other hits ignore obstacles.
 - **Keyword**: a tag on an action with a rule attached (e.g. unflinching, chip, breaker). See `design/keywords.md`.
-- **Feint**: an action whose posture looks identical to another's but punishes the expected response.
+- **Feint**: an action whose pose looks identical to another's but punishes the expected response.
 - **Augment**: a bonus that lasts only for the current run and amplifies the tree. Smaller than a node.
 - **Level-up bonus**: the stat bonus picked (1 of 3) at each level-up. Lasts the run.
 - **Potion**: a stat buff bought in a shop, drunk at once, lasting a few fights.
 - **Run**: one attempt from act 1 to the end (or death).
+- **Power** (in the menu): a stand-in for a tree node, picked before a run. Not the Power stat.
+- **Practice**: a single fight outside a run, from the menu.
 - **Depth**: the difficulty of a run (1-10), chosen by the player.
 - **Lobby**: the screen outside a run, where runs start and the meta tree and skill loadout live. Not built yet.

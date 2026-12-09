@@ -15,7 +15,7 @@
 - **Weapon nodes** remove Punch and add their own attack as a skill (e.g. "Replaces Punch with Arrow Shot"). Every further weapon adds another attack, and all stay available (e.g. a spellblade with Sword Slash and Fire Blast).
 - **Modifier nodes** apply to every attack with a matching tag (melee, projectile, spell): e.g. Piercing to projectiles, Stunning Blow to melee. An attack's tooltip lists the modifiers on it.
 - *(ideas)* Warrior: more damage, stun; stays a strong close-range hit. Archer: range, piercing. Mage: area damage. Engineer: a node that removes the basic attack entirely in exchange for something big.
-- **Kick** is a classless basic skill (knockback): a node near the root, available before committing to any direction. The brawl prototype gives it to everyone.
+- **Kick** is a classless basic skill (knockback): a node near the root, available before committing to any direction. Until the tree exists, everyone has it.
 
 ## Directions
 

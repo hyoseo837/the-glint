@@ -24,6 +24,7 @@ A hit on a unit that is in its **windup** interrupts (disturbs) that action, dep
 - **chip** (on the hit): deals damage but never interrupts.
 - **breaker** (on the hit): interrupts even an unflinching windup.
 - **committed** (on a skill with a cooldown): its cooldown starts when the action fires, or at the moment it is interrupted or cancelled (built; no content uses it yet).
+- In the fights today: the hero's attacks are chip, so only Kick interrupts (the brute's stomp); the chief's stomp is unflinching.
 
 ## Statuses (built)
 
@@ -45,12 +46,12 @@ A hit can apply any number of statuses, each with a duration in ticks and a pote
 
 ## Knockback (built)
 
-- `knockback: n` on a hit pushes each surviving unit hit up to *n* tiles along the hit's direction, stopping at a unit or the board edge. No collision damage yet.
+- `knockback: n` on a hit pushes each surviving unit hit up to *n* tiles along the hit's direction, stopping at a unit, an obstacle or the board edge. Stopped by something, it takes `collide` % of the attacker's Power (so does a teammate it was pushed into), and a rock, keg or edge can daze it (`combat.md` → Combos).
 - A pushed unit's own attack **moves with it**: same direction, from its new tile. Pushed out of reach, it misses and is left recovering; a long-reach attack can still hit.
 - Knockback alone never cancels an attack. Only interrupts and stun do.
 
 ## Planned
 
-- **frozen** and more statuses; collision damage for knockback.
+- **frozen** and more statuses.
 - **swift**: actions with no windup or recovery that don't advance time; limited by charges; players only (`stats.md`).
 

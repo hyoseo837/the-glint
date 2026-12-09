@@ -50,7 +50,7 @@ export type Effect =
       knockback?: number;
       /** Travels in straight lines from the attacker: tiles behind a projectile-blocking obstacle are safe. */
       projectile?: boolean;
-      /** Knockback stopped by something deals this much damage, to the unit pushed and to a teammate it was pushed into. */
+      /** Knockback stopped by something deals this % of Power, to the unit pushed and to a teammate it was pushed into. */
       collide?: number;
       /** Put on a unit knocked into a rock, a keg or the edge of the board (not into another unit). */
       wallStatuses?: StatusApplication[];
@@ -245,15 +245,6 @@ export function ticksToStrike(unit: Unit): number | null {
   if (unit.current?.action.effect?.type !== 'hit') return null;
   const left = unit.current.action.windup - unit.current.elapsed;
   return left >= 0 ? left : null;
-}
-
-/** Ticks left in the unit's current action, counting the current tick. 0 if idle. */
-export function ticksLeft(unit: Unit): number {
-  return unit.current ? totalTicks(unit.current.action) - unit.current.elapsed : 0;
-}
-
-export function idleUnits(battle: Battle): Unit[] {
-  return battle.units.filter((u) => !u.current);
 }
 
 /** Idle and not prevented by a status (e.g. stun) from starting an action. */
@@ -461,7 +452,7 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
       const other = unitAt(battle, next);
       const slammed = other?.team === victim.team ? [victim, other] : [victim];
       if (!other && effect.wallStatuses) result.statuses.push(...afflict(battle, victim, effect.wallStatuses));
-      if (effect.collide) strike(battle, attacker, 'slam', slammed, () => effect.collide!, [], out);
+      if (effect.collide) strike(battle, attacker, 'slam', slammed, (v) => hitDamage(effect.collide!, attacker.stats, v.stats, false), [], out);
       explodeAt(battle, attacker, next, out);
       break;
     }

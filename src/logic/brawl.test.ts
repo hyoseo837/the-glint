@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BUILDS, FIGHTS, HERO_ID, attackLines, createBrawl } from '../content/brawl.ts';
+import { ACT_1 } from '../content/acts.ts';
+import { BUILDS, FIGHTS, HERO_ID, HERO_STATS, attackLines, createBrawl } from '../content/brawl.ts';
 import { KEG, ROCK } from '../content/obstacles.ts';
 import { type ActionDef, type Battle, type Obstacle, battleResult, createBattle, getUnit } from './battle.ts';
 import { hexBoard, hexToward } from './hex.ts';
@@ -13,7 +14,7 @@ const club: ActionDef = { id: 'club', windup: 0, active: 1, recovery: 1, effect:
 
 /** The prototype's hero at (5,4) with dummies; no enemy acts unless it's given a skill. */
 function arena(dummies: [q: number, r: number, hp?: number][], builds: string[] = [], skills: ActionDef[] = [], obstacles: Obstacle[] = [], heroAt = at(5, 4)): Battle {
-  const { stats, skills: own, triggers } = getUnit(createBrawl(FIGHTS[1]!, BUILDS.filter((b) => builds.includes(b.id))), HERO_ID);
+  const { stats, skills: own, triggers } = getUnit(createBrawl(FIGHTS.find((f) => f.name === 'Horde')!, BUILDS.filter((b) => builds.includes(b.id))), HERO_ID);
   return createBattle(
     hexBoard(8, 5, 5),
     [
@@ -33,8 +34,17 @@ const pickChoice = (b: Battle, id: string, dir?: number, distance?: number): Cho
   return c;
 };
 
-test('every brawl fight can be set up and started', () => {
+test('every fight can be set up and started, and every run tier has fights', () => {
   for (const fight of FIGHTS) enemiesDecide(createBrawl(fight, []));
+  for (const tier of ['fight', 'elite', 'boss'] as const) {
+    assert.ok(ACT_1.encounters[tier].length > 0, tier);
+    for (const name of ACT_1.encounters[tier]) assert.ok(FIGHTS.some((f) => f.name === name), name);
+  }
+});
+
+test('in a run, the hero comes in with its HP and stats', () => {
+  const b = createBrawl(FIGHTS[0]!, [], { hp: 40, stats: { ...HERO_STATS, maxHp: 115, power: 14 } });
+  assert.deepEqual([hero(b).hp, hero(b).stats.maxHp, hero(b).stats.power, hero(b).stats.critDamage], [40, 115, 14, 150]);
 });
 
 test('Punch: one adjacent enemy, free, earns Momentum; every other tap next to you is a step', () => {
@@ -225,7 +235,9 @@ test('two players choose, then everything resolves together', () => {
 test('random play: what a tap shows is what happens, and a saved fight plays on the same', () => {
   for (let seed = 0; seed < 40; seed++) {
     const rng = createRng(seed);
-    const b = createBrawl(FIGHTS[seed % FIGHTS.length]!, BUILDS.filter(() => rng() < 0.35));
+    // Half the time with Lifesteal and more Power, as a run can give.
+    const stats = seed % 2 ? { ...HERO_STATS, lifesteal: 20, power: 14 } : HERO_STATS;
+    const b = createBrawl(FIGHTS[seed % FIGHTS.length]!, BUILDS.filter(() => rng() < 0.35), { hp: 90, stats });
     enemiesDecide(b);
     while (!battleResult(b) && b.tick < 30) {
       const before = JSON.stringify(b);

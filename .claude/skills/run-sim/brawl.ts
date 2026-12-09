@@ -1,9 +1,13 @@
-// Bots for the Momentum brawl prototype (src/content/brawl.ts).
-// Usage: node brawl.ts [fights per cell] [powers: none | all | pairs | e.g. heavy+wind,reaper] [bots] [fights] [part, e.g. 0/4]
-// Prints average HP lost % (a loss = 100) / win % / turns per fight.
+// Bots for the fights (src/content/brawl.ts): single fights, or whole runs with `run` as the first argument.
+// Fights: node brawl.ts [fights per cell] [powers: none | all | pairs | e.g. sword+wind,reaper] [bots] [fights] [part, e.g. 0/4]
+//   prints average HP lost % (a loss = 100) / win % / turns per fight.
+// Runs: node brawl.ts run [runs] [powers per run, e.g. 0,3] [bots]
 
 import { type Battle, type Unit, battleResult } from '../../../src/logic/battle.ts';
-import { BUILDS, FIGHTS, HERO_ID, createBrawl } from '../../../src/content/brawl.ts';
+import { BUILDS, FIGHTS, HERO_ID, HERO_STATS, createBrawl } from '../../../src/content/brawl.ts';
+import { ACT_1 } from '../../../src/content/acts.ts';
+import { GROWTH } from '../../../src/content/growth.ts';
+import { buyPotion, currentRoom, enterRoom, finishFight, heroStats, leaveShop, newRun, nextRooms, pickLevelUp } from '../../../src/logic/run.ts';
 import { hexDistance } from '../../../src/logic/hex.ts';
 import { type Rng, createRng, pick } from '../../../src/logic/random.ts';
 import { type Choice, enemiesDecide, legalChoices, resolveTurn } from '../../../src/logic/turn.ts';
@@ -63,6 +67,8 @@ const BOTS: Record<string, Bot> = {
       return battleResult(x) ? safe(x) : Math.max(...options(x).map((d) => safe(after(x, d))));
     }),
   /** Plans three turns ahead and trades. */
+  /** Sometimes careless: a player having a casual go. */
+  casual: (b, rng) => (rng() < 0.35 ? BOTS.naive! : BOTS.trader!)(b, rng),
   trader: (b) => {
     let lines = options(b).map((first) => ({ first, b: after(b, first) }));
     for (let depth = 1; depth < 3; depth++) {
@@ -73,7 +79,54 @@ const BOTS: Record<string, Bot> = {
   },
 };
 
-const runs = Number(process.argv[2] ?? 8);
+/** Plays one fight to the end. */
+function fight(b: Battle, name: string, rng: Rng): Battle {
+  enemiesDecide(b);
+  while (!battleResult(b) && b.tick < MAX_TURNS) resolveTurn(b, [rng() < SLIP ? pick(rng, options(b)) : BOTS[name]!(b, rng)]);
+  return b;
+}
+
+/** Whole runs of act 1 with the real map, rewards, level-ups and shop: `run [runs] [powers per run] [bots]`. */
+function runs(n: number, powers: number, bots: string[]): void {
+  for (const name of bots) {
+    let [won, turns, levels] = [0, 0, 0];
+    const died: Record<string, number> = {};
+    for (let seed = 0; seed < n; seed++) {
+      const rng = createRng(seed * 7919 + 1);
+      const picks = BUILDS.filter((b) => !b.noAttack).sort(() => rng() - 0.5).slice(0, powers);
+      const run = newRun(ACT_1, GROWTH, seed + 1, HERO_STATS, picks.map((b) => b.id));
+      while (run.state !== 'won' && run.state !== 'lost') {
+        if (run.state === 'levelUp') pickLevelUp(run, Math.floor(rng() * run.offer.length));
+        else if (run.state === 'shop') {
+          for (const p of run.growth.potions) if (run.gold >= p.price) buyPotion(run, p.id);
+          leaveShop(run);
+        } else {
+          // Rests when hurt, elites when healthy, shops with gold.
+          const max = heroStats(run).maxHp;
+          const value = (t: string) => (t === 'heal' ? (run.hp < max * 0.6 ? 3 : 0) : t === 'elite' ? (run.hp > max * 0.75 ? 2 : -1) : t === 'shop' ? (run.gold >= 40 ? 2.5 : 0.5) : 1);
+          const room = best(nextRooms(run), (r) => value(r.type) + rng() * 0.1);
+          enterRoom(run, room.id);
+          if (run.state !== 'fight') continue;
+          const b = fight(createBrawl(FIGHTS.find((f) => f.name === room.encounter)!, picks, { hp: run.hp, stats: heroStats(run) }), name, rng);
+          turns += b.tick;
+          const won = battleResult(b) === 'won';
+          if (!won) died[room.encounter!] = (died[room.encounter!] ?? 0) + 1;
+          finishFight(run, won ? heroOf(b)!.hp : 0);
+        }
+      }
+      if (run.state === 'won') won++;
+      levels += run.level;
+    }
+    console.log(`${powers} powers, ${name.padEnd(8)} won ${Math.round((won / n) * 100)}% of runs · ${Math.round(turns / n)} turns a run · level ${(levels / n).toFixed(1)} · lost to ${JSON.stringify(died)}`);
+  }
+}
+
+if (process.argv[2] === 'run') {
+  for (const powers of (process.argv[4] ?? '0,3').split(',')) runs(Number(process.argv[3] ?? 50), Number(powers), (process.argv[5] ?? 'casual,trader').split(','));
+  process.exit(0);
+}
+
+const count = Number(process.argv[2] ?? 8);
 const wanted = process.argv[3] ?? 'none';
 const bots = (process.argv[4] ?? 'naive,avoider,avoider2,trader').split(',');
 const fights = FIGHTS.filter((f) => (process.argv[5] ?? 'Horde,Surrounded,Swarm').split(',').includes(f.name));
@@ -85,14 +138,11 @@ for (const [i, builds] of sets.entries()) {
   if (builds.some((b) => b.noAttack) && builds.some((b) => b.weapon)) continue;
   for (const name of bots) {
     const row = [builds.map((b) => b.name).join('+') || 'none', name];
-    for (const fight of fights) {
+    for (const f of fights) {
       let [lost, won, turns, stuck] = [0, 0, 0, 0];
-      const n = runs;
+      const n = count;
       for (let seed = 0; seed < n; seed++) {
-        const rng = createRng(seed);
-        const b = createBrawl(fight, builds);
-        enemiesDecide(b);
-        while (!battleResult(b) && b.tick < MAX_TURNS) resolveTurn(b, [rng() < SLIP ? pick(rng, options(b)) : BOTS[name]!(b, rng)]);
+        const b = fight(createBrawl(f, builds), name, createRng(seed));
         const result = battleResult(b);
         if (result === 'won') won++;
         if (!result) stuck++;

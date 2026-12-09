@@ -15,8 +15,8 @@ const ROOM_LOOK: Record<RoomType, { color: number; letter: string }> = {
 const ROUTE_COLOR = 0x4f8cff;
 const EDGE_COLOR = 0x4a4a58;
 const BACKGROUND = 0x15151c;
-/** Pixels kept clear above and below the map (HUD on top). */
-const MARGIN_TOP = 130;
+/** Pixels kept clear above and below the map. */
+const MARGIN_TOP = 30;
 const MARGIN_BOTTOM = 40;
 /** Largest spacing between columns and floors, in pixels. */
 const MAX_GAP_X = 110;

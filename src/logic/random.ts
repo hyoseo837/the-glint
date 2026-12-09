@@ -23,6 +23,16 @@ export function pick<T>(rng: Rng, items: readonly T[]): T {
   return items[randInt(rng, items.length)]!;
 }
 
+/** A shuffled copy. */
+export function shuffled<T>(rng: Rng, items: readonly T[]): T[] {
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = randInt(rng, i + 1);
+    [out[i], out[j]] = [out[j]!, out[i]!];
+  }
+  return out;
+}
+
 /** Picks a key with chance proportional to its weight. */
 export function pickWeighted<K extends string>(rng: Rng, weights: Partial<Record<K, number>>): K {
   const entries = Object.entries(weights) as [K, number][];

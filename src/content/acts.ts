@@ -1,9 +1,9 @@
 // Act content: how each act's run map is built. Tuning knobs for map size and room mix live here.
 
 import type { ActConfig, FightTier } from '../logic/run.ts';
-import { ENCOUNTERS } from './encounters.ts';
+import { FIGHTS } from './brawl.ts';
 
-const pool = (tier: FightTier) => ENCOUNTERS.filter((e) => e.tier === tier).map((e) => e.name);
+const pool = (tier: FightTier) => FIGHTS.filter((f) => f.tier === tier).map((f) => f.name);
 
 export const ACT_1: ActConfig = {
   floors: 9, // + the boss = 10 rooms per route

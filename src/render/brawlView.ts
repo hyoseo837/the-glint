@@ -7,7 +7,7 @@ import { hexKey } from '../logic/path.ts';
 import { hitDamage } from '../logic/stats.ts';
 import { hasRule } from '../logic/statuses.ts';
 import { MAX_MOMENTUM } from '../logic/triggers.ts';
-import { SQUASH, UNIT_LIFT, drawBlock, fit, hexToGround, tileCenter, tileCorners } from './battleView.ts';
+import { SQUASH, UNIT_LIFT, drawBlock, fit, hexToGround, tileCenter, tileCorners } from './board.ts';
 import { leanOf, nudgeOf } from './brawlMotion.ts';
 import { hoverable } from './hover.ts';
 import { type Project, drawPosture, lookOf } from './postures.ts';
@@ -56,6 +56,7 @@ const LOOK: Record<string, { color: number; edge: number; radius: number }> = {
   flailer: { color: 0xd98a3a, edge: 0x7d4a17, radius: 0.42 },
   archer: { color: 0xa678d6, edge: 0x5b3a82, radius: 0.36 },
   brute: { color: 0xb5484f, edge: 0x64222a, radius: 0.66 },
+  chief: { color: 0x8a2f6e, edge: 0xf2c94c, radius: 0.75 },
 };
 const lookFor = (unit: Unit) => LOOK[unit.team === 'player' ? 'hero' : (unit.kind ?? 'goblin')]!;
 
@@ -120,7 +121,7 @@ export function drawBrawl(root: Container, battle: Battle, width: number, height
     });
     root.addChild(target, halo);
     const c = tileCenter(tap.tile);
-    if (tap.cost) labels.addChild(boldText(tap.cost, 0xff6b5c, tap.cost === 'DEATH' ? 0.28 : 0.42, size, c.x, c.y + 0.3));
+    if (tap.cost) labels.addChild(boldText(tap.cost, 0xff6b5c, 0.42, size, c.x, c.y + 0.3));
     if (tap.gain) labels.addChild(boldText(tap.gain, 0xffd76a, 0.3, size, c.x, c.y + (tap.cost ? 0.62 : 0.36)));
   }
   // Enemies and kegs out of reach can be hovered too.
@@ -297,8 +298,7 @@ function drawUnit(unit: Unit, battle: Battle, size: number, show: BrawlShow, her
 
   const posture = lookOf(unit);
   const own = events.find((e) => e.type === 'hit' && e.unitId === unit.id);
-  // The glint's star goes nowhere: with this many attackers, the pale outline says enough.
-  if (posture) drawPosture(body, new Container(), unit, posture, battle, own, size, project, ux, uy);
+  if (posture) drawPosture(body, unit, posture, battle, own, size, project, ux, uy);
   else {
     const g = new Graphics();
     g.circle(0, -up, look.radius * size).fill(look.color).stroke({ width: (striking ? 0.1 : 0.07) * size, color: striking ? 0xfff3c8 : look.edge });
@@ -321,7 +321,7 @@ function drawUnit(unit: Unit, battle: Battle, size: number, show: BrawlShow, her
       g.moveTo(ax, ay).lineTo(sx, sy).lineTo(cx, cy).stroke({ width: 0.03 * size, color: 0xe8e0d0 });
       if (striking) g.moveTo(sx, sy).lineTo(...px(1.05, 0, UNIT_LIFT)).stroke({ width: 0.06 * size, color: 0xffffff });
     }
-    if (kind === 'brute') {
+    if (kind === 'brute' || kind === 'chief') {
       // One foot up while the stomp is coming.
       const lift = striking ? 0.5 : winding ? 0.3 : 0;
       g.ellipse(-0.3 * size, 0, 0.22 * size, 0.14 * size).ellipse(0.34 * size, -lift * size, 0.24 * size, 0.16 * size).fill(look.edge);

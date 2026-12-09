@@ -19,7 +19,7 @@ The meta tree is the core of build-crafting (`progression.md`). Variety within a
   - *(idea)* Heal: restores HP (final amount undecided; built value below).
   - *(idea)* Event: a short choice with risk and reward.
 - **Length (target):** 3 acts × ~30 minutes ≈ 1.5 hours per full run, with ~10 rooms per act. This is an estimate to revisit once real fight lengths are known.
-- **Save and resume anywhere,** including mid-fight. Not built yet.
+- **Save and resume anywhere,** including mid-fight: built (browser storage, saved every turn and every room).
 
 ## Run map (built: first slice)
 
@@ -27,10 +27,12 @@ The meta tree is the core of build-crafting (`progression.md`). Variety within a
 - **Generation:** 4 routes climb from random columns of a 5-wide grid, each floor moving to the same column or a neighbor, never crossing another route. Routes that land on the same room merge. At least two starting rooms. Seeded, so a map can be reproduced.
 - **Room types so far:** fight, elite, heal, shop, boss. Upgrade and event are added when they're built.
   - Floors 1–2: fights only. Last floor before the boss: heal. In between: fight 6 : elite 2 : heal 2 : shop 2.
-  - Fight rooms draw normal encounters, elite rooms elite ones, the boss room a boss encounter (each encounter is tagged with its tier).
+  - Fight rooms draw normal fights, elite rooms elite ones, the boss room a boss fight (each fight is tagged with its tier; list in `battle-ui.md` → Fights). Each pool is shuffled once per map and dealt out by position, so a route rarely meets the same fight twice in a row.
 - **HP carries over** between fights. A heal room restores 30% of max HP (rounded up).
-- The run is lost when the hero falls, won when the boss is beaten; then a new run starts.
-- **Map screen:** drawn bottom to top; rooms are letters in circles (F, E, H, S, B). The HUD shows level, XP, HP, gold, the hero's stats and active potions. Rooms you can enter are outlined white and numbered: tap one or press its number. The route taken is drawn in blue; skipped rooms fade.
+- **A death ends the run.** It's won when the boss is beaten. Either way, back to the menu.
+- **Before a run:** pick up to 3 powers in the menu (stand-ins for the tree, `combat.md`). They stay as they are until the run is over. A run can be abandoned from the menu.
+- After a won fight: straight to the map (or a level-up), with one line saying what it paid.
+- **Map screen:** drawn bottom to top; rooms are letters in circles (F, E, H, S, B). The top bar shows HP, level, XP, gold and active potions. Rooms you can enter are outlined white and numbered: tap one or press its number. The route taken is drawn in blue; skipped rooms fade.
 - All numbers are knobs in `src/content/acts.ts`.
 
 ## Difficulty
@@ -69,8 +71,9 @@ Not built yet. Bonuses that last only for the current run, so each run can push 
 - **Built:**
   - Winning a fight pays XP and gold: fight 10 XP / 15 gold, elite 25 XP / 35 gold. The boss ends the run and pays nothing. A lost fight pays nothing.
   - Level 0 → 1 needs 20 XP, then 30, 40, ... (+10 each); leftover XP carries over.
-  - **Each level-up: pick 1 of 3 stat bonuses**, drawn at random (no repeats within one offer) from: +15 Max HP, +2 Power, +15 Defense, +5% Haste, +20% Crit Damage, +8% Lifesteal, +10% Tenacity, +10% Cooldown Reduction. A Max HP bonus also heals by the same amount. Several level-ups at once are picked one after another. Bonuses last the whole run.
-  - Reduction stats come in small steps, since they're meant to be hard to get.
+  - **Each level-up: pick 1 of 3 stat bonuses**, drawn at random (no repeats within one offer) from: +15 Max HP, +4 Power, +15 Defense, +8% Lifesteal. A Max HP bonus also heals by the same amount. Several level-ups at once are picked one after another. Bonuses last the whole run. Offers are seeded, so reloading can't reroll one.
+  - Only stats that change a brawl are offered: Haste, Cooldown Reduction, Tenacity and Crit Damage barely do (D-092).
+  - Kept until augments arrive, which may replace them.
   - Numbers are knobs in `src/content/acts.ts` (rewards) and `src/content/growth.ts` (XP curve, bonus pool, potions).
 - **Undecided:** whether in-run levels stay at all (see Open questions).
 
@@ -84,10 +87,10 @@ Not built yet. Bonuses that last only for the current run, so each run can push 
 - **Equipment** affects stats only (modifiers, `stats.md`), never mechanics. It's a light layer. Meta nodes can still play with slots (e.g. "Two Heads!" → wear two helmets).
 - **Potions** are drunk immediately on purchase (no inventory) and give a temporary buff for the next few fights. No permanent upgrades from potions. Meta nodes can extend potion duration.
 - **Built:** shop rooms sell potions only (equipment comes later). Gold comes from fights.
-  - **Strength** +3 Power, **Iron skin** +50 Defense (40 gold each), **Swiftness** +34% Haste (50 gold, the 3 → 2 tick breakpoint). Each lasts 3 fights.
+  - **Strength** +5 Power, **Iron skin** +50 Defense, 40 gold each. Each lasts 3 fights.
   - Potions are stat modifiers. Only fight, elite and boss rooms count down a potion; heal and shop rooms don't. A lost fight still counts.
   - Each potion is sold once per shop visit. Drinking one that's still active refreshes it to full duration (no stacking).
-  - Shop screen: numbered potions (tap or press the number, greyed out when sold or too expensive), Enter or [leave] to go back to the map.
+  - Shop screen: tap a potion (greyed out when sold or too expensive), then Leave.
 
 ## Open questions
 

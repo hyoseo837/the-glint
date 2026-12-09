@@ -227,7 +227,7 @@ Status: Active (vulnerable's effect superseded by D-054)
 - **Why:** the user wants many conditions that act on units over time and must stay easy to extend.
 
 ### D-043 · 2026-11-15 · Mid-run save between rooms, not mid-battle
-Status: Superseded by D-078
+Status: Superseded by D-078 (save anywhere built in D-092)
 - **Decision:** the run is saved between rooms. Battles aren't saved; returning mid-fight restarts that fight from its start.
 - **Why:** the user doesn't need mid-battle saves, and saving at room boundaries is much simpler (battle state never has to be stored or migrated).
 
@@ -322,7 +322,7 @@ Status: Active
 - **Why:** the user chose % of Power, the ×10 rescale and the bash cooldown. % of Power scales attacks, heals and summons by one ratio.
 
 ### D-061 · 2026-11-16 · In-run growth: XP, level-up picks, gold, shop with potions
-Status: Active (augment parts superseded by D-063)
+Status: Active (augment parts superseded by D-063; bonus pool and potions superseded by D-092)
 - **Decision:** winning fights pays XP and gold (fight 10/15, elite 25/35, boss nothing). Levels need 20, 30, 40, ... XP. Each level-up offers 3 random stat bonuses from a pool; the player picks one, and it lasts the run (Max HP bonuses also heal). Shop rooms join the map (weight 2, like heal) and sell potions only: Strength +3 Power, Iron skin +50 Defense, Swiftness +34% Haste, 3 fights each. Only fights count potions down. Augments stay postponed.
 - **Claude's defaults:** the bonus pool and sizes (reduction stats in small steps), potion prices (40/40/50), each potion sold once per shop visit, drinking an active potion refreshes it instead of stacking, a lost fight still counts down potions.
 - **Why:** the user chose pick-1-of-3 level-ups, the XP/gold numbers, the three potions and fights-only duration. Potions need a shop to spend gold in; selling only potions keeps it small until equipment exists.
@@ -519,3 +519,18 @@ Status: Active
 Status: Active
 - **Decision:** glint.hyoseo.dev is hosted on Cloudflare Pages. Only the `stable` branch deploys there, updated only when the user says a version feels good. Other branches get Cloudflare's preview URLs. Claude's suggestion: each stable release is a SemVer tag (D-026), and `stable` only points at tagged commits.
 - **Why:** the last stable version is always playable, and previews allow testing on a tablet.
+
+### D-092 · 2026-12-08 · The brawl is the game; the old combat is gone
+Status: Active
+- **Decision:** the brawl replaces the old combat completely, at once rather than as a last step: the old combat's code, tests, page and docs are deleted (v0.1.0 keeps them in git history). The game opens on the menu; a new player gets the first fight first. Approved defaults from the plan: a death ends the run; powers are picked before a run and stay picked; level-ups stay until augments arrive. Claude's calls:
+  - Run fights are new fights for the act (7 fights, 2 elites, and a stand-in boss, Warband with a 200 HP unflinching chief); First fight, Swarm and Flood are practice only.
+  - Level-up bonuses are only stats that change a brawl: +15 Max HP, +4 Power, +15 Defense, +8% Lifesteal. Potions: Strength +5 Power, Iron skin +50 Defense; Swiftness is dropped. Haste and other speed stats barely do anything in the brawl, so they're not offered.
+  - The hero has Crit Damage 150% everywhere; collisions deal a % of Power, so they grow with it.
+  - **Save anywhere is built:** the run and the fight in progress are saved together after every room and every turn, so closing the page mid-fight resumes in the middle of it. The run keeps one seed for everything random, so a reload can't reroll the map or an offer. This replaces D-043's saves between rooms only (already superseded by D-078's goal).
+- **Why:** the user asked to replace the old game completely as part of this work. Bots measured that the dropped bonuses changed nothing, and that today's practice fights were too hard as a whole act.
+- **Replaces:** D-061's bonus pool and potions.
+
+### D-093 · 2026-12-08 · Previews don't say who dies
+Status: Active
+- **Decision:** tap previews keep the HP a tap costs and the damage it deals, but never say in advance that anyone will die: no "DEATH" for the hero, no "KO" counts for enemies, on tiles, buttons or in the hover text. Kept for now, as they're not death indicators as such: the heal shown in the hover text (a kill heals 3, so it can give a kill away), "BOOM" when a Reaper kill would explode, and the enemy HP bars and damage numbers, from which a kill can be worked out. No change to enemies.
+- **Why:** playtest: with exact damage and deaths shown, a no-powers run to the boss was fun but a little too easy. Working out whether a hit kills is a decision worth keeping. Damage numbers stay: they're a core pillar. Depth 1 is meant to be easy, and the depths will handle difficulty later.

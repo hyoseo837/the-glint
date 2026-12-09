@@ -1,5 +1,4 @@
-// How enemies look while they fight: the posture that tells the player what's coming, and the
-// glint on the tick it lands. Placeholder shapes until there's art. See docs/design/combat.md.
+// How the goblin looks while it fights: a pose per phase of its attack. Placeholder shapes until there's art.
 
 import { Container, Graphics } from 'pixi.js';
 import { type Battle, type TickEvent, type Unit, phaseOf, ticksToStrike } from '../logic/battle.ts';
@@ -52,7 +51,7 @@ const SKIN = 0x7fb04f;
 const SKIN_DARK = 0x4f7a2e;
 const WOOD = 0x9a6a3a;
 const WOOD_DARK = 0x5c3d1e;
-/** Outline of whoever's glint is showing, so it's clear whose it is in a crowd. */
+/** Outline of a goblin about to strike, so it's clear who in a crowd. */
 const GLINT_EDGE = 0xfff3c8;
 
 export function lookOf(unit: Unit): Look | undefined {
@@ -68,8 +67,6 @@ interface Memory {
   pose: Tween;
   /** The tick whose hit has already been shown: the weapon stays down for the rest of it. */
   struckTick: number;
-  /** When the glint appeared, or null. */
-  glintSince: number | null;
 }
 const memories = new WeakMap<Unit, Memory>();
 
@@ -86,13 +83,12 @@ function poseName(unit: Unit, battle: Battle, event: TickEvent | undefined, memo
 }
 
 /**
- * Adds the enemy's figure to `parent`, and its glint (if any) to `above`. Both must be centered on
+ * Adds the enemy's figure to `parent`, which must be centered on
  * the unit's tile and scaled to pixels; `size` is the hex size in pixels. `down` is how far the
  * unit faces towards the camera (-1 away, 1 towards), `right` how far it faces right.
  */
 export function drawPosture(
   parent: Container,
-  above: Container,
   unit: Unit,
   look: Look,
   battle: Battle,
@@ -103,7 +99,7 @@ export function drawPosture(
   down: number,
 ): void {
   let memory = memories.get(unit);
-  if (!memory) memories.set(unit, (memory = { pose: tweenTo(look.rest), struckTick: -1, glintSince: null }));
+  if (!memory) memories.set(unit, (memory = { pose: tweenTo(look.rest), struckTick: -1 }));
   const name = poseName(unit, battle, event, memory);
   if (name === 'strike') memory.struckTick = battle.tick;
 
@@ -145,30 +141,6 @@ export function drawPosture(
   };
   place();
   body.onRender = place;
-
-  if (!glinting) {
-    memory.glintSince = null;
-    return;
-  }
-  const since = (memory.glintSince ??= performance.now());
-  const glint = new Container();
-  const star = drawStar(size);
-  const ring = new Graphics().circle(0, 0, size).stroke({ width: size * 0.06, color: 0xffffff });
-  glint.addChild(ring, star);
-  above.addChild(glint);
-  const shine = () => {
-    const age = performance.now() - since;
-    glint.position.set(...place());
-    // Pops in big, then pulses slowly for as long as the player thinks.
-    const pop = Math.min(1, age / 260);
-    star.scale.set(pop < 1 ? 1.7 * Math.sin(pop * Math.PI * 0.8) : 1 + 0.12 * Math.sin(age / 190));
-    star.rotation = (1 - pop) * -0.8;
-    const spread = Math.min(1, age / 420);
-    ring.scale.set(0.15 + spread * 0.9);
-    ring.alpha = 1 - spread;
-  };
-  shine();
-  glint.onRender = shine;
 }
 
 /** A club lying along +x, one hex size long, grip at the origin. */
@@ -201,23 +173,4 @@ function drawGoblin(size: number, right: number, down: number, edge: number): Gr
   for (const e of eyes) g.circle((right * 0.24 + e) * s, (-0.08 + down * 0.08) * s, 0.045 * s);
   g.fill(0x1a1a1a);
   return g.ellipse(right * 0.42 * s, (0.06 + down * 0.1) * s, 0.15 * s, 0.1 * s).fill(SKIN_DARK);
-}
-
-/** The glint: a four-pointed star with a soft glow. */
-function drawStar(size: number): Container {
-  const s = size;
-  const glow = new Graphics()
-    .circle(0, 0, 0.5 * s)
-    .fill({ color: 0xffe9a0, alpha: 0.16 })
-    .circle(0, 0, 0.3 * s)
-    .fill({ color: 0xfff3c8, alpha: 0.3 });
-  glow.blendMode = 'add';
-  const rays = new Graphics()
-    .star(0, 0, 4, 0.38 * s, 0.08 * s, Math.PI / 4)
-    .fill(0xffe9a0)
-    .star(0, 0, 4, 0.75 * s, 0.1 * s)
-    .fill(0xffffff);
-  const star = new Container();
-  star.addChild(glow, rays);
-  return star;
 }

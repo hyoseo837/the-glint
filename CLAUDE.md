@@ -1,6 +1,6 @@
 # The Glint: A Turn-Based Roguelike (working title)
 
-A hobby turn-based roguelike for the web. Stage: **early combat slice + first run map** (arena, clock, movement, hits, interrupts, facing, statuses, obstacles, enemy AI, stat system, one-act branching map with fight/elite/heal/shop/boss rooms, XP/levels/gold/potions built). Next: making the Momentum brawl prototype the main game; then the lobby and the meta tree. Art is postponed.
+A hobby turn-based roguelike for the web. Stage: **the Momentum brawl inside a one-act run** (one-tap turns against a crowd, powers picked before a run as stand-ins for the tree, a branching map with fight/elite/rest/shop/boss rooms, XP/levels/gold/potions, saving mid-fight). Next: playtesting the run; then the lobby and the meta tree. Art is postponed.
 
 **Pillars, in priority order** (details: `docs/design/overview.md`):
 1. A skill tree complex enough to build a character that's truly your own.
@@ -17,11 +17,10 @@ Dev environment: WSL + nvm (`nvm use`), project on the WSL filesystem, dev serve
 | When you need... | Read |
 |---|---|
 | The pitch, pillars, and which design doc covers what | `docs/design/overview.md` |
-| Combat rules | `docs/design/combat.md` |
-| Stats, damage, crits, cooldowns, Haste, effect system | `docs/design/stats.md` |
+| Combat rules: turns, the hero, powers, combos, enemies | `docs/design/combat.md` |
+| Stats, damage, crits, cooldowns, effect system | `docs/design/stats.md` |
 | Action keywords, statuses, interrupts | `docs/design/keywords.md` |
-| The combat being developed (prototype) | `docs/design/brawl-prototype.md` |
-| Battle controls, playback, feedback, encounters | `docs/design/battle-ui.md` |
+| Battle controls, playback, feedback, the fights | `docs/design/battle-ui.md` |
 | Run map, rooms, levels, shop | `docs/design/run.md` |
 | Meta tree, points, account identity | `docs/design/progression.md` |
 | Co-op / world & art | `docs/design/coop.md`, `docs/design/world-art.md` |

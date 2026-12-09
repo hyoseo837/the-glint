@@ -30,26 +30,27 @@
 
 - **Code layout:**
   - `src/logic/` game rules, no PixiJS or DOM; tests sit next to each file (`*.test.ts`).
-    - `hex.ts` axial hex math (directions, rotation, lines, boards) · `battle.ts` battle state, actions, hits, obstacles, the tick clock · `keywords.ts` interrupt rules · `statuses.ts` status rules · `ai.ts` enemy decisions · `path.ts` walking distances (BFS) · `run.ts` run map generation and run state (rooms, HP, win/lose) · `random.ts` seeded RNG · `stats.ts` stats, modifiers, damage and percent formulas · `growth.ts` XP curve, level-up offers, potion timers.
-  - `src/content/` content data: `actions.ts`, `units.ts`, `obstacles.ts`, `encounters.ts`, `acts.ts` (map size, room mix, rewards), `growth.ts` (XP curve, level-up bonuses, potions).
-  - `src/render/` PixiJS drawing: `battleView.ts` (board, units, obstacles, threats, input tiles), `postures.ts` (enemy postures and the glint), `tween.ts` (smooth movement that survives redraws), `popups.ts` (combat text), `mapView.ts` (run map), `menuView.ts` (level-up pick and shop).
-  - `src/input/arrows.ts` arrow-key directions. `proto.html` + `src/proto.ts` + `src/proto.css` are the brawl prototype (a second page, listed in `vite.config.ts`), with `logic/turn.ts`, `logic/triggers.ts`, `content/brawl.ts`, `render/brawlView.ts`, `render/brawlMotion.ts` (lunges and other effects), `render/hover.ts` (hover, or hold on touch) and `src/proto/` (menu, info cards, first-fight prompts, playback timing). `src/main.ts` wires logic, views and input; switches between map, menus and fights; holds the playback loop.
+    - `hex.ts` axial hex math (directions, rotation, lines, boards) · `battle.ts` battle state, actions, hits, obstacles, the tick clock · `keywords.ts` interrupt rules · `statuses.ts` status rules · `ai.ts` enemy decisions · `path.ts` walking distances (BFS) · `turn.ts` one full turn (player, then enemies, then enemies decide) and previews · `triggers.ts` Momentum and power triggers · `run.ts` run map generation and run state (rooms, HP, powers, win/lose; one seed for everything random) · `random.ts` seeded RNG · `stats.ts` stats, modifiers, damage and percent formulas · `growth.ts` XP curve, level-up offers, potion timers.
+  - `src/content/` content data: `brawl.ts` (hero, attacks, powers, enemies, fights), `obstacles.ts`, `acts.ts` (map size, room mix, rewards, fight pools), `growth.ts` (XP curve, level-up bonuses, potions).
+  - `src/render/` PixiJS drawing: `board.ts` (hex geometry, tiles, rocks), `brawlView.ts` (the fight: units, intents, tappable tiles), `brawlMotion.ts` (lunges and other effects), `postures.ts` (the goblin's poses), `tween.ts` (smooth movement that survives redraws), `popups.ts` (combat text), `mapView.ts` (run map), `hover.ts` (hover, or hold on touch).
+  - `src/ui/` DOM screens and helpers: `menu.ts` (menu, level-up, shop), `cards.ts` (info cards), `coach.ts` (first-fight prompts), `playback.ts` (turn timing).
+  - `index.html` + `src/style.css`: the page. `src/main.ts` wires logic, views and input; switches between menu, map, rooms and fights; saves; holds the playback loop.
 - **Game logic is plain TypeScript** with no PixiJS or DOM imports. It must run and be tested in Node.
 - Rendering (PixiJS) only reads game state and sends player input; it never owns rules.
-- **Ticks yield events:** `tickSteps` resolves a tick one unit at a time and yields a `TickEvent` (move, hit, status) after each, with state updated up to that point. The view plays events in order; animations hook in there. `tick` runs it all at once (tests, simulations).
+- **Turns yield events:** `teamSteps` resolves a team's part of a turn one unit at a time and yields its `TickEvent`s (move, hit, strike, status) after each, with state updated up to that point. The view plays them in order; animations hook in there. `resolveTurn` runs it all at once (tests, simulations).
 - **Randomness is seeded** (`random.ts`), never `Math.random`, so maps and rewards can be reproduced from a seed (tests, saves).
 - **Data-driven:** skills, units, nodes, rooms and encounters are plain data. Add content as data, not as special-case code.
 
 ## Persistence
 
-- **Save anywhere:** the run and the current fight are saved, so quitting mid-fight resumes in the middle of it. Built in the brawl prototype only (browser storage).
+- **Save anywhere:** the run and the current fight are saved in browser storage under one key, after every room and at the start of every turn, so quitting mid-fight resumes in the middle of it. The run's map and offers come from its seed. A save with another format version is dropped (a new run).
 - Browser storage can be wiped, which is fatal for a long-term meta tree. Cloud save will be needed eventually.
 
 ## Hosting
 
 Cloudflare Pages builds the GitHub repo. The user sets it up and owns the dashboard.
 
-- **https://glint.hyoseo.dev** is the `stable` branch, and nothing else. The prototype is at `/proto` (Cloudflare drops the `.html`).
+- **https://glint.hyoseo.dev** is the `stable` branch, and nothing else.
 - **Every other pushed branch** gets a preview at `<branch>.<project>.pages.dev`, with `/` in the branch name as `-`. Public, but hidden from search engines.
 - **Settings:** production branch `stable`, build command `npm run build`, output folder `dist`, no variables. Node comes from `.nvmrc`.
 - Saves belong to one address, so a preview never touches the saves on glint.hyoseo.dev. Use a preview's branch address, not its per-build one, or each build starts without saves.
@@ -71,7 +72,7 @@ Cloudflare Pages builds the GitHub repo. The user sets it up and owns the dashbo
 ## Testing
 
 - Unit tests for game logic (`node:test`, next to the code).
-- Simulations in Node to catch crashes and get rough balance numbers. Judge balance by average HP lost per fight as well as win rate, since HP carries over between rooms; the reader bot is an upper bound on how well a person plays. `node .claude/skills/run-sim/sim.ts` (the `run-sim` skill) plays each encounter with an idle player and, 500 times each, a random one and a simple heuristic one (dodge threatened tiles, attack if it lands, else approach), and 20 times with a reader that plans 8 ticks ahead but slips up 10% of the time. `brawl.ts` next to it does the brawl prototype.
+- Simulations in Node to catch crashes and get rough balance numbers. Judge balance by HP lost per fight as well as win rate, since HP carries over between rooms. `.claude/skills/run-sim/brawl.ts` (the `run-sim` skill) plays single fights or whole runs with bots: a careless one, careful ones that look ahead, and a casual mix.
 - Deliberate shortcuts are marked in code with `ponytail:` comments naming the limit and the upgrade path (`grep -rn "ponytail:" src`).
 
 ## Skills

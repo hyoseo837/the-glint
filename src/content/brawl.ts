@@ -1,14 +1,15 @@
-// The "Momentum brawl" combat prototype (proto.html): one tap is one full turn against a crowd.
+// The fights: the hero, powers, enemies and fights. One tap is one full turn against a crowd.
 // Player actions are 0/1/0, so the player is never locked in.
 
-// How fights look and read: src/render/brawlView.ts and src/proto.ts.
+// How fights look and read: src/render/brawlView.ts and src/main.ts.
 
 import type { ActionDef, AttackTag, Battle, Effect, UnitSpec } from '../logic/battle.ts';
+import type { FightTier } from '../logic/run.ts';
+import { BASE_STATS, type Stats } from '../logic/stats.ts';
 import { createBattle } from '../logic/battle.ts';
 import { type Hex, hexBoard, hexDistance } from '../logic/hex.ts';
 import type { StatusApplication } from '../logic/statuses.ts';
 import type { Trigger } from '../logic/triggers.ts';
-import { STEP } from './actions.ts';
 import { KEG, ROCK } from './obstacles.ts';
 
 export const HERO_ID = 'hero';
@@ -26,6 +27,10 @@ const LINE = [2, 3, 4, 5].map((n) => hex(n, 0));
 // --- The hero -------------------------------------------------------------------------------
 
 const INSTANT = { windup: 0, active: 1, recovery: 0 };
+/** The hero's stats before any growth. */
+export const HERO_STATS: Stats = { ...BASE_STATS, maxHp: 100, critDamage: 150 };
+
+const STEP: ActionDef = { id: 'step', ...INSTANT, effect: { type: 'move' } };
 
 /** An attack: tap an enemy to hit the first one in that direction. */
 const lineAttack = (id: string, tag: AttackTag, effect: Omit<Extract<Effect, { type: 'line' }>, 'type'>): ActionDef => ({ id, ...INSTANT, keywords: ['chip'], tags: [tag], effect: { type: 'line', ...effect } });
@@ -43,7 +48,7 @@ const ATTACK_TEXT: Record<string, string> = {
 };
 const DASH: ActionDef = { id: 'dash', ...INSTANT, cost: 2, keywords: ['chip'], effect: { type: 'dash', range: 3, powerPercent: 100 } };
 /** Knockback. In the real tree, a node near the root. */
-const KICK: ActionDef = { id: 'kick', ...INSTANT, cooldown: 3, effect: { type: 'hit', powerPercent: 100, pattern: ARC, knockback: 2, collide: 10, wallStatuses: [{ id: 'dazed', ticks: 1 }] } };
+const KICK: ActionDef = { id: 'kick', ...INSTANT, cooldown: 3, effect: { type: 'hit', powerPercent: 100, pattern: ARC, knockback: 2, collide: 100, wallStatuses: [{ id: 'dazed', ticks: 1 }] } };
 const UNLEASH: ActionDef = { id: 'unleash', ...INSTANT, cost: 6, effect: { type: 'hit', powerPercent: 300, pattern: AROUND, radial: true } };
 const BRACE: ActionDef = { id: 'brace', ...INSTANT, effect: { type: 'brace' } };
 
@@ -102,7 +107,7 @@ export const BUILDS: Build[] = [
   { id: 'reaper', direction: 'Mage', name: 'Reaper', text: 'Enemies you kill explode for 20 on everything next to them. It chains.', triggers: [{ on: 'kill', do: [{ type: 'blast', powerPercent: 200, radius: 1 }] }] },
   { id: 'mines', direction: 'Engineer', name: 'Mines', noAttack: true, text: 'Replaces Punch with mines: you drop one on every tile you leave (up to 2). Enemies that touch one blow up: 15 to everyone around. You have no other attack.', triggers: [{ on: 'move', do: [{ type: 'mine', powerPercent: 150 }] }] },
   { id: 'engine', direction: 'Engineer', name: 'Engine', text: 'Gain 1 Momentum every turn.', triggers: [{ on: 'turn', do: [{ type: 'momentum', amount: 1 }] }] },
-  { id: 'breaker', direction: 'Engineer', name: 'Breaker', text: 'Kick every other turn. Collisions deal 20, and kicked enemies hit each other for double.', skills: { kick: { cooldown: 1, effect: { collide: 20, turncoat: true } } } },
+  { id: 'breaker', direction: 'Engineer', name: 'Breaker', text: 'Kick every other turn. Collisions deal 20, and kicked enemies hit each other for double.', skills: { kick: { cooldown: 1, effect: { collide: 200, turncoat: true } } } },
 ];
 
 /** The hero's attacks: every weapon's, each with the modifiers for its tag. */
@@ -138,9 +143,9 @@ export function attackLines(attack: ActionDef, builds: Build[]): string[] {
 
 // --- Enemies ----------------------------------------------------------------------------------
 
-export type Kind = 'goblin' | 'flailer' | 'archer' | 'brute';
+export type Kind = 'goblin' | 'flailer' | 'archer' | 'brute' | 'chief';
 /** Attacks with no windup land the turn they're shown; with 1, the turn after. */
-const attack = (id: string, windup: number, effect: Omit<Extract<Effect, { type: 'hit' }>, 'type'>): ActionDef => ({ id, windup, active: 1, recovery: 1, effect: { type: 'hit', ...effect } });
+const attack = (id: string, windup: number, effect: Omit<Extract<Effect, { type: 'hit' }>, 'type'>, keywords: ActionDef['keywords'] = []): ActionDef => ({ id, windup, active: 1, recovery: 1, keywords, effect: { type: 'hit', ...effect } });
 
 /** What an enemy's info card says. */
 export const ENEMY_TEXT: Record<Kind, string> = {
@@ -148,6 +153,7 @@ export const ENEMY_TEXT: Record<Kind, string> = {
   flailer: 'Runs up and swings a chain at everything within 2 tiles: 15. Take it out first.',
   archer: "Shoots in straight lines: 10. Can't shoot you up close.",
   brute: 'Takes a turn to wind up, then stomps everything within 2 tiles: 25. Kick it to stop it.',
+  chief: 'The boss. Takes a turn to wind up, then stomps everything within 2 tiles: 25. A kick won\'t stop it, unless it hits a rock.',
 };
 
 const ENEMIES: Record<Kind, Pick<UnitSpec, 'hp' | 'speed'> & { attack: ActionDef }> = {
@@ -155,6 +161,8 @@ const ENEMIES: Record<Kind, Pick<UnitSpec, 'hp' | 'speed'> & { attack: ActionDef
   flailer: { hp: 30, speed: 2, attack: attack('flail', 0, { powerPercent: 150, pattern: AROUND }) },
   archer: { hp: 20, speed: 1, attack: attack('shot', 0, { powerPercent: 100, pattern: LINE, projectile: true }) },
   brute: { hp: 80, speed: 0, attack: attack('stomp', 1, { powerPercent: 250, pattern: AROUND }) },
+  // ponytail: a stand-in boss until the real ones (D-065).
+  chief: { hp: 200, speed: 0, attack: attack('stomp', 1, { powerPercent: 250, pattern: AROUND }, ['unflinching']) },
 };
 
 // --- Fights -----------------------------------------------------------------------------------
@@ -166,6 +174,8 @@ export interface Fight {
   note: string;
   /** Teaches the basics. */
   first?: boolean;
+  /** Which run rooms it's fought in. None: practice only. */
+  tier?: FightTier;
   hero: At;
   enemies: Partial<Record<Kind, At[]>>;
   rocks: At[];
@@ -173,6 +183,10 @@ export interface Fight {
 }
 
 const CENTER: Pick<Fight, 'hero' | 'rocks' | 'kegs'> = { hero: [5, 4], rocks: [[4, 3], [6, 5], [7, 3]], kegs: [[7, 4]] };
+
+/** Hero on the left, enemies on the right. */
+const SIDE: Pick<Fight, 'hero' | 'rocks' | 'kegs'> = { hero: [3, 4], rocks: [[5, 3], [6, 6], [8, 3]], kegs: [[5, 4]] };
+const AMBUSH: Fight['enemies'] = { goblin: [[8, 3], [2, 5], [7, 1], [4, 7]], archer: [[10, 2], [1, 7]] };
 
 export const FIGHTS: Fight[] = [
   {
@@ -184,9 +198,17 @@ export const FIGHTS: Fight[] = [
     rocks: [[6, 2], [5, 6]],
     kegs: [[8, 4]],
   },
+  { name: 'Patrol', note: '', tier: 'fight', ...SIDE, enemies: { goblin: [[7, 3], [7, 4], [6, 5], [8, 4]], archer: [[10, 2]] } },
+  { name: 'Archers', note: '', tier: 'fight', ...SIDE, enemies: { archer: [[10, 2], [8, 6], [9, 4]], goblin: [[7, 3], [7, 4], [6, 5]] } },
+  { name: 'Chains', note: '', tier: 'fight', ...SIDE, enemies: { flailer: [[8, 2], [7, 6], [9, 4]], goblin: [[7, 4], [7, 3]] } },
+  { name: 'Brute gang', note: '', tier: 'fight', ...SIDE, enemies: { brute: [[9, 3]], goblin: [[7, 3], [7, 4], [6, 5]] } },
+  { name: 'Ambush', note: '', tier: 'fight', ...CENTER, enemies: AMBUSH },
+  { name: 'Ambush of seven', note: '', tier: 'fight', ...CENTER, enemies: { ...AMBUSH, flailer: [[8, 4]] } },
+  { name: 'Ambush of eight', note: '', tier: 'fight', ...CENTER, enemies: { ...AMBUSH, flailer: [[8, 4]], goblin: [...AMBUSH.goblin!, [3, 3]] } },
   {
     name: 'Horde',
     note: 'easy',
+    tier: 'elite',
     hero: [3, 4],
     enemies: { goblin: [[7, 3], [7, 4], [6, 5], [8, 4], [9, 3]], flailer: [[8, 2], [7, 6]], archer: [[10, 2], [8, 6]], brute: [[10, 3]] },
     rocks: [[5, 3], [6, 6], [8, 3]],
@@ -195,9 +217,11 @@ export const FIGHTS: Fight[] = [
   {
     name: 'Surrounded',
     note: 'medium',
+    tier: 'elite',
     ...CENTER,
     enemies: { goblin: [[8, 3], [2, 5], [7, 1], [4, 7], [3, 3], [9, 4]], flailer: [[8, 4], [2, 4]], archer: [[10, 2], [1, 7]] },
   },
+  { name: 'Warband', note: '', tier: 'boss', ...SIDE, enemies: { chief: [[9, 3]], goblin: [[7, 3], [7, 4], [6, 5], [8, 4]], flailer: [[8, 2], [7, 6]], archer: [[10, 2], [8, 6]] } },
   {
     name: 'Swarm',
     note: 'hard',
@@ -214,20 +238,20 @@ export const FIGHTS: Fight[] = [
 
 const BOARD = hexBoard(8, 5, 5);
 
-/** A fresh fight. Enemies haven't decided yet. */
-export function createBrawl(fight: Fight, builds: Build[]): Battle {
+/** A fresh fight. Enemies haven't decided yet. In a run, the hero comes in with the run's HP and stats. */
+export function createBrawl(fight: Fight, builds: Build[], hero: { hp: number; stats: Stats } = { hp: HERO_STATS.maxHp, stats: HERO_STATS }): Battle {
   const skills = [STEP, ...attacks(builds), DASH, KICK, UNLEASH, BRACE].map((a) =>
     builds.reduce((s, b) => {
       const patch = b.skills?.[s.id];
       return patch ? ({ ...s, ...patch, effect: { ...s.effect, ...patch.effect } } as ActionDef) : s;
     }, a),
   );
-  const hero: UnitSpec = {
+  const you: UnitSpec = {
     id: HERO_ID,
     team: 'player',
     pos: hex(...fight.hero),
-    hp: 100,
-    stats: { critDamage: 150 },
+    hp: hero.hp,
+    stats: hero.stats,
     momentum: 4,
     skills,
     triggers: [...INNATE, ...builds.flatMap((b) => b.triggers ?? [])],
@@ -239,5 +263,5 @@ export function createBrawl(fight: Fight, builds: Build[]): Battle {
       return { ...rest, id: `${kind} ${i + 1}`, kind, team: 'enemy', pos: hex(...at), facing: 3, stats: { critDamage: 100 }, skills: [attack, STEP], flanks: true, closesIn: kind === 'goblin' || kind === 'flailer' };
     }),
   );
-  return createBattle(BOARD, [hero, ...enemies], [...fight.rocks.map((at) => ({ ...ROCK, pos: hex(...at) })), ...fight.kegs.map((at) => ({ ...KEG, pos: hex(...at) }))]);
+  return createBattle(BOARD, [you, ...enemies], [...fight.rocks.map((at) => ({ ...ROCK, pos: hex(...at) })), ...fight.kegs.map((at) => ({ ...KEG, pos: hex(...at) }))]);
 }

@@ -24,7 +24,7 @@ In priority order:
 
 - **Time never moves without input.** No timers, no real-time action, no ticks advancing on their own. You can put it down at any moment.
 - **Speed is snappy throughput:** quick resolution, short animations, few clicks per decision, short fights, and each input does a lot.
-- **Save and resume anywhere,** including mid-fight. Not built yet.
+- **Save and resume anywhere,** including mid-fight.
 - **Mouse or touch alone is enough,** and so is playing without sound.
 
 ## Options we tried
@@ -36,10 +36,9 @@ In priority order:
 | Topic | File |
 |---|---|
 | Combat rules and feel | `combat.md` |
-| Stats, damage, crits, cooldowns, Haste, effect system | `stats.md` |
+| Stats, damage, crits, cooldowns, effect system | `stats.md` |
 | Action keywords, statuses, interrupt rules | `keywords.md` |
-| Combat being developed (prototype) | `brawl-prototype.md` |
-| Battle controls, playback, on-screen feedback, encounters | `battle-ui.md` |
+| Battle controls, playback, on-screen feedback, the fights | `battle-ui.md` |
 | Run map, rooms, in-run growth (augments, levels, upgrades, shop) | `run.md` |
 | Meta tree, points, account identity | `progression.md` |
 | Co-op (postponed) | `coop.md` |

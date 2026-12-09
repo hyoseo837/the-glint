@@ -1,0 +1,152 @@
+// The screens over the board: the main menu (runs, powers, practice, how to play), level-ups and the shop.
+
+import { BUILDS, type Build, FIGHTS, type Fight, MAX_BUILDS, powerText } from '../content/brawl.ts';
+import type { Modifier, StatId } from '../logic/stats.ts';
+
+export interface MenuState {
+  /** Never played: just offer the first fight. */
+  newcomer: boolean;
+  /** How the last fight or run ended, if it just did. */
+  result: string | null;
+  /** A run in progress: what to call it. */
+  run: string | null;
+  /** A practice fight in progress. */
+  practice: string | null;
+  picked: Build[];
+  onPick: (builds: Build[]) => void;
+  onStartRun: () => void;
+  onPractice: (fight: Fight) => void;
+  onBack: () => void;
+  onAbandon: () => void;
+  onSkipIntro: () => void;
+}
+
+export interface Option {
+  name: string;
+  note: string;
+  disabled?: boolean;
+  onClick: () => void;
+}
+
+const STAT_NAMES: Record<StatId, string> = {
+  maxHp: 'Max HP',
+  power: 'Power',
+  defense: 'Defense',
+  haste: 'Haste',
+  cooldownReduction: 'Cooldown Reduction',
+  lifesteal: 'Lifesteal',
+  tenacity: 'Tenacity',
+  critDamage: 'Crit Damage',
+  healingBonus: 'Healing Bonus',
+};
+const FLAT: StatId[] = ['maxHp', 'power', 'defense'];
+/** What a bonus does in the fights, in plain words. */
+const STAT_NOTES: Partial<Record<StatId, string>> = {
+  maxHp: 'and heals as much',
+  power: 'all your damage grows with it: 10 is normal',
+  defense: 'less damage from every hit',
+  lifesteal: 'heal this share of the damage you deal',
+};
+
+/** "+15 Max HP", "+8% Lifesteal". */
+export function modifierText(m: Modifier): string {
+  return `${m.add >= 0 ? '+' : ''}${m.add}${FLAT.includes(m.stat) ? '' : '%'} ${STAT_NAMES[m.stat]}`;
+}
+export const modifierNote = (m: Modifier) => STAT_NOTES[m.stat] ?? '';
+
+/** Why a power can't be picked now, or null. */
+function blocked(b: Build, picked: Build[]): string | null {
+  if (picked.includes(b)) return null;
+  if (b.weapon && picked.some((p) => p.noAttack)) return "Can't combine with Mines";
+  if (b.noAttack && picked.some((p) => p.weapon)) return "Can't combine with weapons";
+  return picked.length >= MAX_BUILDS ? powerText(b, picked) : null;
+}
+
+const make = <K extends keyof HTMLElementTagNameMap>(tag: K, text = '', className = '') => Object.assign(document.createElement(tag), { textContent: text, className });
+
+function button(o: Option & { pressed?: boolean; className?: string }): HTMLButtonElement {
+  const b = make('button', o.name, o.className);
+  if (o.note) b.append(make('small', o.note));
+  if (o.pressed !== undefined) b.setAttribute('aria-pressed', String(o.pressed));
+  b.disabled = o.disabled ?? false;
+  b.onclick = o.onClick;
+  return b;
+}
+
+function row(options: (Option & { pressed?: boolean })[]): HTMLElement {
+  const div = make('div', '', 'row');
+  div.append(...options.map(button));
+  return div;
+}
+
+/** A title, some lines and a choice: a level-up, the shop. */
+export function drawChoice(root: HTMLElement, title: string, lines: string[], options: Option[], leave?: Option): void {
+  const page = make('div');
+  page.append(make('h2', title), ...lines.map((l) => make('p', l)), row(options));
+  if (leave) page.append(button({ ...leave, className: 'big' }));
+  root.replaceChildren(page);
+}
+
+export function drawMenu(root: HTMLElement, s: MenuState): void {
+  const page = make('div');
+  const fold = (title: string, open: boolean) => {
+    const d = make('details');
+    d.open = open;
+    d.append(make('summary', title));
+    page.append(d);
+    return d;
+  };
+
+  if (s.newcomer) {
+    page.append(
+      make('h2', 'You against a crowd. One tap is one turn.'),
+      button({ name: 'Start the first fight', note: '', className: 'big', onClick: () => s.onPractice(FIGHTS.find((f) => f.first)!) }),
+      button({ name: 'Skip', note: '', className: 'plain', onClick: s.onSkipIntro }),
+    );
+    root.replaceChildren(page);
+    return;
+  }
+
+  if (s.result) page.append(make('h2', s.result));
+  if (s.run) {
+    page.append(
+      button({ name: 'Continue the run', note: s.run, className: 'big', onClick: s.onBack }),
+      make('p', 'Powers stay as they are until the run is over.'),
+      button({ name: 'Abandon the run', note: '', className: 'plain', onClick: s.onAbandon }),
+    );
+  } else {
+    if (s.practice) page.append(button({ name: `Back to ${s.practice}`, note: '', className: 'big', onClick: s.onBack }));
+    page.append(button({ name: 'Start a run', note: 'one act: fights, elites, shops and rests, then the boss', className: 'big', onClick: s.onStartRun }));
+    const powers = fold(`Powers (${s.picked.length}/${MAX_BUILDS})`, true);
+    powers.append(make('p', 'A stand-in for the skill tree. Everyone has Punch, the basic attack, and Kick, which knocks enemies back.'));
+    for (const direction of new Set(BUILDS.map((b) => b.direction))) {
+      powers.append(make('h3', direction));
+      powers.append(
+        row(
+          BUILDS.filter((b) => b.direction === direction).map((b) => {
+            const on = s.picked.includes(b);
+            const why = blocked(b, s.picked);
+            return { name: b.name, note: why ?? powerText(b, s.picked), pressed: on, disabled: why !== null, onClick: () => s.onPick(on ? s.picked.filter((p) => p !== b) : [...s.picked, b]) };
+          }),
+        ),
+      );
+    }
+    const practice = fold('Practice', false);
+    practice.append(make('p', 'Single fights, outside a run, with the powers above (the first fight teaches the basics, with none).'));
+    practice.append(row(FIGHTS.filter((f) => !f.tier).map((f) => ({ name: f.name, note: f.note, onClick: () => s.onPractice(f) }))));
+  }
+  const how = fold('How to play', false);
+  for (const text of [
+    'A run: climb the map to the boss. HP carries over between rooms; rests heal, shops sell potions, elites are tougher. Winning fights earns XP and gold, and level-ups make you stronger for the rest of the run.',
+    'One tap is one turn: you act, then every enemy does. Nothing moves until you tap.',
+    'Blue tiles: step. Green: dash, for 2 Momentum. Orange: attack. Yourself: brace.',
+    'With several weapons, pick the attack at the bottom left (or press its number). Out of its reach, another one is used if it can be.',
+    'Badges over enemies show what they are about to do. Red tiles get hit this turn.',
+    'On a tile, red is the HP a tap costs you, yellow is what you get.',
+    'Attacking and getting hit earn Momentum. Kills heal 3.',
+    'Hover over an enemy or a button, or tap and hold it, to find out more. A tap while a turn plays skips to its end.',
+  ]) {
+    how.append(make('p', text));
+  }
+  root.replaceChildren(page);
+}
