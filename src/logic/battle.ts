@@ -127,6 +127,8 @@ export interface Unit {
   shield?: number;
   /** The combo step it's on (0 = the first). A push sends it back to 0 (D-119). */
   combo?: number;
+  /** A sentry (D-120): while ready, it hits whatever comes next to it, any side, then rests. */
+  guards?: boolean;
   /** Effects that fire when something happens to or because of this unit. See triggers.ts. */
   triggers: Trigger[];
   /** When nothing closer is free, it walks sideways around the crowd. */
@@ -156,6 +158,7 @@ export interface UnitSpec {
   closesIn?: boolean;
   kind?: string;
   shield?: number;
+  guards?: boolean;
 }
 
 /** Terrain on a tile. What it blocks is data, so new kinds need no code. */
@@ -224,6 +227,7 @@ export function createBattle(tiles: Hex[], units: UnitSpec[], obstacles: Obstacl
       closesIn: u.closesIn ?? false,
       ...(u.kind ? { kind: u.kind } : {}),
       ...(u.shield ? { shield: u.shield } : {}),
+      ...(u.guards ? { guards: true } : {}),
     });
   }
   return battle;
@@ -528,8 +532,30 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
     result.knockedTo = { ...victim.pos };
     // Its attack moves with it, so it lands where the unit is seen swinging.
     if (victim.current) victim.current.tiles = hitTiles(battle, victim.pos, victim.current.action, victim.current.dir);
+    guardReact(battle, victim, result.pos, out);
   }
   return result;
+}
+
+/** A sentry is ready: idle and able to act. */
+export const guardReady = (s: Unit) => !!s.guards && !s.current && !hasRule(s.statuses, 'preventsActions');
+
+/**
+ * Sentries (D-120): one rule, no exceptions. A ready sentry hits whatever comes next to it (a step, a dash, a push),
+ * whichever side it's on, at once; then it rests through the next turn.
+ */
+function guardReact(battle: Battle, unit: Unit, from: Hex, out: TickEvent[]): void {
+  for (const s of battle.units.filter(guardReady)) {
+    if (s === unit || unit.hp <= 0 || hexDistance(s.pos, unit.pos) !== 1 || hexDistance(s.pos, from) <= 1) continue;
+    const action = s.skills.find((a) => a.effect?.type === 'hit');
+    if (!action) continue;
+    const dir = hexToward(s.pos, unit.pos);
+    s.facing = dir;
+    const result = hit(battle, s, unit, { ...(action.effect as HitEffect), statuses: [] }, dir, out);
+    out.push({ type: 'hit', unitId: s.id, actionId: 'guard', tiles: [{ ...result.pos }], hits: [result], healed: 0 });
+    if (!result.killed) fire(battle, unit, 'hurt', { pos: result.pos, other: s }, out);
+    s.current = { action: { ...action, recovery: 2 }, elapsed: action.windup + action.active, dir, tiles: [] };
+  }
 }
 
 /**
@@ -659,6 +685,7 @@ function resolveEffect(battle: Battle, unit: Unit): TickEvent[] {
     out.push(move);
     if (move.type !== 'move' || !move.moved) return;
     fire(battle, unit, 'move', { pos: move.from }, out);
+    guardReact(battle, unit, move.from, out);
     const foe = unit.team === 'enemy' && battle.units.find((u) => u.team === 'player');
     if (foe) explodeAt(battle, foe, unit.pos, out);
   };

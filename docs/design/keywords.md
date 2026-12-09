@@ -42,6 +42,7 @@ A hit can apply any number of statuses, each with a duration in ticks and a pote
 - **Reapplying** refreshes to the longest duration and the highest potency (placeholder).
 - Statuses are debuffs, not stats. Bleed is flat damage per tick. Weak reduces the damage the unit deals by a percentage (Power stays the same).
 - **Tenacity** shortens every status applied to the unit (rounded up), since all of them are debuffs today.
+- **Guard** (D-120): a sentry's reaction, outside the turn order. While it's idle and able to act, anything that ends a step, a dash or a push next to it (coming from farther away) is hit at once, whichever side it's on; the sentry then rests through the next turn.
 - Windup and recovery are phases of an action, not statuses, but statuses act on them: stun cancels the action, rooted blocks a step.
 
 ## Knockback (built)

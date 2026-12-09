@@ -58,6 +58,7 @@ Attacks resolve in one fixed order: damage (setting off marks) → kegs explode 
 | Chief (stand-in boss) | 200 | the brute's stomp, but a kick won't interrupt it | kick it into a rock to daze it |
 | Shieldbearer (D-118) | 50 + 2 shield pips | runs up, then jabs 2 tiles straight ahead, 20. Each pip blocks one whole hit, collision or blast, then breaks for good | many small hits; kick it into something (the kick and the crash break both pips, and it's dazed); kegs |
 | Duelist (D-119) | 60 | a combo of three, one step a turn: a jab at the tile in front (10), a sweep at the three in front (10), then a turn's warning and a lunge 2 tiles ahead (25), then a rest | read the chain and step out of each; a kick (any push) sends it back to the first step |
+| Sentry (D-120) | 60 | never moves. While ready (its eye open), it hits whatever comes next to it, at once: a step, a dash or a push, you or its allies, 20. Then it rests through the next turn. On its own turn it hits you if you stand next to it | take one hit on purpose (Brace halves it), then punch it while it rests; shoot it; kick enemies into its reach |
 | Glutton (D-119) | 70 | a turn's warning, then bites the three tiles in front: 10, +5 every turn it lives, up to 40 | kill it first; don't leave it for last |
 | Snarer (D-118) | 50 | nets in straight lines 2-4 tiles away, 5, and you can't step next turn (Dash and Kick still work) | break its line with rocks, kill it before the goblins reach you |
 
@@ -76,6 +77,7 @@ Each recovers for a turn after attacking. Enemies have no crits.
   | Snarer (50) | 3 (2) | 2 (2) | 2 (2) | Power 25, or 17 with a crit |
   | Duelist (60) | 3 (2) | 3 (2) | 2 (2) | Power 30, or 20 with a crit |
   | Glutton (70) | 4 (3) | 3 (2) | 3 (2) | Power 35, or 24 with a crit |
+  | Sentry (60) | 3 (2) | 3 (2) | 2 (2) | Power 30, or 20 with a crit |
 - **Enemies attack kegs near you:** an enemy also attacks when its attack would set off a keg whose blast catches you (D-113), so standing next to a keg isn't safe from an archer that can't see you.
 
 - **AI:** no randomness. Each enemy attacks if it can; otherwise it walks one tile along the shortest path around obstacles, spreading out around the hero. Goblins and flailers step in first if they can, so one step back isn't enough to dodge them.

@@ -1,8 +1,8 @@
 // Draws a fight. Reads state only, and redraws from scratch on every change; hovering changes what's shown without a redraw.
 
 import { Container, Graphics, Rectangle, Text } from 'pixi.js';
-import { type Battle, type Obstacle, type TickEvent, type Unit, blastArea, critState, kegAt, phaseOf, ticksToStrike } from '../logic/battle.ts';
-import { HEX_DIRECTIONS, type Hex, hexEquals } from '../logic/hex.ts';
+import { type Battle, type Obstacle, type TickEvent, type Unit, blastArea, critState, guardReady, kegAt, phaseOf, ticksToStrike } from '../logic/battle.ts';
+import { HEX_DIRECTIONS, type Hex, hexEquals, hexNeighbors } from '../logic/hex.ts';
 import { hexKey } from '../logic/path.ts';
 import { hitDamage } from '../logic/stats.ts';
 import { dealtPercent, hasRule } from '../logic/statuses.ts';
@@ -24,6 +24,8 @@ const MANA = 0x5aa8ff;
 const SHIELD = 0x8fc8ff;
 /** The snarer's net. */
 const NET = 0xd8e8c8;
+/** A sentry's reach and eye. */
+const GUARD = 0xc77dff;
 /** A keg's blast: orange, so it reads apart from where enemies swing. */
 const BLAST = 0xffa63c;
 
@@ -78,6 +80,7 @@ const LOOK: Record<string, { color: number; edge: number; radius: number }> = {
   snarer: { color: 0x4fa89a, edge: 0x24564f, radius: 0.38 },
   duelist: { color: 0xc7b8e0, edge: 0x5a4a78, radius: 0.4 },
   glutton: { color: 0xa8845a, edge: 0x5a3f22, radius: 0.62 },
+  sentry: { color: 0x6e7684, edge: 0xc77dff, radius: 0.5 },
 };
 const lookFor = (unit: Unit) => LOOK[unit.team === 'player' ? 'hero' : (unit.kind ?? 'goblin')]!;
 
@@ -120,6 +123,11 @@ export function drawBrawl(root: Container, battle: Battle, width: number, height
     for (const tile of blasts.values()) danger.poly(tileCorners(tile, 0.8)).stroke({ width: 0.05, color: BLAST, alpha: 0.8 });
     for (const tile of next.values()) danger.poly(tileCorners(tile, 0.72)).stroke({ width: 0.04, color: DANGER, alpha: 0.5 });
     if (hero && now.has(hexKey(hero.pos))) danger.poly(tileCorners(hero.pos, 0.95)).stroke({ width: 0.07, color: DANGER });
+    // A ready sentry's reach, always shown: whatever comes in gets hit (D-120). Resting: faint.
+    for (const s of battle.units.filter((u) => u.guards)) {
+      const ready = guardReady(s);
+      for (const tile of hexNeighbors(s.pos).filter((h) => battle.tiles.some((t) => hexEquals(t, h)))) danger.poly(tileCorners(tile, 0.86)).stroke({ width: ready ? 0.06 : 0.03, color: GUARD, alpha: ready ? 0.85 : 0.3 });
+    }
   }
   const focus = new Graphics();
   const focusText = new Container();
@@ -330,6 +338,9 @@ function drawBadge(unit: Unit, hero: Unit, size: number): Container | null {
     const d = tileCenter(HEX_DIRECTIONS[unit.current!.dir]!);
     g.poly([0.16, 0, -0.1, -0.13, -0.03, 0, -0.1, 0.13]).fill({ color: 0xc9ccd6, alpha: 0.8 });
     g.rotation = Math.atan2(d.y, d.x);
+  } else if (guardReady(unit)) {
+    // An open eye: ready to strike whatever comes next to it.
+    g.ellipse(0, 0, 0.24, 0.13).fill(0x1c1030).stroke({ width: 0.04, color: GUARD }).circle(0, 0, 0.07).fill(GUARD);
   } else for (const i of [-1, 0, 1]) g.circle(i * 0.13, 0, 0.045).fill({ color: 0xc9ccd6, alpha: 0.7 });
   return badge;
 }

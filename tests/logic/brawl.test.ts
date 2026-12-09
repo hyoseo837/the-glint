@@ -5,7 +5,7 @@ import { BUILDS, FIGHTS, HERO_ID, HERO_STATS, RETIRED_BUILDS, attackLines, creat
 /** The skills the tree can give, for fights that test them all. */
 const BASICS = ['kick', 'dash', 'brace', 'unleash'];
 import { KEG, ROCK } from '../../src/content/obstacles.ts';
-import { type ActionDef, type Battle, type Obstacle, battleResult, createBattle, critState, getUnit, startAction, tick } from '../../src/logic/battle.ts';
+import { type ActionDef, type Battle, type Obstacle, battleResult, createBattle, critState, getUnit, phaseOf, startAction, tick } from '../../src/logic/battle.ts';
 import { hexBoard, hexToward } from '../../src/logic/hex.ts';
 import { hexKey, walkDistances } from '../../src/logic/path.ts';
 import { createRng, pick } from '../../src/logic/random.ts';
@@ -443,4 +443,31 @@ test('growth: +5 damage every turn it lives, up to 40', () => {
   assert.equal(g.statuses.find((s) => s.id === 'rage')?.potency, 150);
   for (let i = 0; i < 6; i++) resolveTurn(b, [legalChoices(b, hero(b)).find((c) => c.action.id === 'step')!]);
   assert.equal(g.statuses.find((s) => s.id === 'rage')?.potency, 300, 'capped: 10 + 30 = 40');
+});
+
+test('a ready sentry hits whatever comes next to it, allies too, then rests', () => {
+  const guard: ActionDef = { id: 'guard', windup: 0, active: 1, recovery: 1, keywords: [], effect: { type: 'hit', powerPercent: 200, pattern: [{ q: 1, r: 0 }, { q: 1, r: -1 }, { q: 0, r: -1 }, { q: -1, r: 0 }, { q: -1, r: 1 }, { q: 0, r: 1 }], radial: true } };
+  const b = arena([[7, 4]], [], [guard]);
+  const s = getUnit(b, 'd0');
+  s.guards = true;
+  s.skills = [guard];
+  const step = legalChoices(b, hero(b)).find((c) => c.action.id === 'step' && c.dir === 0)!;
+  assert.equal(preview(b, step).guarded, 1, 'the preview says so');
+  resolveTurn(b, [step]);
+  assert.equal(hero(b).hp, 80);
+  assert.equal(phaseOf(s), 'recovery', 'resting');
+  // Resting through the next turn: punching it costs nothing.
+  resolveTurn(b, [pickChoice(b, 'punch', 0)]);
+  assert.equal(hero(b).hp, 80);
+  assert.deepEqual(s.pos, at(7, 4), 'never moves');
+  // An enemy kicked next to a ready sentry gets hit by it.
+  const c = arena([[6, 4], [9, 4]], [], [guard]);
+  const t = getUnit(c, 'd1');
+  t.guards = true;
+  t.skills = [guard];
+  getUnit(c, 'd0').skills = [];
+  const kick = pickChoice(c, 'kick', 0);
+  assert.equal(preview(c, kick).guarded, 1);
+  resolveTurn(c, [kick]);
+  assert.equal(getUnit(c, 'd0').hp, 100 - 10 - 20, 'the kick and the guard: 10 + 20');
 });

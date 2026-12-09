@@ -790,3 +790,13 @@ Status: Active
   - Claude's calls on readability: lasting states (shield pips, combo dots) sit left of the intent badge, level with it, so neither covers the other; the Glutton's growth is a "+N" on its body. Enemy badges and attack tiles now count damage changes from statuses (they showed the base number before).
 - **Why:** the user's plan (D-118): each enemy asks for its own answer; lasting states show on the board.
 
+### D-120 · 2026-12-09 · Enemies with personality, step 3: the Sentry
+Status: Active
+- **Decision:**
+  - **Sentry:** 60 HP, never moves. While ready (idle, not dazed), it hits whatever ends a step, a dash or a push next to it, coming from farther away, at once, for 20. Then it rests through the next turn. On its own turn it hits the hero if the hero stands next to it.
+  - One rule, no exceptions, like kegs: it hits allies too, so kicking an enemy next to a ready sentry gets that enemy hit. The previews show it (GUARD on the tile, "a sentry strikes", the damage on the HP bars).
+  - Its reach is always outlined; its badge is an open eye while it's ready.
+  - Fight: Watchpost (floors 4-7).
+  - Claude's calls: 60 HP, not the planned 80, so walking in, taking the hit and punching it while it rests doesn't drag. The careful bot won't step into a lone sentry's reach on purpose, so its Watchpost numbers show fights it never finishes; a player would.
+- **Why:** the user's calls: the sentry hits anything that enters its reach, allies included; show it in the previews.
+
