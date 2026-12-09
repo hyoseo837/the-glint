@@ -2,7 +2,7 @@
 // Works for any number of players: wait for a choice from each, then resolve them together.
 
 import { chooseAction } from './ai.ts';
-import { type ActionDef, type Battle, type TickEvent, type Unit, battleResult, canStep, cooldownLeft, hitTiles, inArena, isFree, isFreeToAct, lineTargets, obstacleAt, startAction, tick, unitAt } from './battle.ts';
+import { type ActionDef, type Battle, type TickEvent, type Unit, battleResult, canStep, cooldownLeft, hitTiles, inArena, isFree, isFreeToAct, kegAt, lineTargets, obstacleAt, startAction, tick, unitAt } from './battle.ts';
 import { type Direction, HEX_DIRECTIONS, type Hex, hexAdd } from './hex.ts';
 
 export interface Choice {
@@ -44,9 +44,10 @@ export function choiceTile(unit: Unit, c: Choice): Hex | null {
 /** Everything the player can do now that isn't pointless (attacks have to hit someone). */
 export function legalChoices(battle: Battle, unit: Unit): Choice[] {
   if (!isFreeToAct(unit)) return [];
+  // The hero can also aim a hit at a keg: to set it off, or to push it (D-108).
   const foeOn = (h: Hex) => {
     const u = unitAt(battle, h);
-    return !!u && u.team !== unit.team;
+    return (!!u && u.team !== unit.team) || (unit.team === 'player' && !!kegAt(battle, h));
   };
   return unit.skills.flatMap((action): Choice[] => {
     const effect = action.effect;
@@ -84,6 +85,8 @@ export interface Outcome {
   dazed: number;
   booms: number;
   momentum: number;
+  /** Tiles a keg it sets off would blast (the hero too, if standing there). */
+  blast: Hex[];
 }
 
 /** What a choice would lead to this turn. Exact (nothing is random), unless another player gets in the way. */
@@ -91,12 +94,13 @@ export function preview(battle: Battle, choice: Choice): Outcome {
   const copy = structuredClone(battle);
   const before = copy.units.find((u) => u.id === choice.unitId)!;
   const momentum = before.momentum;
-  const out: Outcome = { hpLost: 0, healed: 0, hit: 0, dealt: {}, dazed: 0, booms: 0, momentum: 0 };
+  const out: Outcome = { hpLost: 0, healed: 0, hit: 0, dealt: {}, dazed: 0, booms: 0, momentum: 0, blast: [] };
   for (const e of resolveTurn(copy, [choice])) {
     if (e.type === 'heal' && e.unitId === choice.unitId) out.healed += e.amount;
     if (e.type === 'hit' && e.unitId === choice.unitId) out.healed += e.healed;
     if (e.type !== 'hit' && e.type !== 'strike') continue;
     if (e.type === 'strike' && (e.kind === 'blast' || e.kind === 'mark')) out.booms++;
+    if (e.type === 'strike' && e.everyone && e.unitId === choice.unitId) out.blast.push(...e.tiles);
     if (e.type === 'hit' && e.unitId === choice.unitId) out.dazed += e.hits.filter((h) => !h.killed && h.statuses.includes('dazed')).length;
     if (e.type === 'strike' && e.unitId === choice.unitId && !e.hits[0]?.killed && e.statuses?.includes('dazed')) out.dazed++;
     for (const h of e.hits) {

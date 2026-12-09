@@ -1,7 +1,7 @@
-// Where each tree node is drawn, in tree units (about one node apart = 90). Layout only: the rules never read it,
-// so the tree's shape can change without touching them. Placeholder shape (D-103, D-105): the trunk is a short stem
-// in the middle, root at the bottom; the six directions fan out from its top around a ring, neighbours closer on
-// screen. No direction sits straight above or below the stem, so no link crosses it.
+// Where each tree node is drawn, in tree units (about one node apart = 80). Layout only: the rules never read it,
+// so the tree's shape can change without touching them. Placeholder shape (D-105, D-110): the trunk is a small curl at
+// the centre, the root on the outside winding in to its last node in the middle; the six directions spread out from
+// there around a ring, neighbours closer on screen. The trunk's nodes sit between the directions' spokes.
 
 export interface Spot {
   x: number;
@@ -10,9 +10,17 @@ export interface Spot {
 
 /** Each direction's angle from straight up, clockwise, in degrees, seen from the middle. */
 export const ANGLE = { Warrior: 330, Rogue: 30, Archer: 90, Mage: 150, Cleric: 210, Engineer: 270 };
-const TRUNK_STEP = 55;
 /** How far out each direction's first node sits, and the step between nodes after it. */
-export const RING = { first: 280, step: 90 };
+export const RING = { first: 170, step: 80 };
+/** The trunk's curl: each node's angle (between two spokes) and distance from the middle, from the root inward. */
+const CURL: [deg: number, out: number][] = [
+  [180, 100],
+  [240, 92],
+  [300, 84],
+  [0, 76],
+  [60, 66],
+  [0, 0],
+];
 
 /** `out` from the middle at an angle, and `side` across it (clockwise is +). */
 export function polar(deg: number, out: number, side = 0): Spot {
@@ -24,8 +32,8 @@ export function polar(deg: number, out: number, side = 0): Spot {
 const at = (direction: keyof typeof ANGLE, k: number, side = 0) => polar(ANGLE[direction], RING.first + k * RING.step, side);
 
 export const LAYOUT = new Map<string, Spot>([
-  // The trunk, a stem through the middle: the root at the bottom, the last node (where the directions start) at the top.
-  ...['root', 't-hp', 't-power', 'kick', 't-hp2', 't-power2'].map((id, i): [string, Spot] => [id, { x: 0, y: Math.round((2.5 - i) * TRUNK_STEP) }]),
+  // The trunk winds inward, from the root at the bottom to its last node in the middle, where every direction starts.
+  ...['root', 't-hp', 't-power', 'kick', 't-hp2', 't-power2'].map((id, i): [string, Spot] => [id, polar(...CURL[i]!)]),
   ['w-hp', at('Warrior', 0)],
   ['w-defense', at('Warrior', 1, -45)],
   ['brace', at('Warrior', 1, 45)],

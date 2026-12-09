@@ -646,7 +646,7 @@ Status: Active
 - **Replaces:** D-100 (tutorial fights and the ramp), D-097's easing, D-098's "per room the hero gets through" (the room you fall in now pays too), and Kick hitting the three tiles in front.
 
 ### D-105 · 2026-12-09 · No border zones: each direction gives its own skills; the trunk sits in the middle
-Status: Active
+Status: Active (layout superseded by D-110)
 - **Decision:**
   - **No border zones.** Each direction gives its own skills: Dash and its chain move into Rogue, Brace into Warrior, Unleash into Mage, all placeholders. Mixing directions means investing in two directions from the trunk.
   - **No links between directions.** Paths may still split and merge, but only inside one direction. Keywords and their glow stay the hint for combos.
@@ -671,3 +671,36 @@ Status: Active
   - Inside the existing playback limits (each team's part of a turn fits 0.9 seconds) and skippable with a tap. Placeholder motion; real art later.
   - Claude's calls: the slide takes about 0.18 seconds and the impact beat 0.2; the Dazed from hitting something is recorded on the collision, not the kick, so it shows at the impact; the "knocked back" text is dropped, since the slide shows it.
 - **Why:** the user's request: the kick and collision damage showed together, so it didn't read as being pushed into something. Kick is the first skill every player gets, so it must feel punchy.
+
+### D-108 · 2026-12-09 · Kegs hurt everyone, anyone sets them off, and a kick slides them
+Status: Active
+- **Decision:**
+  - A keg's explosion hurts everyone in the blast, the hero included. Explosions from the player's own powers (marks, Reaper, mines) still never hurt the hero; this is only for kegs.
+  - Enemy attacks set kegs off too, not only the player's.
+  - Kicking a keg pushes it like a unit: it slides along its path and explodes where it hits something (a rock, the edge, a unit, another keg).
+  - Claude's call, no hit: a keg that slides its full 2 tiles without hitting anything comes to rest, still a keg. Why: one readable rule (kegs explode when something hits them or they hit something); kicking a keg becomes a way to move it, next to enemies for later or away from yourself; and the kick stays an aimed shot, not a free bomb at range.
+  - Played as a chain like the kick: the keg slides, hits, explodes, then its damage numbers show.
+  - Readable: an enemy attack that will reach a keg marks the blast as danger (red, outlined in orange); hovering that enemy shows the blast with its damage to you; hovering a tap that would set off a keg shows its blast in orange, with a red ring on you if you're in it. The "You lost" line names the keg.
+  - Claude's calls: the hero can aim Punch or Kick at a keg on its own; an archer's arrow stops at a keg without setting it off, so a keg is still cover; a keg's blast uses the Power of whoever set it off. Knockback's two numbers (the kick's and the collision's) stack instead of overlapping.
+- **Why:** the user's call: getting caught in a blast should be a mistake you can see, not a surprise, and kegs become a shared hazard both sides can use.
+- **Replaces:** kegs hurting only enemies and being set off only by the player.
+
+### D-109 · 2026-12-09 · Elites ramp up by floor
+Status: Active
+- **Decision:**
+  - Elites get floor ranges like the normal fights (D-106). Claude's picks: two lighter elites on floors 3–6: Brutes (two brutes, two goblins, an archer) and Flail gang (four flailers, two archers). Horde (ten enemies) moves to floors 6–9, Surrounded (ten) to 7–9.
+  - Picking a risky elite route early stays a real choice.
+- **Why:** the user's answer to whether ten-enemy elites felt out of place right after the three-enemy fights.
+
+### D-110 · 2026-12-09 · The tree screen: the trunk curls at the centre, directions get slices and names
+Status: Active
+- **Decision:** layout only; rules unchanged. All six fixes Claude proposed, approved:
+  - The trunk is a small curl at the centre: from the root at the bottom it winds in to its last node in the middle, where every direction starts; its nodes sit between the spokes.
+  - Each direction's first nodes sit closer in.
+  - Each direction has a faint slice of its colour and its name (next to its first nodes zoomed in, mid-slice zoomed out).
+  - Zooming out stops once the whole tree fits.
+  - Routes in a direction leave together and curve apart to fill its slice (shown on the thousand-node tree).
+  - Labels and the hint out of the way: the trunk's names sit on the outer side of their nodes; the panel's hint shows until the first node is tapped.
+- **Why:** the user didn't like how the tree looked: the trunk stuck out, the spokes were long and empty, directions were hard to tell apart, and the big tree shrank to a speck.
+- **Replaces:** D-105's layout (the trunk as an upright stem).
+

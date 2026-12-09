@@ -9,6 +9,10 @@ import { ANGLE, LAYOUT, RING, type Spot, polar } from './treeLayout.ts';
 const ROUTES = 4;
 const LENGTH = 40;
 const STEP = 55;
+/** How far each route curves away from its direction's spoke, in degrees, by the time it's far out. */
+const SPREAD = [-24, -8, 8, 24];
+/** And how far apart routes sit across the spoke from the start, so they never pile up near it. */
+const ACROSS = [-60, -20, 20, 60];
 
 export function stressTree(): { nodes: TreeNode[]; layout: Map<string, Spot> } {
   const trunk = NODES.filter((n) => !n.direction);
@@ -25,15 +29,17 @@ export function stressTree(): { nodes: TreeNode[]; layout: Map<string, Spot> } {
     const stem = `${direction}-stem`;
     add({ id: stem, kind: 'minor', parents: ['t-power2'], direction, cost: 2, modifiers: [{ stat: 'maxHp', add: 5 }] }, polar(angle, out(0)));
     for (let r = 0; r < ROUTES; r++) {
-      const deg = angle + (r - (ROUTES - 1) / 2) * 9;
       for (let k = 1; k <= LENGTH; k++) {
+        // Routes leave the spoke together and curve apart, filling their direction's slice of the ring.
+        const deg = angle + SPREAD[r]! * (1 - Math.exp(-k / 10));
         const id = route(direction, r, k);
         const parents = [k === 1 ? stem : route(direction, r, k - 1)];
         // Now and then a route merges with its neighbour: two paths in, inside one direction.
         if (r > 0 && k % 15 === 7) parents.push(route(direction, r - 1, k - 1));
         const big = k % 8 === 0;
-        add(big ? { id, kind: 'major', parents, direction, cost: 5, build: 'reaper' } : { id, kind: 'minor', parents, direction, cost: 2, modifiers: [{ stat: 'power', add: 1 }] }, polar(deg, out(k)));
-        if (k % 5 === 2) add({ id: `${id}-twig`, kind: 'minor', parents: [id], direction, cost: 2, modifiers: [{ stat: 'defense', add: 3 }] }, polar(deg, out(k), 28));
+        add(big ? { id, kind: 'major', parents, direction, cost: 5, build: 'reaper' } : { id, kind: 'minor', parents, direction, cost: 2, modifiers: [{ stat: 'power', add: 1 }] }, polar(deg, out(k), ACROSS[r]));
+        // Twigs sit between two routes and two steps, clear of both.
+        if (k % 5 === 2) add({ id: `${id}-twig`, kind: 'minor', parents: [id], direction, cost: 2, modifiers: [{ stat: 'defense', add: 3 }] }, polar(deg, out(k) + STEP / 2, ACROSS[r]! + 20));
       }
     }
   }

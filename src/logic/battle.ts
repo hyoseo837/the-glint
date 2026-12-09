@@ -150,8 +150,10 @@ export interface Obstacle {
   blocksMovement: boolean;
   /** Projectile hits can't pass it. */
   blocksProjectiles: boolean;
-  /** It explodes for this % of Power on every enemy of the players within 1 tile: when hit, when something is knocked into it, when an explosion reaches it, or when an enemy stands on it. */
+  /** It explodes for this % of the Power of whoever set it off, within 1 tile: when hit, when something is knocked into it, when an explosion reaches it, or when an enemy stands on it. */
   blastPercent?: number;
+  /** Its explosion hurts everyone in it, the hero too (a keg). Without it, only the foes of whoever set it off (a mine). */
+  hurtsAll?: boolean;
 }
 
 export interface Battle {
@@ -380,9 +382,11 @@ export type TickEvent =
   /** A status doing something at tick end (e.g. bleed damage). */
   | { type: 'status'; unitId: string; status: StatusId; pos: Hex; damage: number; killed: boolean }
   /** Damage from something other than the hit itself (a blast, a collision, ...), by `unitId`. `pos`: where it exploded. `statuses`: what a slam put on the unit pushed (shown at the impact). */
-  | { type: 'strike'; unitId: string; kind: StrikeKind; tiles: Hex[]; hits: Struck[]; pos?: Hex; statuses?: StatusId[] }
+  | { type: 'strike'; unitId: string; kind: StrikeKind; tiles: Hex[]; hits: Struck[]; pos?: Hex; statuses?: StatusId[]; everyone?: boolean }
   /** HP a trigger gave `unitId`. */
-  | { type: 'heal'; unitId: string; pos: Hex; amount: number };
+  | { type: 'heal'; unitId: string; pos: Hex; amount: number }
+  /** A keg `unitId` pushed, sliding from one tile to another (it may then explode there). */
+  | { type: 'shove'; unitId: string; from: Hex; to: Hex };
 
 type HitEffect = Extract<Effect, { type: 'hit' }>;
 
@@ -501,6 +505,44 @@ function lineAttack(battle: Battle, unit: Unit, effect: Extract<Effect, { type: 
   return out;
 }
 
+/** A keg on this tile: something that explodes and blocks the way. */
+export const kegAt = (battle: Battle, h: Hex) => battle.obstacles.find((o) => o.blastPercent && o.blocksMovement && hexEquals(o.pos, h));
+
+/** The tiles a blast would cover if the kegs on `from` went off, following the chain to every keg and mine it reaches. */
+export function blastArea(battle: Battle, from: Hex[]): Hex[] {
+  const area = new Map<string, Hex>();
+  const gone = new Set<Obstacle>();
+  const queue = from.map((h) => kegAt(battle, h)).filter((o) => o !== undefined);
+  for (let o = queue.pop(); o; o = queue.pop()) {
+    if (gone.has(o)) continue;
+    gone.add(o);
+    for (const t of battle.tiles.filter((t) => hexDistance(t, o.pos) <= 1)) {
+      area.set(`${t.q},${t.r}`, t);
+      const next = battle.obstacles.find((x) => x.blastPercent && hexEquals(x.pos, t));
+      if (next) queue.push(next);
+    }
+  }
+  return [...area.values()];
+}
+
+/**
+ * A pushed keg slides like a unit. It explodes where it hits something (a rock, the edge, a unit, another keg); if
+ * nothing stops it, it comes to rest, still a keg (D-108).
+ */
+function shoveKeg(battle: Battle, by: Unit, keg: Obstacle, dir: Direction, distance: number, out: TickEvent[]): void {
+  const from = { ...keg.pos };
+  for (let n = 0; n < distance; n++) {
+    const next = hexAdd(keg.pos, HEX_DIRECTIONS[dir]!);
+    if (!isFree(battle, next) || obstacleAt(battle, next)) {
+      out.push({ type: 'shove', unitId: by.id, from, to: { ...keg.pos } });
+      explodeAt(battle, by, keg.pos, out);
+      return;
+    }
+    keg.pos = next;
+  }
+  out.push({ type: 'shove', unitId: by.id, from, to: { ...keg.pos } });
+}
+
 /** Moves the unit if the tile is free and nothing holds it. */
 function moveTo(battle: Battle, unit: Unit, to: Hex): TickEvent {
   const from = { ...unit.pos };
@@ -525,7 +567,8 @@ function resolveHit(battle: Battle, unit: Unit, effect: HitEffect, tiles: Hex[])
     }
   }
   const dealt = hits.reduce((sum, h) => sum + h.damage, 0);
-  const healed = Math.min(unit.stats.maxHp - unit.hp, healing((dealt * unit.stats.lifesteal) / 100, unit.stats));
+  // Not if the attacker went down in its own hit (pushed someone into a keg next to it).
+  const healed = battle.units.includes(unit) ? Math.min(unit.stats.maxHp - unit.hp, healing((dealt * unit.stats.lifesteal) / 100, unit.stats)) : 0;
   unit.hp += healed;
   for (const h of hits) {
     fire(battle, unit, 'hit', { skill: run.action.id, pos: h.pos }, after);
@@ -563,7 +606,12 @@ function resolveEffect(battle: Battle, unit: Unit): TickEvent[] {
   }
   if (effect?.type === 'hit') {
     out.push(...resolveHit(battle, unit, effect, run.tiles));
-    if (unit.team === 'player') for (const t of run.tiles) explodeAt(battle, unit, t, out, true);
+    // Anyone's attack sets off a keg it reaches; one that pushes slides it instead (D-108).
+    for (const t of run.tiles) {
+      const keg = effect.knockback ? kegAt(battle, t) : undefined;
+      if (keg) shoveKeg(battle, unit, keg, run.dir, effect.knockback!, out);
+      else explodeAt(battle, unit, t, out, true);
+    }
     const turner = unit.turned?.tick === battle.tick && battle.units.find((u) => u.id === unit.turned?.by);
     if (turner) {
       const allies = run.tiles.map((t) => unitAt(battle, t)).filter((u) => u !== undefined && u !== unit && u.team === unit.team) as Unit[];

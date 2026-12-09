@@ -47,6 +47,7 @@ A hit can apply any number of statuses, each with a duration in ticks and a pote
 ## Knockback (built)
 
 - `knockback: n` on a hit pushes each surviving unit hit up to *n* tiles along the hit's direction, stopping at a unit, an obstacle or the board edge. Stopped by something, it takes `collide` % of the attacker's Power (so does a teammate it was pushed into), and a rock, keg or edge can daze it (`combat.md` → Combos).
+- A hit with knockback on a keg pushes the keg instead: it slides and explodes where it's stopped (`combat.md` → Combos).
 - A pushed unit's own attack **moves with it**: same direction, from its new tile. Pushed out of reach, it misses and is left recovering; a long-reach attack can still hit.
 - Knockback alone never cancels an attack. Only interrupts and stun do.
 

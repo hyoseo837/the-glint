@@ -54,10 +54,16 @@ export function strike(battle: Battle, by: Unit, kind: StrikeKind, victims: Unit
   setOffMarks(battle, by, lit, out);
 }
 
-/** An explosion: hurts every foe of `by` within `radius`, and sets off kegs and mines there. Each thing explodes once, so it ends. */
-export function blast(battle: Battle, by: Unit, kind: StrikeKind, pos: Hex, powerPercent: number, radius: number, out: TickEvent[]): void {
+/**
+ * An explosion: hurts every foe of `by` within `radius` (everyone, `everyone` being a keg's), and sets off kegs and
+ * mines there. Each thing explodes once, so it ends.
+ */
+export function blast(battle: Battle, by: Unit, kind: StrikeKind, pos: Hex, powerPercent: number, radius: number, out: TickEvent[], everyone = false): void {
   const near = (h: Hex) => hexDistance(h, pos) <= radius;
-  strike(battle, by, kind, battle.units.filter((u) => u.team !== by.team && near(u.pos)), (v) => hitDamage(powerPercent, by.stats, v.stats, false), battle.tiles.filter(near), out, pos);
+  const at = out.length;
+  strike(battle, by, kind, battle.units.filter((u) => (everyone || u.team !== by.team) && near(u.pos)), (v) => hitDamage(powerPercent, by.stats, v.stats, false), battle.tiles.filter(near), out, pos);
+  const e = out[at];
+  if (everyone && e?.type === 'strike') e.everyone = true;
   for (const o of battle.obstacles.filter((o) => near(o.pos))) explodeAt(battle, by, o.pos, out);
 }
 
@@ -66,7 +72,7 @@ export function explodeAt(battle: Battle, by: Unit, pos: Hex, out: TickEvent[], 
   const o = battle.obstacles.find((x) => x.blastPercent && hexDistance(x.pos, pos) === 0 && (!kegsOnly || x.blocksMovement));
   if (!o) return false;
   battle.obstacles.splice(battle.obstacles.indexOf(o), 1);
-  blast(battle, by, 'blast', o.pos, o.blastPercent!, 1, out);
+  blast(battle, by, 'blast', o.pos, o.blastPercent!, 1, out, o.hurtsAll);
   return true;
 }
 

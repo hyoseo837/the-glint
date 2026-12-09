@@ -14,7 +14,7 @@ How fights are played and shown. Rules live in `combat.md`; the menu and map are
 ## Playback
 
 - Enemies act one at a time, and explosions in a chain go off one at a time (`src/ui/playback.ts`).
-- **Knockback plays as a chain** (D-107): the hit lands and its damage shows where it landed; the pushed enemy slides along its path at a steady speed; if it hits a rock, a keg, the edge or another enemy, an impact plays (a burst, a squash into the blocker, a shake) and only then the collision damage shows (on both enemies if it hit one), with Dazed; a keg then explodes in its own beat. Placeholder motion.
+- **Knockback plays as a chain** (D-107): the hit lands and its damage shows where it landed; the pushed enemy slides along its path at a steady speed; if it hits a rock, a keg, the edge or another enemy, an impact plays (a burst, a squash into the blocker, a shake) and only then the collision damage shows (on both enemies if it hit one), with Dazed; a keg then explodes in its own beat. The kick's number stacks under the collision's, so each reads on its own. A kicked keg slides the same way, then explodes. Every explosion shows first and its damage numbers a moment later. Placeholder motion.
 - Each team's part of a turn is sped up to fit 0.9 seconds.
 - A tap skips to the end of the turn and does nothing else. Taps up to 0.15 seconds too late are ignored too.
 - Popups: damage red, heals green, KO and statuses yellow, "interrupted!" big. They live on their own clock.
@@ -22,9 +22,9 @@ How fights are played and shown. Rules live in `combat.md`; the menu and map are
 ## Looking things up (D-094)
 
 Results show only when asked for, so working out incoming damage is part of the game.
-- **Nothing hovered:** no damage numbers on the floor. Red tiles (this turn), outlined tiles (next turn) and the intent badges always show.
-- **Hover an enemy** (or tap and hold it): only its attack shows, its tiles with the damage on each; everyone else dims. Its card stays.
-- **Hover a tile** (or tap and hold it): what that tap would do, and nothing else. On each enemy it would hurt, a white part of the HP bar is what it would lose (all of it: it dies). Every other enemy's bar hides meanwhile, so big fights stay readable. DAZE or BOOM shows on the tile, and the top bar names the action, how many it hits, dazes and Momentum. Hovering Unleash does the same for Unleash.
+- **Nothing hovered:** no damage numbers on the floor. Red tiles (this turn), outlined tiles (next turn) and the intent badges always show. An enemy attack that will reach a keg also marks the keg's blast as red tiles, outlined in orange (D-108).
+- **Hover an enemy** (or tap and hold it): only its attack shows, its tiles with the damage on each; everyone else dims. If it would set off a keg, the blast shows in orange with what it would do to you there. Its card stays.
+- **Hover a tile** (or tap and hold it): what that tap would do, and nothing else. On each enemy it would hurt, a white part of the HP bar is what it would lose (all of it: it dies). Every other enemy's bar hides meanwhile, so big fights stay readable. DAZE or BOOM shows on the tile; a keg it would set off shows its blast in orange, with a red ring on you if you're in it; and the top bar names the action, how many it hits, dazes and Momentum. Hovering Unleash does the same for Unleash.
 - **Learning aid** (menu, off by default, remembered): every tile shows the HP the tap costs you, in red, and the Brace and Unleash buttons too; the top bar adds HP lost and healed while hovering.
 
 ## What's on screen
@@ -41,7 +41,9 @@ Results show only when asked for, so working out incoming damage is part of the 
 
 ## The tree screen
 
-- Lobby → **Tree**. Drag to move; mouse wheel or pinch to zoom; **Center** goes back to the trunk, in the middle. Free nodes say **Pick (free)**.
+- Lobby → **Tree**. Drag to move; mouse wheel or pinch to zoom, out to where the whole tree fits and no further; **Center** goes back to the trunk, in the middle. Free nodes say **Pick (free)**.
+- Each direction has a faint slice of its colour behind it and its name: next to its first nodes when zoomed in, in the middle of the slice when zoomed out (D-110). The trunk's names sit on the outer side of their nodes.
+- The hint in the panel ("Tap a node to pin its card…") shows until the first node is tapped, then never again.
 - Picked nodes are filled in their direction's color, with lit links. White outline: can be picked now. Colored outline: connected but too expensive. Dim: not connected yet. Big nodes are larger and named once zoomed in.
 - Hover a node (mouse) to preview its card. Tap a node to pin it: the panel shows what it does, with keywords in gold, and **Pick for N points**, or **Take back** for picks since the last run. The pinned card stays while the mouse moves; hover a keyword in it (touch: tap it, tap again to clear) to give every node that has the word a gold ring and show the keyword's one-line definition. Hovering a node no longer lights others.
 - During a run the tree can be looked at, not changed.
@@ -50,6 +52,6 @@ Results show only when asked for, so working out incoming damage is part of the 
 
 All in `src/content/brawl.ts`, each tagged with the run rooms it appears in:
 - **Fight,** by the floors it can be met on (D-106): Scouts, Lookouts, Goblin pack, Flail pair (three enemies, floors 1–3); Patrol, Chains (five, floors 3–6); Brute gang (four with a brute, floors 4–7); Archers, Ambush (six, enemies on both sides for Ambush, floors 5–8); Ambush of seven (7–9); Ambush of eight (8–9).
-- **Elite:** Horde, Surrounded.
+- **Elite,** by floor (D-109): Brutes (two brutes, two goblins, an archer) and Flail gang (four flailers, two archers) on floors 3–6; Horde (ten enemies) on 6–9; Surrounded (ten, on both sides) on 7–9.
 - **Boss:** Warband (the chief and eight others).
 - **Practice only** (menu → Practice): First fight, Swarm, Flood.

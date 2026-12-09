@@ -1,7 +1,7 @@
 // Draws a fight. Reads state only, and redraws from scratch on every change; hovering changes what's shown without a redraw.
 
 import { Container, Graphics, Rectangle, Text } from 'pixi.js';
-import { type Battle, type Obstacle, type TickEvent, type Unit, phaseOf, ticksToStrike } from '../logic/battle.ts';
+import { type Battle, type Obstacle, type TickEvent, type Unit, blastArea, kegAt, phaseOf, ticksToStrike } from '../logic/battle.ts';
 import { HEX_DIRECTIONS, type Hex, hexEquals } from '../logic/hex.ts';
 import { hexKey } from '../logic/path.ts';
 import { hitDamage } from '../logic/stats.ts';
@@ -16,6 +16,8 @@ import { type Tween, retarget, tweenNow, tweenTo } from './tween.ts';
 const SLIDE_MS = 130;
 const FLASH_MS = 200;
 const DANGER = 0xe0402f;
+/** A keg's blast: orange, so it reads apart from where enemies swing. */
+const BLAST = 0xffa63c;
 
 /** A tile the player can tap. `cost` shows all the time (empty unless the learning aid is on); the rest only while it's hovered or held. */
 export interface Tap {
@@ -26,6 +28,8 @@ export interface Tap {
   gain: string;
   /** HP each enemy would lose, by id: shown as a white part of its HP bar. */
   dealt: Record<string, number>;
+  /** Tiles a keg it sets off would blast: shown while hovered, so walking into your own blast is a visible choice. */
+  blast: Hex[];
   onTap: () => void;
   onHover: (over: boolean) => void;
 }
@@ -87,14 +91,21 @@ export function drawBrawl(root: Container, battle: Battle, width: number, height
   const danger = new Graphics();
   if (show.waiting) {
     const [now, next] = [new Map<string, { tile: Hex; hits: number }>(), new Map<string, Hex>()];
+    const blasts = new Map<string, Hex>();
     for (const u of battle.units) {
       const ticks = u.team === 'enemy' ? ticksToStrike(u) : null;
-      for (const tile of u.current?.tiles ?? []) {
+      if (ticks !== 0 && ticks !== 1) continue;
+      // An attack that reaches a keg sets it off: its blast is danger too (D-108).
+      const swing = u.current?.tiles ?? [];
+      const blast = blastArea(battle, swing);
+      for (const tile of [...swing, ...blast]) {
         if (ticks === 0) now.set(hexKey(tile), { tile, hits: (now.get(hexKey(tile))?.hits ?? 0) + 1 });
-        else if (ticks === 1) next.set(hexKey(tile), tile);
+        else next.set(hexKey(tile), tile);
       }
+      if (ticks === 0) for (const tile of blast) blasts.set(hexKey(tile), tile);
     }
     for (const { tile, hits } of now.values()) danger.poly(tileCorners(tile, 0.95)).fill({ color: DANGER, alpha: Math.min(0.34, 0.1 + 0.06 * hits) });
+    for (const tile of blasts.values()) danger.poly(tileCorners(tile, 0.8)).stroke({ width: 0.05, color: BLAST, alpha: 0.8 });
     for (const tile of next.values()) danger.poly(tileCorners(tile, 0.72)).stroke({ width: 0.04, color: DANGER, alpha: 0.5 });
     if (hero && now.has(hexKey(hero.pos))) danger.poly(tileCorners(hero.pos, 0.95)).stroke({ width: 0.07, color: DANGER });
   }
@@ -118,14 +129,20 @@ export function drawBrawl(root: Container, battle: Battle, width: number, height
     gain.visible = false;
     labels.addChild(gain);
     const thing = unitOn(tap.tile) ?? battle.obstacles.find((o) => hexEquals(o.pos, tap.tile) && o.kind === 'keg');
+    // The blast this tap would set off, and a ring on you if you'd be in it.
+    const blast = new Graphics();
+    for (const t of tap.blast) blast.poly(tileCorners(t, 0.95)).fill({ color: BLAST, alpha: 0.28 }).stroke({ width: 0.04, color: BLAST });
+    if (hero && tap.blast.some((t) => hexEquals(t, hero.pos))) blast.poly(tileCorners(hero.pos, 0.95)).stroke({ width: 0.09, color: DANGER });
+    blast.visible = false;
+    blast.eventMode = 'none';
     const hovering = (on: boolean) => {
-      halo.visible = gain.visible = on;
+      halo.visible = gain.visible = blast.visible = on;
       tap.onHover(on);
       if (thing) show.onInspect(on ? thing : null);
       handles.preview(on ? tap.dealt : null);
     };
     hoverable(target, { over: () => hovering(true), out: () => hovering(false), tap: tap.onTap });
-    root.addChild(target, halo);
+    root.addChild(target, halo, blast);
   }
   // Enemies and kegs out of reach can be hovered too.
   if (show.waiting) {
@@ -144,7 +161,7 @@ export function drawBrawl(root: Container, battle: Battle, width: number, height
   const views = new Map<Unit, Drawn>();
   const things = [...battle.units, ...battle.obstacles.filter((o) => o.kind !== 'mine')].sort((a, b) => a.pos.r - b.pos.r);
   for (const t of things) {
-    if (!('id' in t)) units.addChild(t.kind === 'keg' ? drawKeg(t) : drawBlock(t));
+    if (!('id' in t)) units.addChild(t.kind === 'keg' ? slidingKeg(t, show.events) : drawBlock(t));
     else {
       const drawn = drawUnit(t, battle, size, show, hero);
       views.set(t, drawn);
@@ -174,6 +191,17 @@ export function drawBrawl(root: Container, battle: Battle, width: number, height
           focus.poly(tileCorners(tile, 0.95)).fill({ color: ticks === 0 ? DANGER : 0xff9a3c, alpha: 0.5 });
           const c = tileCenter(tile);
           focusText.addChild(boldText(damage, 0xffffff, 0.34, size, c.x, c.y));
+        }
+        // A keg it would hit: its blast, with what it would do to you there.
+        const keg = unit.current!.tiles.map((t) => kegAt(battle, t)).find((o) => o);
+        if (keg) {
+          const boom = String(hitDamage(keg.blastPercent!, unit.stats, hero.stats, false));
+          for (const tile of blastArea(battle, unit.current!.tiles)) {
+            if (unit.current!.tiles.some((t) => hexEquals(t, tile))) continue;
+            focus.poly(tileCorners(tile, 0.95)).fill({ color: BLAST, alpha: 0.4 });
+            const c = tileCenter(tile);
+            focusText.addChild(boldText(boom, 0xffffff, 0.34, size, c.x, c.y));
+          }
         }
       }
       for (const [u, { view, bar }] of views) {
@@ -221,6 +249,26 @@ function drawFlashes(battle: Battle, events: TickEvent[]): Graphics {
       g.poly(tileCorners(t, 0.95)).fill({ color: boom ? 0xffb43c : 0xffffff, alpha: 0.6 });
     }
   }
+  return g;
+}
+
+/** Where each keg is on screen while it slides; survives redraws. */
+const kegSlides = new WeakMap<Obstacle, Tween>();
+
+/** A keg that glides to its tile: a steady slide when it was just pushed, like a unit (D-108). */
+function slidingKeg(o: Obstacle, events: TickEvent[]): Graphics {
+  const g = drawKeg(o);
+  const c = tileCenter(o.pos);
+  let slide = kegSlides.get(o);
+  if (!slide) kegSlides.set(o, (slide = tweenTo([c.x, c.y])));
+  const shoved = events.some((e) => e.type === 'shove' && hexEquals(e.to, o.pos));
+  retarget(slide, [c.x, c.y], shoved ? KNOCK_MS : SLIDE_MS, shoved);
+  const follow = () => {
+    const [x, y] = tweenNow(slide);
+    g.position.set(x! - c.x, y! - c.y);
+  };
+  follow();
+  g.onRender = follow;
   return g;
 }
 

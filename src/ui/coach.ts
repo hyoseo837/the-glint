@@ -23,7 +23,7 @@ const LESSONS: Lesson[] = [
   {
     id: 'kick',
     needs: 'kick',
-    text: 'Press Kick, then tap an enemy next to you: it flies back 2 tiles. Into a rock or the edge it takes 20 more and is dazed; into another enemy, both take 20; into a keg, boom!',
+    text: 'Press Kick, then tap an enemy next to you: it flies back 2 tiles. Into a rock or the edge it takes 20 more and is dazed; into another enemy, both take 20; into a keg, boom! Keep clear of kegs: their blast hurts you too.',
     done: (c) => c.action.id === 'kick',
   },
   { id: 'win', text: 'Take them all down to win the fight!', done: () => false },

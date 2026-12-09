@@ -84,7 +84,7 @@ export interface Build {
 export const BUILDS: Build[] = [
   // Skills the tree gives: Kick on the trunk; Dash (Rogue), Brace (Warrior), Unleash (Mage).
   // Keyword terms (src/content/keywords.ts) are written exactly as listed there, so they link nodes.
-  { id: 'kick', name: 'Kick', text: 'Kicks one enemy next to you for 10, with Knockback 2. If it hits something, 20 more. Into a rock, a Keg or the edge: Dazed (a Keg also makes an Explosion). Into another enemy: that one takes 20 too. Ready every fourth turn.', adds: KICK },
+  { id: 'kick', name: 'Kick', text: 'Kicks one enemy next to you for 10, with Knockback 2. If it hits something, 20 more. Into a rock, a Keg or the edge: Dazed (a Keg also makes an Explosion). Into another enemy: that one takes 20 too. A kicked Keg slides 2 tiles and explodes where it hits something. Ready every fourth turn.', adds: KICK },
   { id: 'dash', name: 'Dash', text: 'Spend 2 Momentum: Dash 2 tiles in a straight line, through enemies. Hitting and being hit earn Momentum.', adds: DASH },
   { id: 'brace', name: 'Brace', text: 'Tap yourself: take half damage this turn.', adds: BRACE },
   { id: 'unleash', name: 'Unleash', text: 'Spend all 6 Momentum: 30 to every enemy within 2 tiles.', adds: UNLEASH },
@@ -231,10 +231,14 @@ export const FIGHTS: Fight[] = [
   { name: 'Ambush', note: '', tier: 'fight', floors: [5, 8], ...CENTER, enemies: AMBUSH },
   { name: 'Ambush of seven', note: '', tier: 'fight', floors: [7, 9], ...CENTER, enemies: { ...AMBUSH, flailer: [[8, 4]] } },
   { name: 'Ambush of eight', note: '', tier: 'fight', floors: [8, 9], ...CENTER, enemies: { ...AMBUSH, flailer: [[8, 4]], goblin: [...AMBUSH.goblin!, [3, 3]] } },
+  // Elites by floor too (D-109): five or six tough enemies early, the ten-enemy ones later.
+  { name: 'Brutes', note: '', tier: 'elite', floors: [3, 6], ...SIDE, enemies: { brute: [[9, 3], [9, 5]], goblin: [[7, 4], [7, 5]], archer: [[10, 2]] } },
+  { name: 'Flail gang', note: '', tier: 'elite', floors: [3, 6], ...SIDE, enemies: { flailer: [[8, 2], [7, 6], [9, 4], [8, 5]], archer: [[10, 2], [10, 4]] } },
   {
     name: 'Horde',
     note: 'easy',
     tier: 'elite',
+    floors: [6, 9],
     hero: [3, 4],
     enemies: { goblin: [[7, 3], [7, 4], [6, 5], [8, 4], [9, 3]], flailer: [[8, 2], [7, 6]], archer: [[10, 2], [8, 6]], brute: [[10, 3]] },
     rocks: [[5, 3], [6, 6], [8, 3]],
@@ -244,6 +248,7 @@ export const FIGHTS: Fight[] = [
     name: 'Surrounded',
     note: 'medium',
     tier: 'elite',
+    floors: [7, 9],
     ...CENTER,
     enemies: { goblin: [[8, 3], [2, 5], [7, 1], [4, 7], [3, 3], [9, 4]], flailer: [[8, 4], [2, 4]], archer: [[10, 2], [1, 7]] },
   },

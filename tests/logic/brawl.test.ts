@@ -5,7 +5,7 @@ import { BUILDS, FIGHTS, HERO_ID, HERO_STATS, RETIRED_BUILDS, attackLines, creat
 /** The skills the tree can give, for fights that test them all. */
 const BASICS = ['kick', 'dash', 'brace', 'unleash'];
 import { KEG, ROCK } from '../../src/content/obstacles.ts';
-import { type ActionDef, type Battle, type Obstacle, battleResult, createBattle, getUnit } from '../../src/logic/battle.ts';
+import { type ActionDef, type Battle, type Obstacle, battleResult, createBattle, getUnit, startAction, tick } from '../../src/logic/battle.ts';
 import { hexBoard, hexToward } from '../../src/logic/hex.ts';
 import { hexKey, walkDistances } from '../../src/logic/path.ts';
 import { createRng, pick } from '../../src/logic/random.ts';
@@ -129,7 +129,7 @@ test('a kick into a keg plays as a chain: the kick and slide, then the impact an
   assert.ok(slam.type === 'strike' && slam.statuses?.includes('dazed'));
 });
 
-test('kegs explode when punched or kicked into, hurt only enemies, and set each other off', () => {
+test('kegs explode when punched or kicked into, hurt everyone near, and set each other off', () => {
   const b = arena([[6, 4], [8, 4]], [], [], [keg(7, 4)]);
   assert.equal(preview(b, pickChoice(b, 'kick', 0)).booms, 1);
   resolveTurn(b, [pickChoice(b, 'kick', 0)]);
@@ -137,8 +137,29 @@ test('kegs explode when punched or kicked into, hurt only enemies, and set each 
   const c = arena([[8, 4]], [], [], [keg(6, 4), keg(7, 4)]);
   resolveTurn(c, [pickChoice(c, 'punch', 0)]);
   assert.deepEqual(hps(c), [70]);
-  assert.equal(hero(c).hp, 100);
+  assert.equal(hero(c).hp, 70, 'punching a keg next to you: you are in its blast');
   assert.equal(c.obstacles.length, 0);
+});
+
+test('a kicked keg slides and explodes where it hits something, or comes to rest', () => {
+  const b = arena([[8, 4]], [], [], [keg(6, 4)]);
+  const events = resolveTurn(b, [pickChoice(b, 'kick', 0)]);
+  assert.ok(events.some((e) => e.type === 'shove'));
+  assert.deepEqual(hps(b), [70], 'slid into the enemy at 8,4 and blew up next to it');
+  assert.equal(hero(b).hp, 100, 'two tiles away from the blast');
+  const c = arena([[3, 2]], [], [], [keg(6, 4)]);
+  resolveTurn(c, [pickChoice(c, 'kick', 0)]);
+  assert.deepEqual(c.obstacles.map((o) => [o.kind, o.pos.q, o.pos.r]), [['keg', 8, 4]], 'nothing in the way: it rests two tiles on');
+});
+
+test('an enemy attack sets off a keg, and the blast hurts the hero', () => {
+  const swing: ActionDef = { id: 'swing', windup: 0, active: 1, recovery: 1, keywords: [], effect: { type: 'hit', powerPercent: 100, pattern: [{ q: 1, r: 0 }] } };
+  const b = arena([[8, 4]], [], [swing], [keg(7, 4)], at(7, 3));
+  startAction(b, 'd0', swing, 3);
+  tick(b);
+  assert.equal(b.obstacles.length, 0);
+  assert.ok(hero(b).hp < 100);
+  assert.ok(hps(b)[0]! < 100, 'the goblin that swung is in the blast too');
 });
 
 test('a keg that blows up opens the way for pathfinding', () => {

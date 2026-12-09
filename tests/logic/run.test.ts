@@ -17,6 +17,7 @@ import {
   pickLevelUp,
 } from '../../src/logic/run.ts';
 import { BASE_STATS } from '../../src/logic/stats.ts';
+import { ACT_1 } from '../../src/content/acts.ts';
 
 const act: ActConfig = {
   floors: 9,
@@ -227,4 +228,15 @@ test('normal fights are dealt by floor: easy ones low down, hard ones near the b
       const [from, to] = ramp.encounterFloors![room.encounter!]!;
       assert.ok(room.floor + 1 >= from && room.floor + 1 <= to, `${room.encounter} on floor ${room.floor + 1}`);
     }
+});
+
+test('the act has a normal fight for every floor, and an elite for every floor elites can come on', () => {
+  for (let floor = 1; floor <= ACT_1.floors; floor++) {
+    const fits = (name: string) => {
+      const [from, to] = ACT_1.encounterFloors?.[name] ?? [1, Infinity];
+      return floor >= from && floor <= to;
+    };
+    assert.ok(ACT_1.encounters.fight.some(fits), `no fight on floor ${floor}`);
+    if (floor > ACT_1.specialFrom) assert.ok(ACT_1.encounters.elite.some(fits), `no elite on floor ${floor}`);
+  }
 });

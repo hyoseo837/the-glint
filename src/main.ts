@@ -5,7 +5,7 @@ import { ACT_1 } from './content/acts.ts';
 import { BUILDS, type Build, FIGHTS, type Fight, HERO_ID, HERO_STATS, RETIRED_BUILDS, attackLines, createBrawl, titleCase } from './content/brawl.ts';
 import { GROWTH } from './content/growth.ts';
 import { NODES, TREE } from './content/tree.ts';
-import { HOME, LAYOUT, type Spot } from './content/treeLayout.ts';
+import { ANGLE, HOME, LAYOUT, type Spot } from './content/treeLayout.ts';
 import { stressTree } from './content/treeStress.ts';
 import { type Battle, type Obstacle, type Team, type TickEvent, type Unit, battleResult, cooldownLeft, endTick, lineTargets, teamSteps } from './logic/battle.ts';
 import { xpToNext } from './logic/growth.ts';
@@ -36,6 +36,8 @@ const STRAY_MS = 150;
 /** After the last blow, before the result. */
 const END_MS = 800;
 const SHAKE_MS = 200;
+/** How long an explosion shows before its damage numbers. */
+const BOOM_FIRST_MS = 90;
 const SAVE_KEY = 'glint';
 const SEEN_KEY = 'glint-brawl-seen';
 /** Version 5 runs came from the power picker: they get the old basics (Kick, Dash, Brace, Unleash), which everyone had then. */
@@ -305,6 +307,12 @@ async function play(team: Team, script: Beat[][]): Promise<void> {
       shown = beat.events;
       feedback(beat.events, i);
       for (const e of beat.events) {
+        // A keg's blast that catches you is named too, whoever set it off.
+        const burnt = e.type === 'strike' && e.everyone && e.hits.find((h) => h.unitId === HERO_ID);
+        if (burnt) {
+          lost.hp += burnt.damage;
+          lost.to.push('keg');
+        }
         const unit = e.type === 'hit' && units.find((u) => u.id === e.unitId);
         if (e.type !== 'hit' || !unit || unit.team !== 'enemy') continue;
         const hit = e.hits.find((h) => h.unitId === HERO_ID);
@@ -359,8 +367,11 @@ for (const type of ['pointerdown', 'keydown']) {
 function feedback(events: TickEvent[], link = 0): void {
   const { battle } = session!;
   for (const e of events) {
-    if (e.type === 'move' || (e.type === 'hit' && e.hits.length === 0)) continue;
-    spawnPopups(popupLayer, app.ticker, e, battle.units.find((u) => u.id === e.unitId)?.pos);
+    if (e.type === 'move' || e.type === 'shove' || (e.type === 'hit' && e.hits.length === 0)) continue;
+    const pop = () => spawnPopups(popupLayer, app.ticker, e, battle.units.find((u) => u.id === e.unitId)?.pos);
+    // An explosion first, then its numbers (D-108).
+    if (isBoom(e)) window.setTimeout(pop, BOOM_FIRST_MS);
+    else pop();
     if (e.type !== 'hit' && e.type !== 'strike') continue;
     const hurt = e.hits.filter((h) => h.unitId === HERO_ID).reduce((sum, h) => sum + h.damage, 0);
     if (e.type === 'strike' && e.pos) boom(fxLayer, app.ticker, e.pos);
@@ -410,6 +421,7 @@ function taps(choices: Choice[]): Tap[] {
       cost: price(o),
       gain: gain(choice, o),
       dealt: o.dealt,
+      blast: o.blast,
       onTap: () => void take(choice),
       onHover: (over) => (el('info').textContent = over ? describe(choice, o) : hint()),
     };
@@ -637,6 +649,9 @@ function betweenFights(act: () => void): void {
 const shownTree = () => stress ?? { tree: TREE, nodes: NODES, layout: LAYOUT, character: me() };
 /** The builds the shown tree gives, so a weapon's card can say what it replaces. */
 const shownBuilds = () => heroFrom(shownTree().tree, shownTree().character, HERO_STATS).builds;
+/** Set once a node has been tapped: the tree screen's hint is needed no more. */
+const HINT_SEEN = 'glint-tree-hint';
+
 /** The character's tree changes only between runs. */
 const treeLocked = () => !stress && !!run;
 
@@ -650,6 +665,7 @@ const treeView = createTreeView(treeLayer, app.renderer, () => app.screen, {
   },
   select: (id) => {
     selected = id;
+    if (id) localStorage.setItem(HINT_SEEN, '1');
     lit = null;
     markTree();
     drawTreePanel();
@@ -695,7 +711,7 @@ function closeTree(): void {
 
 function renderTree(): void {
   const { nodes, layout, character: c } = shownTree();
-  treeView.draw({ nodes, layout, look, name: nodeName });
+  treeView.draw({ nodes, layout, look, name: nodeName, angles: ANGLE });
   markTree();
   el('info').textContent = [stress ? `Test tree (${nodes.length} nodes)` : 'Character 1', `${c.points} point${c.points === 1 ? '' : 's'}`, treeLocked() ? "the tree can't change during a run" : 'drag to move, wheel or pinch to zoom'].join(' · ');
   el('coach').hidden = true;
@@ -745,7 +761,7 @@ function drawTreePanel(): void {
     else if (!isReachable(tree, c, n.id)) parts.push(tag('p', `${n.cost ? points(n.cost) : 'Free'}. Pick a node next to it first.`));
     else if (!canPick(tree, c, n.id)) parts.push(tag('p', `Needs ${points(n.cost)}: you have ${c.points}.`));
     else parts.push(action(n.cost ? `Pick for ${points(n.cost)}` : 'Pick (free)', () => pick(tree, c, n.id)));
-  } else parts.push(tag('p', 'Tap a node to pin its card. Hover a highlighted keyword in it to light up every node that has it.'));
+  } else if (!localStorage.getItem(HINT_SEEN)) parts.push(tag('p', 'Tap a node to pin its card. Hover a highlighted keyword in it to light up every node that has it.'));
   const center = tag('button', 'Center');
   center.className = 'plain';
   center.onclick = () => treeView.center(HOME);

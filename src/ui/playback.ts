@@ -25,7 +25,7 @@ export function plan(actions: TickEvent[][], maxMs: number): Beat[][] {
       let beat = beats.at(-1)!;
       if ((isBoom(e) || isSlam(e)) && beat.events.length > 0) beats.push((beat = { events: [], ms: 0 }));
       beat.events.push(e);
-      const knocked = e.type === 'hit' && e.hits.some((h) => h.knockedTo);
+      const knocked = (e.type === 'hit' && e.hits.some((h) => h.knockedTo)) || e.type === 'shove';
       const ms = isBoom(e) ? MS.boom : isSlam(e) ? MS.slam : knocked ? MS.knock : e.type === 'move' ? MS.move : e.type === 'hit' ? (e.hits.length ? MS.hit : MS.miss) : 0;
       beat.ms = Math.max(beat.ms, ms);
     }

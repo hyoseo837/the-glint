@@ -26,7 +26,8 @@ const STYLE = {
   heal: { fill: 0x5ad17a, size: 0.5 },
 } as const;
 
-type Popup = [text: string, at: Hex, kind: keyof typeof STYLE];
+/** `stackOn`: the tile whose pile of popups it joins, when not its own (a pushed unit's: where it lands). */
+type Popup = [text: string, at: Hex, kind: keyof typeof STYLE, stackOn?: Hex];
 
 /** Text shown when a hit applies a status. */
 const STATUS_TEXT: Record<StatusId, string> = {
@@ -44,6 +45,7 @@ const STRIKE_TEXT: Record<StrikeKind, string> = { blast: '-# boom', mark: '-# BO
 /** The popups one event produces: text, where, and how it looks. */
 function popupsFor(event: TickEvent, actorPos: Hex | undefined): Popup[] {
   if (event.type === 'move') return event.moved ? [] : [['blocked', event.from, 'quiet']];
+  if (event.type === 'shove') return [];
   if (event.type === 'heal') return [[`+${event.amount}`, event.pos, 'heal']];
   if (event.type === 'strike') {
     return event.hits.flatMap((h, i): Popup[] => [
@@ -60,9 +62,10 @@ function popupsFor(event: TickEvent, actorPos: Hex | undefined): Popup[] {
   if (event.hits.length === 0) return actorPos ? [['miss', actorPos, 'quiet']] : [];
   const lifesteal: Popup[] = event.healed > 0 && actorPos ? [[`+${event.healed}`, actorPos, 'heal']] : [];
   return lifesteal.concat(event.hits.flatMap((h) => {
-    // Text goes where the hit landed: a knocked-back unit slides out from under it (D-107).
+    // Text goes where the hit landed: a knocked-back unit slides out from under it (D-107). It stacks with what
+    // happens where the unit lands, so the collision's numbers go above it instead of on top of it.
     const at = h.pos;
-    const out: Popup[] = [[h.crit ? `-${h.damage} crit!` : `-${h.damage}`, at, 'damage']];
+    const out: Popup[] = [[h.crit ? `-${h.damage} crit!` : `-${h.damage}`, at, 'damage', h.knockedTo ?? undefined]];
     if (h.killed) out.push(['KO', at, 'status']);
     if (h.interrupted) out.push(['interrupted!', at, 'triumph']);
     for (const s of h.statuses) out.push([STATUS_TEXT[s], at, 'status']);
@@ -76,8 +79,8 @@ function popupsFor(event: TickEvent, actorPos: Hex | undefined): Popup[] {
  */
 export function spawnPopups(layer: Container, ticker: Ticker, event: TickEvent, actorPos?: Hex): void {
   const size = layer.scale.x;
-  for (const [text, at, kind] of popupsFor(event, actorPos)) {
-    const key = `${at.q},${at.r}`;
+  for (const [text, at, kind, stackOn = at] of popupsFor(event, actorPos)) {
+    const key = `${stackOn.q},${stackOn.r}`;
     const stacked = layer.children.filter((c) => c.label === key).length;
     const style = STYLE[kind];
     const popup = new Text({

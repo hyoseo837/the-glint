@@ -12,13 +12,13 @@ export interface Card {
 }
 
 export const BUTTON_CARDS: Record<string, Card> = {
-  kick: { title: 'Kick', lines: ['Push one enemy next to you back 2 tiles, for 10.', 'Into a rock or the edge: 20 more, and dazed. Into another enemy: both take 20. Into a keg: boom!'] },
+  kick: { title: 'Kick', lines: ['Push one enemy next to you back 2 tiles, for 10.', 'Into a rock or the edge: 20 more, and dazed. Into another enemy: both take 20. Into a keg: boom!', 'Kick a keg: it slides 2 tiles and explodes where it hits something.'] },
   unleash: { title: 'Unleash', lines: ['Spend all 6 Momentum: 30 to every enemy within 2 tiles.', 'White on their HP bars: what it would take off.'] },
   brace: { title: 'Brace', lines: ['Take half damage this turn.'] },
 };
 
 export function cardFor(thing: Unit | Obstacle): Card {
-  if (!('id' in thing)) return { title: 'Keg', lines: ['Hit it, or kick someone into it: 30 to every enemy around. It never hurts you.'] };
+  if (!('id' in thing)) return { title: 'Keg', lines: ['Anyone who hits it sets it off, enemies too: 30 to everyone around it, you included.', 'Kick it to slide it 2 tiles: it explodes where it hits something, or stops if nothing is in the way.'] };
   const ticks = ticksToStrike(thing);
   const has = (id: string) => thing.statuses.some((s) => s.id === id);
   const kind = thing.kind as Kind;

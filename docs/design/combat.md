@@ -33,9 +33,10 @@ Attacks resolve in one fixed order: damage (setting off marks) → kegs explode 
 ## Combos
 
 - **Dazed:** kicked into a rock, a keg or the edge. Can't act this turn or next, and takes 150%.
-- **Keg:** explodes for 30 when hit, kicked into or caught in an explosion.
+- **Keg** (D-108): explodes when anyone hits it (enemies too), when something is kicked into it, or when an explosion reaches it: 300% of the Power of whoever set it off (30 for the hero) to **everyone** next to it, the hero included.
+  - **Kicked,** a keg slides 2 tiles like a unit and explodes where it hits something (a rock, the edge, a unit, another keg). With nothing in the way it comes to rest, still a keg: kicking one is also how you move it next to enemies, or away from you.
 - **Marked:** the next thing that hurts it makes it explode for 20.
-- Explosions set off kegs, mines and marks, and never hurt the hero.
+- Explosions set off kegs, mines and marks. Only a keg's blast hurts the hero; the player's own explosions (marks, Reaper, mines) never do.
 - Collisions deal a % of the kicker's Power, so Power potions and level-ups make kicks hit harder too.
 
 ## Enemies
@@ -55,7 +56,7 @@ Each recovers for a turn after attacking. Enemies have no crits.
 
 ## Board
 
-- A hexagon of 8 × 5 × 5 tiles. **Rocks** block movement and arrows. **Kegs** block both until they blow.
+- A hexagon of 8 × 5 × 5 tiles. **Rocks** block movement and arrows. **Kegs** block both until they blow; an archer's arrow stops at a keg without setting it off, so a keg is still cover.
 - Fights are data: which enemies stand where, rocks and kegs, and the tier (fight, elite, boss) that puts them on the run map. See `battle-ui.md` → Fights.
 
 ## Engine underneath

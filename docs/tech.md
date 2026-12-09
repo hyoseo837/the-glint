@@ -52,6 +52,7 @@
   - `glint-characters`: the characters, `{ v, current, list }`. `v` is `CHARACTERS_VERSION` (2; a version 1 character, from the old trunk, gets every point back and an empty tree); each character is `{ id, points, picked, fresh }` (`Character` in `src/logic/tree.ts`; `fresh` = picks since the last run, which can still be taken back). Apart from the run save, so a new run or a dropped save never touches the tree.
   - `glint-powers` (the old power picker) is no longer read.
   - `glint-numbers`: the learning aid is on (`'1'`).
+  - `glint-tree-hint`: a tree node was tapped once, so the tree screen's hint no longer shows.
 - For browser checks, a test can rewrite `glint-characters` to give points or picks, and `glint` to jump anywhere: drop every enemy from the saved battle to win it, empty the hero to lose, set `run.path` to stand before the boss, or set `run.state` to `'shop'` with gold.
 - Browser storage can be wiped, which is fatal for a long-term meta tree. Cloud save will be needed eventually.
 - **Test tools:** with `?dev` in the address (e.g. a preview's `/?dev`), a new character starts with 20 points and the lobby has Test tools: reset the character with 20 points, and the thousand-node tree (its picks are never saved).
