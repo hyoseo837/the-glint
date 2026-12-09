@@ -40,7 +40,13 @@ const DRAG_PX = 6;
 /** Taps this close to a node (in pixels) count as on it, however far out you've zoomed. */
 const REACH_PX = 14;
 
-const colorOf = (n: TreeNode) => (n.direction ? (COLORS[n.direction] ?? TRUNK_COLOR) : TRUNK_COLOR);
+/** Halfway between two colors, channel by channel. */
+const mix = (a: number, b: number) => [16, 8, 0].reduce((c, s) => c | ((((a >> s) & 255) + ((b >> s) & 255)) >> 1) << s, 0);
+/** A direction's color; a border zone's is its two neighbours' mixed. */
+function colorOf(n: TreeNode): number {
+  const [a, b] = (n.directions ?? []).map((d) => COLORS[d] ?? TRUNK_COLOR);
+  return a === undefined ? TRUNK_COLOR : b === undefined ? a : mix(a, b);
+}
 
 export function createTreeView(root: Container, renderer: Renderer, screen: () => { width: number; height: number }, on: { hover: (id: string | null) => void; select: (id: string | null) => void }): TreeView {
   const canvas = renderer.canvas;

@@ -6,8 +6,9 @@
 
 import { type Battle, type Unit, battleResult } from '../../../src/logic/battle.ts';
 import { BUILDS, FIGHTS, HERO_ID, HERO_STATS, RETIRED_BUILDS, createBrawl } from '../../../src/content/brawl.ts';
-import { ACT_1, EASING } from '../../../src/content/acts.ts';
-import { TRUNK } from '../../../src/content/tree.ts';
+import { ACT_1 } from '../../../src/content/acts.ts';
+import { TREE, TRUNK } from '../../../src/content/tree.ts';
+import { heroFrom, runPoints } from '../../../src/logic/tree.ts';
 import { GROWTH } from '../../../src/content/growth.ts';
 import { buyPotion, currentRoom, enterRoom, finishFight, heroStats, leaveShop, newRun, nextRooms, pickLevelUp } from '../../../src/logic/run.ts';
 import { hexDistance } from '../../../src/logic/hex.ts';
@@ -88,21 +89,30 @@ function fight(b: Battle, name: string, rng: Rng): Battle {
   return b;
 }
 
-/** Every build, retired powers too; `trunk` is the trunk's basics. */
+/** Every build, retired powers too. */
 const ALL = [...BUILDS, ...RETIRED_BUILDS];
-const buildsOf = (set: string) => ALL.filter((b) => set.split('+').flatMap((w) => (w === 'trunk' ? TRUNK : [w])).includes(b.id));
+/** Tree node ids or build ids joined by +; `trunk` is the whole trunk, `none` nothing. */
+const words = (set: string) => set.split('+').flatMap((w) => (w === 'trunk' ? TRUNK : w === 'none' ? [] : [w]));
+const buildsOf = (set: string) => ALL.filter((b) => words(set).includes(b.id));
+/** The hero a tree makes: node ids count with their stats and builds (as in the game); other words are build ids. */
+function treeHero(set: string): { stats: typeof HERO_STATS; builds: string[] } {
+  const ids = words(set);
+  const { stats, builds } = heroFrom(TREE, { id: 'sim', points: 0, picked: ids.filter((id) => TREE.has(id)), fresh: [] }, HERO_STATS);
+  return { stats, builds: [...builds, ...ids.filter((id) => !TREE.has(id))] };
+}
 
 /** Whole runs of act 1 with the real map, rewards, level-ups and shop: `run [runs] [trees] [bots]`. */
 function runs(n: number, tree: string, bots: string[]): void {
-  const picks = buildsOf(tree);
-  const easier = EASING[TRUNK.filter((id) => picks.some((b) => b.id === id)).length];
-  const act = easier ? { ...ACT_1, easier } : ACT_1;
+  const hero = treeHero(tree);
+  const picks = ALL.filter((b) => hero.builds.includes(b.id));
+  const act = ACT_1;
   for (const name of bots) {
-    let [won, turns, levels] = [0, 0, 0];
+    let [won, turns, levels, points] = [0, 0, 0, 0];
+    let fewest = Infinity;
     const died: Record<string, number> = {};
     for (let seed = 0; seed < n; seed++) {
       const rng = createRng(seed * 7919 + 1);
-      const run = newRun(act, GROWTH, seed + 1, HERO_STATS, picks.map((b) => b.id));
+      const run = newRun(act, GROWTH, seed + 1, hero.stats, picks.map((b) => b.id));
       while (run.state !== 'won' && run.state !== 'lost') {
         if (run.state === 'levelUp') pickLevelUp(run, Math.floor(rng() * run.offer.length));
         else if (run.state === 'shop') {
@@ -115,7 +125,7 @@ function runs(n: number, tree: string, bots: string[]): void {
           const room = best(nextRooms(run), (r) => value(r.type) + rng() * 0.1);
           enterRoom(run, room.id);
           if (run.state !== 'fight') continue;
-          const b = fight(createBrawl(FIGHTS.find((f) => f.name === room.encounter)!, picks, { hp: run.hp, stats: heroStats(run) }, act.easier), name, rng);
+          const b = fight(createBrawl(FIGHTS.find((f) => f.name === room.encounter)!, picks, { hp: run.hp, stats: heroStats(run) }), name, rng);
           turns += b.tick;
           const won = battleResult(b) === 'won';
           if (!won) died[room.encounter!] = (died[room.encounter!] ?? 0) + 1;
@@ -124,8 +134,10 @@ function runs(n: number, tree: string, bots: string[]): void {
       }
       if (run.state === 'won') won++;
       levels += run.level;
+      points += runPoints(run);
+      fewest = Math.min(fewest, runPoints(run));
     }
-    console.log(`${tree}, ${name.padEnd(8)} won ${Math.round((won / n) * 100)}% of runs · ${Math.round(turns / n)} turns a run · level ${(levels / n).toFixed(1)} · lost to ${JSON.stringify(died)}`);
+    console.log(`${tree}, ${name.padEnd(8)} won ${Math.round((won / n) * 100)}% of runs · ${Math.round(turns / n)} turns a run · level ${(levels / n).toFixed(1)} · ${(points / n).toFixed(1)} points a run (fewest ${fewest}) · lost to ${JSON.stringify(died)}`);
   }
 }
 

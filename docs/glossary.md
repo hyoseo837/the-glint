@@ -9,11 +9,13 @@ Use these terms consistently in code, docs and conversation.
   - **Minor node** (small node): a small step: stats, or a small change to one skill. Most of the tree.
   - **Major node** (big node): changes a rule.
 - **Root**: where every character starts on the tree: empty, so a new character has Step and Punch.
-- **Trunk**: the shared start of the tree, before it splits into directions: Kick, Dash, Brace, Unleash.
+- **Trunk**: the shared start of the tree, before the ring of directions: two free stat nodes, Kick, two more stat nodes.
+- **Ring**: the six directions around the trunk, each next to two neighbours: Warrior, Rogue, Archer, Mage, Cleric, Engineer.
+- **Border zone**: the nodes between two neighbouring directions, blending both; reached from either side, never leading into the next direction.
 - **Node keyword**: a term inside a node's description (e.g. Dash, Momentum, Explosion), from one list and written the same way everywhere. Hovering it in a pinned card lights up every node that has it, and shows a one-line definition. Not an action keyword.
 - **Character**: one saved tree and its meta points. Trying a different build means a new character.
 - **Meta points**: earned by runs, spent on nodes.
-- **Direction**: one of the six broad regions of the meta tree (sometimes called "classes"). Not a class lock. Placeholders: Warrior, Rogue, Archer, Mage, Cleric, Engineer.
+- **Direction**: one of the six broad regions of the meta tree (sometimes called "classes"), around a ring. Not a class lock. Placeholders, in ring order: Warrior, Rogue, Archer, Mage, Cleric, Engineer.
 - **Pose**: how an enemy looks while it's about to hit (leaning in, shaking, a pale outline).
 - **Windup / active / recovery**: the three phases of every action, counted in ticks.
 - **Tick**: one step of the shared combat clock: one turn.
@@ -25,7 +27,7 @@ Use these terms consistently in code, docs and conversation.
 - **Punch**: the classless basic attack every character starts with, until a weapon replaces it.
 - **Weapon**: a node that removes Punch and adds its own attack as a skill.
 - **Attack tag**: what kind of attack it is (melee, projectile, spell). Modifier nodes go by it.
-- **Kick**: the classless basic knockback skill, the first trunk node.
+- **Kick**: the classless basic skill on the trunk: pushes one adjacent enemy 2 tiles, hurting more if it hits something.
 - **Momentum**: the resource earned by fighting and spent on dashes and Unleash.
 - **Intent**: what an enemy will do next, shown above its head.
 - **Learning aid**: a menu switch, off by default, that shows the HP every tap would cost you.

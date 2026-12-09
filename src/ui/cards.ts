@@ -12,7 +12,7 @@ export interface Card {
 }
 
 export const BUTTON_CARDS: Record<string, Card> = {
-  kick: { title: 'Kick', lines: ['Knock the three tiles in front of you back 2.', 'Into a rock or the edge: dazed. Into a keg: boom!'] },
+  kick: { title: 'Kick', lines: ['Push one enemy next to you back 2 tiles, for 10.', 'Into a rock or the edge: 20 more, and dazed. Into another enemy: both take 20. Into a keg: boom!'] },
   unleash: { title: 'Unleash', lines: ['Spend all 6 Momentum: 30 to every enemy within 2 tiles.', 'White on their HP bars: what it would take off.'] },
   brace: { title: 'Brace', lines: ['Take half damage this turn.'] },
 };
@@ -43,7 +43,7 @@ export function nodeName(n: TreeNode): string {
 /** What a tree node does. `picked`: the builds the character already has, so a weapon says what it replaces. */
 export function nodeCard(n: TreeNode, picked: string[]): Card {
   const build = BUILDS.find((b) => b.id === n.build);
-  const size = n.kind === 'root' ? 'Where every character starts' : `${n.kind === 'major' ? 'Big node' : 'Small node'} · ${n.direction ?? 'trunk'}`;
+  const size = n.kind === 'root' ? 'Where every character starts' : `${n.kind === 'major' ? 'Big node' : 'Small node'} · ${n.directions?.join(' / ') ?? 'trunk'}`;
   return {
     title: nodeName(n),
     lines: [

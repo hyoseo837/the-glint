@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ACT_1 } from '../../src/content/acts.ts';
 import { BUILDS, FIGHTS, HERO_ID, HERO_STATS, RETIRED_BUILDS, attackLines, createBrawl } from '../../src/content/brawl.ts';
-import { TRUNK } from '../../src/content/tree.ts';
+/** The skills the tree can give, for fights that test them all. */
+const BASICS = ['kick', 'dash', 'brace', 'unleash'];
 import { KEG, ROCK } from '../../src/content/obstacles.ts';
 import { type ActionDef, type Battle, type Obstacle, battleResult, createBattle, getUnit } from '../../src/logic/battle.ts';
 import { hexBoard, hexToward } from '../../src/logic/hex.ts';
@@ -19,7 +20,7 @@ const builds = (ids: string[]) => ALL.filter((b) => ids.includes(b.id));
 
 /** The hero (with the trunk's basics) at (5,4) with dummies; no enemy acts unless it's given a skill. */
 function arena(dummies: [q: number, r: number, hp?: number][], picked: string[] = [], skills: ActionDef[] = [], obstacles: Obstacle[] = [], heroAt = at(5, 4)): Battle {
-  const { stats, skills: own, triggers } = getUnit(createBrawl(FIGHTS.find((f) => f.name === 'Horde')!, builds([...TRUNK, ...picked])), HERO_ID);
+  const { stats, skills: own, triggers } = getUnit(createBrawl(FIGHTS.find((f) => f.name === 'Horde')!, builds([...BASICS, ...picked])), HERO_ID);
   return createBattle(
     hexBoard(8, 5, 5),
     [
@@ -113,16 +114,16 @@ test('kicked into a rock: hurt, dazed, and hit half again as hard', () => {
   const b = arena([[6, 4]], [], [], [rock(7, 4)]);
   assert.equal(preview(b, pickChoice(b, 'kick', 0)).dazed, 1);
   resolveTurn(b, [pickChoice(b, 'kick', 0)]);
-  assert.deepEqual(hps(b), [80]);
+  assert.deepEqual(hps(b), [70]); // 10 + 20
   resolveTurn(b, [pickChoice(b, 'punch', 0)]);
-  assert.deepEqual(hps(b), [50]);
+  assert.deepEqual(hps(b), [40]);
 });
 
 test('kegs explode when punched or kicked into, hurt only enemies, and set each other off', () => {
   const b = arena([[6, 4], [8, 4]], [], [], [keg(7, 4)]);
   assert.equal(preview(b, pickChoice(b, 'kick', 0)).booms, 1);
   resolveTurn(b, [pickChoice(b, 'kick', 0)]);
-  assert.deepEqual(hps(b), [50, 70]);
+  assert.deepEqual(hps(b), [40, 70]); // 10 + 20 + the keg's 30
   const c = arena([[8, 4]], [], [], [keg(6, 4), keg(7, 4)]);
   resolveTurn(c, [pickChoice(c, 'punch', 0)]);
   assert.deepEqual(hps(c), [70]);
@@ -182,11 +183,12 @@ test('bracing halves damage; being hit earns Momentum', () => {
   assert.equal(hero(b).momentum, 5);
 });
 
-test('kicking into something hurts both', () => {
-  const b = arena([[6, 4], [7, 4]]);
+test('Kick pushes one enemy; into another, both take 20', () => {
+  const b = arena([[6, 4], [7, 4], [6, 3]]);
   resolveTurn(b, [pickChoice(b, 'kick', 0)]);
-  assert.equal(getUnit(b, 'd0').hp, 80); // 10 + 10
-  assert.equal(getUnit(b, 'd1').hp, 90);
+  assert.equal(getUnit(b, 'd0').hp, 70); // 10 + 20
+  assert.equal(getUnit(b, 'd1').hp, 80);
+  assert.equal(getUnit(b, 'd2').hp, 100, 'only the one in front');
   assert.ok(!legalChoices(b, hero(b)).some((c) => c.action.id === 'kick'), 'on cooldown');
 });
 

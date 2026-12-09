@@ -121,14 +121,14 @@ export function drawMenu(root: HTMLElement, s: MenuState): void {
     );
     const practice = fold('Practice', false);
     practice.append(make('p', 'Single fights, outside a run, with your tree.'));
-    practice.append(row(FIGHTS.filter((f) => !f.tier && !f.tutorial).map((f) => ({ name: f.name, note: f.note, onClick: () => s.onPractice(f) }))));
+    practice.append(row(FIGHTS.filter((f) => !f.tier).map((f) => ({ name: f.name, note: f.note, onClick: () => s.onPractice(f) }))));
   }
   page.append(
     row([{ name: 'Learning aid: HP costs', note: s.numbers ? 'on: every tile shows the HP a tap costs you' : 'off: work out what you take yourself', pressed: s.numbers, onClick: s.onNumbers }]),
   );
   const how = fold('How to play', false);
   for (const text of [
-    'Your character is a tree. Every run pays meta points: one per room you get through, win or lose. Spend them on nodes next to ones you have. Picks are permanent once a run starts with them; until then you can take them back.',
+    'Your character is a tree. Every run pays meta points: one per room you fight in, win or lose, even the one you fall in. Spend them on nodes next to ones you have: the first few are free. Picks are permanent once a run starts with them; until then you can take them back.',
     'A run: climb the map to the boss. HP carries over between rooms; rests heal, shops sell potions, elites are tougher. Winning fights earns XP and gold, and level-ups make you stronger for the rest of the run.',
     'One tap is one turn: you act, then every enemy does. Nothing moves until you tap.',
     'Blue tiles: step. Orange: attack. Once your tree has them: green tiles dash, for 2 Momentum, and tapping yourself braces.',
@@ -137,7 +137,7 @@ export function drawMenu(root: HTMLElement, s: MenuState): void {
     'Hover an enemy (or tap and hold it) to see only its attack, with its damage on each tile.',
     'Hover a tile (or tap and hold it) to see what that tap would do: white on an enemy\'s HP bar is what it would lose.',
     'Want the HP each tap costs you on every tile? Turn on the learning aid above.',
-    'Attacking and getting hit earn Momentum. Kills heal 3.',
+    'Kick (from the tree) pushes one enemy 2 tiles: into a rock, a keg or another enemy, it hurts more. Once your tree uses Momentum, attacking and getting hit earn it. Kills heal 3.',
     'Hover over an enemy or a button, or tap and hold it, to find out more. A tap while a turn plays skips to its end.',
   ]) {
     how.append(make('p', text));

@@ -4,7 +4,7 @@
 // How fights look and read: src/render/brawlView.ts and src/main.ts.
 
 import type { ActionDef, AttackTag, Battle, Effect, UnitSpec } from '../logic/battle.ts';
-import type { Easier, FightTier } from '../logic/run.ts';
+import type { FightTier } from '../logic/run.ts';
 import { BASE_STATS, type Stats } from '../logic/stats.ts';
 import { createBattle } from '../logic/battle.ts';
 import { type Hex, hexBoard, hexDistance } from '../logic/hex.ts';
@@ -49,7 +49,8 @@ const ATTACK_TEXT: Record<string, string> = {
 /** Through enemies, hurting nobody until tree nodes grow it. */
 const DASH: ActionDef = { id: 'dash', ...INSTANT, cost: 2, keywords: ['chip'], effect: { type: 'dash', range: 2, powerPercent: 0 } };
 /** Knockback. */
-const KICK: ActionDef = { id: 'kick', ...INSTANT, cooldown: 3, effect: { type: 'hit', powerPercent: 100, pattern: ARC, knockback: 2, collide: 100, wallStatuses: [{ id: 'dazed', ticks: 1 }] } };
+// One enemy, pushed 2 tiles: the damage is in where it lands (D-104). 10 for the kick, 20 more for hitting something.
+const KICK: ActionDef = { id: 'kick', ...INSTANT, cooldown: 3, effect: { type: 'hit', powerPercent: 100, pattern: [hex(1, 0)], knockback: 2, collide: 200, wallStatuses: [{ id: 'dazed', ticks: 1 }] } };
 const UNLEASH: ActionDef = { id: 'unleash', ...INSTANT, cost: 6, effect: { type: 'hit', powerPercent: 300, pattern: AROUND, radial: true } };
 const BRACE: ActionDef = { id: 'brace', ...INSTANT, effect: { type: 'brace' } };
 
@@ -81,9 +82,9 @@ export interface Build {
 }
 
 export const BUILDS: Build[] = [
-  // The shared trunk: the basics.
+  // Skills the tree gives: Kick on the trunk; Dash, Unleash (Rogue/Archer border) and Brace (Engineer/Warrior border).
   // Keyword terms (src/content/keywords.ts) are written exactly as listed there, so they link nodes.
-  { id: 'kick', name: 'Kick', text: 'Hits the three tiles in front of you for 10, with Knockback 2: 10 more if they hit something. Into a rock or the edge: Dazed. Into a Keg: an Explosion. Ready every fourth turn.', adds: KICK },
+  { id: 'kick', name: 'Kick', text: 'Kicks one enemy next to you for 10, with Knockback 2. If it hits something, 20 more. Into a rock, a Keg or the edge: Dazed (a Keg also makes an Explosion). Into another enemy: that one takes 20 too. Ready every fourth turn.', adds: KICK },
   { id: 'dash', name: 'Dash', text: 'Spend 2 Momentum: Dash 2 tiles in a straight line, through enemies. Hitting and being hit earn Momentum.', adds: DASH },
   { id: 'brace', name: 'Brace', text: 'Tap yourself: take half damage this turn.', adds: BRACE },
   { id: 'unleash', name: 'Unleash', text: 'Spend all 6 Momentum: 30 to every enemy within 2 tiles.', adds: UNLEASH },
@@ -194,8 +195,6 @@ export interface Fight {
   first?: boolean;
   /** Which run rooms it's fought in. None: practice only. */
   tier?: FightTier;
-  /** Fought instead of every fight of this tier while a character has no trunk node (D-102). Not in Practice. */
-  tutorial?: FightTier;
   hero: At;
   enemies: Partial<Record<Kind, At[]>>;
   rocks: At[];
@@ -218,10 +217,6 @@ export const FIGHTS: Fight[] = [
     rocks: [[6, 2], [5, 6]],
     kegs: [[8, 4]],
   },
-  // A brand-new character's fights: a goblin; a brute for elites, which winds up a stomp to step out of; both for the boss.
-  { name: 'Lone goblin', note: '', tutorial: 'fight', ...SIDE, enemies: { goblin: [[7, 4]] } },
-  { name: 'Lone brute', note: '', tutorial: 'elite', ...SIDE, enemies: { brute: [[8, 4]] } },
-  { name: 'Brute and goblin', note: '', tutorial: 'boss', ...SIDE, enemies: { brute: [[8, 4]], goblin: [[7, 2]] } },
   { name: 'Patrol', note: '', tier: 'fight', ...SIDE, enemies: { goblin: [[7, 3], [7, 4], [6, 5], [8, 4]], archer: [[10, 2]] } },
   { name: 'Archers', note: '', tier: 'fight', ...SIDE, enemies: { archer: [[10, 2], [8, 6], [9, 4]], goblin: [[7, 3], [7, 4], [6, 5]] } },
   { name: 'Chains', note: '', tier: 'fight', ...SIDE, enemies: { flailer: [[8, 2], [7, 6], [9, 4]], goblin: [[7, 4], [7, 3]] } },
@@ -267,11 +262,8 @@ const ADDED = [DASH, KICK, UNLEASH, BRACE].map((a) => a.id);
 
 /**
  * A fresh fight. Enemies haven't decided yet. In a run, the hero comes in with the run's HP and stats.
- * `easier`: fewer enemies, or the tier's tutorial fight.
  */
-export function createBrawl(fight: Fight, builds: Build[], hero: { hp: number; stats: Stats } = { hp: HERO_STATS.maxHp, stats: HERO_STATS }, easier?: Easier): Battle {
-  if (easier?.alone) fight = FIGHTS.find((f) => f.tutorial === (fight.tier ?? 'fight')) ?? fight;
-  const share = easier?.alone ? 100 : (easier?.share ?? 100);
+export function createBrawl(fight: Fight, builds: Build[], hero: { hp: number; stats: Stats } = { hp: HERO_STATS.maxHp, stats: HERO_STATS }): Battle {
   const added = builds.flatMap((b) => b.adds ?? []).sort((a, b) => ADDED.indexOf(a.id) - ADDED.indexOf(b.id));
   const skills = [STEP, ...attacks(builds), ...added].map((a) =>
     builds.reduce((s, b) => {
@@ -294,7 +286,7 @@ export function createBrawl(fight: Fight, builds: Build[], hero: { hp: number; s
     triggers: [...INNATE, ...builds.flatMap((b) => b.triggers ?? [])],
   };
   const enemies = (Object.keys(fight.enemies) as Kind[]).flatMap((kind) =>
-    fight.enemies[kind]!.slice(0, Math.ceil((fight.enemies[kind]!.length * share) / 100)).map((at, i): UnitSpec => {
+    fight.enemies[kind]!.map((at, i): UnitSpec => {
       const { attack, ...rest } = ENEMIES[kind];
       // Crit Damage 100: their damage is always the number you expect.
       return { ...rest, id: `${kind} ${i + 1}`, kind, team: 'enemy', pos: hex(...at), facing: 3, stats: { critDamage: 100 }, skills: [attack, STEP], flanks: true, closesIn: kind === 'goblin' || kind === 'flailer' };

@@ -9,12 +9,13 @@ export interface TreeNode {
   /** root: where every character starts, always picked. minor: a small step (stats, or a small change to one skill). major: changes a rule. */
   kind: 'root' | 'minor' | 'major';
   /**
-   * The nodes it grows from: picking any one of them opens it. Usually one. Two only inside one
-   * direction, for a route that splits and rejoins; never across directions (D-096).
+   * Its inward neighbours, closer to the root: owning any one of them opens it. Links only point outward, so owning
+   * a node never opens one closer to the root. Several parents: paths that merge, e.g. a border node reached from
+   * either neighbouring direction (D-103).
    */
   parents?: string[];
-  /** Which part of the tree it belongs to; none on the shared trunk. */
-  direction?: string;
+  /** None: the shared trunk. One: a direction. Two neighbours on the ring: the border zone between them. */
+  directions?: string[];
   /** Meta points to pick it. */
   cost: number;
   /** Stat changes. */
@@ -104,32 +105,38 @@ export function heroFrom(tree: Tree, c: Character, base: Stats): { stats: Stats;
 }
 
 /**
- * Meta points a run pays when it ends: 1 per room left alive, so a won run of 10 rooms pays 10.
- * This is the depth 1 rule (D-090): there a lost run pays too. Deeper depths will pay only won runs.
+ * Meta points a run pays when it ends (depth 1, D-098, D-102): 1 per room fought in, win or lose, the room you fell in
+ * too, so any first run buys Kick (D-104). A won run of 10 rooms pays 10. Abandoning pays only the rooms left alive.
  */
-export function runPoints(run: Run): number {
-  const inRoom = run.state === 'fight' || run.state === 'lost';
-  return Math.max(0, run.path.length - (inRoom ? 1 : 0));
+export function runPoints(run: Run, abandoned = false): number {
+  return Math.max(0, run.path.length - (abandoned && run.state === 'fight' ? 1 : 0));
 }
 
 /**
- * Everything wrong with a tree, as sentences (empty: fine): one root, unique ids, real parents, no
- * links between directions, every node reachable from the root with no loop of parents, every build
- * known, every node placed.
+ * Everything wrong with a tree, as sentences (empty: fine): one root, unique ids, real parents, directions on the
+ * `ring` (a border between two neighbours), links that keep their parent's directions (so a border never leads into the
+ * next direction and far directions never meet), no border straight off the trunk, every node reachable from the root
+ * with no loop of parents, every build known, every node placed.
  */
-export function treeProblems(nodes: TreeNode[], builds: Set<string>, layout: Map<string, unknown>): string[] {
+export function treeProblems(nodes: TreeNode[], ring: readonly string[], builds: Set<string>, layout: Map<string, unknown>): string[] {
   const problems: string[] = [];
   const tree = makeTree(nodes);
   if (tree.size !== nodes.length) problems.push('duplicate node ids');
   const roots = nodes.filter((n) => n.kind === 'root');
   if (roots.length !== 1) problems.push(`${roots.length} roots`);
+  const on = (d: string) => ring.indexOf(d);
   for (const n of nodes) {
     if (n.kind !== 'root' && !n.parents?.length) problems.push(`${n.id}: no parent`);
+    const dirs = n.directions ?? [];
+    if (dirs.some((d) => on(d) < 0) || dirs.length > 2) problems.push(`${n.id}: directions not on the ring`);
+    else if (dirs.length === 2 && ![1, ring.length - 1].includes(Math.abs(on(dirs[0]!) - on(dirs[1]!)))) problems.push(`${n.id}: a border between directions that aren't neighbours`);
     for (const p of n.parents ?? []) {
       const parent = tree.get(p);
+      const from = parent?.directions ?? [];
       if (!parent) problems.push(`${n.id}: no parent ${p}`);
-      // The trunk leads into every direction; a direction never leads anywhere else.
-      else if (parent.direction && parent.direction !== n.direction) problems.push(`${n.id}: linked to ${p} in another direction`);
+      // Outward, a node keeps its parent's directions: trunk to anything, a direction to itself or a border with it.
+      else if (!from.every((d) => dirs.includes(d))) problems.push(`${n.id}: linked to ${p} in another direction`);
+      else if (dirs.length === 2 && from.length === 0) problems.push(`${n.id}: a border straight off the trunk`);
     }
     if (n.build && !builds.has(n.build)) problems.push(`${n.id}: no build ${n.build}`);
     if (!layout.has(n.id)) problems.push(`${n.id}: no position`);

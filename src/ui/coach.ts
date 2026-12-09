@@ -1,5 +1,5 @@
 // The first fight's prompts, one at a time. Each waits until the player has done the thing, whenever that is.
-// Prompts about a skill show only if the hero has it: an empty tree has just Step and Punch.
+// Prompts about a skill show only if the hero has it. The first fight lends Kick, so it's taught before it's bought.
 
 import type { TickEvent } from '../logic/battle.ts';
 import type { Choice } from '../logic/turn.ts';
@@ -20,9 +20,12 @@ const LESSONS: Lesson[] = [
     text: 'Hover a tile before you tap: white on an HP bar is what it would take off. Taking a hit to land a punch is often worth it. Finish one off!',
     done: (c, events) => events.some((e) => (e.type === 'hit' || e.type === 'strike') && e.unitId === c.unitId && e.hits.some((h) => h.killed)),
   },
-  { id: 'dash', needs: 'dash', text: 'Punching and getting hit fill your gold Momentum. Spend 2: tap a green tile to dash through enemies.', done: (c) => c.action.id === 'dash' },
-  { id: 'kick', needs: 'kick', text: "Press Kick and pick a direction. Into a rock or the edge, they're dazed. Into a keg: boom!", done: (c) => c.action.id === 'kick' },
-  { id: 'unleash', needs: 'unleash', text: 'When Momentum is full, Unleash hits everything near you.', done: (c) => c.action.id === 'unleash' },
+  {
+    id: 'kick',
+    needs: 'kick',
+    text: 'Press Kick, then tap an enemy next to you: it flies back 2 tiles. Into a rock or the edge it takes 20 more and is dazed; into another enemy, both take 20; into a keg, boom!',
+    done: (c) => c.action.id === 'kick',
+  },
   { id: 'win', text: 'Take them all down to win the fight!', done: () => false },
 ];
 

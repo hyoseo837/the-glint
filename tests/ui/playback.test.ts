@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BUILDS, FIGHTS, HERO_ID, HERO_STATS, RETIRED_BUILDS, createBrawl } from '../../src/content/brawl.ts';
-import { TRUNK } from '../../src/content/tree.ts';
+/** The skills the tree can give, for fights that test them all. */
+const BASICS = ['kick', 'dash', 'brace', 'unleash'];
 import { battleResult, endTick, teamSteps } from '../../src/logic/battle.ts';
 import { createRng, pick } from '../../src/logic/random.ts';
 import { enemiesDecide, legalChoices, startChoices } from '../../src/logic/turn.ts';
@@ -11,7 +12,7 @@ test('playback: one explosion per beat, never over the time limit, and it ends a
   let chains = 0;
   for (let seed = 0; seed < 30; seed++) {
     const rng = createRng(seed);
-    const battle = createBrawl(FIGHTS[seed % FIGHTS.length]!, [...BUILDS, ...RETIRED_BUILDS].filter((b) => ['reaper', 'staff', 'wind', 'thorns', ...TRUNK].includes(b.id)), { hp: 100, stats: { ...HERO_STATS, lifesteal: 20 } });
+    const battle = createBrawl(FIGHTS[seed % FIGHTS.length]!, [...BUILDS, ...RETIRED_BUILDS].filter((b) => ['reaper', 'staff', 'wind', 'thorns', ...BASICS].includes(b.id)), { hp: 100, stats: { ...HERO_STATS, lifesteal: 20 } });
     enemiesDecide(battle);
     while (!battleResult(battle) && battle.tick < 30) {
       const hero = battle.units.find((u) => u.id === HERO_ID)!;

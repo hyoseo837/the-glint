@@ -551,7 +551,7 @@ Status: Active
 - **Why:** the user named them as the references for the game, when planning the meta tree, and asked for the list to match the current game.
 
 ### D-096 · 2026-12-09 · The meta tree's structure, and characters
-Status: Active (keywords as tags on nodes and the hover glow superseded by D-101)
+Status: Active (keywords as tags on nodes and the hover glow superseded by D-101; no links between directions, loops only inside one direction, and the trunk-and-spokes layout superseded by D-103)
 - **Decision:** the first slice of the meta tree builds its structure, not its content:
   - **Shape:** one large tree; a shared trunk from an empty root, then six directions. No class lock: a character is whatever the player picks. A node can be picked only if it connects to the root or to a picked node. There are no links between directions: mixing (e.g. a spellblade) means investing in two directions from the trunk. Small loops are allowed only inside one direction (two paths in a route that rejoin).
   - **Keywords** on every node (e.g. Mark, Pierce, Knockback, Explosion) hint at combos: hovering a node lights up the others that share one. Searching by keyword comes later; the keywords are in the data now.
@@ -567,7 +567,7 @@ Status: Active (keywords as tags on nodes and the hover glow superseded by D-101
 - **Replaces:** D-092's powers picked before a run (the picker); the open questions on what the lobby holds and on a free undo window.
 
 ### D-097 · 2026-12-09 · Small steps, the trunk and the first runs
-Status: Active (the easing switching off all at once superseded by D-100)
+Status: Active (the easing superseded by D-100, then D-104; the trunk's content, order and costs superseded by D-103)
 - **Decision:**
   - **Power comes from many small nodes**, each a small step. Small nodes are either stats or a small change to one skill; big nodes change a rule. Demo: a Dash chain in the Rogue direction, Cutting Dash (Dash cuts enemies it passes for 10) → Sharp Dash (10 more) and Long Dash (3 tiles), which rejoin at Flowing Dash (each cut gives 1 Momentum).
   - **Design rule: nodes never make other nodes useless.** Picks are permanent and always on, so every pick only adds.
@@ -580,7 +580,7 @@ Status: Active (the easing switching off all at once superseded by D-100)
 - **Replaces:** D-083's Kick for everyone as a node near the root (it's now the first trunk node), and D-087's prototype weapons and Mines.
 
 ### D-098 · 2026-12-09 · Meta points for now
-Status: Active (only won runs paying at deeper depths superseded by D-102)
+Status: Active (only won runs paying at deeper depths superseded by D-102; trunk costs superseded by D-103; the room you fall in paying superseded by D-104)
 - **Decision:** a run pays 1 meta point per room the hero gets through, win or lose, all at once when the run ends; a won run pays 10, and abandoning pays like dying. This is the depth 1 rule of D-090: at deeper depths only won runs will pay. Costs are the draft's placeholders: small nodes 2, big nodes 5 (trunk nodes 2). New characters start with 0 points; 20 is only for testing, behind `?dev`.
 - **Why:** depths aren't built yet, so every run is depth 1, where lost runs pay too.
 
@@ -590,7 +590,7 @@ Status: Active
 - **Why:** the user asked to keep tests apart from the game's code.
 
 ### D-100 · 2026-12-09 · First runs: a tutorial, then a ramp per trunk node
-Status: Active
+Status: Superseded by D-104
 - **Decision:** a new character's easing is a tutorial at first and fades step by step with the trunk:
   - **No trunk node:** every fight room is a single goblin at full HP (two Punches; time to read its intent, step around it and take a hit). Elite rooms: a lone brute, which winds up a stomp to step out of. The boss: a brute and a goblin together. Same map, rewards and room types as always.
   - **Each trunk node brings more of every fight back:** with Kick, a quarter of each kind of enemy (rounded up, at least one); with Dash, 40%; with Brace, half; with the whole trunk, all of it. Enemies always have full HP and damage.
@@ -620,3 +620,27 @@ Status: Active
   - Docs only; depths aren't built.
 - **Why:** hitting a wall shouldn't stop growth, so losses keep feeding the tree. Gating depths removes the old exploit of jumping to a deep depth just to die there for more points per room.
 - **Replaces:** D-090's all depths open from the start and its "a lost run pays nothing, except at depth 1"; D-089's free choice of any depth.
+
+### D-103 · 2026-12-09 · The tree is a ring with border zones; a short trunk
+Status: Active
+- **Decision:**
+  - **Shape:** the six directions sit around a ring, in this order: Warrior → Rogue → Archer → Mage → Cleric → Engineer → back to Warrior (placeholder names). Opposites (Warrior/Mage, Rogue/Cleric, Archer/Engineer) are far apart and costly to mix.
+  - **Border zones:** between each pair of neighbours, a zone of in-between nodes that blend both playstyles, reachable from either neighbour by different paths. Themes (placeholders): Warrior/Rogue bleed and back attacks; Rogue/Archer Dash, mobility and Momentum; Archer/Mage explosions at range; Mage/Cleric mana skills *(idea: mana is the second resource)*; Cleric/Engineer wards; Engineer/Warrior bracing and holding ground. The Warrior/Rogue, Archer/Mage and Cleric/Engineer themes were Claude's proposals, approved.
+  - **Connection rule:** every link points outward from the root. A node can be picked only if one of its inward neighbours is owned; owning an outer node never opens an inner one, so a border zone never leads into the next direction. Paths may merge (several inward neighbours). Links never join directions that aren't neighbours. Keywords stay the hint for combos across the tree.
+  - **The trunk:** two free stat nodes (+5 Max HP, +1 Power), then Kick (1 point), then +10 Max HP and +2 Power (2 each), where the ring opens. Kick is the only basic skill. A new player can pick something on their first look at the tree.
+  - **Dash, Brace, Unleash leave the trunk:** Dash starts the Dash chain in the Rogue/Archer border; Unleash follows Dash there, a placeholder to be redesigned as a Momentum spender; Brace sits in the Engineer/Warrior border. Dash and Brace cost 2, Unleash 5. The Momentum bar and dots stay hidden until the tree gives something that uses Momentum.
+  - *(idea)* Folklore names once the theme is set, to go with the Korean folklore bosses: Mudang (shaman) for Cleric, Blacksmith for Engineer/Summoner, a scholar-official for Mage. English placeholders stay in the game.
+  - Claude's calls: the layout (the ring centred on the trunk's last node, Warrior straight up, the trunk running in through the Mage/Cleric gap); one stub node in each of the four other border zones; characters saved before this get every point back and an empty tree, since the old trunk's links are gone.
+- **Why:** neighbouring playstyles should blend while opposites stay a real commitment; a tree that is obviously a skill tree from the first look; the old trunk handed out four skills before any choice.
+- **Replaces:** D-096's no links between directions, loops only inside one direction, and the trunk-and-spokes layout; D-097's trunk (Kick → Dash → Brace → Unleash, 2 points each).
+
+### D-104 · 2026-12-09 · No easing; Kick pushes one enemy; the room you fall in pays
+Status: Active
+- **Decision:**
+  - **No easing for first runs.** Fights are normal from the very first run; the first fight (the tutorial) is enough for learning. The fun is facing a hard game and feeling the tree make you stronger; losses pay (D-102), so growth never stops.
+  - **Kick pushes one adjacent enemy** 2 tiles, for 10. If it hits something, 20 more: into a rock, a keg or the edge it's also Dazed (a keg explodes); into another enemy, that one takes 20 too. Ready every fourth turn, as before. Claude's numbers: the damage is in where it lands, so aiming matters; a flailer or archer kicked into anything dies, a goblin kicked into a rock is dazed and the next Punch kills it, and the Chief kicked into a rock still loses its stomp. *(idea)* The old wide kick may come back as a node.
+  - **The first fight lends Kick,** so it's taught before it's bought; its lessons are step, punch, finish one off, kick, win.
+  - **The room you fall in pays too:** a run pays 1 point per room fought in, win or lose, so even a run that ends on floor 1 pays 1, enough for Kick. Abandoning pays only the rooms you got through.
+  - Bots (casual / careful), 60 runs each: a new character (Step and Punch) wins 0% / 0% and earns 1.6 / 1.9 points a run (never less than 1); with the free nodes and Kick, 2% / 27%; the whole trunk, 2% / 40%; the trunk with Rogue's +2 Power and Dash, 47% / 100%; the trunk, Brace and Warrior's +10 Max HP, 0% / 53%; the trunk, Archer's +2 Power, Dash and Unleash, 98% / 100%; the trunk and the whole Dash chain, 60% / 100%; the trunk, Archer's +2 Power, Bow and Piercing, 58% / 98%. Not tuned; the user judges by playing.
+- **Why:** the easy first runs taught little and felt bland; the user wants a hard game where the tree visibly makes you stronger.
+- **Replaces:** D-100 (tutorial fights and the ramp), D-097's easing, D-098's "per room the hero gets through" (the room you fall in now pays too), and Kick hitting the three tiles in front.

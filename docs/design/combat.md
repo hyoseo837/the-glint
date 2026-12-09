@@ -6,7 +6,7 @@ The Momentum brawl (D-088): you against a crowd, one tap per turn. Its goals are
 
 - One tap. The player acts at once, then every enemy acts, then enemies decide what they'll do next and wait. Several players would choose at the same time and resolve together (`src/logic/turn.ts`).
 - Deterministic: no chance anywhere. A tap's result can be looked up before tapping, but only on request (`battle-ui.md` → Looking things up); working out the incoming damage is the player's job.
-- **Momentum** (0-6, start at 4): +1 per enemy hit by an attack or Kick, +1 per hit taken. Kills heal 3.
+- **Momentum** (0-6, start at 4): +1 per enemy hit by an attack or Kick, +1 per hit taken. Only shown once the tree gives something that spends it (Dash, Unleash). Kills heal 3.
 - A fight is won when no enemies are left, lost when the hero falls. In a run the hero comes in with the run's HP and stats (`run.md`).
 
 ## The hero (100 HP)
@@ -14,13 +14,13 @@ The Momentum brawl (D-088): you against a crowd, one tap per turn. Its goals are
 What the hero can do comes from the character's tree (`progression.md`). Everything picked is always on.
 
 - **Everyone:** **Step** (one tile) and **Punch**, the basic attack: 20 to an adjacent enemy. Weapon nodes replace Punch with their own attacks.
-- **The trunk** adds, in order:
-  - **Kick:** knocks the three front tiles back 2, 10 damage, 10 more on collision, every fourth turn.
-  - **Dash:** 2 Momentum, 2 tiles in a line through enemies, hurting nobody. The Dash chain grows it: 10 to each enemy passed, 10 more, 3 tiles, 1 Momentum per enemy cut.
-  - **Brace:** half damage.
-  - **Unleash:** 6 Momentum, 30 to everything within 2.
+- **Kick** (the trunk, D-104): pushes one adjacent enemy 2 tiles, for 10. If it hits something, 20 more: into a rock, a keg or the edge it's also Dazed (a keg explodes); into another enemy, that one takes 20 too. Ready every fourth turn. The damage is in where it lands: a flailer or archer kicked into anything dies; a goblin kicked into a rock is dazed and the next Punch kills it.
+- From the tree's border zones (`progression.md`):
+  - **Dash** (Rogue/Archer): 2 Momentum, 2 tiles in a line through enemies, hurting nobody. The Dash chain grows it: 10 to each enemy passed, 10 more, 3 tiles, 1 Momentum per enemy hit.
+  - **Unleash** (Rogue/Archer, a placeholder to be redesigned as a Momentum spender): 6 Momentum, 30 to everything within 2.
+  - **Brace** (Engineer/Warrior): half damage.
 - Back attacks and hits on dazed enemies deal 150%.
-- **Until the character has the whole trunk, fights are quietly easier** (D-097, D-100), by trunk nodes owned. None: every fight is a single goblin; elites a lone brute; the boss a brute and a goblin (the fights marked `tutorial` in `src/content/brawl.ts`). Kick: a quarter of each kind of enemy (at least one). Dash: 40%. Brace: half. The whole trunk: all of it. Enemies are always at full HP. Numbers: `EASING` in `src/content/acts.ts`.
+- **No easing:** fights are the same from a character's first run (D-104). The first fight teaches the basics.
 
 ## What nodes do in a fight
 

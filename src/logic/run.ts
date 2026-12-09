@@ -26,17 +26,6 @@ export interface ActConfig {
   encounters: Record<FightTier, string[]>;
   /** XP and gold for winning a fight of each tier. */
   rewards: Record<FightTier, { xp: number; gold: number }>;
-  /** Fewer and weaker enemies in its fights. */
-  easier?: Easier;
-}
-
-/**
- * An easier fight for a new character (D-102): `share` % of each kind of enemy shows up (rounded up), at full HP.
- * `alone`: every fight is swapped for its tier's tutorial fight instead (a single enemy).
- */
-export interface Easier {
-  share: number;
-  alone?: boolean;
 }
 
 export interface Room {

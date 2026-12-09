@@ -1,17 +1,17 @@
 // The game: the lobby, the tree, the run map, rooms and fights. One tap is one full turn; time only moves when the player acts.
 
 import { Application, Container } from 'pixi.js';
-import { ACT_1, EASING } from './content/acts.ts';
+import { ACT_1 } from './content/acts.ts';
 import { BUILDS, type Build, FIGHTS, type Fight, HERO_ID, HERO_STATS, RETIRED_BUILDS, attackLines, createBrawl, titleCase } from './content/brawl.ts';
 import { GROWTH } from './content/growth.ts';
-import { NODES, TREE, TRUNK } from './content/tree.ts';
+import { NODES, TREE } from './content/tree.ts';
 import { HOME, LAYOUT, type Spot } from './content/treeLayout.ts';
 import { stressTree } from './content/treeStress.ts';
 import { type Battle, type Obstacle, type Team, type TickEvent, type Unit, battleResult, cooldownLeft, endTick, lineTargets, teamSteps } from './logic/battle.ts';
 import { xpToNext } from './logic/growth.ts';
 import { type Hex, hexDistance } from './logic/hex.ts';
 import { hexKey } from './logic/path.ts';
-import { type Easier, type Run, buyPotion, currentRoom, enterRoom, finishFight, heroStats, leaveShop, newRun, nextRooms, pickLevelUp } from './logic/run.ts';
+import { type Run, buyPotion, currentRoom, enterRoom, finishFight, heroStats, leaveShop, newRun, nextRooms, pickLevelUp } from './logic/run.ts';
 import { type Character, type Tree, type TreeNode, canPick, canRefund, heroFrom, isPicked, isReachable, lockPicks, makeTree, newCharacter, pick, refund, runPoints } from './logic/tree.ts';
 import { MAX_MOMENTUM } from './logic/triggers.ts';
 import { type Choice, type Outcome, choiceTile, enemiesDecide, legalChoices, preview, startChoices } from './logic/turn.ts';
@@ -38,11 +38,13 @@ const END_MS = 800;
 const SHAKE_MS = 200;
 const SAVE_KEY = 'glint';
 const SEEN_KEY = 'glint-brawl-seen';
-/** Version 5 runs came from the power picker: they get the trunk's basics, which everyone had then. */
+/** Version 5 runs came from the power picker: they get the old basics (Kick, Dash, Brace, Unleash), which everyone had then. */
 const SAVE_VERSION = 6;
 /** The characters: each one a tree and its points, apart from the run save. */
 const CHARACTERS_KEY = 'glint-characters';
-const CHARACTERS_VERSION = 1;
+const CHARACTERS_VERSION = 2;
+/** Version 1 characters grew on the old trunk (D-096), whose links are gone: every pick is paid back, at its old cost. */
+const V1_COST = (id: string) => (['bow', 'pierce', 'reaper'].includes(id) ? 5 : 2);
 /** Test tools (20 points to start, a reset, the thousand-node tree) when the address has ?dev. */
 const DEV = new URLSearchParams(location.search).has('dev');
 /** The learning aid: HP costs on every tile (D-094). */
@@ -154,13 +156,19 @@ function load(): void {
   numbers = recall(NUMBERS_KEY) === '1';
   try {
     const saved = JSON.parse(recall(CHARACTERS_KEY) ?? 'null');
-    if (saved?.v === CHARACTERS_VERSION) characters = saved;
+    if (saved?.v === 1)
+      for (const c of saved.list as Character[]) {
+        c.points += c.picked.reduce((sum, id) => sum + V1_COST(id), 0);
+        c.picked = [];
+        c.fresh = [];
+      }
+    if (saved?.v === 1 || saved?.v === CHARACTERS_VERSION) characters = { ...saved, v: CHARACTERS_VERSION };
   } catch {
     // unreadable: a fresh character
   }
   try {
     const data = JSON.parse(recall(SAVE_KEY) ?? 'null');
-    if (data?.v === 5 && data.run) data.run.powers = [...TRUNK, ...data.run.powers];
+    if (data?.v === 5 && data.run) data.run.powers = ['kick', 'dash', 'brace', 'unleash', ...data.run.powers];
     else if (data?.v !== SAVE_VERSION) return;
     run = data.run;
     const fight = FIGHTS.find((f) => f.name === data.fight?.name);
@@ -174,9 +182,9 @@ function load(): void {
   }
 }
 
-function startFight(fight: Fight, builds: Build[], hero?: { hp: number; stats: Unit['stats'] }, easier?: Easier): void {
+function startFight(fight: Fight, builds: Build[], hero?: { hp: number; stats: Unit['stats'] }): void {
   remember(SEEN_KEY, '1');
-  const battle = createBrawl(fight, builds, hero, easier);
+  const battle = createBrawl(fight, builds, hero);
   enemiesDecide(battle);
   session = { fight, builds, battle, hero: battle.units.find((u) => u.id === HERO_ID)!, lessons: fight.first ? [] : null };
   kicking = false;
@@ -187,26 +195,23 @@ function startFight(fight: Fight, builds: Build[], hero?: { hp: number; stats: U
   save();
 }
 
-/** Until the trunk's basics are picked, fights are quietly easier, less so with each trunk node owned (D-097, D-102). */
-const easing = (c: Character) => EASING[TRUNK.filter((id) => c.picked.includes(id)).length];
-
-/** A fight outside a run, with the character's tree. */
+/** A fight outside a run, with the character's tree. The first fight lends Kick, to teach it before it's bought. */
 function practice(fight: Fight): void {
   if (playing) return;
   const { stats, builds } = heroFrom(TREE, me(), HERO_STATS);
-  startFight(fight, buildsOf(builds), { hp: stats.maxHp, stats }, easing(me()));
+  startFight(fight, buildsOf(fight.first ? [...builds, 'kick'] : builds), { hp: stats.maxHp, stats });
   closeMenu();
 }
 
 /** The fight in the run's current room, with the run's HP and stats. */
 function startRoomFight(): void {
   const r = run!;
-  startFight(FIGHTS.find((f) => f.name === currentRoom(r)!.encounter)!, buildsOf(r.powers), { hp: r.hp, stats: heroStats(r) }, r.act.easier);
+  startFight(FIGHTS.find((f) => f.name === currentRoom(r)!.encounter)!, buildsOf(r.powers), { hp: r.hp, stats: heroStats(r) });
 }
 
-/** A run is over: it pays meta points (the depth 1 rule, D-090). */
-function payOut(r: Run): string {
-  const points = runPoints(r);
+/** A run is over: it pays meta points (D-098, D-103). */
+function payOut(r: Run, abandoned = false): string {
+  const points = runPoints(r, abandoned);
   me().points += points;
   // ponytail: the characters are saved before the run is cleared, so closing the page in between could pay twice; one key for both if it matters.
   saveCharacters();
@@ -428,7 +433,7 @@ function describe(choice: Choice, o: Outcome): string {
 
 function hint(): string {
   if (!session) return '';
-  if (kicking) return 'Pick a direction to kick';
+  if (kicking) return 'Pick an enemy to kick';
   const where = run ? `Floor ${currentRoom(run)!.floor + 1}: ` : '';
   return blame || `${where}${session.fight.name} · turn ${session.battle.tick + 1}`;
 }
@@ -510,7 +515,7 @@ function renderFight(): void {
   const outcome = (c: Choice | undefined) => (c ? preview(battle, c) : undefined);
   const kick = hero.skills.find((a) => a.id === 'kick');
   const wait = kick ? cooldownLeft(battle, hero, kick) : 0;
-  label('kick', 'Kick', wait ? `ready in ${wait}` : 'push them into things', !!find('kick'));
+  label('kick', 'Kick', wait ? `ready in ${wait}` : 'push one into things', !!find('kick'));
   el('kick').setAttribute('aria-pressed', String(kicking));
   const [unleash, brace] = [find('unleash'), find('brace')];
   const [u, b] = [outcome(unleash), outcome(brace)];
@@ -689,6 +694,8 @@ function renderTree(): void {
   drawTreePanel();
 }
 
+const points = (n: number) => `${n} point${n === 1 ? '' : 's'}`;
+
 /** The pinned node: what it does, with keywords to hover, and Pick or Take back. Picking takes two taps: the node, then the button. */
 function drawTreePanel(): void {
   const { tree, character: c } = shownTree();
@@ -724,12 +731,12 @@ function drawTreePanel(): void {
     // On top: the panel grows upward from the bottom, so the keyword under the mouse stays put.
     parts.push(definition, line('b', card.title), ...card.lines.map((l) => line('p', l)));
     if (isPicked(tree, c, n.id)) {
-      if (!treeLocked() && canRefund(tree, c, n.id)) parts.push(action(`Take back (+${n.cost} points)`, () => refund(tree, c, n.id)));
+      if (!treeLocked() && canRefund(tree, c, n.id)) parts.push(action(n.cost ? `Take back (+${points(n.cost)})` : 'Take back', () => refund(tree, c, n.id)));
       else parts.push(tag('p', n.kind === 'root' ? 'Yours from the start.' : c.fresh.includes(n.id) ? 'Picked. Take back what grows from it first.' : 'Picked: permanent since a run started with it.'));
     } else if (treeLocked()) parts.push(tag('p', "The tree can't change during a run."));
-    else if (!isReachable(tree, c, n.id)) parts.push(tag('p', `${n.cost} points. Pick a node next to it first.`));
-    else if (!canPick(tree, c, n.id)) parts.push(tag('p', `Needs ${n.cost} points: you have ${c.points}.`));
-    else parts.push(action(`Pick for ${n.cost} points`, () => pick(tree, c, n.id)));
+    else if (!isReachable(tree, c, n.id)) parts.push(tag('p', `${n.cost ? points(n.cost) : 'Free'}. Pick a node next to it first.`));
+    else if (!canPick(tree, c, n.id)) parts.push(tag('p', `Needs ${points(n.cost)}: you have ${c.points}.`));
+    else parts.push(action(n.cost ? `Pick for ${points(n.cost)}` : 'Pick (free)', () => pick(tree, c, n.id)));
   } else parts.push(tag('p', 'Tap a node to pin its card. Hover a highlighted keyword in it to light up every node that has it.'));
   const center = tag('button', 'Center');
   center.className = 'plain';
@@ -768,8 +775,7 @@ function openMenu(): void {
       lockPicks(c);
       saveCharacters();
       const { stats, builds } = heroFrom(TREE, c, HERO_STATS);
-      const easier = easing(c);
-      run = newRun(easier ? { ...ACT_1, easier } : ACT_1, GROWTH, Date.now() >>> 0, stats, builds);
+      run = newRun(ACT_1, GROWTH, Date.now() >>> 0, stats, builds);
       session = null;
       result = null;
       note = '';
@@ -783,8 +789,8 @@ function openMenu(): void {
     },
     onBack: closeMenu,
     onAbandon: () => {
-      if (!confirm('Abandon this run? It ends here, and pays like a loss.')) return;
-      result = `Run abandoned. ${payOut(run!)}.`;
+      if (!confirm('Abandon this run? It ends here, and pays for the rooms you got through.')) return;
+      result = `Run abandoned. ${payOut(run!, true)}.`;
       run = null;
       session = null;
       save();

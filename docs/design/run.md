@@ -30,9 +30,9 @@ The meta tree is the core of build-crafting (`progression.md`). Variety within a
   - Fight rooms draw normal fights, elite rooms elite ones, the boss room a boss fight (each fight is tagged with its tier; list in `battle-ui.md` → Fights). Each pool is shuffled once per map and dealt out by position, so a route rarely meets the same fight twice in a row.
 - **HP carries over** between fights. A heal room restores 30% of max HP (rounded up).
 - **A death ends the run.** It's won when the boss is beaten. Either way, back to the lobby.
-- **Before a run:** spend meta points on the character's tree in the lobby (`progression.md`). The tree stays as it is until the run is over. A run can be abandoned from the lobby; it pays like a loss.
-- **Meta points:** when a run ends, it pays 1 point per room the hero got through, win or lose; a won run pays 10 (depth 1's numbers, D-098, D-102). Shown in the run's last line.
-- **Until the character has the trunk's basics,** runs are quietly easier (`combat.md` → The hero).
+- **Before a run:** spend meta points on the character's tree in the lobby (`progression.md`). The tree stays as it is until the run is over. A run can be abandoned from the lobby; it pays for the rooms you got through.
+- **Meta points:** when a run ends, it pays 1 point per room fought in, win or lose, the one you fell in too; a won run pays 10; abandoning pays only the rooms you got through (depth 1's numbers, D-098, D-102, D-104). Shown in the run's last line.
+- **No easing:** a character's first run has the same fights as any other (D-104). Losses pay, so every run grows the tree.
 - After a won fight: straight to the map (or a level-up), with one line saying what it paid.
 - **Map screen:** drawn bottom to top; rooms are letters in circles (F, E, H, S, B). The top bar shows HP, level, XP, gold and active potions. Rooms you can enter are outlined white and numbered: tap one or press its number. The route taken is drawn in blue; skipped rooms fade.
 - All numbers are knobs in `src/content/acts.ts`.

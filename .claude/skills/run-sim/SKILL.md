@@ -9,7 +9,7 @@ effort: low
 ---
 
 1. From the project root run `node .claude/skills/run-sim/brawl.ts $ARGUMENTS`. With no arguments, a quick check of whole runs: `node .claude/skills/run-sim/brawl.ts run 40 none,trunk casual,trader`.
-   - **Whole runs:** `run [runs] [trees, e.g. none,trunk,trunk+bow+pierce] [bots]`: act 1 with the real map, rewards, level-ups and shop, with the builds those tree nodes give (`trunk` = Kick, Dash, Brace, Unleash; build ids are in `src/content/brawl.ts`, retired powers included). Without the whole trunk the run gets the easing for the trunk nodes it has, as in the game; to see the curve, run `none,kick,kick+dash,kick+dash+brace,trunk`. Random level-up picks; the route rests when hurt, takes elites when healthy, shops with gold. Stat nodes aren't simulated.
+   - **Whole runs:** `run [runs] [trees, e.g. none,trunk,trunk+a-power+bow+pierce] [bots]`: act 1 with the real map, rewards, level-ups and shop. A tree is node ids joined by `+` (from `src/content/tree.ts`; `trunk` = the whole trunk, `none` = Step and Punch); nodes count with their stats and builds, as in the game. Other words are build ids (`src/content/brawl.ts`, retired powers included). Each line also shows the meta points a run pays (and the fewest). Random level-up picks; the route rests when hurt, takes elites when healthy, shops with gold.
    - **Single fights:** `[fights per cell] [builds: none | all | pairs | trunk+bow,...] [bots] [fights, e.g. Horde,Swarm]`: HP lost % (a loss = 100) / win % / turns, for each build set.
 2. Report in plain language: a small table, then one or two sentences on what stands out (hardest fight, what kills runs, anything unfinished).
 
