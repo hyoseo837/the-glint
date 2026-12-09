@@ -54,7 +54,8 @@ Placeholders; names and details will change (D-096): **Warrior, Rogue, Archer, M
 
 ## Meta points
 
-- **Built (stand-in):** every room the hero gets through pays 1 point, win or lose, all at once when the run ends; a won run pays 10, and abandoning pays like dying (D-098). This is the depth 1 rule of D-090: at deeper depths only won runs will pay (`run.md` → Difficulty).
+- **Rooms pay, win or lose, at every depth;** a win and each depth's first clear pay bonuses (D-102, `run.md` → Difficulty). Losses keep feeding the tree, so a wall never stops growth.
+- **Built (stand-in, depth 1 only):** every room the hero gets through pays 1 point, all at once when the run ends; a won run pays 10, and abandoning pays like dying (D-098).
 - Costs (placeholders): small nodes 2, big nodes 5, trunk nodes 2. New characters start with 0 points.
 - Lean **stingy**: the time invested in growing your own tree is what builds attachment.
 

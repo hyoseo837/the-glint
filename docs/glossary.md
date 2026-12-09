@@ -43,5 +43,5 @@ Use these terms consistently in code, docs and conversation.
 - **Potion**: a stat buff bought in a shop, drunk at once, lasting a few fights.
 - **Run**: one attempt from act 1 to the end (or death).
 - **Practice**: a single fight outside a run, from the lobby, with the character's tree.
-- **Depth**: the difficulty of a run (1-10), chosen by the player.
+- **Depth**: the difficulty of a run (1-10), chosen by the player among the unlocked ones; each depth unlocks by winning the one before it.
 - **Lobby**: the screen outside a run: start a run, the tree, practice.

@@ -503,13 +503,13 @@ Status: Active
 - **Why:** the prototype's direction is confirmed.
 
 ### D-089 · 2026-12-08 · The player chooses each run's difficulty
-Status: Active (how the steps work: D-090)
+Status: Active (how the steps work: D-090; choosing among unlocked depths only: D-102)
 - **Decision:** the player chooses the difficulty or depth of each run, like Slay the Spire's Ascension or Diablo's difficulty levels. Enemies don't scale with the character's power. A weaker character may take on something hard on purpose.
 - **Why:** a stronger character goes deeper. Measuring character power is hard, so it's avoided entirely.
 - **Rejected:** scaling enemies to the character.
 
 ### D-090 · 2026-12-08 · Ten depths; only won runs pay, except at depth 1
-Status: Active
+Status: Active (all depths open from the start, and lost runs paying only at depth 1, superseded by D-102)
 - **Decision:** ten depths, all open from the start, each adding one rule to the ones before (`design/run.md`). A major node is worth about one depth. Deeper rooms pay more meta points, and the first clear of each depth pays a bonus. A lost run pays no points, except at depth 1. Proposed by Claude, approved by the user with the rule on lost runs. Claude's call, so that depth 1 pays the least: 1 point per room at depth 1, 2 at 2-4, 3 at 5-7, 4 at 8-10.
 - **Why:** challenging something hard on purpose should be rewarding, but dying on purpose shouldn't be the most efficient way to grow. New characters still grow through early losing streaks, and since depth 1 pays the least, there's nothing to exploit.
 - **Rejected:** points for lost runs at every depth.
@@ -580,7 +580,7 @@ Status: Active (the easing switching off all at once superseded by D-100)
 - **Replaces:** D-083's Kick for everyone as a node near the root (it's now the first trunk node), and D-087's prototype weapons and Mines.
 
 ### D-098 · 2026-12-09 · Meta points for now
-Status: Active
+Status: Active (only won runs paying at deeper depths superseded by D-102)
 - **Decision:** a run pays 1 meta point per room the hero gets through, win or lose, all at once when the run ends; a won run pays 10, and abandoning pays like dying. This is the depth 1 rule of D-090: at deeper depths only won runs will pay. Costs are the draft's placeholders: small nodes 2, big nodes 5 (trunk nodes 2). New characters start with 0 points; 20 is only for testing, behind `?dev`.
 - **Why:** depths aren't built yet, so every run is depth 1, where lost runs pay too.
 
@@ -610,3 +610,13 @@ Status: Active
   - Claude's call: hovering a keyword also shows its one-line definition, like Slay the Spire.
 - **Why:** the user's intent, explained better: keywords are the words players read, and combos are found through them.
 - **Replaces:** D-096's keywords as tags on each node and the glow on hovering a node.
+
+### D-102 · 2026-12-09 · Losses pay at every depth; each depth unlocks by winning the one before
+Status: Active
+- **Decision:**
+  - **Lost runs pay at every depth:** each room cleared pays meta points, win or lose (deeper rooms still pay more). A won run pays a bonus, and the first clear of each depth pays a one-time bonus, so winning is clearly better than losing.
+  - **Depths unlock one at a time:** depth 1 is open; each next depth unlocks by winning the one before it (like Slay the Spire's Ascension). The player chooses among the unlocked depths.
+  - Unchanged: enemies don't scale with the character; ten depths for now *(idea: more later)*.
+  - Docs only; depths aren't built.
+- **Why:** hitting a wall shouldn't stop growth, so losses keep feeding the tree. Gating depths removes the old exploit of jumping to a deep depth just to die there for more points per room.
+- **Replaces:** D-090's all depths open from the start and its "a lost run pays nothing, except at depth 1"; D-089's free choice of any depth.

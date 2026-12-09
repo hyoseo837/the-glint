@@ -31,7 +31,7 @@ The meta tree is the core of build-crafting (`progression.md`). Variety within a
 - **HP carries over** between fights. A heal room restores 30% of max HP (rounded up).
 - **A death ends the run.** It's won when the boss is beaten. Either way, back to the lobby.
 - **Before a run:** spend meta points on the character's tree in the lobby (`progression.md`). The tree stays as it is until the run is over. A run can be abandoned from the lobby; it pays like a loss.
-- **Meta points:** when a run ends, it pays 1 point per room the hero got through, win or lose; a won run pays 10 (the depth 1 rule, D-098). Shown in the run's last line.
+- **Meta points:** when a run ends, it pays 1 point per room the hero got through, win or lose; a won run pays 10 (depth 1's numbers, D-098, D-102). Shown in the run's last line.
 - **Until the character has the trunk's basics,** runs are quietly easier (`combat.md` → The hero).
 - After a won fight: straight to the map (or a level-up), with one line saying what it paid.
 - **Map screen:** drawn bottom to top; rooms are letters in circles (F, E, H, S, B). The top bar shows HP, level, XP, gold and active potions. Rooms you can enter are outlined white and numbered: tap one or press its number. The route taken is drawn in blue; skipped rooms fade.
@@ -39,10 +39,10 @@ The meta tree is the core of build-crafting (`progression.md`). Variety within a
 
 ## Difficulty
 
-Not built yet. **The player chooses the difficulty of each run.** Enemies never scale with the character. A stronger character goes deeper; a weaker one may try something hard on purpose.
+Not built yet. **The player chooses the difficulty of each run, among the depths unlocked.** Enemies never scale with the character. A stronger character goes deeper; a weaker one may try something hard on purpose.
 
 How the steps work:
-- **Ten depths,** all open from the start. The lobby shows the deepest one you've cleared.
+- **Ten depths** *(idea: more later)*. **Depth 1 is open; each next depth unlocks by winning the one before it** (like Slay the Spire's Ascension, D-102). The lobby shows the deepest one you've cleared.
 - **Each depth keeps the ones before it and adds one rule.** New enemy behavior comes before bigger numbers, since numbers alone only make fights longer:
   1. The base game, winnable with an empty tree.
   2. Bigger groups.
@@ -54,7 +54,7 @@ How the steps work:
   8. Normal fights have an enemy with a trait.
   9. Enemies have more HP.
   10. Bosses have a second phase.
-- **Rewards:** each room pays more meta points deeper down: 1 at depth 1, 2 at depths 2-4, 3 at 5-7, 4 at 8-10. **A lost run pays nothing, except at depth 1,** so new characters grow through early losing streaks. Built: only depth 1. The first clear of each depth pays a one-time bonus worth a major node, and a color palette.
+- **Rewards:** each room cleared pays meta points, **win or lose, at every depth,** so hitting a wall never stops growth. Deeper rooms pay more: 1 at depth 1, 2 at depths 2-4, 3 at 5-7, 4 at 8-10. A won run pays a bonus, and the first clear of each depth pays a one-time bonus worth a major node, and a color palette, so winning is clearly better than losing. Since depths unlock only by winning, there's no jumping deep just to die for more points per room. Built: only depth 1.
 - **How strong nodes can be:** an empty tree should win about half its runs at depth 1, and a mature one (about 8 major nodes) about half at depth 8. So a major node with the minor ones around it is worth about one depth. The last two are for skill and lucky augments.
 
 ## Augments

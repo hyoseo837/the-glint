@@ -7,7 +7,7 @@ Collected from the design docs. When one is answered, update the relevant design
 **Where things stand (2026-12-09):**
 - **Released:** v0.2.0 on https://glint.hyoseo.dev (`stable` = tag `v0.2.0`). **In progress:** `feature/meta-tree`, branched from `main`: the meta tree's structure, the lobby and characters (D-096 to D-098). Not merged, no version bump.
 - **The game is the Momentum brawl** (D-092): one tap per turn against a crowd. Step and Punch for everyone; Kick, Dash, Brace and Unleash come from the tree's trunk; Momentum; combos (daze, kegs, marks); intent badges and danger tiles; one-at-a-time playback that a tap skips. Details: `design/combat.md`, `design/battle-ui.md`.
-- **The meta tree (first slice):** the lobby (start a run, the tree, practice), a tree screen that pans and zooms, picking connected nodes with meta points, free take-backs until the next run, one character saved apart from the run. Placeholder content only: the trunk, a few stat nodes, the Dash chain (Rogue), Bow and Piercing (Archer), Reaper (Mage). Runs pay 1 point per room (depth 1 rule). Until a character has the trunk, fights are quietly easier, fading with each trunk node. Details: `design/progression.md`.
+- **The meta tree (first slice):** the lobby (start a run, the tree, practice), a tree screen that pans and zooms, picking connected nodes with meta points, free take-backs until the next run, one character saved apart from the run. Placeholder content only: the trunk, a few stat nodes, the Dash chain (Rogue), Bow and Piercing (Archer), Reaper (Mage). Runs pay 1 point per room, win or lose, and 10 for a win (depth 1's numbers). Until a character has the trunk, fights are quietly easier: one enemy at first, then more with each trunk node. Details: `design/progression.md`.
 - **Results only on request** (D-094): hover an enemy for its attack tiles and damage; hover (touch: hold) a tile for what that tap would do. HP costs on every tile are behind the lobby's learning aid, off by default.
 - **Run:** one act, 9 floors + boss, on a generated map (fight, elite, rest, shop, boss), HP carried over, a death ends the run, XP and level-ups, gold, two potions. Saved every turn and every room (`tech.md` → Persistence). Details: `design/run.md`.
 - **Not built:** the tree's real content, character slots, augments, difficulty depths, upgrade and event rooms, equipment, real bosses, more enemy kinds.
@@ -18,7 +18,7 @@ Collected from the design docs. When one is answered, update the relevant design
 - Seeing who does what matters: enemies act one at a time, chains go off link by link, and a tap skips (D-081).
 - With results only on request, working out the damage yourself is fun and it's clear why you died (D-094). Difficulty comes from depths later, not from stronger enemies now.
 - Bots (`run-sim` skill, `node .claude/skills/run-sim/brawl.ts run 60 none,kick,kick+dash,kick+dash+brace,trunk casual,trader`), 2026-12-09, casual / careful: no trunk node (tutorial fights) 98% / 100%; Kick 85% / 100%; Dash 78% / 100%; Brace 62% / 100%; the whole trunk 40% / 95% (D-100). Not tuned; the user judges by playing.
-- Punch (20, or 30 on a crit) kills a goblin in 2 hits, a brute in 4 (3 with crits), the Chief in 10. In the tutorial fights a lone goblin lasts about 5 turns. Open, to ask: is that too short to learn from?
+- Punch (20, or 30 on a crit) kills a goblin in 2 hits, a brute in 4 (3 with crits), the Chief in 10. In the tutorial fights a lone goblin lasts about 5 turns. The user's call: Punch stays; if the tutorial goblin feels too quick in playtests, make it sturdier rather than weaken Punch.
 
 **Next, in the order the user named: the meta tree (in progress), augments, more enemy kinds.** Each is a larger feature: plan it with the `planner` subagent, show the user the plan, and settle the design questions with them (recommended defaults) before building.
 
@@ -36,7 +36,7 @@ Collected from the design docs. When one is answered, update the relevant design
 - Open, to ask: which enemies first and what each asks of the player (one clear answer each: e.g. a shielded front that needs flanking, a healer to kill first, a bomber whose death explodes); elite traits; when the first real boss comes.
 - In the code: the `add-content` skill lists every place a new enemy touches (`Kind`, `ENEMIES`, `ENEMY_TEXT` in `src/content/brawl.ts`; `LOOK` in `src/render/brawlView.ts`; `enemyStrike` in `src/render/brawlMotion.ts`; AI flags `flanks`/`closesIn` in `src/logic/ai.ts`). Enemy attacks are `hit` effects with a tile pattern, which is what the danger tiles, badges and enemy hover show; anything else needs those views extended. New fights go in `FIGHTS` with a `tier`; check them with the bots (`run-sim`).
 
-After those (the user decides): difficulty depths (D-089, D-090); upgrade and event rooms; equipment in the shop; the rest of the stat design (swift actions, enemy resistances, `design/stats.md`); more combat rules (frozen and other statuses, obstacles that can be created).
+After those (the user decides): difficulty depths (D-089, D-090, D-102); upgrade and event rooms; equipment in the shop; the rest of the stat design (swift actions, enemy resistances, `design/stats.md`); more combat rules (frozen and other statuses, obstacles that can be created).
 
 ## Open questions
 
@@ -57,5 +57,6 @@ After those (the user decides): difficulty depths (D-089, D-090); upgrade and ev
 - Stats: Haste and other speed stats do almost nothing in the brawl, so they're out of the rewards. When the tree is designed, how is a "fast character" expressed (e.g. sometimes acting twice in a turn)?
 - Stats: should Healing Bonus also boost heal rooms (today it only boosts the unit's own healing, i.e. Lifesteal)?
 - Stats: back attacks use the action's direction; should wide or sideways patterns judge each tile instead?
+- Stats, for when the tree's content is filled in: crits still use the old rules (back attacks and hits during a windup crit). Planned redesign: back attacks become a separate bonus, and crits come from a status such as Vulnerable or Dazed. Code unchanged until then.
 - Run: should potions stack (two Strengths = +6 Power) instead of refreshing?
 - Run: are level-up bonus sizes right (+4 Power is +40% damage at Power 10, against +15 Max HP)?

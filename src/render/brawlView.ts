@@ -409,7 +409,8 @@ function drawUnit(unit: Unit, battle: Battle, size: number, show: BrawlShow, her
   const marked = new Graphics();
   // A notch per 20 HP: a Punch's worth.
   for (let n = 20; n < unit.stats.maxHp; n += 20) bar.rect(-w / 2 + (w * n) / unit.stats.maxHp, top, 1.5, h).fill(0x0c0c12);
-  if (unit.team === 'player') {
+  // Momentum dots only once the tree gives something that spends it, like the bar and buttons.
+  if (unit.team === 'player' && unit.skills.some((a) => a.cost)) {
     for (let i = 0; i < MAX_MOMENTUM; i++) bar.circle((i - (MAX_MOMENTUM - 1) / 2) * 0.2 * size, top - 0.17 * size, 0.08 * size).fill(i < unit.momentum ? 0xffc94a : 0x3a3a48);
   }
   bar.visible = unit.team === 'player' || hp < unit.stats.maxHp;
