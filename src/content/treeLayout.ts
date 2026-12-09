@@ -28,7 +28,7 @@ const at = (direction: keyof typeof ANGLE, k: number, side = 0) => polar(ANGLE[d
 
 export const LAYOUT = new Map<string, Spot>([
   // The trunk, straight up from the root at the bottom to its last node in the middle, where every direction starts.
-  ...['root', 't-hp', 't-power', 'kick', 't-hp2', 't-power2'].map((id, i): [string, Spot] => [id, { x: 0, y: (5 - i) * TRUNK_STEP }]),
+  ...['root', 't-hp', 't-power', 'kick', 't-hp2', 't-mana', 't-power2'].map((id, i): [string, Spot] => [id, { x: 0, y: (6 - i) * TRUNK_STEP }]),
   ['w-hp', at('Warrior', 0)],
   ['w-defense', at('Warrior', 1, -SIDE)],
   ['brace', at('Warrior', 1, SIDE)],
@@ -46,6 +46,8 @@ export const LAYOUT = new Map<string, Spot>([
   ['bow-aim', at('Archer', 3, -SIDE)],
   ['m-power', at('Mage', 0)],
   ['unleash', at('Mage', 1, -SIDE)],
+  ['arcane', at('Mage', 1, -3 * SIDE)],
+  ['m-mana', at('Mage', 2, -3 * SIDE)],
   ['m-lifesteal', at('Mage', 1, SIDE)],
   ['reaper', at('Mage', 2, SIDE)],
   ['c-lifesteal', at('Cleric', 0)],

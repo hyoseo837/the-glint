@@ -19,6 +19,8 @@ export interface Stats {
   critDamage: number;
   /** % added to healing the unit does. */
   healingBonus: number;
+  /** Mana it can hold; 0 = it has no Mana. Starts every fight full and refills 1 a turn (D-116). */
+  maxMana: number;
 }
 
 export type StatId = keyof Stats;
@@ -33,6 +35,7 @@ export const BASE_STATS: Omit<Stats, 'maxHp'> = {
   tenacity: 0,
   critDamage: 120,
   healingBonus: 0,
+  maxMana: 0,
 };
 
 const CAPPED: StatId[] = ['haste', 'cooldownReduction', 'tenacity'];

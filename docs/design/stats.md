@@ -24,6 +24,7 @@ Start with few stats; add a new one only when two or more sources need it. Speed
 | **Tenacity** | % that shortens debuffs on the unit (rounded up). Max 100%. Not related to interrupts. |
 | **Crit Damage** | A crit deals this % of the hit's damage. Base 120%. |
 | **Healing Bonus** | % added to healing done. No cap. |
+| **Max Mana** | Mana the unit can hold; 0 = no Mana. Every fight starts full; refills 1 a turn (D-116). |
 
 - Everything except Max HP, Power and Defense is a percentage.
 - Reduction stats (Haste, Cooldown Reduction, Tenacity) cap at 100% and are deliberately hard to get, so in practice they stay well below the cap.

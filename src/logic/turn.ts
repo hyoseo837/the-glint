@@ -55,11 +55,15 @@ export function legalChoices(battle: Battle, unit: Unit): Choice[] {
   return unit.skills.flatMap((action): Choice[] => {
     const effect = action.effect;
     const base = { unitId: unit.id, action };
-    if ((action.cost ?? 0) > unit.momentum || cooldownLeft(battle, unit, action) > 0) return [];
+    if ((action.cost ?? 0) > unit.momentum || (action.mana ?? 0) > (unit.mana ?? 0) || cooldownLeft(battle, unit, action) > 0) return [];
     if (effect?.type === 'brace') return [base];
     if (effect?.type === 'move') return DIRECTIONS.filter((dir) => canStep(battle, unit, dir)).map((dir) => ({ ...base, dir }));
     if (effect?.type === 'hit' && effect.radial) return hitTiles(battle, unit.pos, action, 0).some(foeOn) ? [base] : [];
     if (effect?.type === 'hit') return DIRECTIONS.filter((dir) => inArena(battle, hexAdd(unit.pos, HEX_DIRECTIONS[dir]!)) && hitTiles(battle, unit.pos, action, dir).some(foeOn)).map((dir) => ({ ...base, dir }));
+    if (effect?.type === 'line' && effect.seeks) {
+      // A spell: any foe or keg within range, whatever is on the way.
+      return battle.tiles.filter((t) => hexDistance(unit.pos, t) <= effect.range && foeOn(t) && !hexEquals(t, unit.pos)).map((target) => ({ ...base, dir: hexToward(unit.pos, target), target }));
+    }
     if (effect?.type === 'line') {
       const straight = DIRECTIONS.filter((dir) => lineTargets(battle, unit, effect, dir).length > 0).map((dir) => ({ ...base, dir }));
       if (!effect.anywhere) return straight;

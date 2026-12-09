@@ -10,6 +10,7 @@ export interface Keyword {
 
 export const KEYWORDS: Keyword[] = [
   { term: 'Momentum', text: 'The gold bar, up to 6. Hitting and being hit earn it; Dash and Unleash spend it.' },
+  { term: 'Mana', text: 'The blue bar. Every fight starts full and it refills 1 a turn, whatever you do. Spells like Arcane Bolt spend it.' },
   { term: 'Dash', text: 'Spend 2 Momentum to move in a straight line, through enemies.' },
   { term: 'Knockback', text: 'Pushes enemies back. Stopped by something, they take extra damage.' },
   { term: 'Dazed', text: "Can't act this turn or next, and takes half again as much from your hits." },

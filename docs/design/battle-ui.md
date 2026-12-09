@@ -32,7 +32,7 @@ Results show only when asked for, so working out incoming damage is part of the 
 - **Intents:** a badge over each head: red = damage this turn, orange with a clock = next turn, arrow = moving, dots = recovering. Red tiles get hit this turn, outlined ones next turn.
 - **Poses:** an enemy about to hit leans in, shakes and gets a pale outline; each type attacks in its own way. Whoever hit you keeps a red ring until your next tap, and the top bar says who did how much.
 - **Crit-able enemies** (D-115): an enemy that any hit would crit right now (dazed, vulnerable, or winding up) gets a gold ring at its feet, and its card says so. Back attacks depend on where you hit from, so they show only in the hover preview.
-- Top bar: HP, Momentum (once the hero has a skill that spends it), and the floor, fight and turn.
+- Top bar: HP, Momentum and Mana (each once the hero has a skill that spends it), and the floor, fight and turn. Mana also shows as blue dots under the hero's HP bar; a Mana skill's button says its cost and greys out while Mana is short.
 - Kick, Unleash and Brace buttons show only once the tree has them.
 
 ## An easy way in

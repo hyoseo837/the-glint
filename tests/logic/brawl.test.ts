@@ -363,3 +363,21 @@ test('a crit says why: dazed shows on the board, from behind only in the preview
   assert.equal(critState(getUnit(b, 'd0')), 'dazed');
   assert.deepEqual(preview(b, pickChoice(b, 'punch', 0)).crits, ['dazed']);
 });
+
+test('Mana: starts full, a bolt spends 3, it refills 1 a turn; nothing on the way stops a bolt', () => {
+  const b = arena([[7, 3], [2, 2]], ['arcane'], [], [rock(6, 3), rock(6, 4)]);
+  const me = hero(b);
+  me.stats.maxMana = 3;
+  me.mana = 3;
+  const bolts = () => legalChoices(b, me).filter((c) => c.action.id === 'arcane bolt');
+  assert.deepEqual(bolts().map((c) => c.target), [at(7, 3)], 'the one within 3, behind rocks; not the far one');
+  resolveTurn(b, [bolts()[0]!]);
+  assert.ok(hps(b)[0]! < 100);
+  assert.equal(me.mana, 1, 'spent 3, then refilled 1 at the end of the turn');
+  assert.equal(bolts().length, 0);
+  resolveTurn(b, [legalChoices(b, me).find((c) => c.action.id === 'step')!]);
+  resolveTurn(b, [legalChoices(b, me).find((c) => c.action.id === 'step')!]);
+  assert.equal(me.mana, 3);
+  resolveTurn(b, [legalChoices(b, me).find((c) => c.action.id === 'step')!]);
+  assert.equal(me.mana, 3, 'never past the max');
+});

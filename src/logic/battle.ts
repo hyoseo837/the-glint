@@ -31,6 +31,8 @@ export type Effect =
       pierce?: boolean;
       /** Can be aimed at any tile within `range`, not only along the six straight lines (D-112). */
       anywhere?: boolean;
+      /** Goes straight to any foe within `range`: nothing on the way stops it (a spell, not a projectile). */
+      seeks?: boolean;
       /** Each foe hit bursts: this % of Power to every other foe next to it. */
       burstPercent?: number;
       /** Statuses on each foe hit directly. They go on after the bursts. */
@@ -78,6 +80,8 @@ export interface ActionDef {
   cooldown?: number;
   /** Momentum spent when it fires. */
   cost?: number;
+  /** Mana spent when it fires (D-116). */
+  mana?: number;
 }
 
 export interface RunningAction {
@@ -115,6 +119,8 @@ export interface Unit {
   cooldowns: Record<string, number>;
   /** Earned by fighting (see triggers), spent on actions with a cost. */
   momentum: number;
+  /** Refills 1 a turn up to stats.maxMana, spent on actions with a mana cost (D-116). */
+  mana: number;
   /** Effects that fire when something happens to or because of this unit. See triggers.ts. */
   triggers: Trigger[];
   /** When nothing closer is free, it walks sideways around the crowd. */
@@ -205,6 +211,7 @@ export function createBattle(tiles: Hex[], units: UnitSpec[], obstacles: Obstacl
       current: null,
       cooldowns: {},
       momentum: u.momentum ?? 0,
+      mana: stats.maxMana, // every fight starts full
       triggers: u.triggers ?? [],
       flanks: u.flanks ?? false,
       closesIn: u.closesIn ?? false,
@@ -361,6 +368,7 @@ export function startAction(battle: Battle, unitId: string, action: ActionDef, d
   validateKeywords(action.keywords);
   if (cooldownLeft(battle, unit, action) > 0) throw new Error(`${action.id} is on cooldown`);
   if ((action.cost ?? 0) > unit.momentum) throw new Error(`Not enough Momentum for ${action.id}`);
+  if ((action.mana ?? 0) > (unit.mana ?? 0)) throw new Error(`Not enough Mana for ${action.id}`);
   const facing = dir ?? unit.facing;
   const effect = action.effect;
   if (effect?.type === 'move' && !canStep(battle, unit, facing)) {
@@ -518,7 +526,7 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
 function lineAttack(battle: Battle, unit: Unit, effect: Extract<Effect, { type: 'line' }>, dir: Direction): TickEvent[] {
   // Aimed off the straight lines: just the first thing on its way, never piercing (D-112).
   const aimed = unit.current?.target;
-  const off = aimed && shotTarget(battle, unit.pos, aimed);
+  const off = aimed && (effect.seeks ? ((unitAt(battle, aimed) || kegAt(battle, aimed)) && aimed) : shotTarget(battle, unit.pos, aimed));
   const targets = aimed ? (off ? [off] : []) : lineTargets(battle, unit, effect, dir);
   const struck = targets.map((t) => unitAt(battle, t)).filter((u) => u !== undefined) as Unit[];
   const spots = struck.map((u) => ({ ...u.pos }));
@@ -620,6 +628,7 @@ function resolveEffect(battle: Battle, unit: Unit): TickEvent[] {
   const effect = run.action.effect;
   startCooldown(battle, unit, run.action); // the action fires now
   unit.momentum -= run.action.cost ?? 0;
+  if (run.action.mana) unit.mana -= run.action.mana;
   const ahead = (n: number) => ({ q: unit.pos.q + HEX_DIRECTIONS[run.dir]!.q * n, r: unit.pos.r + HEX_DIRECTIONS[run.dir]!.r * n });
   const out: TickEvent[] = [];
   const go = (to: Hex) => {
@@ -702,6 +711,7 @@ export function* endTick(battle: Battle): Generator<TickEvent, void, void> {
     yield* tickStatuses(battle, unit);
     const out: TickEvent[] = [];
     fire(battle, unit, 'turn', { pos: unit.pos }, out);
+    if (unit.stats.maxMana) unit.mana = Math.min(unit.stats.maxMana, (unit.mana ?? 0) + 1);
     yield* out;
   }
   for (const unit of battle.units) {

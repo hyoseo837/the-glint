@@ -19,10 +19,10 @@
 - **Power comes from many small nodes, each a small step** (D-097). A small node is either **stats** (through the shared modifiers, `stats.md`) or a **small change to one skill**. A **big node changes a rule** (through the triggered effects, `stats.md` → Effect system).
 - **Nodes never make other nodes useless.** Picks are permanent and always on, so every pick only adds.
 - Built placeholders, to prove each kind (`src/content/tree.ts`):
-  - **Trunk:** +5 Max HP (free) → +1 Power (free) → **Kick** (1 point) → +10 Max HP → +2 Power, where the ring opens. A new character has only Step and Punch, and can pick something on the first look at the tree. Kick is the only basic skill.
+  - **Trunk:** +5 Max HP (free) → +1 Power (free) → **Kick** (1 point) → +10 Max HP → **+3 Max Mana** (1 point: unlocks Mana, D-116) → +2 Power, where the ring opens. A new character has only Step and Punch, and can pick something on the first look at the tree. Kick is the only basic skill.
   - **Stat nodes** in every direction (+10 Max HP, +2 Power, +10 Defense, +5% Lifesteal, +20 Crit Damage).
   - **Rogue:** Dash (after Rogue's first node), then the Dash chain: Cutting Dash (Dash hits enemies it passes for 10) → Sharp Dash (10 more) and Long Dash (3 tiles), which rejoin at Flowing Dash (each enemy hit gives 1 Momentum).
-  - **Warrior:** Brace. **Mage:** Unleash (a placeholder, to be redesigned as a Momentum spender).
+  - **Warrior:** Brace. **Mage:** Unleash (a placeholder, to be redesigned as a Momentum spender), and **Arcane Bolt** (the placeholder Mana spender) → +1 Max Mana. Spending Mana belongs to directions, never the trunk (D-116). *(idea)* A Mage node: +1 Mana on a turn you don't attack.
   - **Placeholders, to be split into small nodes later:** Bow (a weapon: replaces Punch with Arrow Shot, 2 tiles on the straight lines), then Long Shot (+1 reach) → Free Aim (any tile in reach), and Piercing (straight shots only) in Archer (D-112); Reaper (a rule change: kills explode) in Mage.
 - The prototype's other powers (Sword, Stunning Blow, Thorns, Wind, Fire Staff, Arcane Mark, Mines, Engine, Breaker) are off the tree; each will be split into small nodes.
 

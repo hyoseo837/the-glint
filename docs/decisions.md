@@ -752,3 +752,13 @@ Status: Active
   - The crit rules themselves are unchanged; they get redesigned later.
 - **Why:** the user's call: make it obvious when a hit will crit under the current rules.
 
+### D-116 · 2026-12-09 · Mana: the patient resource
+Status: Active
+- **Decision:**
+  - A trunk node (+3 Max Mana, 1 point, before the ring opens) unlocks Mana for everyone. Nodes in Mana-using directions raise Max Mana and similar (placeholder: +1 Max Mana in Mage).
+  - Every fight starts with Mana full; it refills 1 at the end of every turn, whatever you do, up to the max. Never gained from hits.
+  - One placeholder spender, **Arcane Bolt**, a Mage node, not in the trunk, so spending Mana stays a direction's identity: 3 Mana, 30 to any enemy within 3 tiles; nothing on the way stops it.
+  - The Mana bar stays hidden until something spends it, like Momentum.
+  - *(idea)* For a Mage node later: +1 Mana on a turn you don't attack. The base rule stays simple.
+- **Why:** the user's call: Mana must feel different from Momentum. Momentum asks "keep hitting"; Mana asks "pick your moment".
+

@@ -58,11 +58,13 @@ footer {
   font-weight: 600;
 }
 
-#momentum {
+#momentum,
+#mana {
   display: flex;
   gap: 5px;
 }
-#momentum i {
+#momentum i,
+#mana i {
   width: 16px;
   height: 26px;
   border-radius: 4px;
@@ -70,6 +72,9 @@ footer {
 }
 #momentum i.on {
   background: #ffc94a;
+}
+#mana i.on {
+  background: #5aa8ff;
 }
 
 #attacks {

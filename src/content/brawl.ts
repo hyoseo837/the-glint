@@ -46,6 +46,7 @@ const ATTACK_TEXT: Record<string, string> = {
   'sword slash': '40 to an enemy next to you.',
   'arrow shot': '20 to the first enemy within 2 tiles, in a straight line. A Keg in the way explodes; a rock stops it.',
   'fire blast': '20 to the first enemy within 2 tiles, in a straight line, and 10 to every enemy around it.',
+  'arcane bolt': 'Spend 3 Mana: 30 to any enemy within 3 tiles. Nothing on the way stops it.',
 };
 /** Through enemies, hurting nobody until tree nodes grow it. */
 const DASH: ActionDef = { id: 'dash', ...INSTANT, cost: 2, keywords: ['chip'], effect: { type: 'dash', range: 2, powerPercent: 0 } };
@@ -54,6 +55,8 @@ const DASH: ActionDef = { id: 'dash', ...INSTANT, cost: 2, keywords: ['chip'], e
 const KICK: ActionDef = { id: 'kick', ...INSTANT, cooldown: 3, effect: { type: 'hit', powerPercent: 100, pattern: [hex(1, 0)], knockback: 2, collide: 200, wallStatuses: [{ id: 'dazed', ticks: 1 }] } };
 const UNLEASH: ActionDef = { id: 'unleash', ...INSTANT, cost: 6, effect: { type: 'hit', powerPercent: 300, pattern: AROUND, radial: true } };
 const BRACE: ActionDef = { id: 'brace', ...INSTANT, effect: { type: 'brace' } };
+/** The placeholder Mana spender (D-116): any enemy within 3, nothing on the way stops it. */
+const ARCANE_BOLT: ActionDef = { ...lineAttack('arcane bolt', 'spell', { powerPercent: 300, range: 3, seeks: true }), mana: 3 };
 
 /** What every hero has: fighting earns Momentum, kills heal. Step and Punch are the only skills everyone has. */
 const INNATE: Trigger[] = [
@@ -89,6 +92,7 @@ export const BUILDS: Build[] = [
   { id: 'dash', name: 'Dash', text: 'Spend 2 Momentum: Dash 2 tiles in a straight line, through enemies. Hitting and being hit earn Momentum.', adds: DASH },
   { id: 'brace', name: 'Brace', text: 'Tap yourself: take half damage this turn.', adds: BRACE },
   { id: 'unleash', name: 'Unleash', text: 'Spend all 6 Momentum: 30 to every enemy within 2 tiles.', adds: UNLEASH },
+  { id: 'arcane', name: 'Arcane Bolt', text: 'A spell. Spend 3 Mana: 30 to any enemy within 3 tiles. Nothing on the way stops it.', placeholder: true, adds: ARCANE_BOLT },
   // Small steps for one skill: the Dash chain.
   { id: 'dash-cut', name: 'Cutting Dash', text: 'Dash hits every enemy it passes for 10.', skills: { dash: { add: { powerPercent: 100 } } } },
   { id: 'dash-edge', name: 'Sharp Dash', text: 'Dash hits for 10 more.', skills: { dash: { add: { powerPercent: 100 } } } },
@@ -275,7 +279,7 @@ export const FIGHTS: Fight[] = [
 const BOARD = hexBoard(8, 5, 5);
 
 /** Skills a build can add, in the order their buttons and taps are tried. */
-const ADDED = [DASH, KICK, UNLEASH, BRACE].map((a) => a.id);
+const ADDED = [ARCANE_BOLT, DASH, KICK, UNLEASH, BRACE].map((a) => a.id);
 
 /**
  * A fresh fight. Enemies haven't decided yet. In a run, the hero comes in with the run's HP and stats.

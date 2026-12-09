@@ -44,14 +44,16 @@ const STAT_NAMES: Record<StatId, string> = {
   tenacity: 'Tenacity',
   critDamage: 'Crit Damage',
   healingBonus: 'Healing Bonus',
+  maxMana: 'Max Mana',
 };
-const FLAT: StatId[] = ['maxHp', 'power', 'defense'];
+const FLAT: StatId[] = ['maxHp', 'power', 'defense', 'maxMana'];
 /** What a bonus does in the fights, in plain words. */
 const STAT_NOTES: Partial<Record<StatId, string>> = {
   maxHp: 'and heals as much',
   power: 'all your damage grows with it: 10 is normal',
   defense: 'less damage from every hit',
   lifesteal: 'heal this share of the damage you deal',
+  maxMana: 'every fight starts full; refills 1 a turn',
 };
 
 /** "+15 Max HP", "+8% Lifesteal". */

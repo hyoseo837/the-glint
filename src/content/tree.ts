@@ -17,7 +17,7 @@ export type Direction = (typeof DIRECTIONS)[number];
 const COST = { free: 0, kick: 1, minor: 2, skill: 2, major: 5 };
 
 /** The shared trunk, in order: what every character picks before the ring opens. */
-export const TRUNK = ['t-hp', 't-power', 'kick', 't-hp2', 't-power2'];
+export const TRUNK = ['t-hp', 't-power', 'kick', 't-hp2', 't-mana', 't-power2'];
 /** The last trunk node: every direction grows from it. */
 const HUB = 't-power2';
 
@@ -35,7 +35,9 @@ export const NODES: TreeNode[] = [
   stat('t-power', ['t-hp'], undefined, { stat: 'power', add: 1 }, COST.free),
   major('kick', ['t-power'], undefined, COST.kick),
   stat('t-hp2', ['kick'], undefined, { stat: 'maxHp', add: 10 }),
-  stat(HUB, ['t-hp2'], undefined, { stat: 'power', add: 2 }),
+  // Mana for everyone (D-116); only directions spend it (Arcane Bolt in Mage), so its bar stays hidden until then.
+  stat('t-mana', ['t-hp2'], undefined, { stat: 'maxMana', add: 3 }, COST.kick),
+  stat(HUB, ['t-mana'], undefined, { stat: 'power', add: 2 }),
 
   // Each direction gives its own skills (D-105); mixing means picking from two. Placeholders, all of it.
   // Warrior: Brace.
@@ -59,6 +61,8 @@ export const NODES: TreeNode[] = [
   // Mage: Unleash (to be redesigned as a Momentum spender) and a rule change through the triggered effects (to be split).
   stat('m-power', [HUB], 'Mage', { stat: 'power', add: 2 }),
   major('unleash', ['m-power'], 'Mage'),
+  major('arcane', ['m-power'], 'Mage', COST.skill),
+  stat('m-mana', ['arcane'], 'Mage', { stat: 'maxMana', add: 1 }),
   stat('m-lifesteal', ['m-power'], 'Mage', { stat: 'lifesteal', add: 5 }),
   major('reaper', ['m-lifesteal'], 'Mage'),
   // Cleric and Engineer: stubs.

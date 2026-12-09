@@ -18,6 +18,8 @@ const FLASH_MS = 200;
 const DANGER = 0xe0402f;
 /** Hits on it crit: gold. */
 const CRIT = 0xffd23c;
+/** Mana: blue. */
+const MANA = 0x5aa8ff;
 /** A keg's blast: orange, so it reads apart from where enemies swing. */
 const BLAST = 0xffa63c;
 
@@ -466,6 +468,11 @@ function drawUnit(unit: Unit, battle: Battle, size: number, show: BrawlShow, her
   // Momentum dots only once the tree gives something that spends it, like the bar and buttons.
   if (unit.team === 'player' && unit.skills.some((a) => a.cost)) {
     for (let i = 0; i < MAX_MOMENTUM; i++) bar.circle((i - (MAX_MOMENTUM - 1) / 2) * 0.2 * size, top - 0.17 * size, 0.08 * size).fill(i < unit.momentum ? 0xffc94a : 0x3a3a48);
+  }
+  // Mana under the HP bar, the same way: only once something spends it (D-116).
+  if (unit.team === 'player' && unit.skills.some((a) => a.mana)) {
+    const max = unit.stats.maxMana;
+    for (let i = 0; i < max; i++) bar.circle((i - (max - 1) / 2) * 0.2 * size, top + h + 0.13 * size, 0.07 * size).fill(i < unit.mana ? MANA : 0x3a3a48);
   }
   bar.visible = unit.team === 'player' || hp < unit.stats.maxHp;
   bar.addChild(marked);

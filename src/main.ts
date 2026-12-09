@@ -486,6 +486,7 @@ function render(): void {
   // Only the skills the hero has; Momentum only if something spends it. Hidden, not removed, so the board keeps its size.
   const has = (id: string) => !!fight && fight.hero.skills.some((a) => a.id === id);
   el('momentum').style.visibility = fight && fight.hero.skills.some((a) => a.cost) ? '' : 'hidden';
+  el('mana').style.display = fight && fight.hero.skills.some((a) => a.mana) ? '' : 'none';
   el('attacks').hidden = !fight;
   for (const id of ['kick', 'unleash', 'brace']) el(id).hidden = !has(id);
   if (treeOpen) renderTree();
@@ -521,12 +522,17 @@ function renderFight(): void {
 
   meter(staged?.hp.get(HERO_ID) ?? hero.hp, hero.stats.maxHp);
   el('momentum').innerHTML = Array.from({ length: MAX_MOMENTUM }, (_, i) => `<i class="${i < hero.momentum ? 'on' : ''}"></i>`).join('');
+  el('mana').innerHTML = Array.from({ length: hero.stats.maxMana }, (_, i) => `<i class="${i < hero.mana ? 'on' : ''}"></i>`).join('');
   el('info').textContent = hint();
   const lesson = session!.lessons && currentLesson(session!.lessons, hero.skills.map((a) => a.id));
   el('coach').hidden = !lesson;
   el('coach').querySelector('span')!.textContent = lesson ?? '';
 
-  for (const b of el('attacks').children) b.setAttribute('aria-pressed', String(!kicking && b.id === chosen));
+  for (const b of el('attacks').children) {
+    b.setAttribute('aria-pressed', String(!kicking && b.id === chosen));
+    const a = hero.skills.find((s) => s.id === b.id);
+    if (a?.mana) b.setAttribute('aria-disabled', String(a.mana > hero.mana));
+  }
 
   const label = (id: string, name: string, note: string, usable: boolean, cost = '') => {
     const b = el(id);
@@ -553,7 +559,7 @@ function showAttacks(): void {
   el('attacks').replaceChildren(
     ...attacks.map((a) => {
       const b = Object.assign(document.createElement('button'), { id: a.id, textContent: titleCase(a.id) });
-      b.append(Object.assign(document.createElement('small'), { textContent: a.tags?.join(', ') }));
+      b.append(Object.assign(document.createElement('small'), { textContent: [a.tags?.join(', '), a.mana && `${a.mana} Mana`].filter(Boolean).join(' · ') }));
       hoverableElement(b, {
         over: () => !playing && showCard({ title: titleCase(a.id), lines: attackLines(a, builds) }),
         out: () => showCard(null),

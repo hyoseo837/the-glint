@@ -6,6 +6,7 @@ The Momentum brawl (D-088): you against a crowd, one tap per turn. Its goals are
 
 - One tap. The player acts at once, then every enemy acts, then enemies decide what they'll do next and wait. Several players would choose at the same time and resolve together (`src/logic/turn.ts`).
 - Deterministic: no chance anywhere. A tap's result can be looked up before tapping, but only on request (`battle-ui.md` → Looking things up); working out the incoming damage is the player's job.
+- **Mana** (D-116, 0 until the trunk's Mana node gives 3): every fight starts full, and it refills 1 at the end of every turn, whatever you do. Never earned by hits; a full bar wastes the refill, so it asks you to pick your moment and spend it. Only directions spend it: **Arcane Bolt** (Mage, placeholder), 3 Mana, 30 to any enemy within 3 tiles, nothing on the way stops it (a keg it hits explodes). Shown only once something spends it.
 - **Momentum** (0-6, start at 4): +1 per enemy hit by an attack or Kick, +1 per hit taken. Only shown once the tree gives something that spends it (Dash, Unleash). Kills heal 3.
 - A fight is won when no enemies are left, lost when the hero falls. In a run the hero comes in with the run's HP and stats (`run.md`).
 
