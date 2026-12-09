@@ -11,7 +11,6 @@ Collected from the design docs. When one is answered, update the relevant design
 - **Run:** one act, 9 floors + boss, on a generated map (fight, elite, rest, shop, boss), HP carried over, a death ends the run, XP and level-ups (pick 1 of 3: +15 Max HP, +4 Power, +15 Defense, +8% Lifesteal), gold, two potions. 7 fights, 2 elites, a stand-in boss (Warband, with a 200 HP chief). Practice fights in the menu. Saved every turn and every room (one browser-storage key, `tech.md` → Persistence). Details: `design/run.md`.
 - **Not built:** the lobby, the meta tree, meta points, augments, difficulty depths, upgrade and event rooms, equipment, real bosses, more enemy kinds.
 - **Design direction:** reset on 2026-12-08 (D-078). The pillars, in order: the skill tree, roguelike runs, combat that's the same in solo and multiplayer, fast but never urgent (`design/overview.md`). Main target: a desktop browser on Windows with a mouse; touch must keep working, without polish (D-094). Bosses will be Korean folklore monsters (D-065). Art is postponed (D-066).
-- **Shelved:** a git stash ("feature/commitment", D-075, D-076) holds work on the old combat, which is now deleted. It's obsolete; leave it until the user says to drop it.
 
 **What playtests showed** (keep these in mind when designing):
 - Builds that play differently are exactly the wanted style. Area damage and Wind felt great; walking freely felt more strategic than moving only by attacking and dashing (D-080).
