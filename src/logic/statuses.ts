@@ -1,7 +1,7 @@
 // Status effects: lasting conditions on a unit. See docs/design/keywords.md.
 // To add one: add its id to StatusId and a rule to STATUS_RULES. Hits apply them as data.
 
-export type StatusId = 'bleed' | 'weak' | 'vulnerable' | 'stun' | 'rooted';
+export type StatusId = 'bleed' | 'weak' | 'vulnerable' | 'stun' | 'rooted' | 'dazed' | 'marked';
 
 /** A status on a unit. */
 export interface Status {
@@ -41,6 +41,8 @@ export const STATUS_RULES: Record<StatusId, StatusRule> = {
   vulnerable: { critsAgainst: true },
   stun: { preventsActions: true },
   rooted: { preventsMoving: true },
+  dazed: { preventsActions: true, critsAgainst: true },
+  marked: {}, // goes off when the unit is next hurt (triggers.ts)
 };
 
 export function hasRule(statuses: readonly Status[], flag: 'preventsActions' | 'preventsMoving' | 'critsAgainst'): boolean {

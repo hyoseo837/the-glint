@@ -1,22 +1,31 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BUILDS, FIGHTS, HERO_ID, createBrawl } from '../content/brawl.ts';
-import { type ActionDef, type Battle, createBattle, getUnit } from './battle.ts';
+import { BUILDS, FIGHTS, HERO_ID, attackLines, createBrawl } from '../content/brawl.ts';
+import { KEG, ROCK } from '../content/obstacles.ts';
+import { type ActionDef, type Battle, type Obstacle, battleResult, createBattle, getUnit } from './battle.ts';
 import { hexBoard, hexToward } from './hex.ts';
+import { hexKey, walkDistances } from './path.ts';
+import { createRng, pick } from './random.ts';
 import { type Choice, enemiesDecide, legalChoices, preview, resolveTurn } from './turn.ts';
 
 const at = (q: number, r: number) => ({ q, r });
 const club: ActionDef = { id: 'club', windup: 0, active: 1, recovery: 1, effect: { type: 'hit', powerPercent: 100, pattern: [at(1, 0), at(2, 0)] } };
 
-/** The prototype's hero at (5,4) with dummies in front; no enemy acts unless it's given a skill. */
-function arena(dummies: [q: number, r: number, hp?: number][], mode: 'fight' | 'walk' = 'fight', build?: string, skills: ActionDef[] = []): Battle {
-  const base = createBrawl(FIGHTS[1]!, mode, BUILDS.filter((b) => b.id === build));
-  const hero = getUnit(base, HERO_ID);
-  return createBattle(hexBoard(8, 5, 5), [
-    { id: HERO_ID, team: 'player', pos: at(5, 4), hp: 100, stats: hero.stats, momentum: 4, skills: hero.skills, triggers: hero.triggers },
-    ...dummies.map(([q, r, hp], i) => ({ id: `d${i}`, team: 'enemy' as const, pos: at(q, r), hp: hp ?? 100, facing: 3 as const, stats: { critDamage: 100 }, skills })),
-  ]);
+/** The prototype's hero at (5,4) with dummies; no enemy acts unless it's given a skill. */
+function arena(dummies: [q: number, r: number, hp?: number][], builds: string[] = [], skills: ActionDef[] = [], obstacles: Obstacle[] = [], heroAt = at(5, 4)): Battle {
+  const { stats, skills: own, triggers } = getUnit(createBrawl(FIGHTS[1]!, BUILDS.filter((b) => builds.includes(b.id))), HERO_ID);
+  return createBattle(
+    hexBoard(8, 5, 5),
+    [
+      { id: HERO_ID, team: 'player', pos: heroAt, hp: 100, stats, momentum: 4, skills: own, triggers },
+      ...dummies.map(([q, r, hp], i) => ({ id: `d${i}`, team: 'enemy' as const, pos: at(q, r), hp: hp ?? 100, facing: 3 as const, stats: { critDamage: 100 }, skills })),
+    ],
+    obstacles,
+  );
 }
+const rock = (q: number, r: number): Obstacle => ({ ...ROCK, pos: at(q, r) });
+const keg = (q: number, r: number): Obstacle => ({ ...KEG, pos: at(q, r) });
+const hps = (b: Battle) => b.units.filter((u) => u.team === 'enemy').map((u) => u.hp);
 const hero = (b: Battle) => getUnit(b, HERO_ID);
 const pickChoice = (b: Battle, id: string, dir?: number, distance?: number): Choice => {
   const c = legalChoices(b, hero(b)).find((x) => x.action.id === id && (dir === undefined || x.dir === dir) && x.distance === distance);
@@ -24,26 +33,117 @@ const pickChoice = (b: Battle, id: string, dir?: number, distance?: number): Cho
   return c;
 };
 
-test('every brawl fight can be set up and started, in both modes with every pair of builds', () => {
-  for (const fight of FIGHTS) for (const mode of ['fight', 'walk'] as const) for (const x of BUILDS) for (const y of BUILDS) enemiesDecide(createBrawl(fight, mode, x === y ? [x] : [x, y]));
+test('every brawl fight can be set up and started', () => {
+  for (const fight of FIGHTS) enemiesDecide(createBrawl(fight, []));
 });
 
-test('swinging costs nothing and earns Momentum per enemy; lunging is legal only if it hits, for half', () => {
-  const b = arena([[6, 4], [8, 4]]);
-  resolveTurn(b, [pickChoice(b, 'swing', 0)]);
-  assert.equal(getUnit(b, 'd0').hp, 80);
+test('Punch: one adjacent enemy, free, earns Momentum; every other tap next to you is a step', () => {
+  const b = arena([[6, 4], [7, 4]]);
+  assert.equal(legalChoices(b, hero(b)).filter((c) => c.action.id === 'punch').length, 1);
+  assert.equal(legalChoices(b, hero(b)).filter((c) => c.action.id === 'step').length, 5);
+  resolveTurn(b, [pickChoice(b, 'punch', 0)]);
+  assert.deepEqual(hps(b), [80, 100]);
   assert.equal(hero(b).momentum, 5);
-  const far = arena([[7, 4]]);
-  assert.deepEqual(legalChoices(far, hero(far)).filter((c) => c.action.id === 'swing').map((c) => c.dir).sort(), [0]);
-  resolveTurn(far, [pickChoice(far, 'swing', 0)]);
-  assert.deepEqual(hero(far).pos, at(6, 4));
-  assert.equal(getUnit(far, 'd0').hp, 90);
 });
 
-test('walking: plain steps anywhere, no lunge', () => {
-  const b = arena([[7, 4]], 'walk');
-  assert.equal(legalChoices(b, hero(b)).filter((c) => c.action.id === 'step').length, 6);
-  assert.equal(legalChoices(b, hero(b)).filter((c) => c.action.id === 'swing').length, 0);
+const attackIds = (b: Battle) => hero(b).skills.filter((a) => a.effect?.type === 'line').map((a) => a.id);
+
+test('a weapon replaces Punch with its own attack; a second one adds another', () => {
+  assert.deepEqual(attackIds(arena([])), ['punch']);
+  assert.deepEqual(attackIds(arena([], ['bow'])), ['arrow shot']);
+  assert.deepEqual(attackIds(arena([], ['sword', 'staff'])), ['sword slash', 'fire blast']);
+  assert.deepEqual(attackIds(arena([], ['mines'])), []);
+  const attack = (builds: string[], id: string, foes: [number, number][]) => {
+    const b = arena(foes, builds, [], [], at(3, 4));
+    resolveTurn(b, [pickChoice(b, id, 0)]);
+    return hps(b);
+  };
+  assert.deepEqual(attack(['sword', 'bow'], 'sword slash', [[4, 4], [5, 4]]), [60, 100]);
+  assert.deepEqual(attack(['sword', 'bow'], 'arrow shot', [[7, 4]]), [80]);
+  assert.deepEqual(attack(['staff'], 'fire blast', [[4, 4], [5, 4], [5, 3]]), [80, 90, 90]);
+});
+
+test('modifiers go by tag: they change matching attacks and nothing else', () => {
+  const b = arena([[6, 4], [8, 4]], ['sword', 'bow', 'stun', 'pierce']);
+  resolveTurn(b, [pickChoice(b, 'arrow shot', 0)]);
+  assert.deepEqual(hps(b), [80, 80]);
+  assert.ok(b.units.every((u) => u.statuses.length === 0));
+  assert.equal(preview(b, pickChoice(b, 'sword slash', 0)).dazed, 1);
+  resolveTurn(b, [pickChoice(b, 'sword slash', 0)]);
+  assert.deepEqual(hps(b), [40, 80]);
+  const skills = hero(b).skills;
+  assert.deepEqual(attackLines(skills.find((a) => a.id === 'arrow shot')!, BUILDS.filter((x) => ['stun', 'pierce'].includes(x.id))).map((l) => l.split(':')[0]), ['Tap an enemy', '+ Piercing']);
+});
+
+test('Arcane Mark: Fire Blast never sets off its own mark, a Sword Slash does', () => {
+  const b = arena([[6, 4], [7, 4]], ['sword', 'staff', 'mark']);
+  resolveTurn(b, [pickChoice(b, 'fire blast', 0)]);
+  assert.deepEqual(hps(b), [80, 90]);
+  resolveTurn(b, [pickChoice(b, 'sword slash', 0)]);
+  assert.deepEqual(hps(b), [20, 70]);
+});
+
+test('Stunning Blow cancels the attack and the next one', () => {
+  const b = arena([[6, 4]], ['stun'], [club]);
+  enemiesDecide(b);
+  resolveTurn(b, [pickChoice(b, 'punch', 0)]);
+  assert.equal(hero(b).hp, 100);
+  assert.equal(getUnit(b, 'd0').current, null);
+  resolveTurn(b, [pickChoice(b, 'brace')]);
+  assert.equal(hero(b).hp, 100);
+  assert.notEqual(getUnit(b, 'd0').current, null);
+});
+
+test('kicked into a rock: hurt, dazed, and hit half again as hard', () => {
+  const b = arena([[6, 4]], [], [], [rock(7, 4)]);
+  assert.equal(preview(b, pickChoice(b, 'kick', 0)).dazed, 1);
+  resolveTurn(b, [pickChoice(b, 'kick', 0)]);
+  assert.deepEqual(hps(b), [80]);
+  resolveTurn(b, [pickChoice(b, 'punch', 0)]);
+  assert.deepEqual(hps(b), [50]);
+});
+
+test('kegs explode when punched or kicked into, hurt only enemies, and set each other off', () => {
+  const b = arena([[6, 4], [8, 4]], [], [], [keg(7, 4)]);
+  assert.equal(preview(b, pickChoice(b, 'kick', 0)).booms, 1);
+  resolveTurn(b, [pickChoice(b, 'kick', 0)]);
+  assert.deepEqual(hps(b), [50, 70]);
+  const c = arena([[8, 4]], [], [], [keg(6, 4), keg(7, 4)]);
+  resolveTurn(c, [pickChoice(c, 'punch', 0)]);
+  assert.deepEqual(hps(c), [70]);
+  assert.equal(hero(c).hp, 100);
+  assert.equal(c.obstacles.length, 0);
+});
+
+test('a keg that blows up opens the way for pathfinding', () => {
+  const b = arena([], [], [], [keg(6, 4)]);
+  assert.equal(walkDistances(b, at(7, 4)).get('6,4'), undefined);
+  b.obstacles.length = 0;
+  assert.equal(walkDistances(b, at(7, 4)).get('6,4'), 1);
+});
+
+test('Mines: no attack; leaving a tile drops a mine that goes off under an enemy', () => {
+  const walk: ActionDef = { id: 'walk', windup: 0, active: 1, recovery: 0, effect: { type: 'move' } };
+  const b = arena([[7, 4, 60]], ['mines'], [walk]);
+  enemiesDecide(b);
+  resolveTurn(b, [pickChoice(b, 'step', 3)]);
+  assert.deepEqual(b.obstacles.map((o) => [o.kind, o.pos]), [['mine', at(5, 4)]]);
+  resolveTurn(b, [pickChoice(b, 'brace')]);
+  assert.deepEqual(hps(b), [45]);
+  assert.equal(b.obstacles.length, 0);
+});
+
+test('goblins run up before swinging; archers have no answer up close', () => {
+  const b = createBrawl({ name: '', note: '', hero: [5, 4], enemies: { goblin: [[7, 4]], archer: [[4, 4]] }, rocks: [], kegs: [] }, []);
+  enemiesDecide(b);
+  assert.equal(getUnit(b, 'goblin 1').current?.action.effect?.type, 'move');
+  assert.notEqual(getUnit(b, 'archer 1').current?.action.effect?.type, 'hit');
+});
+
+test('Engine: 1 Momentum every turn', () => {
+  const b = arena([[9, 4]], ['engine']);
+  resolveTurn(b, [pickChoice(b, 'brace')]);
+  assert.equal(hero(b).momentum, 5);
 });
 
 test('a dash costs 2 Momentum, hits who it passes, and is stopped by rocks and an empty bar', () => {
@@ -54,37 +154,36 @@ test('a dash costs 2 Momentum, hits who it passes, and is stopped by rocks and a
   assert.equal(hero(b).momentum, 2);
   hero(b).momentum = 1;
   assert.ok(!legalChoices(b, hero(b)).some((c) => c.action.id === 'dash'));
-  const rocky = createBrawl(FIGHTS[1]!, 'fight', []);
-  hero(rocky).pos = at(5, 3); // right of the rock at (4,3)
+  const rocky = arena([], [], [], [rock(4, 4)]);
   assert.ok(!legalChoices(rocky, hero(rocky)).some((c) => c.action.id === 'dash' && c.dir === 3));
 });
 
 test('bracing halves damage; being hit earns Momentum', () => {
-  const b = arena([[6, 4]], 'fight', undefined, [club]);
+  const b = arena([[6, 4]], [], [club]);
   enemiesDecide(b);
   resolveTurn(b, [pickChoice(b, 'brace')]);
   assert.equal(hero(b).hp, 95);
   assert.equal(hero(b).momentum, 5);
 });
 
-test('shoving into something hurts both', () => {
+test('kicking into something hurts both', () => {
   const b = arena([[6, 4], [7, 4]]);
-  resolveTurn(b, [pickChoice(b, 'shove', 0)]);
+  resolveTurn(b, [pickChoice(b, 'kick', 0)]);
   assert.equal(getUnit(b, 'd0').hp, 80); // 10 + 10
   assert.equal(getUnit(b, 'd1').hp, 90);
-  assert.ok(!legalChoices(b, hero(b)).some((c) => c.action.id === 'shove'), 'on cooldown');
+  assert.ok(!legalChoices(b, hero(b)).some((c) => c.action.id === 'kick'), 'on cooldown');
 });
 
 test('Reaper: explosions chain, end, and heal per kill', () => {
-  const b = arena([[6, 4, 20], [7, 4, 20], [8, 4, 20], [10, 4, 20]], 'fight', 'reaper');
+  const b = arena([[6, 4, 20], [7, 4, 20], [8, 4, 20], [10, 4, 20]], ['reaper']);
   hero(b).hp = 50;
-  resolveTurn(b, [pickChoice(b, 'swing', 0)]);
+  resolveTurn(b, [pickChoice(b, 'punch', 0)]);
   assert.deepEqual(b.units.map((u) => u.id), [HERO_ID, 'd3']);
   assert.equal(hero(b).hp, 59);
 });
 
 test('Thorns hurts whoever hits you, and such a kill heals', () => {
-  const b = arena([[7, 4, 20]], 'fight', 'thorns', [club]);
+  const b = arena([[7, 4, 20]], ['thorns'], [club]);
   enemiesDecide(b);
   resolveTurn(b, [pickChoice(b, 'brace')]);
   assert.equal(b.units.length, 1);
@@ -92,16 +191,16 @@ test('Thorns hurts whoever hits you, and such a kill heals', () => {
 });
 
 test('Wind: dashing through enemies hurts more and pays Momentum back', () => {
-  const b = arena([[6, 4], [7, 4]], 'fight', 'wind');
+  const b = arena([[6, 4], [7, 4]], ['wind']);
   resolveTurn(b, [pickChoice(b, 'dash', 0, 3)]);
   assert.equal(getUnit(b, 'd0').hp, 80);
   assert.equal(hero(b).momentum, 4);
 });
 
-test('Breaker: a shoved enemy hits its allies too, for double', () => {
-  const b = arena([[6, 4], [7, 4], [4, 4]], 'fight', 'breaker', [club]); // d0 is held in place by d1; d2 stands behind the hero
+test('Breaker: a kicked enemy hits its allies too, for double', () => {
+  const b = arena([[6, 4], [7, 4], [4, 4]], ['breaker'], [club]); // d0 is held in place by d1; d2 stands behind the hero
   enemiesDecide(b);
-  resolveTurn(b, [pickChoice(b, 'shove', 0)]);
+  resolveTurn(b, [pickChoice(b, 'kick', 0)]);
   assert.equal(getUnit(b, 'd2').hp, 80);
 });
 
@@ -118,26 +217,30 @@ test('two players choose, then everything resolves together', () => {
   const b = arena([[6, 4]]);
   const p1 = hero(b);
   b.units.push({ ...structuredClone(p1), id: 'p2', pos: at(7, 4) });
-  const swing = (id: string, dir: number) => legalChoices(b, getUnit(b, id)).find((c) => c.action.id === 'swing' && c.dir === dir)!;
-  resolveTurn(b, [swing(HERO_ID, 0), swing('p2', 3)]);
+  const punch = (id: string, dir: number) => legalChoices(b, getUnit(b, id)).find((c) => c.action.id === 'punch' && c.dir === dir)!;
+  resolveTurn(b, [punch(HERO_ID, 0), punch('p2', 3)]);
   assert.equal(getUnit(b, 'd0').hp, 50); // 20 in front, 30 in the back
 });
 
-test('a saved fight plays on exactly the same, and looking ahead changes nothing', () => {
-  const b = createBrawl(FIGHTS[2]!, 'fight', [BUILDS[1]!, BUILDS[3]!]);
-  enemiesDecide(b);
-  for (let i = 0; i < 4; i++) {
-    const saved = JSON.parse(JSON.stringify(b)) as Battle;
-    const choices = legalChoices(b, hero(b));
-    const c = choices[(i * 7) % choices.length]!;
-    const before = JSON.stringify(b);
-    const seen = preview(b, c);
-    assert.equal(JSON.stringify(b), before);
-    const hp = hero(b).hp;
-    resolveTurn(b, [c]);
-    resolveTurn(saved, [JSON.parse(JSON.stringify(c)) as Choice]);
-    assert.deepEqual(JSON.parse(JSON.stringify(saved)), JSON.parse(JSON.stringify(b)));
-    assert.equal(hero(b).hp, hp - seen.hpLost + seen.healed);
+test('random play: what a tap shows is what happens, and a saved fight plays on the same', () => {
+  for (let seed = 0; seed < 40; seed++) {
+    const rng = createRng(seed);
+    const b = createBrawl(FIGHTS[seed % FIGHTS.length]!, BUILDS.filter(() => rng() < 0.35));
+    enemiesDecide(b);
+    while (!battleResult(b) && b.tick < 30) {
+      const before = JSON.stringify(b);
+      const saved = JSON.parse(before) as Battle;
+      const c = pick(rng, legalChoices(b, hero(b)));
+      const me = hero(b);
+      const [hp, seen] = [me.hp, preview(b, c)];
+      assert.equal(JSON.stringify(b), before, 'looking ahead changed something');
+      resolveTurn(b, [c]);
+      resolveTurn(saved, [JSON.parse(JSON.stringify(c)) as Choice]);
+      assert.deepEqual(JSON.parse(JSON.stringify(saved)), JSON.parse(JSON.stringify(b)));
+      assert.equal(me.hp, hp - seen.hpLost + seen.healed);
+      assert.equal(new Set(b.units.map((u) => hexKey(u.pos))).size, b.units.length, 'two units on one tile');
+      assert.ok(b.units.every((u) => u.hp > 0));
+    }
   }
 });
 

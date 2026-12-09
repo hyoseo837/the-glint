@@ -1,6 +1,6 @@
 # Combat
 
-How the combat built so far works. Its goals are in `overview.md` (Combat's job, Fast but never urgent); it predates them and is being reworked, starting with a prototype.
+How the combat built so far works. Its goals are in `overview.md` (Combat's job, Fast but never urgent); it predates them. The combat being developed instead is in `brawl-prototype.md`.
 
 ## Core
 
@@ -84,7 +84,3 @@ How the combat built so far works. Its goals are in `overview.md` (Combat's job,
 ## Stats
 
 - All unit stats (Max HP, Power, Defense, Haste, ...), damage, crits, cooldowns, Swift actions and the effect system: `stats.md`.
-
-## Open questions
-
-- How much extra posture information to unlock through meta progression (e.g. a scouting branch)?

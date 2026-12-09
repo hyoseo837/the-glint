@@ -19,7 +19,7 @@
 
 ## Tooling
 
-- **npm** (lockfile: `package-lock.json`), Node 24 (`.nvmrc`).
+- **npm** (lockfile: `package-lock.json`), Node 24 (exact version in `.nvmrc`, which Cloudflare uses too).
 - **Vite** for the dev server and build. **TypeScript** (`tsc`) for type checking only; it emits nothing.
 - **Tests:** Node's built-in `node:test`, run with `npm test`. Node runs `.ts` directly, so only erasable TS syntax is allowed (no enums or namespaces) and relative imports use the `.ts` extension.
 - Scripts: `npm run dev` (open the printed localhost URL in the Windows browser), `npm test`, `npm run typecheck`, `npm run build`, `npm run preview`.
@@ -33,7 +33,7 @@
     - `hex.ts` axial hex math (directions, rotation, lines, boards) · `battle.ts` battle state, actions, hits, obstacles, the tick clock · `keywords.ts` interrupt rules · `statuses.ts` status rules · `ai.ts` enemy decisions · `path.ts` walking distances (BFS) · `run.ts` run map generation and run state (rooms, HP, win/lose) · `random.ts` seeded RNG · `stats.ts` stats, modifiers, damage and percent formulas · `growth.ts` XP curve, level-up offers, potion timers.
   - `src/content/` content data: `actions.ts`, `units.ts`, `obstacles.ts`, `encounters.ts`, `acts.ts` (map size, room mix, rewards), `growth.ts` (XP curve, level-up bonuses, potions).
   - `src/render/` PixiJS drawing: `battleView.ts` (board, units, obstacles, threats, input tiles), `postures.ts` (enemy postures and the glint), `tween.ts` (smooth movement that survives redraws), `popups.ts` (combat text), `mapView.ts` (run map), `menuView.ts` (level-up pick and shop).
-  - `src/input/arrows.ts` arrow-key directions. `proto.html` + `src/proto.ts` + `src/proto.css` are the brawl prototype (dev server only; not in the build), with `logic/turn.ts`, `logic/triggers.ts`, `content/brawl.ts` and `render/brawlView.ts`. `src/main.ts` wires logic, views and input; switches between map, menus and fights; holds the playback loop.
+  - `src/input/arrows.ts` arrow-key directions. `proto.html` + `src/proto.ts` + `src/proto.css` are the brawl prototype (a second page, listed in `vite.config.ts`), with `logic/turn.ts`, `logic/triggers.ts`, `content/brawl.ts`, `render/brawlView.ts`, `render/brawlMotion.ts` (lunges and other effects), `render/hover.ts` (hover, or hold on touch) and `src/proto/` (menu, info cards, first-fight prompts, playback timing). `src/main.ts` wires logic, views and input; switches between map, menus and fights; holds the playback loop.
 - **Game logic is plain TypeScript** with no PixiJS or DOM imports. It must run and be tested in Node.
 - Rendering (PixiJS) only reads game state and sends player input; it never owns rules.
 - **Ticks yield events:** `tickSteps` resolves a tick one unit at a time and yields a `TickEvent` (move, hit, status) after each, with state updated up to that point. The view plays events in order; animations hook in there. `tick` runs it all at once (tests, simulations).
@@ -45,6 +45,16 @@
 - **Save anywhere:** the run and the current fight are saved, so quitting mid-fight resumes in the middle of it. Built in the brawl prototype only (browser storage).
 - Browser storage can be wiped, which is fatal for a long-term meta tree. Cloud save will be needed eventually.
 
+## Hosting
+
+Cloudflare Pages builds the GitHub repo. The user sets it up and owns the dashboard.
+
+- **https://glint.hyoseo.dev** is the `stable` branch, and nothing else. The prototype is at `/proto` (Cloudflare drops the `.html`).
+- **Every other pushed branch** gets a preview at `<branch>.<project>.pages.dev`, with `/` in the branch name as `-`. Public, but hidden from search engines.
+- **Settings:** production branch `stable`, build command `npm run build`, output folder `dist`, no variables. Node comes from `.nvmrc`.
+- Saves belong to one address, so a preview never touches the saves on glint.hyoseo.dev. Use a preview's branch address, not its per-build one, or each build starts without saves.
+- **If a release is bad:** roll back in the dashboard (project → Deployments → an older production one → Rollback), then release a fix. Don't force-push `stable`.
+
 ## Versioning
 
 [Semantic Versioning 2.0.0](https://semver.org/), adapted for a game:
@@ -54,6 +64,8 @@
 - **PATCH:** bug fixes and balance tweaks.
 - Stay on **0.x.y** during development; **1.0.0** is the first public release. While on 0.x, bump MINOR for save-breaking changes.
 - The version in `package.json` is the single source of truth.
+- **Releases:** only stable releases get a version and a tag (`v0.1.0`), and `stable` only ever points at a tagged commit. When the user says a version feels good, with a clean working tree: `npm version minor` (or `patch`; it bumps `package.json`, commits and tags), then `git push origin HEAD "v$(node -p 'require("./package.json").version')"` and `git push origin HEAD:stable`.
+- Previews have no version: the branch and commit are enough.
 - Save data stores its own **save-format version**, so old saves can be detected and migrated.
 
 ## Testing

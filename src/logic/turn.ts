@@ -2,7 +2,7 @@
 // Works for any number of players: wait for a choice from each, then resolve them together.
 
 import { chooseAction } from './ai.ts';
-import { type ActionDef, type Battle, type TickEvent, type Unit, battleResult, canStep, cooldownLeft, hitTiles, inArena, isFree, isFreeToAct, obstacleAt, startAction, tick, unitAt } from './battle.ts';
+import { type ActionDef, type Battle, type TickEvent, type Unit, battleResult, canStep, cooldownLeft, hitTiles, inArena, isFree, isFreeToAct, lineTargets, obstacleAt, startAction, tick, unitAt } from './battle.ts';
 import { type Direction, HEX_DIRECTIONS, type Hex, hexAdd } from './hex.ts';
 
 export interface Choice {
@@ -55,14 +55,8 @@ export function legalChoices(battle: Battle, unit: Unit): Choice[] {
     if (effect?.type === 'brace') return [base];
     if (effect?.type === 'move') return DIRECTIONS.filter((dir) => canStep(battle, unit, dir)).map((dir) => ({ ...base, dir }));
     if (effect?.type === 'hit' && effect.radial) return hitTiles(battle, unit.pos, action, 0).some(foeOn) ? [base] : [];
-    if (effect?.type === 'hit') {
-      const lands = (dir: Direction) => {
-        const next = hexAdd(unit.pos, HEX_DIRECTIONS[dir]!);
-        if (!inArena(battle, next)) return false;
-        return hitTiles(battle, effect.lungePercent && isFree(battle, next) ? next : unit.pos, action, dir).some(foeOn);
-      };
-      return DIRECTIONS.filter(lands).map((dir) => ({ ...base, dir }));
-    }
+    if (effect?.type === 'hit') return DIRECTIONS.filter((dir) => inArena(battle, hexAdd(unit.pos, HEX_DIRECTIONS[dir]!)) && hitTiles(battle, unit.pos, action, dir).some(foeOn)).map((dir) => ({ ...base, dir }));
+    if (effect?.type === 'line') return DIRECTIONS.filter((dir) => lineTargets(battle, unit, effect, dir).length > 0).map((dir) => ({ ...base, dir }));
     if (effect?.type === 'dash') {
       return DIRECTIONS.flatMap((dir) => {
         const out: Choice[] = [];
@@ -88,6 +82,9 @@ export interface Outcome {
   hit: number;
   damage: number;
   kills: number;
+  /** Enemies dazed, and explosions set off. */
+  dazed: number;
+  booms: number;
   momentum: number;
 }
 
@@ -96,11 +93,13 @@ export function preview(battle: Battle, choice: Choice): Outcome {
   const copy = structuredClone(battle);
   const before = copy.units.find((u) => u.id === choice.unitId)!;
   const momentum = before.momentum;
-  const out: Outcome = { hpLost: 0, healed: 0, dies: false, hit: 0, damage: 0, kills: 0, momentum: 0 };
+  const out: Outcome = { hpLost: 0, healed: 0, dies: false, hit: 0, damage: 0, kills: 0, dazed: 0, booms: 0, momentum: 0 };
   const hurt = new Set<string>();
   for (const e of resolveTurn(copy, [choice])) {
     if (e.type === 'heal' && e.unitId === choice.unitId) out.healed += e.amount;
     if (e.type !== 'hit' && e.type !== 'strike') continue;
+    if (e.type === 'strike' && (e.kind === 'blast' || e.kind === 'mark')) out.booms++;
+    if (e.type === 'hit' && e.unitId === choice.unitId) out.dazed += e.hits.filter((h) => !h.killed && h.statuses.includes('dazed')).length;
     for (const h of e.hits) {
       if (h.unitId === choice.unitId) out.hpLost += h.damage;
       else {

@@ -1,21 +1,22 @@
 // Walking distances on the board, around obstacles.
 
-import { type Battle, type Obstacle, isPassable } from './battle.ts';
+import { type Battle, isPassable } from './battle.ts';
 import { type Hex, hexNeighbors } from './hex.ts';
 
 export const hexKey = (h: Hex) => `${h.q},${h.r}`;
 
-const cache = new WeakMap<Obstacle[], Map<string, Map<string, number>>>();
+const cache = new WeakMap<Hex[], Map<string, Map<string, number>>>();
 
 /**
  * Steps needed to walk from every reachable tile to `goal`, avoiding movement-blocking obstacles.
  * Units are ignored, so a unit stuck behind an ally waits instead of taking a long detour.
  */
 export function walkDistances(battle: Battle, goal: Hex): Map<string, number> {
-  // Obstacles never change during a fight, so each goal is worked out once.
-  let known = cache.get(battle.obstacles);
-  if (!known) cache.set(battle.obstacles, (known = new Map()));
-  const found = known.get(hexKey(goal));
+  // Worked out once per goal, until something in the way appears or disappears (e.g. a keg explodes).
+  let known = cache.get(battle.tiles);
+  if (!known) cache.set(battle.tiles, (known = new Map()));
+  const key = [goal, ...battle.obstacles.filter((o) => o.blocksMovement).map((o) => o.pos)].map(hexKey).join(' ');
+  const found = known.get(key);
   if (found) return found;
   const dist = new Map([[hexKey(goal), 0]]);
   const queue = [goal];
@@ -27,6 +28,6 @@ export function walkDistances(battle: Battle, goal: Hex): Map<string, number> {
       queue.push(n);
     }
   }
-  known.set(hexKey(goal), dist);
+  known.set(key, dist);
   return dist;
 }

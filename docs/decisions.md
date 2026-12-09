@@ -11,7 +11,7 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 ---
 
 ### D-001 · 2026-11-15 · Core hypothesis: multi-turn actions for both sides
-Status: Active (demoted from core hypothesis to one option tried, per D-078)
+Status: Active (demoted from core hypothesis per D-078; intent read only from postures superseded by D-080)
 - **Decision:** every action is windup → active → recovery on a shared clock. Enemy intent is read from postures, not UI. Feints exist but must stay readable.
 - **Why:** turns "read and react" into a mind game about *when* to commit.
 
@@ -87,7 +87,7 @@ Status: Active
 Status: Superseded by D-017
 
 ### D-017 · 2026-11-15 · Meta points: stingy
-Status: Active
+Status: Active (which runs pay, and how much per room, superseded by D-090)
 - **Decision:** points per room cleared; lean stingy. Placeholder numbers: 1 point per room, minor node 2, major node 5.
 - **Why:** time invested in your own tree builds attachment.
 
@@ -333,7 +333,7 @@ Status: Active (augment parts superseded by D-063; the combat prototype comes fi
 - **Why:** the user's plan at the end of the 2026-11-16 session: the run loop is playable, so what's missing is progress that lasts between runs.
 
 ### D-063 · 2026-12-08 · Augments removed
-Status: Active
+Status: Active (no augments superseded by D-085)
 - **Decision:** no augments. The meta tree is the core of build-crafting. In-run variety comes from the room map route, enemy encounters, which skills to upgrade (combined with level-gated tree nodes), shop equipment and potions, and events.
 - **Why:** the game is already complex enough; builds should come from the tree.
 - **Replaces:** D-005, the augment half of D-011, and the augment mentions in D-052, D-055, D-057, D-061 and D-062. Whether in-run levels stay is now an open question.
@@ -377,7 +377,7 @@ Status: Active
 - **Replaces:** windup reaching 0 at 100% Haste (D-058) and choosing libraries without asking (D-067).
 
 ### D-070 · 2026-12-08 · Postures and the glint now, with placeholder shapes
-Status: Active (remaining steps on hold per D-078)
+Status: Superseded by D-080
 - **Decision:** build enemy reading before the art exists, in four steps starting with the goblin only (`open-questions.md`). Threat tiles and enemy action text go off by default, with a switch to bring them back. The glint shows on the tick the hit lands. The mortar's blast gets a shadow on its middle tile.
 - **Why:** simulation showed that with threat tiles on, simply stepping off them wins nearly everything, so the difficulty has to come from reading. The shapes get redrawn with real art; the rules carry over.
 - **Replaces:** D-050's deferral, and D-062's order (the lobby and meta tree come after). D-066's hand-polish rule still applies to real art.
@@ -443,7 +443,79 @@ Status: Active
 - **Replaces:** the core-hypothesis status of D-001, D-018's "don't design around co-op", D-043, D-075 and its plan, and D-077 except measuring by average HP lost.
 
 ### D-079 · 2026-12-08 · Combat prototype: the Momentum brawl
-Status: Active (a prototype; the user's playtest decides)
+Status: Active (the movement toggle superseded by D-080)
 - **Decision:** prototype D-078 as a brawl: one tap is a full turn against 10-14 enemies, every tap shows its price in HP, and fighting earns Momentum to spend on dashes and a big blast. A toggle compares moving only through attacks and dashes with walking freely, and four sample builds stand in for the tree. It runs on the existing tick engine, on its own page. Claude's call, as asked by the user.
 - **Why:** it gives builds hooks in space, resources and triggers, and it was the only version simulated where fighting usually beat dodging (without a build).
 - **Rejected:** walking and dodging without a resource (dodging stayed nearly free).
+
+### D-080 · 2026-12-08 · The brawl is the combat direction; walking, intents, Kick
+Status: Active (the basic attack's name superseded by D-083; modifiers stacking on one attack superseded by D-087)
+- **Decision:** after the user's playtest, develop the Momentum brawl.
+  - **Movement:** walk freely.
+  - **Intents** shown above each enemy's head, like Slay the Spire. Hovering one (tap and hold on touch) shows that enemy's attack tiles and damage; with nothing hovered, all danger tiles show.
+  - **Kick:** everyone starts with the same basic attack. Tree nodes modify it, and modifiers from different directions stack and combine.
+- **Why:** it was fun once learned, and builds playing differently is exactly the style wanted. Walking feels more strategic. Reading poses is no longer the core, so intents can be shown.
+- **Rejected:** moving only by attacking and dashing.
+- **Replaces:** reading intent only from postures (D-001, D-070's remaining steps) and D-079's toggle.
+
+### D-081 · 2026-12-08 · Brawl playback: one at a time, capped, skippable
+Status: Active
+- **Decision:** in the brawl, enemies act one at a time, quickly, and the explosions in a chain go off with a short delay between them. The enemy phase has a time limit, and a tap skips to the end. The exact times are Claude's call: at most 0.9 seconds for each team's part of a turn; the skipping tap never also acts.
+- **Why:** to see who does what, and to see the chain, without big fights dragging.
+
+### D-082 · 2026-12-08 · Brawl prototype, round two
+Status: Active (names superseded by D-083; combining Kick modifiers superseded by D-087)
+- **Decision:** 12 sample powers in four directions, up to 3 at a time; dazing, kegs, marks and mines as combo pieces; a Kick resolves in one fixed order (damage, kegs, bursts, then statuses); explosions never hurt the hero; goblins and flailers run up before attacking and hit for 15 instead of 10, brutes for 25, and archers can't shoot up close. A short first fight, info cards and attack animations per enemy. Claude's call on the details, for the problems the user listed.
+- **Why:** one order gives every mix of Kick modifiers a single meaning. Enemies that come to you, each with its own weakness, are fighters rather than floor markings.
+
+### D-083 · 2026-12-08 · Punch is the basic attack, Kick the basic knockback
+Status: Active (one attack named after its first replacement superseded by D-087)
+- **Decision:** the classless basic attack is called Punch. Kick is a classless basic skill (knockback), a node near the root that can be taken before committing to any direction. Modifiers that change what the attack is are named after their direction and described as replacing Punch (e.g. "Replaces Punch with Sword Slash"). With several modifiers, the attack takes the name of the one that replaced Punch, and the tooltip lists the others. Claude's call: in the prototype the old Shove becomes Kick and everyone has it; if several powers replace Punch, the first one picked names the attack and the others still add their effect.
+- **Why:** calling everything "kick" feels weird.
+- **Replaces:** Kick as the basic attack's name (D-080, D-082).
+
+### D-084 · 2026-12-08 · The meta tree only changes between runs
+Status: Active
+- **Decision:** the meta tree is changed between runs, never during one.
+- **Why:** permanent choices should come from the player's taste, not from what they need to survive the current fight.
+
+### D-085 · 2026-12-08 · Augments return, amplifying the tree for one run
+Status: Active (where augments come from: D-086)
+- **Decision:** augments are back with a new role. They last only for the current run. They amplify the tree rather than replace it: offers are weighted toward the directions the player has invested in, like Hades boons depending on your weapon. They're smaller than tree nodes. Sometimes one comes from a direction the player hasn't invested in.
+- **Why:** to keep runs interesting when the tree can't change mid-run: a run lets the player push their character in a new way, while the tree stays the core. The odd one out is a taste that might inspire the next tree choice.
+- **Replaces:** D-063's removal of augments. The tree as the core of build-crafting stays.
+
+### D-086 · 2026-12-08 · Where augments come from
+Status: Active
+- **Decision:** pick 1 of 3 augments at the start of every run, after every elite, and after each act's boss except the last. Offers come from the player's directions, more often the ones invested in most. In about one offer in three, one slot comes from an untouched direction. With no directions yet, offers are random. Proposed by Claude, approved by the user.
+- **Why:** taking the harder room is how you get stronger, every run has its own flavor from the first fight, and each augment stays an event.
+
+### D-087 · 2026-12-08 · Attacks are a skill list; modifiers go by tag
+Status: Active
+- **Decision:** taking a weapon node removes Punch and adds that weapon's attack as its own skill (e.g. Bow adds Arrow Shot). A second weapon adds a second attack, and both stay available. Modifier nodes apply to attacks by tag (melee, projectile, spell): e.g. Piercing to projectiles, Stunning Blow to melee. Claude's calls in the prototype: the weapons are Sword, Bow and Fire Staff; Fire Blast reaches 2 tiles; Kick, Dash and Unleash have no tag, so Stunning Blow doesn't make kicking into walls pointless; Mines can't be combined with weapons; buttons pick which attack a tap uses, and one that can't reach gives way to one that can.
+- **Why:** to play something like a spellblade, mixing Sword Slash and Fire Blast. Sword damage on a ranged attack feels wrong. It fits one damage type plus tags.
+- **Rejected:** merging every modifier into one attack.
+- **Replaces:** D-083's naming after the first replacement, and the stacking in D-080 and D-082.
+
+### D-088 · 2026-12-08 · The brawl becomes the main game
+Status: Active
+- **Decision:** the brawl replaces the old pose-based combat and gets connected to the run map, rooms and saves. The old combat can go; it stays in git history. The user sees the plan first.
+- **Why:** the prototype's direction is confirmed.
+
+### D-089 · 2026-12-08 · The player chooses each run's difficulty
+Status: Active (how the steps work: D-090)
+- **Decision:** the player chooses the difficulty or depth of each run, like Slay the Spire's Ascension or Diablo's difficulty levels. Enemies don't scale with the character's power. A weaker character may take on something hard on purpose.
+- **Why:** a stronger character goes deeper. Measuring character power is hard, so it's avoided entirely.
+- **Rejected:** scaling enemies to the character.
+
+### D-090 · 2026-12-08 · Ten depths; only won runs pay, except at depth 1
+Status: Active
+- **Decision:** ten depths, all open from the start, each adding one rule to the ones before (`design/run.md`). A major node is worth about one depth. Deeper rooms pay more meta points, and the first clear of each depth pays a bonus. A lost run pays no points, except at depth 1. Proposed by Claude, approved by the user with the rule on lost runs. Claude's call, so that depth 1 pays the least: 1 point per room at depth 1, 2 at 2-4, 3 at 5-7, 4 at 8-10.
+- **Why:** challenging something hard on purpose should be rewarding, but dying on purpose shouldn't be the most efficient way to grow. New characters still grow through early losing streaks, and since depth 1 pays the least, there's nothing to exploit.
+- **Rejected:** points for lost runs at every depth.
+- **Replaces:** D-017's 1 point per room, win or lose.
+
+### D-091 · 2026-12-08 · Hosting on Cloudflare Pages from a stable branch
+Status: Active
+- **Decision:** glint.hyoseo.dev is hosted on Cloudflare Pages. Only the `stable` branch deploys there, updated only when the user says a version feels good. Other branches get Cloudflare's preview URLs. Claude's suggestion: each stable release is a SemVer tag (D-026), and `stable` only points at tagged commits.
+- **Why:** the last stable version is always playable, and previews allow testing on a tablet.

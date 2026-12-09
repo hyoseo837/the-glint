@@ -1,11 +1,15 @@
 // Draws the brawl prototype. Reads state only. Like battleView, it redraws from scratch on every change.
 
-import { Container, Graphics, Text } from 'pixi.js';
-import { type Battle, type TickEvent, type Unit, phaseOf, ticksToStrike } from '../logic/battle.ts';
-import { HEX_DIRECTIONS, type Hex } from '../logic/hex.ts';
+import { Container, Graphics, Rectangle, Text } from 'pixi.js';
+import { type Battle, type Obstacle, type TickEvent, type Unit, phaseOf, ticksToStrike } from '../logic/battle.ts';
+import { HEX_DIRECTIONS, type Hex, hexEquals } from '../logic/hex.ts';
 import { hexKey } from '../logic/path.ts';
+import { hitDamage } from '../logic/stats.ts';
+import { hasRule } from '../logic/statuses.ts';
 import { MAX_MOMENTUM } from '../logic/triggers.ts';
 import { SQUASH, UNIT_LIFT, drawBlock, fit, hexToGround, tileCenter, tileCorners } from './battleView.ts';
+import { leanOf, nudgeOf } from './brawlMotion.ts';
+import { hoverable } from './hover.ts';
 import { type Project, drawPosture, lookOf } from './postures.ts';
 import { type Tween, retarget, tweenNow, tweenTo } from './tween.ts';
 
@@ -23,6 +27,28 @@ export interface Tap {
   onHover: (over: boolean) => void;
 }
 
+export interface BrawlShow {
+  taps: Tap[];
+  /** What's being shown right now, all at once. */
+  events: TickEvent[];
+  /** Waiting for the player: show what enemies are about to do. */
+  waiting: boolean;
+  /** HP to show, where it isn't the real one yet (during playback). */
+  hp: ReadonlyMap<string, number> | null;
+  /** The enemy acting right now, and everyone who already has this turn. */
+  acting: string | null;
+  acted: ReadonlySet<string>;
+  /** Who hit the hero last turn. */
+  blamed: ReadonlySet<string>;
+  /** A unit or a keg is hovered or held (null: not any more). */
+  onInspect: (thing: Unit | Obstacle | null) => void;
+}
+
+/** What changes while something is hovered, without redrawing. */
+export interface BrawlHandles {
+  inspect: (unit: Unit | null) => void;
+}
+
 const TAP_COLOR = { attack: 0xffa040, move: 0x5fb4ff, dash: 0x4fe0c0, self: 0xcfd6e6 } as const;
 const LOOK: Record<string, { color: number; edge: number; radius: number }> = {
   hero: { color: 0x4f8cff, edge: 0xcfe0ff, radius: 0.45 },
@@ -31,25 +57,29 @@ const LOOK: Record<string, { color: number; edge: number; radius: number }> = {
   archer: { color: 0xa678d6, edge: 0x5b3a82, radius: 0.36 },
   brute: { color: 0xb5484f, edge: 0x64222a, radius: 0.66 },
 };
+const lookFor = (unit: Unit) => LOOK[unit.team === 'player' ? 'hero' : (unit.kind ?? 'goblin')]!;
 
 /** Where each unit is on screen while it slides; survives redraws. */
 const slides = new WeakMap<Unit, Tween>();
 
-/**
- * `events` is what's being shown right now, all at once. `danger` shows where enemies will hit:
- * strong = this turn (stronger where several overlap), outlined = the turn after.
- */
-export function drawBrawl(root: Container, battle: Battle, width: number, height: number, show: { taps: Tap[]; events: TickEvent[]; danger: boolean }): void {
+export function drawBrawl(root: Container, battle: Battle, width: number, height: number, show: BrawlShow): BrawlHandles {
   root.removeChildren().forEach((c) => c.destroy({ children: true }));
   const { size, x, y } = fit(battle.tiles, width, height);
   root.position.set(x, y);
   root.scale.set(size);
+  const hero = battle.units.find((u) => u.team === 'player');
 
-  const field = new Graphics();
-  for (const t of battle.tiles) field.poly(tileCorners(t, 0.95)).fill(0x262631);
-  root.addChild(field);
+  const ground = new Graphics();
+  for (const t of battle.tiles) ground.poly(tileCorners(t, 0.95)).fill(0x262631);
+  for (const o of battle.obstacles.filter((o) => o.kind === 'mine')) {
+    const c = tileCenter(o.pos);
+    ground.ellipse(c.x, c.y, 0.32, 0.32 * SQUASH).fill(0x50545f).stroke({ width: 0.05, color: 0x8e93a0 }).circle(c.x, c.y, 0.07).fill(0xff5a4a);
+  }
+  root.addChild(ground);
 
-  if (show.danger) {
+  // Where enemies will hit: filled = this turn (stronger where several overlap), outlined = the turn after.
+  const danger = new Graphics();
+  if (show.waiting) {
     const [now, next] = [new Map<string, { tile: Hex; hits: number }>(), new Map<string, Hex>()];
     for (const u of battle.units) {
       const ticks = u.team === 'enemy' ? ticksToStrike(u) : null;
@@ -58,77 +88,191 @@ export function drawBrawl(root: Container, battle: Battle, width: number, height
         else if (ticks === 1) next.set(hexKey(tile), tile);
       }
     }
-    const red = new Graphics();
-    for (const { tile, hits } of now.values()) red.poly(tileCorners(tile, 0.95)).fill({ color: DANGER, alpha: Math.min(0.75, 0.16 + 0.14 * hits) });
-    for (const tile of next.values()) red.poly(tileCorners(tile, 0.72)).stroke({ width: 0.05, color: DANGER, alpha: 0.75 });
-    root.addChild(red);
+    for (const { tile, hits } of now.values()) danger.poly(tileCorners(tile, 0.95)).fill({ color: DANGER, alpha: Math.min(0.34, 0.1 + 0.06 * hits) });
+    for (const tile of next.values()) danger.poly(tileCorners(tile, 0.72)).stroke({ width: 0.04, color: DANGER, alpha: 0.5 });
+    if (hero && now.has(hexKey(hero.pos))) danger.poly(tileCorners(hero.pos, 0.95)).stroke({ width: 0.07, color: DANGER });
   }
-
-  const flash = new Graphics();
-  const lit = new Set<string>();
-  for (const e of show.events) {
-    if (e.type === 'move' && e.moved) {
-      const [a, b] = [tileCenter(e.from), tileCenter(e.to)];
-      flash.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width: 0.14, color: 0xffffff, alpha: 0.4 });
-    }
-    if (e.type !== 'hit' && e.type !== 'strike') continue;
-    const byHero = !battle.units.some((u) => u.id === e.unitId && u.team === 'enemy');
-    for (const t of e.tiles) {
-      if (lit.has(hexKey(t))) continue;
-      lit.add(hexKey(t));
-      flash.poly(tileCorners(t, 0.95)).fill({ color: byHero ? 0xffffff : 0xff5a3c, alpha: byHero ? 0.6 : 0.5 });
-    }
-  }
-  root.addChild(flash);
+  const focus = new Graphics();
+  root.addChild(danger, focus, drawFlashes(battle, show.events));
 
   const labels = new Container();
   labels.eventMode = 'none';
+  const unitOn = (h: Hex) => battle.units.find((u) => u.team === 'enemy' && hexEquals(u.pos, h));
   for (const tap of show.taps) {
     const color = TAP_COLOR[tap.kind];
     const target = new Graphics().poly(tileCorners(tap.tile, 0.9)).fill({ color, alpha: 0.1 }).stroke({ width: 0.06, color });
-    target.eventMode = 'static';
-    target.cursor = 'pointer';
-    target.on('pointertap', tap.onTap);
-    target.on('pointerover', () => {
-      halo.visible = true;
-      tap.onHover(true);
-    });
-    target.on('pointerout', () => {
-      halo.visible = false;
-      tap.onHover(false);
-    });
-    const halo = new Graphics().poly(tileCorners(tap.tile, 0.95)).fill({ color, alpha: 0.35 }).stroke({ width: 0.08, color: 0xffffff });
+    const halo = new Graphics().poly(tileCorners(tap.tile, 0.95)).fill({ color, alpha: 0.3 }).stroke({ width: 0.08, color: 0xffffff });
     halo.visible = false;
     halo.eventMode = 'none';
+    const thing = unitOn(tap.tile) ?? battle.obstacles.find((o) => hexEquals(o.pos, tap.tile) && o.kind === 'keg');
+    hoverable(target, {
+      over: () => {
+        halo.visible = true;
+        tap.onHover(true);
+        if (thing) show.onInspect(thing);
+      },
+      out: () => {
+        halo.visible = false;
+        tap.onHover(false);
+        if (thing) show.onInspect(null);
+      },
+      tap: tap.onTap,
+    });
     root.addChild(target, halo);
     const c = tileCenter(tap.tile);
-    const at = (text: string, fill: number, dy: number, scale: number) => {
-      const t = new Text({ text, style: { fill, fontSize: size * scale, fontFamily: 'system-ui, sans-serif', fontWeight: '800', stroke: { color: 0x0c0c12, width: size * 0.1 } } });
-      t.anchor.set(0.5);
-      t.scale.set(1 / size);
-      t.position.set(c.x, c.y + dy);
-      labels.addChild(t);
-    };
-    if (tap.cost) at(tap.cost, 0xff6b5c, 0.3, 0.42);
-    if (tap.gain) at(tap.gain, 0xffd76a, tap.cost ? 0.62 : 0.36, 0.3);
+    if (tap.cost) labels.addChild(boldText(tap.cost, 0xff6b5c, tap.cost === 'DEATH' ? 0.28 : 0.42, size, c.x, c.y + 0.3));
+    if (tap.gain) labels.addChild(boldText(tap.gain, 0xffd76a, 0.3, size, c.x, c.y + (tap.cost ? 0.62 : 0.36)));
+  }
+  // Enemies and kegs out of reach can be hovered too.
+  if (show.waiting) {
+    for (const thing of [...battle.units.filter((u) => u.team === 'enemy'), ...battle.obstacles.filter((o) => o.kind === 'keg')]) {
+      if (show.taps.some((t) => hexEquals(t.tile, thing.pos))) continue;
+      const target = new Graphics().poly(tileCorners(thing.pos, 0.95)).fill({ color: 0xffffff, alpha: 0.001 });
+      hoverable(target, { over: () => show.onInspect(thing), out: () => show.onInspect(null) });
+      root.addChild(target);
+    }
   }
 
   const units = new Container();
   units.eventMode = 'none';
-  root.addChild(units, labels);
-  const things = [...battle.units, ...battle.obstacles].sort((a, b) => a.pos.r - b.pos.r);
-  for (const t of things) units.addChild('id' in t ? drawUnit(t, battle, size, show.events) : drawBlock(t));
+  const badges = new Container();
+  root.addChild(units, labels, badges);
+  const views = new Map<Unit, { view: Container; bar: Graphics }>();
+  const things = [...battle.units, ...battle.obstacles.filter((o) => o.kind !== 'mine')].sort((a, b) => a.pos.r - b.pos.r);
+  for (const t of things) {
+    if (!('id' in t)) units.addChild(t.kind === 'keg' ? drawKeg(t) : drawBlock(t));
+    else {
+      const drawn = drawUnit(t, battle, size, show, hero);
+      views.set(t, drawn);
+      units.addChild(drawn.view);
+      if (show.waiting && t.team === 'enemy' && hero) {
+        const badge = drawBadge(t, hero, size);
+        const tap = show.taps.find((k) => hexEquals(k.tile, t.pos))?.onTap;
+        if (badge) {
+          hoverable(badge, { over: () => show.onInspect(t), out: () => show.onInspect(null), tap });
+          badges.addChild(badge);
+        }
+      }
+    }
+  }
+
+  return {
+    inspect: (unit) => {
+      danger.visible = !unit;
+      focus.clear();
+      const soon = unit && ticksToStrike(unit) === 0;
+      for (const tile of unit?.current?.tiles ?? []) {
+        focus.poly(tileCorners(tile, 0.95)).fill({ color: soon ? DANGER : 0xff9a3c, alpha: 0.5 });
+      }
+      for (const [u, { view, bar }] of views) {
+        view.alpha = !unit || u === unit || u.team === 'player' ? 1 : 0.45;
+        bar.visible = u.team === 'player' || u.hp < u.stats.maxHp || u === unit;
+      }
+      badges.alpha = unit ? 0.55 : 1;
+    },
+  };
 }
 
-function drawUnit(unit: Unit, battle: Battle, size: number, events: TickEvent[]): Container {
+function boldText(text: string, fill: number, scale: number, size: number, x: number, y: number): Text {
+  const t = new Text({ text, style: { fill, fontSize: Math.max(13, size * scale), fontFamily: 'system-ui, sans-serif', fontWeight: '800', stroke: { color: 0x0c0c12, width: size * 0.1 } } });
+  t.anchor.set(0.5);
+  t.scale.set(1 / size);
+  t.position.set(x, y);
+  return t;
+}
+
+/** Trails, and the tiles the hero's side just hit. Enemies' attacks are shown by the enemies themselves. */
+function drawFlashes(battle: Battle, events: TickEvent[]): Graphics {
+  const g = new Graphics();
+  const lit = new Set<string>();
+  for (const e of events) {
+    if (e.type === 'move' && e.moved) {
+      const [a, b] = [tileCenter(e.from), tileCenter(e.to)];
+      g.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width: 0.14, color: 0xffffff, alpha: 0.3 });
+    }
+    if ((e.type !== 'hit' && e.type !== 'strike') || !battle.units.some((u) => u.id === e.unitId && u.team === 'player')) continue;
+    const boom = e.type === 'strike' && (e.kind === 'blast' || e.kind === 'mark');
+    for (const t of e.tiles) {
+      if (lit.has(hexKey(t))) continue;
+      lit.add(hexKey(t));
+      g.poly(tileCorners(t, 0.95)).fill({ color: boom ? 0xffb43c : 0xffffff, alpha: 0.6 });
+    }
+  }
+  return g;
+}
+
+function drawKeg(o: Obstacle): Graphics {
+  const { x, y } = tileCenter(o.pos);
+  return new Graphics()
+    .ellipse(x, y + 0.05, 0.5, 0.5 * SQUASH)
+    .fill({ color: 0x000000, alpha: 0.4 })
+    .roundRect(x - 0.4, y - 0.8, 0.8, 0.95, 0.22)
+    .fill(0xa8452c)
+    .stroke({ width: 0.06, color: 0x5c2214 })
+    .rect(x - 0.4, y - 0.62, 0.8, 0.1)
+    .rect(x - 0.4, y - 0.12, 0.8, 0.1)
+    .fill(0x4a4e58)
+    .moveTo(x, y - 0.8)
+    .lineTo(x + 0.15, y - 1.02)
+    .stroke({ width: 0.06, color: 0xd9c9a0 })
+    .star(x + 0.17, y - 1.06, 4, 0.17, 0.06)
+    .fill(0xffd76a);
+}
+
+/** What the enemy is about to do, above its head. Null if that's nothing (dazed shows as stars). */
+function drawBadge(unit: Unit, hero: Unit, size: number): Container | null {
+  if (hasRule(unit.statuses, 'preventsActions')) return null;
+  const c = tileCenter(unit.pos);
+  const badge = new Container();
+  const hurt = unit.hp < unit.stats.maxHp;
+  badge.position.set(c.x, c.y - UNIT_LIFT - lookFor(unit).radius - (hurt ? 0.5 : 0.28));
+  badge.hitArea = new Rectangle(-0.45, -0.3, 0.9, 0.6);
+  const ticks = ticksToStrike(unit);
+  const effect = unit.current?.action.effect;
+  const g = new Graphics();
+  badge.addChild(g);
+  if (ticks !== null && effect?.type === 'hit') {
+    const damage = hitDamage(effect.powerPercent, unit.stats, hero.stats, false);
+    g.roundRect(-0.42, -0.2, 0.84, 0.4, 0.2);
+    if (ticks === 0) {
+      g.fill(0xc42f22).stroke({ width: 0.04, color: 0xffd8d0 });
+      // A little sword.
+      g.poly([-0.31, 0.1, -0.12, -0.13, -0.07, -0.08, -0.26, 0.15]).fill(0xffffff).moveTo(-0.3, -0.01).lineTo(-0.18, 0.13).stroke({ width: 0.04, color: 0xffffff });
+    } else {
+      g.fill(0x2a1c10).stroke({ width: 0.05, color: 0xff9a3c });
+      g.circle(-0.22, 0, 0.1).moveTo(-0.22, -0.06).lineTo(-0.22, 0).lineTo(-0.17, 0.03).stroke({ width: 0.035, color: 0xff9a3c });
+    }
+    badge.addChild(boldText(String(damage), ticks === 0 ? 0xffffff : 0xffc48a, 0.3, size, 0.14, 0));
+  } else if (effect?.type === 'move') {
+    const d = tileCenter(HEX_DIRECTIONS[unit.current!.dir]!);
+    g.poly([0.16, 0, -0.1, -0.13, -0.03, 0, -0.1, 0.13]).fill({ color: 0xc9ccd6, alpha: 0.8 });
+    g.rotation = Math.atan2(d.y, d.x);
+  } else for (const i of [-1, 0, 1]) g.circle(i * 0.13, 0, 0.045).fill({ color: 0xc9ccd6, alpha: 0.7 });
+  return badge;
+}
+
+function drawUnit(unit: Unit, battle: Battle, size: number, show: BrawlShow, hero: Unit | undefined): { view: Container; bar: Graphics } {
+  const { events } = show;
   const c = tileCenter(unit.pos);
   let slide = slides.get(unit);
   if (!slide) slides.set(unit, (slide = tweenTo([c.x, c.y])));
   retarget(slide, [c.x, c.y], SLIDE_MS);
-  const view = new Container();
+  const look = lookFor(unit);
+  const kind = unit.team === 'player' ? 'hero' : (unit.kind ?? 'goblin');
+  const dazed = hasRule(unit.statuses, 'preventsActions');
+  const poised = unit.team === 'enemy' && !show.acted.has(unit.id);
+  const striking = poised && ticksToStrike(unit) === 0;
+  const winding = poised && phaseOf(unit) === 'windup';
+  const spent = unit.team === 'enemy' && phaseOf(unit) === 'recovery';
+
+  // `view` stays on the tile; `body` is what lunges and leans.
+  const [view, body] = [new Container(), new Container()];
   const follow = () => {
     const [x, y] = tweenNow(slide);
     view.position.set(x!, y!);
+    const [nx, ny] = nudgeOf(unit);
+    const [lx, ly] = striking && hero ? leanOf(unit, hero) : [0, 0];
+    body.position.set((nx + lx) * size, (ny + ly) * size);
   };
   view.scale.set(1 / size);
   follow();
@@ -139,64 +283,102 @@ function drawUnit(unit: Unit, battle: Battle, size: number, events: TickEvent[])
   const [ux, uy] = [f.x / len, f.y / len];
   const project: Project = (along, side, up) => [ux * along - uy * side, (uy * along + ux * side) * SQUASH - up];
   const px = (along: number, side: number, up: number) => project(along, side, up).map((v) => v * size) as [number, number];
+  const up = UNIT_LIFT * size;
 
-  const kind = unit.team === 'player' ? 'hero' : (unit.kind ?? 'goblin');
-  const look = LOOK[kind]!;
-  const striking = unit.team === 'enemy' && ticksToStrike(unit) === 0;
-  const spent = unit.team === 'enemy' && phaseOf(unit) === 'recovery';
-  const edge = striking ? 0xfff3c8 : look.edge;
-  view.addChild(
-    new Graphics()
-      .ellipse(0, 0, look.radius * size, look.radius * SQUASH * size)
-      .fill({ color: 0x000000, alpha: 0.4 })
-      .poly([...px(0.95, 0, 0), ...px(0.5, 0.15, 0), ...px(0.5, -0.15, 0)])
-      .fill({ color: unit.team === 'player' ? 0x9cc4ff : 0xe05a47, alpha: 0.9 }),
-  );
+  const base = new Graphics();
+  if (show.blamed.has(unit.id)) base.ellipse(0, 0, 0.7 * size, 0.7 * SQUASH * size).stroke({ width: 0.09 * size, color: 0xff4a36 });
+  if (show.acting === unit.id) base.ellipse(0, 0, 0.75 * size, 0.75 * SQUASH * size).fill({ color: 0xffffff, alpha: 0.25 }).stroke({ width: 0.07 * size, color: 0xffffff });
+  base
+    .ellipse(0, 0, look.radius * size, look.radius * SQUASH * size)
+    .fill({ color: 0x000000, alpha: 0.4 })
+    .poly([...px(0.95, 0, 0), ...px(0.5, 0.15, 0), ...px(0.5, -0.15, 0)])
+    .fill({ color: unit.team === 'player' ? 0x9cc4ff : 0xe05a47, alpha: 0.9 });
+  view.addChild(base, body);
 
   const posture = lookOf(unit);
   const own = events.find((e) => e.type === 'hit' && e.unitId === unit.id);
   // The glint's star goes nowhere: with this many attackers, the pale outline says enough.
-  if (posture) drawPosture(view, new Container(), unit, posture, battle, own, size, project, ux, uy);
+  if (posture) drawPosture(body, new Container(), unit, posture, battle, own, size, project, ux, uy);
   else {
     const g = new Graphics();
-    const up = UNIT_LIFT * size;
-    if (kind === 'flailer' && (striking || own)) g.ellipse(0, -up, 0.85 * size, 0.5 * size).stroke({ width: 0.07 * size, color: 0xb8a58a });
-    g.circle(0, -up, look.radius * size).fill(look.color).stroke({ width: (striking ? 0.1 : 0.07) * size, color: edge });
-    if (kind === 'flailer') g.circle(striking || own ? 0.85 * size : 0.5 * size, -up + 0.15 * size, 0.2 * size).fill(0x8a8f9c).stroke({ width: 0.04 * size, color: 0x3a3d46 });
+    g.circle(0, -up, look.radius * size).fill(look.color).stroke({ width: (striking ? 0.1 : 0.07) * size, color: striking ? 0xfff3c8 : look.edge });
+    if (unit.team === 'enemy' && hero) {
+      // Eyes on you.
+      const h = tileCenter(hero.pos);
+      const d = Math.hypot(h.x - c.x, h.y - c.y) || 1;
+      const [ex, ey] = [((h.x - c.x) / d) * look.radius * 0.4 * size, ((h.y - c.y) / d) * look.radius * 0.35 * size];
+      for (const side of [-1, 1]) g.circle(ex + side * look.radius * 0.34 * size, -up + ey, look.radius * 0.18 * size);
+      g.fill(0xfff0b0);
+      for (const side of [-1, 1]) g.circle(ex * 1.2 + side * look.radius * 0.34 * size, -up + ey * 1.2, look.radius * 0.08 * size);
+      g.fill(0x1a1a1a);
+    }
     if (kind === 'archer') {
-      const [bx, by] = px(0.5, 0, UNIT_LIFT);
       const [ax, ay] = px(0.4, 0.4, UNIT_LIFT);
       const [cx, cy] = px(0.4, -0.4, UNIT_LIFT);
       const [tx, ty] = px(0.85, 0, UNIT_LIFT);
       g.moveTo(ax, ay).quadraticCurveTo(tx, ty, cx, cy).stroke({ width: 0.08 * size, color: 0xd9b98a });
-      if (striking) g.moveTo(0, -up).lineTo(tx + (tx - bx), ty + (ty - by)).stroke({ width: 0.06 * size, color: 0xffffff });
+      const [sx, sy] = striking ? px(0.05, 0, UNIT_LIFT) : px(0.4, 0, UNIT_LIFT);
+      g.moveTo(ax, ay).lineTo(sx, sy).lineTo(cx, cy).stroke({ width: 0.03 * size, color: 0xe8e0d0 });
+      if (striking) g.moveTo(sx, sy).lineTo(...px(1.05, 0, UNIT_LIFT)).stroke({ width: 0.06 * size, color: 0xffffff });
     }
     if (kind === 'brute') {
       // One foot up while the stomp is coming.
-      const lift = phaseOf(unit) === 'windup' ? 0.3 : striking ? 0.45 : 0;
-      g.ellipse(-0.3 * size, 0, 0.2 * size, 0.13 * size).ellipse(0.3 * size, -lift * size, 0.22 * size, 0.15 * size).fill(look.edge);
-      g.circle(-0.2 * size, -up - 0.1 * size, 0.08 * size).circle(0.2 * size, -up - 0.1 * size, 0.08 * size).fill(0xffe06a);
+      const lift = striking ? 0.5 : winding ? 0.3 : 0;
+      g.ellipse(-0.3 * size, 0, 0.22 * size, 0.14 * size).ellipse(0.34 * size, -lift * size, 0.24 * size, 0.16 * size).fill(look.edge);
     }
     if (spent) g.tint = 0x9a9a9a;
-    view.addChild(g);
+    body.addChild(g);
+    if (kind === 'flailer') {
+      const chain = new Graphics();
+      const swing = () => {
+        const a = striking ? performance.now() / 80 : 0.6;
+        const [bx, by] = [Math.cos(a) * 0.85 * size, -up + Math.sin(a) * 0.5 * size];
+        chain.clear().moveTo(0, -up).lineTo(bx, by).stroke({ width: 0.05 * size, color: 0xb8a58a }).circle(bx, by, 0.2 * size).fill(0x8a8f9c).stroke({ width: 0.04 * size, color: 0x3a3d46 });
+      };
+      swing();
+      if (striking) chain.onRender = swing;
+      body.addChildAt(chain, 0);
+    }
+  }
+  if (dazed) {
+    body.rotation = 0.22;
+    const stars = new Graphics();
+    const spin = () => {
+      stars.clear();
+      for (let i = 0; i < 3; i++) {
+        const a = performance.now() / 260 + (i * Math.PI * 2) / 3;
+        stars.star(Math.cos(a) * 0.42 * size, -up - (look.radius + 0.18) * size + Math.sin(a) * 0.13 * size, 5, 0.15 * size, 0.07 * size);
+      }
+      stars.fill(0xffd94a).stroke({ width: 0.025 * size, color: 0x6b5200 });
+    };
+    spin();
+    stars.onRender = spin;
+    view.addChild(stars);
+  }
+  if (unit.statuses.some((s) => s.id === 'marked')) {
+    const mark = new Graphics().star(0, 0, 4, 0.26 * size, 0.13 * size).fill(0xff8a1f).stroke({ width: 0.05 * size, color: 0xfff0d0 });
+    mark.position.set(0, -up + 0.05 * size);
+    mark.onRender = () => mark.scale.set(1 + 0.15 * Math.sin(performance.now() / 180));
+    body.addChild(mark);
   }
 
   if (events.some((e) => (e.type === 'hit' || e.type === 'strike') && e.hits.some((h) => h.unitId === unit.id))) {
-    const flash = new Graphics().circle(0, -UNIT_LIFT * size, (look.radius + 0.05) * size).fill(0xffffff);
+    const flash = new Graphics().circle(0, -up, (look.radius + 0.05) * size).fill(0xffffff);
     const born = performance.now();
     flash.onRender = () => (flash.alpha = Math.max(0, 1 - (performance.now() - born) / FLASH_MS));
-    view.addChild(flash);
+    body.addChild(flash);
   }
 
   const [w, h] = [Math.max(0.9, look.radius * 2) * size, 0.15 * size];
-  const top = -(UNIT_LIFT + look.radius + 0.3) * size;
+  const top = -(UNIT_LIFT + look.radius + 0.24) * size;
   const bar = new Graphics().rect(-w / 2 - 1, top - 1, w + 2, h + 2).fill(0x0c0c12);
-  bar.rect(-w / 2, top, (w * unit.hp) / unit.stats.maxHp, h).fill(unit.team === 'player' ? 0x4fae5c : 0xd9483b);
-  // A notch per 20 HP: a swing's worth.
+  bar.rect(-w / 2, top, (w * (show.hp?.get(unit.id) ?? unit.hp)) / unit.stats.maxHp, h).fill(unit.team === 'player' ? 0x4fae5c : 0xd9483b);
+  // A notch per 20 HP: a Punch's worth.
   for (let hp = 20; hp < unit.stats.maxHp; hp += 20) bar.rect(-w / 2 + (w * hp) / unit.stats.maxHp, top, 1.5, h).fill(0x0c0c12);
   if (unit.team === 'player') {
     for (let i = 0; i < MAX_MOMENTUM; i++) bar.circle((i - (MAX_MOMENTUM - 1) / 2) * 0.2 * size, top - 0.17 * size, 0.08 * size).fill(i < unit.momentum ? 0xffc94a : 0x3a3a48);
   }
+  bar.visible = unit.team === 'player' || (show.hp?.get(unit.id) ?? unit.hp) < unit.stats.maxHp;
   view.addChild(bar);
-  return view;
+  return { view, bar };
 }

@@ -8,33 +8,34 @@ Collected from the design docs. When one is answered, update the relevant design
 - **Combat:** 69-tile hex board with obstacles, shared tick clock, one-tile steps, facing, tile-locked hit patterns, interrupt keywords (unflinching, chip, breaker, committed), statuses (bleed, weak, vulnerable, stun, rooted), knockback, deterministic enemy AI with pathfinding, one-by-one playback with popups. Details: `design/combat.md`, `design/keywords.md`, `design/battle-ui.md`.
 - **Stats:** every stat in `design/stats.md` plus the modifier layer; damage = skill % of Power through weak, crit and Defense; condition-only crits; Haste; cooldowns (bash has 3). Numbers are ×10 (hero 100 HP).
 - **Run:** one act on a generated branching map (fight, elite, heal, shop, boss), HP carrying over, XP and levels with a pick of 3 stat bonuses, gold, potions from shops. Details: `design/run.md`.
-- **Not built:** anything outside a single run (no lobby, no meta tree, no saving), upgrade and event rooms, equipment, swift actions, triggered effects.
+- **Not built:** anything outside a single run (no lobby, no meta tree, no saving), augments, upgrade and event rooms, equipment, swift actions, triggered effects.
 - **Design direction:** reset on 2026-12-08 (D-078). The pillars, in order: the skill tree, roguelike runs, combat that's the same in solo and multiplayer, fast but never urgent (`design/overview.md`). Bosses will be Korean folklore monsters (D-065). Art is postponed (D-066).
 - **Shelved:** the longer-attacks work (D-075, D-076) is unmerged and uncommitted, kept in a git stash ("feature/commitment"). The remaining posture steps (D-070) are on hold.
 
-**Now: the Momentum brawl prototype is built on `feature/build-first-combat`, waiting for the user's playtest** (`design/brawl-prototype.md`). It tries a bigger board with 10-14 enemies and a toggle between two kinds of movement.
-- Questions for the playtest: do builds feel like different characters? Is it stuck or tense when Momentum runs out? Do the prices help, or turn it into "pick the smallest number"? Which movement?
-- Known weak spot from the bots: with a build, dodging two turns ahead often loses less HP than trading, though it takes two to three times as many turns.
+**Now: developing the Momentum brawl prototype** on `feature/build-first-combat` (`design/brawl-prototype.md`). The first playtest was promising: builds that play differently are exactly the style wanted, and area damage and Wind feel great. Round two is built and waits for a playtest: walking only, intents, Punch, weapons and 12 powers, combos, enemy presence, one-at-a-time playback, a first fight.
+- Known weak spot from the bots: with a build, dodging two turns ahead often loses less HP than trading, though it takes about twice as many turns.
+- To watch: enemies hit harder than in round one, and the bot that attacks without looking loses every Horde fight. The first knob is dropping goblin and flailer damage back to 10.
 
-**Then: the lobby and the meta tree.** The lobby is the screen outside a run: start a run, the meta tree, equipping unlocked skills. Settle with the user before building (ask with recommended defaults):
+**Next: make the brawl the main game** (D-088): replace the old combat and connect the new one to the run map, rooms and saves. Show the user the plan first.
+
+**Then: the lobby and the meta tree.** The difficulty steps (D-090) set how strong nodes can be. The lobby is the screen outside a run: start a run, the meta tree, equipping unlocked skills. Settle with the user before building (ask with recommended defaults):
 - What the lobby holds in the first slice (start run, tree view, skill loadout, account/cosmetics later?).
-- Meta points: the rough draft in `design/progression.md` (1 point per room cleared, minor node 2, major node 5, lean stingy). Confirm or replace.
+- Meta points: the rough draft in `design/progression.md` (minor node 2, major node 5, lean stingy; what rooms pay is settled in D-090). Confirm or replace.
 - The first tree: how many nodes, which directions, what minor and major nodes do. Nodes should use the shared effect system (modifiers now; triggered effects are not built yet, `design/stats.md`).
 - Saving: the tree must persist between sessions. Browser storage first (it can be wiped; cloud save later, `tech.md`), with a save-format version.
 - Respec and limits: still open below (paid removal vs undo window, node cap).
 
 After that (the user decides):
-1. **Run, other rooms:** upgrade (skill levels), event; equipment in the shop.
+1. **Run:** augments (D-085, D-086), difficulty (D-089, D-090); other rooms: upgrade (skill levels), event; equipment in the shop.
 2. **Saving anywhere,** including mid-fight (the run's RNG must become serializable first).
 3. **Rest of the stat design** when something needs it: swift actions with charges, triggered effects, attack tags, enemy resistances (`design/stats.md`).
 4. **More combat rules** as needed: tracking hits, frozen and other statuses, knockback collision damage, destructible obstacles (see the questions below).
 
 ## Open questions
 
-- Combat: how much extra posture information to unlock through meta progression (e.g. a scouting branch)?
 - Combat: should some hits track their target instead of being tile-locked? Should long active phases hit every tick?
 - Combat: friendly fire (e.g. a keyword for hits that hurt everyone)?
-- Combat: can obstacles be destroyed or created (e.g. an engineer's barricade)? Does knockback into a rock deal collision damage?
+- Combat: can obstacles be destroyed or created (e.g. an engineer's barricade)? Does knockback into a rock deal collision damage? (The brawl prototype tries both: kegs, mines, and kicks into rocks.)
 - Combat: should hits on a recovering enemy crit, so punishing an opening pays more than safe damage? (Today only mid-windup hits, back attacks and vulnerable targets crit.)
 - Combat: should bleed stacks add up?
 - Run: is HP the right pressure across 10 rooms (hero has 100 HP, heal rooms give 30%)? Other heal sources (after fights, potions)?

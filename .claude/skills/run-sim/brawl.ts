@@ -1,8 +1,9 @@
-// Bots for the Momentum brawl prototype (src/content/brawl.ts). Usage: node brawl.ts [fights per cell] [builds: none,thorns,...|all]
+// Bots for the Momentum brawl prototype (src/content/brawl.ts).
+// Usage: node brawl.ts [fights per cell] [powers: none | all | pairs | e.g. heavy+wind,reaper] [bots] [fights] [part, e.g. 0/4]
 // Prints average HP lost % (a loss = 100) / win % / turns per fight.
 
 import { type Battle, type Unit, battleResult } from '../../../src/logic/battle.ts';
-import { BUILDS, FIGHTS, HERO_ID, type Mode, createBrawl } from '../../../src/content/brawl.ts';
+import { BUILDS, FIGHTS, HERO_ID, createBrawl } from '../../../src/content/brawl.ts';
 import { hexDistance } from '../../../src/logic/hex.ts';
 import { type Rng, createRng, pick } from '../../../src/logic/random.ts';
 import { type Choice, enemiesDecide, legalChoices, resolveTurn } from '../../../src/logic/turn.ts';
@@ -11,7 +12,7 @@ const MAX_TURNS = 60;
 /** How often every bot does something random instead. */
 const SLIP = 0.08;
 
-const copyOf = (b: Battle): Battle => ({ ...b, units: b.units.map((u) => ({ ...u, statuses: u.statuses.map((s) => ({ ...s })), cooldowns: { ...u.cooldowns }, current: u.current && { ...u.current } })) });
+const copyOf = (b: Battle): Battle => ({ ...b, obstacles: [...b.obstacles], units: b.units.map((u) => ({ ...u, statuses: u.statuses.map((s) => ({ ...s })), cooldowns: { ...u.cooldowns }, current: u.current && { ...u.current } })) });
 const heroOf = (b: Battle): Unit | undefined => b.units.find((u) => u.id === HERO_ID);
 const after = (b: Battle, c: Choice): Battle => {
   const copy = copyOf(b);
@@ -50,7 +51,7 @@ const BOTS: Record<string, Bot> = {
     const all = options(b);
     const unleash = all.find((c) => c.action.id === 'unleash');
     if (unleash) return unleash;
-    const swings = all.filter((c) => c.action.id === 'swing');
+    const swings = all.filter((c) => c.action.effect?.type === 'line');
     if (swings.length) return best(swings, (c) => -enemyHp(after(b, c)));
     return best(all, (c) => -nearest(after(b, c)));
   },
@@ -72,32 +73,35 @@ const BOTS: Record<string, Bot> = {
   },
 };
 
-const runs = Number(process.argv[2] ?? 20);
+const runs = Number(process.argv[2] ?? 8);
 const wanted = process.argv[3] ?? 'none';
-if (!Number.isInteger(runs) || runs < 1) throw new Error('Usage: node brawl.ts [fights per cell] [builds]');
-const sets = wanted === 'all' ? [[], ...BUILDS.map((b) => [b])] : wanted.split(',').map((w) => BUILDS.filter((b) => w.split('+').includes(b.id)));
-
-const rows = [];
-for (const mode of ['fight', 'walk'] as Mode[])
-  for (const fight of FIGHTS)
-    for (const builds of sets) {
-      const row: Record<string, string> = { mode, fight: fight.name, build: builds.map((b) => b.name).join('+') || 'none' };
-      for (const [name, bot] of Object.entries(BOTS)) {
-        const n = name === 'avoider2' ? Math.ceil(runs / 4) : runs;
-        let [lost, won, turns, stuck] = [0, 0, 0, 0];
-        for (let seed = 0; seed < n; seed++) {
-          const rng = createRng(seed);
-          const b = createBrawl(fight, mode, builds);
-          enemiesDecide(b);
-          while (!battleResult(b) && b.tick < MAX_TURNS) resolveTurn(b, [rng() < SLIP ? pick(rng, options(b)) : bot(b, rng)]);
-          const result = battleResult(b);
-          if (result === 'won') won++;
-          if (!result) stuck++;
-          lost += result === 'won' ? 100 - heroOf(b)!.hp : 100;
-          turns += b.tick;
-        }
-        row[name] = `${Math.round(lost / n)} / ${Math.round((won / n) * 100)}% / ${Math.round(turns / n)}t${stuck ? ` (${stuck} unfinished)` : ''}`;
+const bots = (process.argv[4] ?? 'naive,avoider,avoider2,trader').split(',');
+const fights = FIGHTS.filter((f) => (process.argv[5] ?? 'Horde,Surrounded,Swarm').split(',').includes(f.name));
+const sets = wanted === 'all' ? [[], ...BUILDS.map((b) => [b])] : wanted === 'pairs' ? BUILDS.flatMap((x, i) => BUILDS.slice(i + 1).map((y) => [x, y])) : wanted.split(',').map((w) => BUILDS.filter((b) => w.split('+').includes(b.id)));
+const rows: string[][] = [];
+const half = process.argv[6]?.split('/').map(Number);
+for (const [i, builds] of sets.entries()) {
+  if (half && i % half[1]! !== half[0]) continue;
+  if (builds.some((b) => b.noAttack) && builds.some((b) => b.weapon)) continue;
+  for (const name of bots) {
+    const row = [builds.map((b) => b.name).join('+') || 'none', name];
+    for (const fight of fights) {
+      let [lost, won, turns, stuck] = [0, 0, 0, 0];
+      const n = runs;
+      for (let seed = 0; seed < n; seed++) {
+        const rng = createRng(seed);
+        const b = createBrawl(fight, builds);
+        enemiesDecide(b);
+        while (!battleResult(b) && b.tick < MAX_TURNS) resolveTurn(b, [rng() < SLIP ? pick(rng, options(b)) : BOTS[name]!(b, rng)]);
+        const result = battleResult(b);
+        if (result === 'won') won++;
+        if (!result) stuck++;
+        lost += result === 'won' ? 100 - heroOf(b)!.hp : 100;
+        turns += b.tick;
       }
-      rows.push(row);
+      row.push(`${String(Math.round(lost / n)).padStart(3)} / ${Math.round((won / n) * 100)}% / ${Math.round(turns / n)}t${stuck ? ` (${stuck} unfinished)` : ''}`);
     }
-console.table(rows);
+    rows.push(row);
+  }
+}
+for (const r of [['powers', 'bot', ...fights.map((f) => f.name)], ...rows]) console.log(r.map((v) => v.padEnd(22)).join(''));

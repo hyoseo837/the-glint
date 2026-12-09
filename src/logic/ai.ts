@@ -25,7 +25,10 @@ export function chooseAction(battle: Battle, unit: Unit): Choice | null {
 
   // Try the current facing first, so an enemy already lined up doesn't turn for no reason.
   const dirs = [unit.facing, ...DIRECTIONS.filter((d) => d !== unit.facing)];
-  for (const action of unit.skills) {
+  // Closes in first if it can, so one step back isn't enough to dodge it.
+  const gap = hexDistance(unit.pos, foe.pos);
+  const closer = unit.closesIn && gap > 1 && dirs.some((d) => canStep(battle, unit, d) && hexDistance(hexAdd(unit.pos, HEX_DIRECTIONS[d]!), foe.pos) < gap);
+  for (const action of closer ? [] : unit.skills) {
     if (cooldownLeft(battle, unit, action) > 0) continue;
     for (const dir of dirs) {
       if (hitTiles(battle, unit.pos, action, dir).some((h) => hexEquals(h, foe.pos))) return { action, dir };

@@ -9,3 +9,6 @@ export const ROCK: ObstacleKind = { kind: 'rock', blocksMovement: true, blocksPr
 
 /** Blocks movement only: arrows fly over it. */
 export const POND: ObstacleKind = { kind: 'pond', blocksMovement: true, blocksProjectiles: false };
+
+/** Explodes when hit, or when someone is knocked into it. */
+export const KEG: ObstacleKind = { kind: 'keg', blocksMovement: true, blocksProjectiles: true, blastPercent: 300 };

@@ -40,7 +40,7 @@ Start with few stats; add a new one only when two or more sources need it. Speed
 ## Damage
 
 - One damage type; no physical/magic split.
-- Attacks carry **tags** (melee, ranged, spell, fire, ...). Tags are used only for synergies (e.g. nodes) and enemy mechanics.
+- Attacks carry **tags** (melee, projectile, spell, fire, ...). Tags are used only for synergies (e.g. nodes) and enemy mechanics.
 - Enemy **resistances** are enemy specs (properties of specific enemies), not stats. They are conditional or temporary (e.g. resists spells only while its shield is up; melee or breaker breaks the shield), clearly visible, rare, and shown on the run map for elites. No hard counters to a whole build.
 
 ## Crits

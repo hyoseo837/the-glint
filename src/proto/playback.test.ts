@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { BUILDS, FIGHTS, HERO_ID, createBrawl } from '../content/brawl.ts';
+import { battleResult, endTick, teamSteps } from '../logic/battle.ts';
+import { createRng, pick } from '../logic/random.ts';
+import { enemiesDecide, legalChoices, startChoices } from '../logic/turn.ts';
+import { MAX_MS, advance, isBoom, lookBefore, plan } from './playback.ts';
+
+test('playback: one explosion per beat, never over the time limit, and it ends at what really happened', () => {
+  let chains = 0;
+  for (let seed = 0; seed < 30; seed++) {
+    const rng = createRng(seed);
+    const battle = createBrawl(FIGHTS[seed % FIGHTS.length]!, BUILDS.filter((b) => ['reaper', 'staff', 'wind', 'thorns'].includes(b.id)));
+    enemiesDecide(battle);
+    while (!battleResult(battle) && battle.tick < 30) {
+      const hero = battle.units.find((u) => u.id === HERO_ID)!;
+      startChoices(battle, [pick(rng, legalChoices(battle, hero))]);
+      for (const team of ['player', 'enemy'] as const) {
+        const actions = [];
+        let before = lookBefore(battle);
+        for (const events of teamSteps(battle, team)) {
+          actions.push(events);
+          const beats = plan([events], Infinity)[0]!;
+          if (beats.length > 2) chains++;
+          for (const beat of beats) {
+            assert.ok(beat.events.filter(isBoom).length <= 1);
+            advance(before, beat);
+          }
+          assert.deepEqual(before.units.map((u) => u.id), battle.units.map((u) => u.id));
+          for (const u of battle.units) assert.equal(before.hp.get(u.id), u.hp);
+          before = lookBefore(battle);
+        }
+        const ms = plan(actions, MAX_MS[team]).flat().reduce((sum, b) => sum + b.ms, 0);
+        assert.ok(ms <= MAX_MS[team] + 0.001);
+      }
+      for (const _ of endTick(battle));
+      if (!battleResult(battle)) enemiesDecide(battle);
+    }
+  }
+  assert.ok(chains > 0, 'no chains to check');
+});

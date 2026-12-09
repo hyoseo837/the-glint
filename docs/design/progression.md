@@ -4,9 +4,18 @@
 
 - **The core of build-crafting:** one large, free-roaming tree. No class lock; identity emerges from where you invest.
 - Minor nodes are mostly stats and connect the tree. Major nodes change rules and mechanics and form identity (Path of Exile-style). Both use the shared effect system (modifiers and triggered effects, `stats.md`); builds can aim for Haste breakpoints.
+- **Changed only between runs,** never during one: permanent choices come from taste, not from what the current fight needs. Within a run, augments amplify it (`run.md`).
 - The tree is too big to complete, but nothing is hard-locked.
 - Unlocked skills are freely equipped before a run, with no deckbuilding stress.
 - **Balance goal:** every combination can clear the game. Equal strength is not required (PvE).
+
+## Punch, weapons and tags
+
+- Everyone starts with the same classless **Punch**.
+- **Weapon nodes** remove Punch and add their own attack as a skill (e.g. "Replaces Punch with Arrow Shot"). Every further weapon adds another attack, and all stay available (e.g. a spellblade with Sword Slash and Fire Blast).
+- **Modifier nodes** apply to every attack with a matching tag (melee, projectile, spell): e.g. Piercing to projectiles, Stunning Blow to melee. An attack's tooltip lists the modifiers on it.
+- *(ideas)* Warrior: more damage, stun; stays a strong close-range hit. Archer: range, piercing. Mage: area damage. Engineer: a node that removes the basic attack entirely in exchange for something big.
+- **Kick** is a classless basic skill (knockback): a node near the root, available before committing to any direction. The brawl prototype gives it to everyone.
 
 ## Directions
 
@@ -28,11 +37,13 @@
   - Summoner: more units on the timeline.
 - *(idea)* Lay the 6 directions around a hexagon. Neighbors share hybrid nodes on their borders; opposite directions are far apart and costlier to mix.
 
+- **How strong nodes can be:** a major node with the minor ones around it is worth about one depth (`run.md`).
+
 ## Meta points (ROUGH DRAFT, will change freely)
 
 - Lean **stingy**: the time invested in growing your own tree is what builds attachment.
-- Points are earned per room cleared, so failed runs still pay for progress made.
-- Placeholder numbers: 1 point per room, minor node 2, major node 5. Adjust toward stingier through play.
+- Points are earned per room cleared, if the run is won. At depth 1, a lost run pays too. Deeper runs pay more per room (`run.md`).
+- Placeholder numbers: 1 point per room at depth 1, minor node 2, major node 5. Adjust toward stingier through play.
 
 ## Respec and limits
 

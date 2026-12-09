@@ -3,6 +3,7 @@
 ## What makes runs differ
 
 The meta tree is the core of build-crafting (`progression.md`). Variety within a run comes from:
+- augments
 - the route taken on the room map
 - enemy encounters
 - which skills you upgrade, combined with level-gated tree nodes
@@ -31,6 +32,36 @@ The meta tree is the core of build-crafting (`progression.md`). Variety within a
 - The run is lost when the hero falls, won when the boss is beaten; then a new run starts.
 - **Map screen:** drawn bottom to top; rooms are letters in circles (F, E, H, S, B). The HUD shows level, XP, HP, gold, the hero's stats and active potions. Rooms you can enter are outlined white and numbered: tap one or press its number. The route taken is drawn in blue; skipped rooms fade.
 - All numbers are knobs in `src/content/acts.ts`.
+
+## Difficulty
+
+Not built yet. **The player chooses the difficulty of each run.** Enemies never scale with the character. A stronger character goes deeper; a weaker one may try something hard on purpose.
+
+How the steps work:
+- **Ten depths,** all open from the start. The lobby shows the deepest one you've cleared.
+- **Each depth keeps the ones before it and adds one rule.** New enemy behavior comes before bigger numbers, since numbers alone only make fights longer:
+  1. The base game, winnable with an empty tree.
+  2. Bigger groups.
+  3. Brutes and archers show up earlier.
+  4. Heal rooms restore 20% instead of 30%.
+  5. Elites have a trait (e.g. explodes when it dies, can't be knocked back).
+  6. Enemies hit harder.
+  7. One more elite on every route.
+  8. Normal fights have an enemy with a trait.
+  9. Enemies have more HP.
+  10. Bosses have a second phase.
+- **Rewards:** each room pays more meta points deeper down: 1 at depth 1, 2 at depths 2-4, 3 at 5-7, 4 at 8-10. **A lost run pays nothing, except at depth 1,** so new characters grow through early losing streaks. The first clear of each depth pays a one-time bonus worth a major node, and a color palette.
+- **How strong nodes can be:** an empty tree should win about half its runs at depth 1, and a mature one (about 8 major nodes) about half at depth 8. So a major node with the minor ones around it is worth about one depth. The last two are for skill and lucky augments.
+
+## Augments
+
+Not built yet. Bonuses that last only for the current run, so each run can push your character in a new way.
+
+- **They amplify the tree, not replace it.** Offers are weighted toward the directions you've invested in (like Hades boons depending on your weapon).
+- **Smaller than tree nodes.** The tree stays the core of the character.
+- **A taste of something else:** sometimes one comes from a direction you haven't invested in, which might inspire your next tree choice.
+- **Where they come from:** pick 1 of 3 at the start of the run, after every elite, and after each act's boss except the last. That's about 3 per act, depending on the route. Elites become the risk you take for power, and nobody starts empty-handed. Normal fights keep paying XP and gold.
+- **How offers are drawn:** all three from your directions, more often the ones you've invested most in. In about one offer in three, one slot comes from a direction you haven't touched. With no directions yet, all three are random.
 
 ## Levels
 

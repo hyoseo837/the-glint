@@ -1,0 +1,58 @@
+// How a turn is shown: one action after another, and one explosion after another. Only timing: the rules are done.
+
+import type { Battle, Obstacle, TickEvent, Unit } from '../logic/battle.ts';
+import { hexEquals } from '../logic/hex.ts';
+
+/** What's shown at the same time, and how long it stays before the next. */
+export interface Beat {
+  events: TickEvent[];
+  ms: number;
+}
+
+const MS = { move: 60, miss: 100, hit: 160, boom: 120 };
+/** However much happens, one team's part of a turn never takes longer than this. */
+export const MAX_MS = { player: 900, enemy: 900 };
+
+export const isBoom = (e: TickEvent) => e.type === 'strike' && (e.kind === 'blast' || e.kind === 'mark');
+
+/** Splits each action into beats: the action itself, then each explosion it sets off. */
+export function plan(actions: TickEvent[][], maxMs: number): Beat[][] {
+  const out = actions.map((events) => {
+    const beats: Beat[] = [{ events: [], ms: 0 }];
+    for (const e of events) {
+      let beat = beats.at(-1)!;
+      if (isBoom(e) && beat.events.length > 0) beats.push((beat = { events: [], ms: 0 }));
+      beat.events.push(e);
+      const ms = isBoom(e) ? MS.boom : e.type === 'move' ? MS.move : e.type === 'hit' ? (e.hits.length ? MS.hit : MS.miss) : 0;
+      beat.ms = Math.max(beat.ms, ms);
+    }
+    return beats;
+  });
+  const total = out.flat().reduce((sum, b) => sum + b.ms, 0);
+  const scale = Math.min(1, maxMs / total);
+  if (total > 0) for (const beat of out.flat()) beat.ms *= scale;
+  return out;
+}
+
+/** What the board looked like before an action. Units are the real ones, so their animations carry on. */
+export interface Before {
+  units: Unit[];
+  obstacles: Obstacle[];
+  hp: Map<string, number>;
+}
+
+export const lookBefore = (battle: Battle): Before => ({ units: [...battle.units], obstacles: [...battle.obstacles], hp: new Map(battle.units.map((u) => [u.id, u.hp])) });
+
+/** Takes a beat's damage off `before`, so what the next explosions do isn't shown yet. */
+export function advance(before: Before, beat: Beat): void {
+  const add = (id: string, hp: number) => before.hp.set(id, Math.max(0, (before.hp.get(id) ?? 0) + hp));
+  for (const e of beat.events) {
+    if (e.type === 'heal') add(e.unitId, e.amount);
+    if (e.type !== 'hit' && e.type !== 'strike') continue;
+    for (const h of e.hits) {
+      add(h.unitId, -h.damage);
+      if (h.killed) before.units = before.units.filter((u) => u.id !== h.unitId);
+    }
+    if (e.type === 'strike' && e.pos) before.obstacles = before.obstacles.filter((o) => !o.blastPercent || !hexEquals(o.pos, e.pos!));
+  }
+}
