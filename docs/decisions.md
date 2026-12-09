@@ -809,3 +809,10 @@ Status: Active
   - Claude's calls: the call outline is pink, a colour nothing else on the board uses; it walks up like everyone else for now (keeping its distance is for later).
 - **Why:** the user's plan (D-118).
 
+### D-122 · 2026-12-09 · Enemies with personality, step 5: three elites, and keeping big fights readable
+Status: Active
+- **Decision:**
+  - Elites built on the new enemies: **Shield wall** (floors 3-6: three shieldbearers, a snarer, an archer, a second keg behind the shields), **Gatehouse** (4-7: two sentries guarding a summoner, two goblins), **Feast** (6-9: a glutton, a duelist, two snarers, three goblins).
+  - Readability with many markers (Claude's calls): each marker has one place (over the head, on the body, at the feet, on the floor) and its own colour, never shared; lasting states sit beside the intent badge, never under it. Checked on a crowded board with every new marker at once.
+- **Why:** the user's plan (D-118): elites built around the new enemies, by floor; big fights must stay readable.
+
