@@ -2,6 +2,7 @@
 
 import { Container, Graphics, Text } from 'pixi.js';
 import { type Room, type RoomType, type Run, currentRoom, nextRooms } from '../logic/run.ts';
+import { hoverable } from './hover.ts';
 
 // ponytail: placeholder look (letters in circles) until room icons exist.
 const ROOM_LOOK: Record<RoomType, { color: number; letter: string }> = {
@@ -24,9 +25,10 @@ const MAX_GAP_Y = 80;
 
 /**
  * Redraws the map into `root`, fitted to a width x height screen. Rooms the hero can enter
- * are outlined white and numbered (1, 2, ... left to right); tapping one calls `onPick`.
+ * are outlined white and numbered (1, 2, ... left to right); tapping one calls `onPick`. Elite rooms show which elite
+ * they hold (D-124); hovering one (touch: holding it) calls `onInspect`.
  */
-export function drawMap(root: Container, run: Run, width: number, height: number, onPick: (id: number) => void): void {
+export function drawMap(root: Container, run: Run, width: number, height: number, onPick: (id: number) => void, onInspect: (room: Room | null) => void): void {
   root.removeChildren().forEach((c) => c.destroy({ children: true }));
   const floors = Math.max(...run.rooms.map((r) => r.floor));
   const cols = Math.max(...run.rooms.map((r) => r.col)) + 1;
@@ -82,9 +84,21 @@ export function drawMap(root: Container, run: Run, width: number, height: number
       label.anchor.set(0, 0.5);
       label.position.set(x + r + 4, y);
       g.addChild(label);
-      g.eventMode = 'static';
       g.cursor = 'pointer';
-      g.on('pointertap', () => onPick(room.id));
+    }
+    const elite = room.type === 'elite' && room.encounter;
+    if (elite) {
+      const name = new Text({ text: elite, style: { fill: look.color, fontSize: 11, fontFamily: 'sans-serif', align: 'center', wordWrap: true, wordWrapWidth: gapX * 0.9 } });
+      name.anchor.set(0.5, 0);
+      name.position.set(x, y + r + 2);
+      // A backing, so route lines don't cross the name.
+      g.addChild(new Graphics().roundRect(x - name.width / 2 - 3, y + r + 1, name.width + 6, name.height + 2, 3).fill(BACKGROUND), name);
+    }
+    if (number !== undefined || elite) {
+      g.eventMode = 'static';
+      const pick = number !== undefined ? () => onPick(room.id) : undefined;
+      if (elite) hoverable(g, { over: () => onInspect(room), out: () => onInspect(null), tap: pick });
+      else g.on('pointertap', pick!);
     }
     root.addChild(g);
   }

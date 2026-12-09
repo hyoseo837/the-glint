@@ -514,3 +514,7 @@ test('the loadout (D-124): skills left at home are gone, their upgrades idle; Pu
   // Without choosing: the first weapon is the attack, then skills in the order bought, up to the slots.
   assert.deepEqual(defaultLoadout(own), { attack: 'bow', loadout: ['kick', 'dash', 'brace', 'unleash'].slice(0, SLOTS) });
 });
+
+test('every elite says what it holds, for its name on the run map (D-124)', () => {
+  for (const f of FIGHTS.filter((x) => x.tier === 'elite')) assert.ok(f.note.length > 10, f.name);
+});

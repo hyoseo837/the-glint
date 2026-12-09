@@ -34,7 +34,7 @@ Collected from the design docs. When one is answered, update the relevant design
 - Open: on a phone held upright the board is small, and enemy markers are hard to read (true before these enemies too); elite traits for depths; when the first real boss comes; whether a bomber (explodes on death) comes later *(idea)*.
 - In the code: the `add-content` skill lists every place a new enemy touches (`Kind`, `ENEMIES`, `ENEMY_TEXT` in `src/content/brawl.ts`; `LOOK` in `src/render/brawlView.ts`; `enemyStrike` in `src/render/brawlMotion.ts`; AI flags `flanks`/`closesIn` in `src/logic/ai.ts`). Enemy attacks are `hit` effects with a tile pattern, which is what the danger tiles, badges and enemy hover show; anything else needs those views extended. New fights go in `FIGHTS` with a `tier`; check them with the bots (`run-sim`).
 
-**4. A limited skill loadout** (D-124, D-127), in progress: choosing it in the lobby, with Punch or a weapon as the free attack (built); elite names on the run map (next). *(idea)* Nodes that add slots: every build would take them, the same worry as a node cap.
+**4. A limited skill loadout** (D-124, D-127): built. Choosing it in the lobby, Punch or a weapon as the free attack, elite names on the run map. Next: the user's playtest. *(idea)* Nodes that add slots: every build would take them, the same worry as a node cap.
 
 **5. Node mastery** (D-123, D-125), after the loadout and the in-run growth work (augments vs level-ups, equipment): decided, not built. Each major node gets its own condition as data on the trigger layer; the planner's first plan (counting uses) needs redoing for that. Pick two or three placeholder majors with different kinds of conditions.
 

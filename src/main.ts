@@ -515,7 +515,7 @@ function meter(hp: number, max: number): void {
 function renderMap(): void {
   const r = run!;
   const stats = heroStats(r);
-  drawMap(mapLayer, r, app.screen.width, app.screen.height, pickRoom);
+  drawMap(mapLayer, r, app.screen.width, app.screen.height, (id) => (showCard(null), pickRoom(id)), (room) => showCard(room && { title: `Elite: ${room.encounter}`, lines: [FIGHTS.find((f) => f.name === room.encounter)?.note ?? ''] }));
   meter(r.hp, stats.maxHp);
   const potions = r.potions.map((a) => `${a.potion.name} (${a.fightsLeft})`);
   // The room key goes last: on a narrow screen it's the part that can be cut off.

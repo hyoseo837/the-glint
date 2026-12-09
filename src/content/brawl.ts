@@ -259,7 +259,7 @@ const ENEMIES: Record<Kind, Pick<UnitSpec, 'hp' | 'speed' | 'shield' | 'triggers
 type At = [q: number, r: number];
 export interface Fight {
   name: string;
-  /** One word on how hard it is. */
+  /** A short line: how hard a practice fight is, or what an elite holds (shown on the run map, D-124). */
   note: string;
   /** Teaches the basics. */
   first?: boolean;
@@ -310,15 +310,15 @@ export const FIGHTS: Fight[] = [
   { name: 'Ambush of seven', note: '', tier: 'fight', floors: [7, 9], ...CENTER, enemies: { ...AMBUSH, flailer: [[8, 4]] } },
   { name: 'Ambush of eight', note: '', tier: 'fight', floors: [8, 9], ...CENTER, enemies: { ...AMBUSH, flailer: [[8, 4]], goblin: [...AMBUSH.goblin!, [3, 3]] } },
   // Elites by floor too (D-109): five or six tough enemies early, the ten-enemy ones later.
-  { name: 'Brutes', note: '', tier: 'elite', floors: [3, 6], ...SIDE, enemies: { brute: [[9, 3], [9, 5]], goblin: [[7, 4], [7, 5]], archer: [[10, 2]] } },
-  { name: 'Flail gang', note: '', tier: 'elite', floors: [3, 6], ...SIDE, enemies: { flailer: [[8, 2], [7, 6], [9, 4], [8, 5]], archer: [[10, 2], [10, 4]] } },
+  { name: 'Brutes', note: 'Two brutes that wind up big stomps, with goblins and an archer.', tier: 'elite', floors: [3, 6], ...SIDE, enemies: { brute: [[9, 3], [9, 5]], goblin: [[7, 4], [7, 5]], archer: [[10, 2]] } },
+  { name: 'Flail gang', note: 'Four flailers that swing at everything around them, and two archers.', tier: 'elite', floors: [3, 6], ...SIDE, enemies: { flailer: [[8, 2], [7, 6], [9, 4], [8, 5]], archer: [[10, 2], [10, 4]] } },
   // Elites built on the new enemies (D-122).
-  { name: 'Shield wall', note: '', tier: 'elite', floors: [3, 6], hero: [3, 4], rocks: [[5, 3], [6, 6], [8, 2]], kegs: [[5, 4], [8, 4]], enemies: { shieldbearer: [[7, 3], [7, 4], [7, 5]], snarer: [[10, 3]], archer: [[10, 5]] } },
-  { name: 'Gatehouse', note: '', tier: 'elite', floors: [4, 7], ...SIDE, enemies: { summoner: [[10, 4]], sentry: [[9, 3], [9, 5]], goblin: [[7, 3], [7, 5]] } },
-  { name: 'Feast', note: '', tier: 'elite', floors: [6, 9], ...SIDE, enemies: { glutton: [[9, 4]], duelist: [[9, 3]], snarer: [[10, 2], [9, 6]], goblin: [[7, 3], [7, 5], [8, 5]] } },
+  { name: 'Shield wall', note: 'Three shieldbearers in a line, a snarer and an archer behind them, and a keg.', tier: 'elite', floors: [3, 6], hero: [3, 4], rocks: [[5, 3], [6, 6], [8, 2]], kegs: [[5, 4], [8, 4]], enemies: { shieldbearer: [[7, 3], [7, 4], [7, 5]], snarer: [[10, 3]], archer: [[10, 5]] } },
+  { name: 'Gatehouse', note: 'Two sentries guard a summoner that keeps calling goblins.', tier: 'elite', floors: [4, 7], ...SIDE, enemies: { summoner: [[10, 4]], sentry: [[9, 3], [9, 5]], goblin: [[7, 3], [7, 5]] } },
+  { name: 'Feast', note: 'A glutton that grows every turn, a duelist, two snarers and goblins.', tier: 'elite', floors: [6, 9], ...SIDE, enemies: { glutton: [[9, 4]], duelist: [[9, 3]], snarer: [[10, 2], [9, 6]], goblin: [[7, 3], [7, 5], [8, 5]] } },
   {
     name: 'Horde',
-    note: 'easy',
+    note: 'Ten at once: goblins, flailers, archers and a brute.',
     tier: 'elite',
     floors: [6, 9],
     hero: [3, 4],
@@ -328,7 +328,7 @@ export const FIGHTS: Fight[] = [
   },
   {
     name: 'Surrounded',
-    note: 'medium',
+    note: 'Ten enemies on every side of you from the start.',
     tier: 'elite',
     floors: [7, 9],
     ...CENTER,
