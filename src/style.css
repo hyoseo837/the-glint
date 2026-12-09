@@ -179,6 +179,20 @@ button.plain {
   border: 1px solid #4a4a5e;
   background: #1d1d28f5;
 }
+.keyword {
+  color: #ffc94a;
+  font-weight: 600;
+}
+#tree-panel .keyword {
+  cursor: help;
+  text-decoration: underline dotted;
+}
+#tree-panel p.definition {
+  padding-bottom: 6px;
+  border-bottom: 1px solid #4a4a5e;
+  font-size: 14px;
+  opacity: 0.9;
+}
 #tree-panel button {
   width: 100%;
   margin-top: 10px;

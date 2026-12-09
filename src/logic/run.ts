@@ -30,10 +30,13 @@ export interface ActConfig {
   easier?: Easier;
 }
 
-/** An easier fight: `share` % of each kind of enemy shows up, with `hp` % of their HP (both rounded up). */
+/**
+ * An easier fight for a new character (D-102): `share` % of each kind of enemy shows up (rounded up), at full HP.
+ * `alone`: every fight is swapped for its tier's tutorial fight instead (a single enemy).
+ */
 export interface Easier {
   share: number;
-  hp: number;
+  alone?: boolean;
 }
 
 export interface Room {

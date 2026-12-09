@@ -7,7 +7,9 @@
 - **Shape:** an empty root, then a shared **trunk** like a tutorial, then **six directions**. Near the root the tree stays simple, so a new player isn't overwhelmed. The layout is placeholder data (a trunk going up, six spokes); a hexagon of directions is an *(idea)*.
 - **Picking:** a node can be picked only if it connects to the root or to a picked node, and costs meta points. Paths are the choices.
 - **No links between directions.** Mixing directions (e.g. a spellblade) means investing in two of them from the trunk. Small loops are allowed only inside one direction: two paths in a route that rejoin.
-- **Keywords:** every node carries keywords (e.g. Mark, Pierce, Knockback, Explosion). Hovering a node lights up the nodes that share one, so combos across directions are hints the player discovers, not paths laid out. *(idea)* Search by keyword, and a preview of the path to a node.
+- **Keywords** are words inside a node's description, not a separate tag list (D-101). In "Dash hits every enemy it passes", **Dash** is a keyword, highlighted in the card. Hovering a highlighted keyword in a pinned card lights up every node whose description has that word, so combos across directions are hints the player discovers, not paths laid out. A one-line definition of the keyword shows below the card (like Slay the Spire's).
+  - **One list of terms** (`src/content/keywords.ts`), each written exactly the same way everywhere (capitalized, e.g. Momentum, Knockback, Dazed, Keg, Explosion, Projectile, Max HP). A node with the right words is linked; nothing else to fill in. A test fails if a node writes a term another way (e.g. "projectile").
+  - *(idea)* Search by keyword, and a preview of the path to a node.
 - **Everything picked is always on.** Nodes are never switched off.
 - **Changed only between runs** (D-084). During a run the tree can be looked at, not changed.
 - **Balance goal:** every combination can clear the game. Equal strength is not required (PvE).

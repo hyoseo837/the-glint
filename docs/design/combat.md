@@ -20,7 +20,7 @@ What the hero can do comes from the character's tree (`progression.md`). Everyth
   - **Brace:** half damage.
   - **Unleash:** 6 Momentum, 30 to everything within 2.
 - Back attacks and hits on dazed enemies deal 150%.
-- **Until the character has the whole trunk, fights are quietly easier:** a quarter of each kind of enemy (at least one) at half HP (D-097). Numbers: `EASIER` in `src/content/acts.ts`.
+- **Until the character has the whole trunk, fights are quietly easier** (D-097, D-100), by trunk nodes owned. None: every fight is a single goblin; elites a lone brute; the boss a brute and a goblin (the fights marked `tutorial` in `src/content/brawl.ts`). Kick: a quarter of each kind of enemy (at least one). Dash: 40%. Brace: half. The whole trunk: all of it. Enemies are always at full HP. Numbers: `EASING` in `src/content/acts.ts`.
 
 ## What nodes do in a fight
 

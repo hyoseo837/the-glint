@@ -1,0 +1,43 @@
+// Keywords: terms inside node descriptions, written exactly the same way everywhere (D-101). A node whose
+// description contains a term is linked to every other node that has it: hovering the term in a pinned card
+// lights them all up on the tree. Adding a node with the right words is enough to link it.
+
+export interface Keyword {
+  term: string;
+  /** One line, shown when the term is hovered. */
+  text: string;
+}
+
+export const KEYWORDS: Keyword[] = [
+  { term: 'Momentum', text: 'The gold bar, up to 6. Hitting and being hit earn it; Dash and Unleash spend it.' },
+  { term: 'Dash', text: 'Spend 2 Momentum to move in a straight line, through enemies.' },
+  { term: 'Knockback', text: 'Pushes enemies back. Stopped by something, they take extra damage.' },
+  { term: 'Dazed', text: "Can't act this turn or next, and takes half again as much from your hits." },
+  { term: 'Keg', text: 'Explodes when hit or kicked into.' },
+  { term: 'Explosion', text: 'Hurts every enemy next to it, never you. Sets off Kegs.' },
+  { term: 'Punch', text: 'The basic attack everyone starts with: 20 to an enemy next to you.' },
+  { term: 'Projectile', text: 'An attack that flies in a straight line. Rocks and Kegs stop it.' },
+  { term: 'Max HP', text: 'The most HP you can have.' },
+  { term: 'Power', text: 'All your damage grows with it. 10 is normal.' },
+  { term: 'Defense', text: 'Less damage from every hit.' },
+  { term: 'Lifesteal', text: 'Heal this share of the damage you deal.' },
+];
+
+const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** Longer terms first, so "Max HP" wins over a shorter term inside it. Whole words only. */
+const PATTERN = new RegExp(`\\b(${[...KEYWORDS].sort((a, b) => b.term.length - a.term.length).map((k) => escape(k.term)).join('|')})\\b`, 'g');
+const CASELESS = new RegExp(PATTERN.source, 'gi');
+
+/** The keyword terms in a text, each once. */
+export const keywordsIn = (text: string): string[] => [...new Set(text.match(PATTERN) ?? [])];
+
+/** A text cut into plain parts and keyword terms, in order. */
+export function splitKeywords(text: string): { text: string; keyword?: Keyword }[] {
+  return text
+    .split(PATTERN)
+    .filter((part) => part !== '')
+    .map((part) => ({ text: part, keyword: KEYWORDS.find((k) => k.term === part) }));
+}
+
+/** Words that look like a keyword but are written differently (e.g. "momentum"): they wouldn't link. */
+export const misspelledKeywords = (text: string): string[] => (text.match(CASELESS) ?? []).filter((w) => !KEYWORDS.some((k) => k.term === w));

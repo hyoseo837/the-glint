@@ -7,7 +7,6 @@ import { LAYOUT, type Spot } from './treeLayout.ts';
 
 const ROUTES = 4;
 const LENGTH = 40;
-const KEYWORDS = ['Projectile', 'Area', 'Knockback', 'Daze', 'Pierce', 'Explosion', 'Momentum', 'Mobility', 'Defense', 'Healing'];
 
 export function stressTree(): { nodes: TreeNode[]; layout: Map<string, Spot> } {
   const trunk = NODES.filter((n) => !n.direction);
@@ -25,7 +24,7 @@ export function stressTree(): { nodes: TreeNode[]; layout: Map<string, Spot> } {
   DIRECTIONS.forEach((direction, d) => {
     const angle = -120 + d * 48;
     const stem = `${direction}-stem`;
-    add({ id: stem, kind: 'minor', parents: ['unleash'], direction, cost: 2, modifiers: [{ stat: 'maxHp', add: 5 }], keywords: [] }, at(angle, 130));
+    add({ id: stem, kind: 'minor', parents: ['unleash'], direction, cost: 2, modifiers: [{ stat: 'maxHp', add: 5 }] }, at(angle, 130));
     for (let r = 0; r < ROUTES; r++) {
       const deg = angle + (r - (ROUTES - 1) / 2) * 10;
       for (let k = 1; k <= LENGTH; k++) {
@@ -34,9 +33,8 @@ export function stressTree(): { nodes: TreeNode[]; layout: Map<string, Spot> } {
         // Now and then a route rejoins its neighbor: a small loop inside the direction.
         if (r > 0 && k % 15 === 7) parents.push(`${direction}-${r - 1}-${k - 1}`);
         const big = k % 8 === 0;
-        const keywords = [KEYWORDS[(d * 7 + r * 3 + k) % KEYWORDS.length]!];
-        add(big ? { id, kind: 'major', parents, direction, cost: 5, build: 'reaper', keywords } : { id, kind: 'minor', parents, direction, cost: 2, modifiers: [{ stat: 'power', add: 1 }], keywords }, at(deg, 130 + k * 60));
-        if (k % 5 === 2) add({ id: `${id}-twig`, kind: 'minor', parents: [id], direction, cost: 2, modifiers: [{ stat: 'defense', add: 3 }], keywords }, at(deg, 130 + k * 60, 28));
+        add(big ? { id, kind: 'major', parents, direction, cost: 5, build: 'reaper' } : { id, kind: 'minor', parents, direction, cost: 2, modifiers: [{ stat: 'power', add: 1 }] }, at(deg, 130 + k * 60));
+        if (k % 5 === 2) add({ id: `${id}-twig`, kind: 'minor', parents: [id], direction, cost: 2, modifiers: [{ stat: 'defense', add: 3 }] }, at(deg, 130 + k * 60, 28));
       }
     }
   });

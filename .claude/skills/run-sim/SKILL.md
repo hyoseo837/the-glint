@@ -9,12 +9,12 @@ effort: low
 ---
 
 1. From the project root run `node .claude/skills/run-sim/brawl.ts $ARGUMENTS`. With no arguments, a quick check of whole runs: `node .claude/skills/run-sim/brawl.ts run 40 none,trunk casual,trader`.
-   - **Whole runs:** `run [runs] [trees, e.g. none,trunk,trunk+bow+pierce] [bots]`: act 1 with the real map, rewards, level-ups and shop, with the builds those tree nodes give (`trunk` = Kick, Dash, Brace, Unleash; build ids are in `src/content/brawl.ts`, retired powers included). Without the whole trunk the run plays the easier act, as in the game. Random level-up picks; the route rests when hurt, takes elites when healthy, shops with gold. Stat nodes aren't simulated.
+   - **Whole runs:** `run [runs] [trees, e.g. none,trunk,trunk+bow+pierce] [bots]`: act 1 with the real map, rewards, level-ups and shop, with the builds those tree nodes give (`trunk` = Kick, Dash, Brace, Unleash; build ids are in `src/content/brawl.ts`, retired powers included). Without the whole trunk the run gets the easing for the trunk nodes it has, as in the game; to see the curve, run `none,kick,kick+dash,kick+dash+brace,trunk`. Random level-up picks; the route rests when hurt, takes elites when healthy, shops with gold. Stat nodes aren't simulated.
    - **Single fights:** `[fights per cell] [builds: none | all | pairs | trunk+bow,...] [bots] [fights, e.g. Horde,Swarm]`: HP lost % (a loss = 100) / win % / turns, for each build set.
 2. Report in plain language: a small table, then one or two sentences on what stands out (hardest fight, what kills runs, anything unfinished).
 
 How to read it:
-- **naive** attacks whatever it can and ignores danger: a careless player.
+- **naive** attacks whatever it can and ignores danger and never braces: a careless player.
 - **casual** plays like trader but like naive a third of the time: a player having a casual go.
 - **trader** plans three turns ahead and spends HP when it's worth it: a careful player. **avoider** / **avoider2** dodge one or two turns ahead (avoider2 is slow).
 - Every bot does something random 8% of the time.

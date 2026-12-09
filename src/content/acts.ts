@@ -1,6 +1,6 @@
 // Act content: how each act's run map is built. Tuning knobs for map size and room mix live here.
 
-import type { ActConfig, FightTier } from '../logic/run.ts';
+import type { ActConfig, Easier, FightTier } from '../logic/run.ts';
 import { FIGHTS } from './brawl.ts';
 
 const pool = (tier: FightTier) => FIGHTS.filter((f) => f.tier === tier).map((f) => f.name);
@@ -18,8 +18,7 @@ export const ACT_1: ActConfig = {
 };
 
 /**
- * Until a character has the trunk's basics, runs are quietly easier, so the first ones can be won with
- * Step and Punch alone (D-097): a quarter of each kind of enemy (at least one), at half HP.
+ * Until a character has the trunk's basics, fights are quietly easier (D-097, D-102), by how many trunk nodes it owns:
+ * with none, every fight is a single enemy (a tutorial); then a quarter, half, three quarters of each fight; then all of it.
  */
-export const EASIER = { share: 25, hp: 50 };
-export const ACT_1_EASY: ActConfig = { ...ACT_1, easier: EASIER };
+export const EASING: Easier[] = [{ share: 100, alone: true }, { share: 25 }, { share: 40 }, { share: 50 }];

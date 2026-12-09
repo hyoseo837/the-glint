@@ -35,14 +35,14 @@ Results show only when asked for, so working out incoming damage is part of the 
 
 ## An easy way in
 
-- **First fight:** the first thing a new player sees, outside a run, with the character's tree (empty at first, so Step and Punch against an easier crowd) and prompts that move on when you've done the thing. Prompts about a skill show only if the hero has it. Skippable; replayable from Practice.
+- **First fight:** the first thing a new player sees, outside a run, with the character's tree (empty at first, so Step and Punch against a single goblin) and prompts that move on when you've done the thing. Prompts about a skill show only if the hero has it. Skippable; replayable from Practice.
 - Then the lobby: start a run, the tree, practice.
 
 ## The tree screen
 
 - Lobby → **Tree**. Drag to move; mouse wheel or pinch to zoom; **Center** goes back to the trunk, where it opens.
 - Picked nodes are filled in their direction's color, with lit links. White outline: can be picked now. Colored outline: connected but too expensive. Dim: not connected yet. Big nodes are larger and named once zoomed in.
-- Hover a node (mouse) for its card; nodes that share a keyword with it get a gold ring. Tap a node to select it; the panel shows what it does and **Pick for N points**, or **Take back** for picks since the last run.
+- Hover a node (mouse) to preview its card. Tap a node to pin it: the panel shows what it does, with keywords in gold, and **Pick for N points**, or **Take back** for picks since the last run. The pinned card stays while the mouse moves; hover a keyword in it (touch: tap it, tap again to clear) to give every node that has the word a gold ring and show the keyword's one-line definition. Hovering a node no longer lights others.
 - During a run the tree can be looked at, not changed.
 
 ## Fights

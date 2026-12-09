@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { type ActivePotion, type PotionDef, addXp, drinkPotion, tickPotions } from '../../src/../src/logic/growth.ts';
+import { type ActivePotion, type PotionDef, addXp, drinkPotion, tickPotions } from '../../src/logic/growth.ts';
 
 const growth = { xpBase: 20, xpStep: 10, levelChoices: 3, levelPool: [], potions: [] };
 const strength: PotionDef = { id: 'strength', name: 'Strength', price: 40, fights: 3, modifiers: [{ stat: 'power', add: 3 }] };

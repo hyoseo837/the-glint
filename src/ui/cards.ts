@@ -3,6 +3,7 @@
 import { BUILDS, ENEMY_TEXT, type Kind, powerText } from '../content/brawl.ts';
 import { type Obstacle, type Unit, ticksToStrike } from '../logic/battle.ts';
 import type { TreeNode } from '../logic/tree.ts';
+import { type Keyword, splitKeywords } from '../content/keywords.ts';
 import { modifierText } from './menu.ts';
 
 export interface Card {
@@ -52,7 +53,29 @@ export function nodeCard(n: TreeNode, picked: string[]): Card {
       ...(build ? (n.modifiers ?? []).map(modifierText) : []),
       ...(build ? [powerText(build, BUILDS.filter((b) => picked.includes(b.id)))] : []),
       ...(build?.placeholder ? ['A placeholder: it will be split into smaller nodes.'] : []),
-      ...(n.keywords.length ? [`Keywords: ${n.keywords.join(', ')}`] : []),
     ],
   };
+}
+
+/** Everything a node's card says, where its keywords are found. */
+export function nodeText(n: TreeNode): string {
+  const card = nodeCard(n, []);
+  return [card.title, ...card.lines].join('\n');
+}
+
+/**
+ * A text with its keyword terms highlighted. With `on`, hovering a term (mouse) or tapping it (touch) reports it,
+ * so the tree can light up every node that has it.
+ */
+export function keywordText(text: string, on?: { enter: (k: Keyword) => void; leave: () => void; tap: (k: Keyword) => void }): Node[] {
+  return splitKeywords(text).map(({ text: part, keyword }) => {
+    if (!keyword) return document.createTextNode(part);
+    const span = Object.assign(document.createElement('span'), { className: 'keyword', textContent: part });
+    if (on) {
+      span.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && on.enter(keyword));
+      span.addEventListener('pointerleave', (e) => e.pointerType === 'mouse' && on.leave());
+      span.addEventListener('click', (e) => (e as PointerEvent).pointerType !== 'mouse' && on.tap(keyword));
+    }
+    return span;
+  });
 }

@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { chooseAction } from '../../src/../src/logic/ai.ts';
-import { type ActionDef, type Obstacle, createBattle, getUnit, hitTiles, moveTargets, startAction, tick } from '../../src/../src/logic/battle.ts';
-import { type Hex, hexBoard, hexDistance } from '../../src/../src/logic/hex.ts';
-import { walkDistances } from '../../src/../src/logic/path.ts';
+import { chooseAction } from '../../src/logic/ai.ts';
+import { type ActionDef, type Obstacle, createBattle, getUnit, hitTiles, moveTargets, startAction, tick } from '../../src/logic/battle.ts';
+import { type Hex, hexBoard, hexDistance } from '../../src/logic/hex.ts';
+import { walkDistances } from '../../src/logic/path.ts';
 
 // Regular board: q, r in 0..6 with 3 <= q + r <= 9; (3, 3) is the center.
 const board = hexBoard(4, 4, 4);

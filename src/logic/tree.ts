@@ -21,8 +21,6 @@ export interface TreeNode {
   modifiers?: Modifier[];
   /** What else it does, by Build id in src/content/brawl.ts: a small change to one skill, or a big rule. */
   build?: string;
-  /** Hints at combos: hovering a node lights up the others that share one. */
-  keywords: string[];
 }
 
 /** Nodes by id. */

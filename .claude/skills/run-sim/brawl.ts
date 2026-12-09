@@ -2,11 +2,11 @@
 // Fights: node brawl.ts [fights per cell] [builds: none | all | pairs | e.g. trunk+bow,reaper] [bots] [fights] [part, e.g. 0/4]
 //   prints average HP lost % (a loss = 100) / win % / turns per fight. `trunk` stands for the trunk's basics.
 // Runs: node brawl.ts run [runs] [trees, e.g. none,trunk,trunk+bow+pierce] [bots]
-//   a tree without the whole trunk plays the easier act, as in the game.
+//   a tree without the whole trunk gets the easing for the trunk nodes it has, as in the game.
 
 import { type Battle, type Unit, battleResult } from '../../../src/logic/battle.ts';
 import { BUILDS, FIGHTS, HERO_ID, HERO_STATS, RETIRED_BUILDS, createBrawl } from '../../../src/content/brawl.ts';
-import { ACT_1, ACT_1_EASY } from '../../../src/content/acts.ts';
+import { ACT_1, EASING } from '../../../src/content/acts.ts';
 import { TRUNK } from '../../../src/content/tree.ts';
 import { GROWTH } from '../../../src/content/growth.ts';
 import { buyPotion, currentRoom, enterRoom, finishFight, heroStats, leaveShop, newRun, nextRooms, pickLevelUp } from '../../../src/logic/run.ts';
@@ -52,9 +52,9 @@ const trade = (b: Battle) => {
 };
 
 const BOTS: Record<string, Bot> = {
-  /** Attacks whatever it can, ignoring danger. */
+  /** Attacks whatever it can, ignoring danger. Never braces. */
   naive: (b) => {
-    const all = options(b);
+    const all = options(b).filter((c) => c.action.id !== 'brace');
     const unleash = all.find((c) => c.action.id === 'unleash');
     if (unleash) return unleash;
     const swings = all.filter((c) => c.action.effect?.type === 'line');
@@ -95,7 +95,8 @@ const buildsOf = (set: string) => ALL.filter((b) => set.split('+').flatMap((w) =
 /** Whole runs of act 1 with the real map, rewards, level-ups and shop: `run [runs] [trees] [bots]`. */
 function runs(n: number, tree: string, bots: string[]): void {
   const picks = buildsOf(tree);
-  const act = TRUNK.every((id) => picks.some((b) => b.id === id)) ? ACT_1 : ACT_1_EASY;
+  const easier = EASING[TRUNK.filter((id) => picks.some((b) => b.id === id)).length];
+  const act = easier ? { ...ACT_1, easier } : ACT_1;
   for (const name of bots) {
     let [won, turns, levels] = [0, 0, 0];
     const died: Record<string, number> = {};

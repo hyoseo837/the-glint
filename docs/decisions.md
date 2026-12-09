@@ -551,7 +551,7 @@ Status: Active
 - **Why:** the user named them as the references for the game, when planning the meta tree, and asked for the list to match the current game.
 
 ### D-096 · 2026-12-09 · The meta tree's structure, and characters
-Status: Active
+Status: Active (keywords as tags on nodes and the hover glow superseded by D-101)
 - **Decision:** the first slice of the meta tree builds its structure, not its content:
   - **Shape:** one large tree; a shared trunk from an empty root, then six directions. No class lock: a character is whatever the player picks. A node can be picked only if it connects to the root or to a picked node. There are no links between directions: mixing (e.g. a spellblade) means investing in two directions from the trunk. Small loops are allowed only inside one direction (two paths in a route that rejoin).
   - **Keywords** on every node (e.g. Mark, Pierce, Knockback, Explosion) hint at combos: hovering a node lights up the others that share one. Searching by keyword comes later; the keywords are in the data now.
@@ -567,7 +567,7 @@ Status: Active
 - **Replaces:** D-092's powers picked before a run (the picker); the open questions on what the lobby holds and on a free undo window.
 
 ### D-097 · 2026-12-09 · Small steps, the trunk and the first runs
-Status: Active
+Status: Active (the easing switching off all at once superseded by D-100)
 - **Decision:**
   - **Power comes from many small nodes**, each a small step. Small nodes are either stats or a small change to one skill; big nodes change a rule. Demo: a Dash chain in the Rogue direction, Cutting Dash (Dash cuts enemies it passes for 10) → Sharp Dash (10 more) and Long Dash (3 tiles), which rejoin at Flowing Dash (each cut gives 1 Momentum).
   - **Design rule: nodes never make other nodes useless.** Picks are permanent and always on, so every pick only adds.
@@ -588,3 +588,25 @@ Status: Active
 Status: Active
 - **Decision:** the test files move out of `src/` into a top-level `tests/` folder that mirrors `src/` (e.g. `tests/logic/battle.test.ts`). `npm test`, type checking and the build work as before.
 - **Why:** the user asked to keep tests apart from the game's code.
+
+### D-100 · 2026-12-09 · First runs: a tutorial, then a ramp per trunk node
+Status: Active
+- **Decision:** a new character's easing is a tutorial at first and fades step by step with the trunk:
+  - **No trunk node:** every fight room is a single goblin at full HP (two Punches; time to read its intent, step around it and take a hit). Elite rooms: a lone brute, which winds up a stomp to step out of. The boss: a brute and a goblin together. Same map, rewards and room types as always.
+  - **Each trunk node brings more of every fight back:** with Kick, a quarter of each kind of enemy (rounded up, at least one); with Dash, 40%; with Brace, half; with the whole trunk, all of it. Enemies always have full HP and damage.
+  - Not announced, as before. Practice fights use the same easing.
+  - Claude's calls: the elite and boss stand-ins and the ramp's numbers. Bots (casual / careful) win 98% / 100% with no trunk node, 85% / 100% with Kick, 78% / 100% with Dash, 62% / 100% with Brace, 40% / 95% with the whole trunk. A lone Chief was tried as the boss and dropped: 36 turns, and the careful bot won only 70%. A middle step of 75% was tried and dropped: the casual bot fell to 18%, below its full-trunk rate, because Unleash comes last.
+- **Why:** in the first runs Punch killed the half-HP crowd in one hit each, so the player learned nothing and it felt bland. Fighting one enemy at full HP teaches intents and stepping; the ramp keeps the trunk's last node from being a sudden cliff (finishing the trunk used to switch all the easing off: the casual bot went from 98% to 33%).
+- **Rejected:** fewer enemies at half HP and half damage, fading a quarter per trunk node (built, replaced before it shipped).
+- **Replaces:** D-097's easing (a quarter of each kind at half HP until the whole trunk, then nothing).
+
+### D-101 · 2026-12-09 · Keywords live in node descriptions
+Status: Active
+- **Decision:**
+  - A node's keywords are words inside its description, not a separate tag list. They're highlighted in the card (e.g. in "Dash hits every enemy it passes", Dash).
+  - Hovering a keyword in a node's card lights up every node whose description contains it. Hovering a node no longer lights up others.
+  - Hovering a node only previews its card; tapping it (the first of the two taps for picking) pins the card, so the mouse can move to a keyword. Tapping a keyword does the same on touch.
+  - One list of keyword terms, each written exactly the same way in every description, so a node with the right words is linked with nothing else to fill in. A test fails on a term written another way.
+  - Claude's call: hovering a keyword also shows its one-line definition, like Slay the Spire.
+- **Why:** the user's intent, explained better: keywords are the words players read, and combos are found through them.
+- **Replaces:** D-096's keywords as tags on each node and the glow on hovering a node.

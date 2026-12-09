@@ -4,11 +4,11 @@ import { ACT_1 } from '../../src/content/acts.ts';
 import { BUILDS, FIGHTS, HERO_ID, HERO_STATS, RETIRED_BUILDS, attackLines, createBrawl } from '../../src/content/brawl.ts';
 import { TRUNK } from '../../src/content/tree.ts';
 import { KEG, ROCK } from '../../src/content/obstacles.ts';
-import { type ActionDef, type Battle, type Obstacle, battleResult, createBattle, getUnit } from '../../src/../src/logic/battle.ts';
-import { hexBoard, hexToward } from '../../src/../src/logic/hex.ts';
-import { hexKey, walkDistances } from '../../src/../src/logic/path.ts';
-import { createRng, pick } from '../../src/../src/logic/random.ts';
-import { type Choice, enemiesDecide, legalChoices, preview, resolveTurn } from '../../src/../src/logic/turn.ts';
+import { type ActionDef, type Battle, type Obstacle, battleResult, createBattle, getUnit } from '../../src/logic/battle.ts';
+import { hexBoard, hexToward } from '../../src/logic/hex.ts';
+import { hexKey, walkDistances } from '../../src/logic/path.ts';
+import { createRng, pick } from '../../src/logic/random.ts';
+import { type Choice, enemiesDecide, legalChoices, preview, resolveTurn } from '../../src/logic/turn.ts';
 
 const at = (q: number, r: number) => ({ q, r });
 const club: ActionDef = { id: 'club', windup: 0, active: 1, recovery: 1, effect: { type: 'hit', powerPercent: 100, pattern: [at(1, 0), at(2, 0)] } };

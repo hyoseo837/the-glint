@@ -121,7 +121,7 @@ export function drawMenu(root: HTMLElement, s: MenuState): void {
     );
     const practice = fold('Practice', false);
     practice.append(make('p', 'Single fights, outside a run, with your tree.'));
-    practice.append(row(FIGHTS.filter((f) => !f.tier).map((f) => ({ name: f.name, note: f.note, onClick: () => s.onPractice(f) }))));
+    practice.append(row(FIGHTS.filter((f) => !f.tier && !f.tutorial).map((f) => ({ name: f.name, note: f.note, onClick: () => s.onPractice(f) }))));
   }
   page.append(
     row([{ name: 'Learning aid: HP costs', note: s.numbers ? 'on: every tile shows the HP a tap costs you' : 'off: work out what you take yourself', pressed: s.numbers, onClick: s.onNumbers }]),

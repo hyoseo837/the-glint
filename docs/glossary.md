@@ -10,7 +10,7 @@ Use these terms consistently in code, docs and conversation.
   - **Major node** (big node): changes a rule.
 - **Root**: where every character starts on the tree: empty, so a new character has Step and Punch.
 - **Trunk**: the shared start of the tree, before it splits into directions: Kick, Dash, Brace, Unleash.
-- **Node keyword**: a combo hint on a tree node (e.g. Pierce, Explosion); hovering a node lights up the ones that share one. Not an action keyword.
+- **Node keyword**: a term inside a node's description (e.g. Dash, Momentum, Explosion), from one list and written the same way everywhere. Hovering it in a pinned card lights up every node that has it, and shows a one-line definition. Not an action keyword.
 - **Character**: one saved tree and its meta points. Trying a different build means a new character.
 - **Meta points**: earned by runs, spent on nodes.
 - **Direction**: one of the six broad regions of the meta tree (sometimes called "classes"). Not a class lock. Placeholders: Warrior, Rogue, Archer, Mage, Cleric, Engineer.

@@ -5,7 +5,7 @@ import { TRUNK } from '../../src/content/tree.ts';
 import { battleResult, endTick, teamSteps } from '../../src/logic/battle.ts';
 import { createRng, pick } from '../../src/logic/random.ts';
 import { enemiesDecide, legalChoices, startChoices } from '../../src/logic/turn.ts';
-import { MAX_MS, advance, isBoom, lookBefore, plan } from '../../src/../src/ui/playback.ts';
+import { MAX_MS, advance, isBoom, lookBefore, plan } from '../../src/ui/playback.ts';
 
 test('playback: one explosion per beat, never over the time limit, and it ends at what really happened', () => {
   let chains = 0;

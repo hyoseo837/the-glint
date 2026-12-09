@@ -1,14 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ACT_1 } from '../../src/content/acts.ts';
+import { ACT_1, EASING } from '../../src/content/acts.ts';
 import { BUILDS, FIGHTS, HERO_ID, HERO_STATS, createBrawl } from '../../src/content/brawl.ts';
 import { GROWTH } from '../../src/content/growth.ts';
 import { NODES, TREE, TRUNK } from '../../src/content/tree.ts';
+import { keywordsIn, misspelledKeywords, splitKeywords } from '../../src/content/keywords.ts';
 import { LAYOUT } from '../../src/content/treeLayout.ts';
+import { nodeText } from '../../src/ui/cards.ts';
 import { stressTree } from '../../src/content/treeStress.ts';
-import { getUnit } from '../../src/../src/logic/battle.ts';
-import { enterRoom, finishFight, newRun, nextRooms } from '../../src/../src/logic/run.ts';
-import { type TreeNode, canPick, canRefund, heroFrom, lockPicks, makeTree, newCharacter, pick, refund, runPoints, treeProblems } from '../../src/../src/logic/tree.ts';
+import { getUnit } from '../../src/logic/battle.ts';
+import { type Easier, enterRoom, finishFight, newRun, nextRooms } from '../../src/logic/run.ts';
+import { type TreeNode, canPick, canRefund, heroFrom, lockPicks, makeTree, newCharacter, pick, refund, runPoints, treeProblems } from '../../src/logic/tree.ts';
 
 const buildIds = new Set(BUILDS.map((b) => b.id));
 
@@ -23,8 +25,8 @@ test('a thousand nodes pass the same checks', () => {
 });
 
 test('the checks catch a broken tree', () => {
-  const n = (id: string, parents: string[], direction?: string): TreeNode => ({ id, kind: 'minor', parents, cost: 2, keywords: [], ...(direction ? { direction } : {}) });
-  const bad = [{ id: 'r', kind: 'root', cost: 0, keywords: [] } as TreeNode, n('a', ['r'], 'Mage'), n('b', ['a', 'c'], 'Archer'), n('c', ['r'], 'Archer'), n('x', ['y']), n('y', ['x']), n('lost', ['nope'])];
+  const n = (id: string, parents: string[], direction?: string): TreeNode => ({ id, kind: 'minor', parents, cost: 2, ...(direction ? { direction } : {}) });
+  const bad = [{ id: 'r', kind: 'root', cost: 0 } as TreeNode, n('a', ['r'], 'Mage'), n('b', ['a', 'c'], 'Archer'), n('c', ['r'], 'Archer'), n('x', ['y']), n('y', ['x']), n('lost', ['nope'])];
   const problems = treeProblems(bad, buildIds, new Map([['r', 0]]));
   for (const p of ['b: linked to a in another direction', 'x: not reachable from the root, or in a loop', 'lost: no parent nope', 'a: no position']) assert.ok(problems.includes(p), p);
 });
@@ -92,16 +94,33 @@ test('a run pays a point per room left alive: a win pays 10, a death pays the ro
   assert.equal(runPoints(won), 10);
 });
 
-test('an easier fight keeps a share of each kind of enemy, with less HP, rounded up', () => {
-  const warband = FIGHTS.find((f) => f.name === 'Warband')!;
-  const enemies = (share: number, hp: number) => createBrawl(warband, [], undefined, { share, hp }).units.filter((u) => u.team === 'enemy');
-  assert.equal(enemies(100, 100).length, 9);
-  assert.deepEqual(enemies(50, 50).map((u) => [u.kind, u.hp]), [['chief', 100], ['goblin', 20], ['goblin', 20], ['flailer', 15], ['archer', 10]]);
+test('a new character fights one enemy per room (two for the boss); each trunk node brings back more of each fight', () => {
+  const kinds = (name: string, easier?: Easier) => createBrawl(FIGHTS.find((f) => f.name === name)!, [], undefined, easier).units.filter((u) => u.team === 'enemy').map((u) => `${u.kind} ${u.hp}`);
+  assert.deepEqual(kinds('Patrol', EASING[0]), ['goblin 40']);
+  assert.deepEqual(kinds('First fight', EASING[0]), ['goblin 40']);
+  assert.deepEqual(kinds('Horde', EASING[0]), ['brute 80']);
+  assert.deepEqual(kinds('Warband', EASING[0]), ['brute 80', 'goblin 40']);
+  assert.deepEqual(kinds('Warband', EASING[1]), ['chief 200', 'goblin 40', 'flailer 30', 'archer 20']);
+  assert.equal(kinds('Warband', EASING[2]).length, 5);
+  assert.equal(kinds('Warband', EASING[3]).length, 5);
+  assert.equal(kinds('Warband', EASING[TRUNK.length]).length, 9);
+  // Tutorial fights never show up on the map.
+  assert.ok(FIGHTS.filter((f) => f.tutorial).every((f) => !f.tier));
 });
 
 test('a tree made from plain data works the same', () => {
-  const tiny = makeTree([{ id: 'r', kind: 'root', cost: 0, keywords: [] }, { id: 'a', kind: 'minor', parents: ['r'], cost: 1, modifiers: [{ stat: 'defense', add: 5 }], keywords: [] }]);
+  const tiny = makeTree([{ id: 'r', kind: 'root', cost: 0 }, { id: 'a', kind: 'minor', parents: ['r'], cost: 1, modifiers: [{ stat: 'defense', add: 5 }] }]);
   const c = newCharacter('c', 1);
   pick(tiny, c, 'a');
   assert.equal(heroFrom(tiny, c, HERO_STATS).stats.defense, 5);
+});
+
+test('node keywords come from the description, written one way, and link nodes', () => {
+  assert.deepEqual(keywordsIn('Spend 2 Momentum: Dash through. Max HP +10; Power +2.'), ['Momentum', 'Dash', 'Max HP', 'Power']);
+  assert.deepEqual(splitKeywords('Into a Keg: boom').map((p) => p.keyword?.term ?? p.text), ['Into a ', 'Keg', ': boom']);
+  // Every keyword in the tree is spelled exactly as listed, so it links.
+  for (const n of NODES) assert.deepEqual(misspelledKeywords(nodeText(n)), [], n.id);
+  const has = (term: string) => NODES.filter((n) => keywordsIn(nodeText(n)).includes(term)).map((n) => n.id);
+  assert.ok(has('Dash').includes('dash-flow') && has('Dash').includes('dash'));
+  assert.ok(has('Momentum').includes('dash-flow'));
 });

@@ -82,19 +82,20 @@ export interface Build {
 
 export const BUILDS: Build[] = [
   // The shared trunk: the basics.
-  { id: 'kick', name: 'Kick', text: 'Knocks the three tiles in front of you back 2, for 10, and 10 more if they hit something. Into a rock or the edge: dazed. Into a keg: boom! Ready every fourth turn.', adds: KICK },
-  { id: 'dash', name: 'Dash', text: 'Spend 2 Momentum: dash 2 tiles in a straight line, through enemies. Fighting earns Momentum.', adds: DASH },
+  // Keyword terms (src/content/keywords.ts) are written exactly as listed there, so they link nodes.
+  { id: 'kick', name: 'Kick', text: 'Hits the three tiles in front of you for 10, with Knockback 2: 10 more if they hit something. Into a rock or the edge: Dazed. Into a Keg: an Explosion. Ready every fourth turn.', adds: KICK },
+  { id: 'dash', name: 'Dash', text: 'Spend 2 Momentum: Dash 2 tiles in a straight line, through enemies. Hitting and being hit earn Momentum.', adds: DASH },
   { id: 'brace', name: 'Brace', text: 'Tap yourself: take half damage this turn.', adds: BRACE },
   { id: 'unleash', name: 'Unleash', text: 'Spend all 6 Momentum: 30 to every enemy within 2 tiles.', adds: UNLEASH },
   // Small steps for one skill: the Dash chain.
-  { id: 'dash-cut', name: 'Cutting Dash', text: 'Dash cuts every enemy it passes for 10.', skills: { dash: { add: { powerPercent: 100 } } } },
-  { id: 'dash-edge', name: 'Sharp Dash', text: 'Dash cuts for 10 more.', skills: { dash: { add: { powerPercent: 100 } } } },
+  { id: 'dash-cut', name: 'Cutting Dash', text: 'Dash hits every enemy it passes for 10.', skills: { dash: { add: { powerPercent: 100 } } } },
+  { id: 'dash-edge', name: 'Sharp Dash', text: 'Dash hits for 10 more.', skills: { dash: { add: { powerPercent: 100 } } } },
   { id: 'dash-reach', name: 'Long Dash', text: 'Dash can go 3 tiles.', skills: { dash: { add: { range: 1 } } } },
-  { id: 'dash-flow', name: 'Flowing Dash', text: 'Each enemy Dash cuts gives 1 Momentum.', triggers: [{ on: 'hit', skills: ['dash'], do: [{ type: 'momentum', amount: 1 }] }] },
+  { id: 'dash-flow', name: 'Flowing Dash', text: 'Each enemy Dash hits gives 1 Momentum.', triggers: [{ on: 'hit', skills: ['dash'], do: [{ type: 'momentum', amount: 1 }] }] },
   // ponytail: placeholders that prove their node kinds; each will be split into small nodes.
   { id: 'bow', name: 'Bow', text: '', placeholder: true, weapon: ARROW_SHOT },
-  { id: 'pierce', name: 'Piercing', text: 'Projectiles go through everyone in the line, and reach 1 tile further.', placeholder: true, modifies: { tag: 'projectile', reach: 1, pierce: true } },
-  { id: 'reaper', name: 'Reaper', text: 'Enemies you kill explode for 20 on everything next to them. It chains.', placeholder: true, triggers: [{ on: 'kill', do: [{ type: 'blast', powerPercent: 200, radius: 1 }] }] },
+  { id: 'pierce', name: 'Piercing', text: 'Projectile attacks go through everyone in the line, and reach 1 tile further.', placeholder: true, modifies: { tag: 'projectile', reach: 1, pierce: true } },
+  { id: 'reaper', name: 'Reaper', text: 'Enemies you kill cause an Explosion: 20 to everything next to them. It chains.', placeholder: true, triggers: [{ on: 'kill', do: [{ type: 'blast', powerPercent: 200, radius: 1 }] }] },
 ];
 
 /**
@@ -146,11 +147,11 @@ export const titleCase = (id: string) => id.replace(/\b[a-z]/g, (c) => c.toUpper
 export function powerText(b: Build, picked: Build[]): string {
   if (b.weapon) {
     const first = picked.find((p) => p.weapon) ?? b;
-    return `${first === b ? 'Replaces Punch with' : 'Adds'} ${titleCase(b.weapon.id)} (${b.weapon.tags!.join(', ')}): ${ATTACK_TEXT[b.weapon.id]}`;
+    return `${first === b ? 'Replaces Punch with' : 'Adds'} ${titleCase(b.weapon.id)} (${titleCase(b.weapon.tags!.join(', '))}): ${ATTACK_TEXT[b.weapon.id]}`;
   }
   const tag = b.modifies?.tag;
   const idle = tag && !attacks(picked).some((a) => a.tags?.includes(tag));
-  return idle ? `${b.text} (You have no ${tag === 'melee' ? 'melee attack' : tag} yet.)` : b.text;
+  return idle ? `${b.text} (You have no ${tag === 'melee' ? 'melee' : titleCase(tag)} attack yet.)` : b.text;
 }
 
 /** An attack's tooltip: what it does, then every modifier on it. */
@@ -193,6 +194,8 @@ export interface Fight {
   first?: boolean;
   /** Which run rooms it's fought in. None: practice only. */
   tier?: FightTier;
+  /** Fought instead of every fight of this tier while a character has no trunk node (D-102). Not in Practice. */
+  tutorial?: FightTier;
   hero: At;
   enemies: Partial<Record<Kind, At[]>>;
   rocks: At[];
@@ -215,6 +218,10 @@ export const FIGHTS: Fight[] = [
     rocks: [[6, 2], [5, 6]],
     kegs: [[8, 4]],
   },
+  // A brand-new character's fights: a goblin; a brute for elites, which winds up a stomp to step out of; both for the boss.
+  { name: 'Lone goblin', note: '', tutorial: 'fight', ...SIDE, enemies: { goblin: [[7, 4]] } },
+  { name: 'Lone brute', note: '', tutorial: 'elite', ...SIDE, enemies: { brute: [[8, 4]] } },
+  { name: 'Brute and goblin', note: '', tutorial: 'boss', ...SIDE, enemies: { brute: [[8, 4]], goblin: [[7, 2]] } },
   { name: 'Patrol', note: '', tier: 'fight', ...SIDE, enemies: { goblin: [[7, 3], [7, 4], [6, 5], [8, 4]], archer: [[10, 2]] } },
   { name: 'Archers', note: '', tier: 'fight', ...SIDE, enemies: { archer: [[10, 2], [8, 6], [9, 4]], goblin: [[7, 3], [7, 4], [6, 5]] } },
   { name: 'Chains', note: '', tier: 'fight', ...SIDE, enemies: { flailer: [[8, 2], [7, 6], [9, 4]], goblin: [[7, 4], [7, 3]] } },
@@ -260,10 +267,11 @@ const ADDED = [DASH, KICK, UNLEASH, BRACE].map((a) => a.id);
 
 /**
  * A fresh fight. Enemies haven't decided yet. In a run, the hero comes in with the run's HP and stats.
- * `easier`: fewer and weaker enemies.
+ * `easier`: fewer enemies, or the tier's tutorial fight.
  */
 export function createBrawl(fight: Fight, builds: Build[], hero: { hp: number; stats: Stats } = { hp: HERO_STATS.maxHp, stats: HERO_STATS }, easier?: Easier): Battle {
-  const { share = 100, hp = 100 } = easier ?? {};
+  if (easier?.alone) fight = FIGHTS.find((f) => f.tutorial === (fight.tier ?? 'fight')) ?? fight;
+  const share = easier?.alone ? 100 : (easier?.share ?? 100);
   const added = builds.flatMap((b) => b.adds ?? []).sort((a, b) => ADDED.indexOf(a.id) - ADDED.indexOf(b.id));
   const skills = [STEP, ...attacks(builds), ...added].map((a) =>
     builds.reduce((s, b) => {
@@ -288,7 +296,6 @@ export function createBrawl(fight: Fight, builds: Build[], hero: { hp: number; s
   const enemies = (Object.keys(fight.enemies) as Kind[]).flatMap((kind) =>
     fight.enemies[kind]!.slice(0, Math.ceil((fight.enemies[kind]!.length * share) / 100)).map((at, i): UnitSpec => {
       const { attack, ...rest } = ENEMIES[kind];
-      rest.hp = Math.ceil((rest.hp * hp) / 100);
       // Crit Damage 100: their damage is always the number you expect.
       return { ...rest, id: `${kind} ${i + 1}`, kind, team: 'enemy', pos: hex(...at), facing: 3, stats: { critDamage: 100 }, skills: [attack, STEP], flanks: true, closesIn: kind === 'goblin' || kind === 'flailer' };
     }),

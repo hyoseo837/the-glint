@@ -1,7 +1,7 @@
 // The game: the lobby, the tree, the run map, rooms and fights. One tap is one full turn; time only moves when the player acts.
 
 import { Application, Container } from 'pixi.js';
-import { ACT_1, ACT_1_EASY, EASIER } from './content/acts.ts';
+import { ACT_1, EASING } from './content/acts.ts';
 import { BUILDS, type Build, FIGHTS, type Fight, HERO_ID, HERO_STATS, RETIRED_BUILDS, attackLines, createBrawl, titleCase } from './content/brawl.ts';
 import { GROWTH } from './content/growth.ts';
 import { NODES, TREE, TRUNK } from './content/tree.ts';
@@ -22,7 +22,8 @@ import { hoverableElement } from './render/hover.ts';
 import { drawMap } from './render/mapView.ts';
 import { type NodeLook, createTreeView } from './render/treeView.ts';
 import { spawnPopups } from './render/popups.ts';
-import { BUTTON_CARDS, type Card, cardFor, nodeCard, nodeName } from './ui/cards.ts';
+import { BUTTON_CARDS, type Card, cardFor, keywordText, nodeCard, nodeName, nodeText } from './ui/cards.ts';
+import { type Keyword, keywordsIn } from './content/keywords.ts';
 import { currentLesson, learn } from './ui/coach.ts';
 import { drawChoice, drawMenu, modifierNote, modifierText } from './ui/menu.ts';
 import { type Beat, type Before, MAX_MS, advance, isBoom, lookBefore, plan } from './ui/playback.ts';
@@ -67,8 +68,11 @@ const me = () => characters.list.find((c) => c.id === characters.current)!;
 let treeOpen = false;
 /** The thousand-node test tree, while it's on screen (?dev). Its picks are never saved. */
 let stress: { tree: Tree; nodes: TreeNode[]; layout: Map<string, Spot>; character: Character } | null = null;
+/** The node whose card is pinned (the first tap of a pick), and the one hovered. */
 let selected: string | null = null;
 let hovered: string | null = null;
+/** The keyword hovered (or tapped) in the pinned card: every node that has it lights up. */
+let lit: Keyword | null = null;
 /** How the last fight or run ended, for the menu. */
 let result: string | null = null;
 /** What just happened, shown on the map until the next room. */
@@ -183,14 +187,14 @@ function startFight(fight: Fight, builds: Build[], hero?: { hp: number; stats: U
   save();
 }
 
-/** Until the trunk's basics are picked, fights are quietly easier (D-097). */
-const needsEasier = (c: Character) => !TRUNK.every((id) => c.picked.includes(id));
+/** Until the trunk's basics are picked, fights are quietly easier, less so with each trunk node owned (D-097, D-102). */
+const easing = (c: Character) => EASING[TRUNK.filter((id) => c.picked.includes(id)).length];
 
 /** A fight outside a run, with the character's tree. */
 function practice(fight: Fight): void {
   if (playing) return;
   const { stats, builds } = heroFrom(TREE, me(), HERO_STATS);
-  startFight(fight, buildsOf(builds), { hp: stats.maxHp, stats }, needsEasier(me()) ? EASIER : undefined);
+  startFight(fight, buildsOf(builds), { hp: stats.maxHp, stats }, easing(me()));
   closeMenu();
 }
 
@@ -429,9 +433,14 @@ function hint(): string {
   return blame || `${where}${session.fight.name} · turn ${session.battle.tick + 1}`;
 }
 
-function showCard(card: Card | null): void {
+/** The info card. `keywords`: highlight keyword terms (tree nodes). */
+function showCard(card: Card | null, keywords = false): void {
   el('card').hidden = !card;
-  if (card) el('card').replaceChildren(...[card.title, ...card.lines].map((text, i) => Object.assign(document.createElement(i ? 'p' : 'b'), { textContent: text })));
+  if (card) el('card').replaceChildren(...[card.title, ...card.lines].map((text, i) => {
+    const line = document.createElement(i ? 'p' : 'b');
+    line.append(...(keywords ? keywordText(text) : [document.createTextNode(text)]));
+    return line;
+  }));
 }
 
 function inspect(thing: Unit | Obstacle | null): void {
@@ -623,14 +632,24 @@ const treeView = createTreeView(treeLayer, app.renderer, () => app.screen, {
     if (hovered === id) return;
     hovered = id;
     markTree();
-    showCard(id ? nodeCard(shownTree().tree.get(id)!, shownBuilds()) : null);
+    // Hovering only previews a node; its card is pinned by tapping it.
+    showCard(id ? nodeCard(shownTree().tree.get(id)!, shownBuilds()) : null, true);
   },
   select: (id) => {
     selected = id;
+    lit = null;
     markTree();
     drawTreePanel();
   },
 });
+
+/** The keyword terms in each node's description, per tree shown. */
+const termsCache = new WeakMap<TreeNode[], Map<string, string[]>>();
+function termsOf(nodes: TreeNode[]): Map<string, string[]> {
+  let terms = termsCache.get(nodes);
+  if (!terms) termsCache.set(nodes, (terms = new Map(nodes.map((n) => [n.id, keywordsIn(nodeText(n))]))));
+  return terms;
+}
 
 function look(id: string): NodeLook {
   const { tree, character: c } = shownTree();
@@ -639,17 +658,17 @@ function look(id: string): NodeLook {
   return !treeLocked() && canPick(tree, c, id) ? 'open' : 'near';
 }
 
-/** Rings: hover, selection, and what shares a keyword with the hovered node (combo hints across directions). */
+/** Rings: hover, the pinned node, and every node whose description has the lit keyword (combo hints across directions). */
 function markTree(): void {
-  const { nodes, tree } = shownTree();
-  const keywords = (hovered && tree.get(hovered)?.keywords) || [];
-  const glow = keywords.length ? nodes.filter((n) => n.id !== hovered && n.keywords.some((k) => keywords.includes(k))).map((n) => n.id) : [];
+  const { nodes } = shownTree();
+  const terms = termsOf(nodes);
+  const glow = lit ? nodes.filter((n) => terms.get(n.id)!.includes(lit!.term)).map((n) => n.id) : [];
   treeView.mark(hovered, selected, glow);
 }
 
 function openTree(): void {
   treeOpen = true;
-  selected = hovered = null;
+  selected = hovered = lit = null;
   el('menu').hidden = true;
   treeView.center(HOME);
   show();
@@ -658,7 +677,7 @@ function openTree(): void {
 function closeTree(): void {
   treeOpen = false;
   stress = null;
-  selected = hovered = null;
+  selected = hovered = lit = null;
 }
 
 function renderTree(): void {
@@ -670,7 +689,7 @@ function renderTree(): void {
   drawTreePanel();
 }
 
-/** The selected node: what it does, and Pick or Take back. Picking takes two taps: the node, then the button. */
+/** The pinned node: what it does, with keywords to hover, and Pick or Take back. Picking takes two taps: the node, then the button. */
 function drawTreePanel(): void {
   const { tree, character: c } = shownTree();
   const n = selected ? tree.get(selected) : undefined;
@@ -687,7 +706,23 @@ function drawTreePanel(): void {
   const parts: HTMLElement[] = [];
   if (n) {
     const card = nodeCard(n, shownBuilds());
-    parts.push(tag('b', card.title), ...card.lines.map((l) => tag('p', l)));
+    const light = (k: Keyword | null) => {
+      lit = k;
+      markTree();
+      definition.textContent = k ? `${k.term}: ${k.text}` : '';
+      definition.hidden = !k;
+    };
+    const on = { enter: light, leave: () => light(null), tap: (k: Keyword) => light(lit === k ? null : k) };
+    const line = (name: string, text: string) => {
+      const l = tag(name, '');
+      l.append(...keywordText(text, on));
+      return l;
+    };
+    const definition = tag('p', lit ? `${lit.term}: ${lit.text}` : '');
+    definition.className = 'definition';
+    definition.hidden = !lit;
+    // On top: the panel grows upward from the bottom, so the keyword under the mouse stays put.
+    parts.push(definition, line('b', card.title), ...card.lines.map((l) => line('p', l)));
     if (isPicked(tree, c, n.id)) {
       if (!treeLocked() && canRefund(tree, c, n.id)) parts.push(action(`Take back (+${n.cost} points)`, () => refund(tree, c, n.id)));
       else parts.push(tag('p', n.kind === 'root' ? 'Yours from the start.' : c.fresh.includes(n.id) ? 'Picked. Take back what grows from it first.' : 'Picked: permanent since a run started with it.'));
@@ -695,7 +730,7 @@ function drawTreePanel(): void {
     else if (!isReachable(tree, c, n.id)) parts.push(tag('p', `${n.cost} points. Pick a node next to it first.`));
     else if (!canPick(tree, c, n.id)) parts.push(tag('p', `Needs ${n.cost} points: you have ${c.points}.`));
     else parts.push(action(`Pick for ${n.cost} points`, () => pick(tree, c, n.id)));
-  } else parts.push(tag('p', 'Tap a node to see it. Hover one to light up the nodes that share a keyword with it.'));
+  } else parts.push(tag('p', 'Tap a node to pin its card. Hover a highlighted keyword in it to light up every node that has it.'));
   const center = tag('button', 'Center');
   center.className = 'plain';
   center.onclick = () => treeView.center(HOME);
@@ -733,7 +768,8 @@ function openMenu(): void {
       lockPicks(c);
       saveCharacters();
       const { stats, builds } = heroFrom(TREE, c, HERO_STATS);
-      run = newRun(needsEasier(c) ? ACT_1_EASY : ACT_1, GROWTH, Date.now() >>> 0, stats, builds);
+      const easier = easing(c);
+      run = newRun(easier ? { ...ACT_1, easier } : ACT_1, GROWTH, Date.now() >>> 0, stats, builds);
       session = null;
       result = null;
       note = '';

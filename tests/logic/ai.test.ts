@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { chooseAction } from '../../src/../src/logic/ai.ts';
-import { type ActionDef, type UnitSpec, createBattle, getUnit } from '../../src/../src/logic/battle.ts';
-import { hexBoard, hexDistance } from '../../src/../src/logic/hex.ts';
+import { chooseAction } from '../../src/logic/ai.ts';
+import { type ActionDef, type UnitSpec, createBattle, getUnit } from '../../src/logic/battle.ts';
+import { hexBoard, hexDistance } from '../../src/logic/hex.ts';
 
 const step: ActionDef = { id: 'step', windup: 0, active: 1, recovery: 0, effect: { type: 'move' } };
 const smash: ActionDef = { id: 'smash', windup: 2, active: 1, recovery: 1, effect: { type: 'hit', powerPercent: 30, pattern: [{ q: 1, r: 0 }] } };
