@@ -129,8 +129,8 @@ uv run --no-project --with playwright==1.65.3 python my_test.py
 
 ## Workflow
 
-- One feature branch per step (`feature/<name>`), branched from `main`. Commit only when the user asks; on "merge", fast-forward `main` to the branch (both `main` and the branch must already contain `origin/main`), then ask before pushing `main`.
-- The usual loop: build a step, check it (tests, typecheck, build, a browser check), then the user asks to commit and push the branch so they can play its preview (Hosting above). They play, send notes, and the next round starts. `main` and `stable` are touched only when the user says so; `stable` only through a release (Versioning above).
+- One feature branch per step (`feature/<name>`), branched from `main`. **On feature branches, commit and push after each finished step without asking** (the user's standing rule, 2026-12-09). On "merge", fast-forward `main` to the branch (both `main` and the branch must already contain `origin/main`), then ask before pushing `main`.
+- The usual loop: build a step, check it (tests, typecheck, build, a browser check), then commit and push the branch so the user can play its preview (Hosting above). They play, send notes, and the next round starts. `main` and `stable` are touched only when the user says so; `stable` only through a release (Versioning above).
 - Every commit that changes a rule or the state of the game updates the docs in the same commit (`CLAUDE.md` → Keeping docs current), including `open-questions.md` → Where things stand.
 - Ask the user about design rules before building them (offer a recommended default); record answers in the docs as part of the same change.
 - After a change, tell the user what changed for the player, what to try and what to watch for, plus any call you made on your own that they may want to change.

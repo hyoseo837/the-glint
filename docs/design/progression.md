@@ -20,6 +20,7 @@
 
 ## Small and big nodes
 
+- **What makes a node major: it has mastery** (D-125, not built yet; below). A minor node has none. Usually majors are also bigger, cost more and change rules, but mastery is what defines them, and the tree draws nodes by this rule (Kick has mastery, so it's major).
 - **Power comes from many small nodes, each a small step** (D-097). A small node is either **stats** (through the shared modifiers, `stats.md`) or a **small change to one skill**. A **big node changes a rule** (through the triggered effects, `stats.md` → Effect system).
 - **Nodes never make other nodes useless.** Picks are permanent and passives always on, so every pick only adds.
 - Built placeholders, to prove each kind (`src/content/tree.ts`):
@@ -67,7 +68,8 @@ Placeholders; names and details will change (D-096): **Warrior, Rogue, Archer, M
 - **Rooms pay, win or lose, at every depth;** a win and each depth's first clear pay bonuses (D-102, `run.md` → Difficulty). Losses keep feeding the tree, so a wall never stops growth.
 - **Built (stand-in, depth 1 only):** every room fought in pays 1 point, the one you fall in too, all at once when the run ends, so even a run lost on floor 1 buys Kick; a won run pays 10; abandoning pays only the rooms you got through (D-098, D-104).
 - Costs (placeholders): small nodes 2, big nodes 5; on the trunk, the first two are free and Kick costs 1; Dash and Brace 2. New characters start with 0 points.
-- Lean **stingy**: the time invested in growing your own tree is what builds attachment.
+- Lean **stingy**: the time invested in growing your own tree is what builds attachment. Each node should feel earned.
+- **Prices follow a target pace** (D-126, not set yet): instead of picking numbers one by one, a target pace (e.g. "a won run buys about one big node", "about N runs to finish a direction's first route") is chosen, and prices are set to match it, checked with the bots (runs to finish the trunk, to get a first big node, to finish one route). Only prices change; how points are earned stays. The trunk's free nodes and Kick at 1 point stay, so a new player still picks something right after the first run. The target and its run counts go here once set.
 
 ## Changing your mind
 
@@ -77,14 +79,16 @@ Placeholders; names and details will change (D-096): **Warrior, Rogue, Archer, M
 ## Account identity
 
 Things that can't simply be copied from someone else's build:
-- **Node mastery** (D-123, not built yet): the nodes you actually use get better, so your character grows from how you play.
-  - Only numbers improve, never new effects or nodes. E.g. a node gives Dash attacks 5 damage; after 20 uses it gives 7.
-  - One mastery step per node. Once reached, the node is mastered, and that's it.
-  - Only nodes that are used have it (skills and their upgrades); pure stat nodes (+2 Power and the like) don't.
-  - What counts is how many times the node's effect was used. Counts keep growing across runs and are saved per character.
-  - It applies at once, even mid-run, with a short popup. It isn't a choice, so the tree still only changes between runs (D-084).
-  - The node card shows the progress and what mastery gives; mastered nodes look different on the tree.
-  - First proven on two or three placeholder nodes (e.g. Kick, Dash damage, Arcane Bolt) with placeholder thresholds.
+- **Node mastery** (D-123, D-125; not built yet): the nodes you play with get better, so your character grows from how you play.
+  - **Every major node has mastery; minor nodes don't** (that's what makes a node major).
+  - **Each major node has its own condition, written as data** on the trigger layer (an event, a condition, a count), so a new condition is mostly data. Usually it relates to the node's effect, but it doesn't have to. Placeholder examples: "kick enemies into something 20 times", "kill 10 enemies while netted", "cast Arcane Bolt over a rock 15 times".
+  - **Designing conditions:** they fill up naturally while playing the node's build. Never require bad play (e.g. "take 100 damage"), and never be faster to farm by losing or repeating easy fights.
+  - Only numbers improve, never new effects: e.g. a "+1 range" node becomes "+2 range". One mastery step per node; once reached, the node is mastered, and that's it.
+  - Progress is saved per character and carries across runs. Practice fights don't count, and progress before owning the node doesn't count.
+  - It applies from the very next action, even mid-fight. It isn't a choice, so the tree still only changes between runs (D-084).
+  - **The moment it's mastered:** a clear visual effect right away, on the hero and on the skill it affects, not just a text popup: a small celebration that doesn't slow the turn.
+  - **Where it shows:** the node card shows the condition, the progress and what mastery gives; a mastered skill's button in battle carries a gold mark (for a mastered passive, the skill it improves is marked); mastered nodes get a gold ring on the tree.
+  - First proven on two or three placeholder major nodes with different kinds of conditions.
 - **Cosmetic uniqueness:** random account-specific color palettes on top of the defaults. No balance impact, and visible to others in co-op. Gameplay-meaning colors (danger, posture, status) are reserved and never randomized.
 
 ## Open questions

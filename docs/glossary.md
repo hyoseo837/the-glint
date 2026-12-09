@@ -6,8 +6,8 @@ Use these terms consistently in code, docs and conversation.
 - **Act**: one section of a run with its own map, ending in a boss.
 - **Floor**: one row of the run map. A route visits one room per floor.
 - **Node**: a point on the meta progression tree.
-  - **Minor node** (small node): a small step: stats, or a small change to one skill. Most of the tree.
-  - **Major node** (big node): changes a rule.
+  - **Minor node** (small node): a node without mastery: a small step (stats, or a small change to one skill). Most of the tree.
+  - **Major node** (big node): a node with mastery. Usually also bigger, pricier, and changes a rule.
 - **Root**: where every character starts on the tree: empty, so a new character has Step and Punch.
 - **Trunk**: the shared start of the tree, before the ring of directions: two free stat nodes, Kick, two more stat nodes.
 - **Ring**: how the six directions are drawn around the trunk: Warrior, Rogue, Archer, Mage, Cleric, Engineer. Neighbours are only closer on screen; nothing links two directions.
@@ -22,7 +22,7 @@ Use these terms consistently in code, docs and conversation.
 - **Speed**: fixed unit property that orders enemy resolution within a tick (the player always resolves first). There is no Speed stat.
 - **Stat**: a number on a unit that sources can change (Max HP, Power, Defense, Haste, ...). See `design/stats.md`.
 - **Loadout**: the active skills a character brings into a run, chosen in the lobby from those its tree owns; passive nodes need no slot.
-- **Mastery**: a node's one improvement in numbers, earned by using it a set number of times; counts carry across runs, per character. A node that reached it is **mastered**.
+- **Mastery**: a major node's one improvement in numbers, earned by meeting its own condition (e.g. "kick enemies into something 20 times"); progress carries across runs, per character. A node that reached it is **mastered**.
 - **Modifier**: the one shared way any source (node, equipment, potion, level-up bonus) changes a stat.
 - **Triggered effect**: event → condition → effect (e.g. on interrupt, heal). For one-off or conditional effects.
 - **Punch**: the classless basic attack every character starts with, until a weapon replaces it.

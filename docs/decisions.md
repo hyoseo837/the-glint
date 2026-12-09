@@ -817,7 +817,7 @@ Status: Active
 - **Why:** the user's plan (D-118): elites built around the new enemies, by floor; big fights must stay readable.
 
 ### D-123 · 2026-12-09 · Node mastery: the nodes you use get better
-Status: Active (not built yet)
+Status: Active (counting uses, which nodes have mastery and the popup superseded by D-125; not built yet)
 - **Decision:**
   - Mastery only improves numbers; it never adds new effects or nodes (e.g. Dash damage 5 → 7 after 20 uses).
   - One mastery step per node; once reached, the node is mastered.
@@ -843,3 +843,28 @@ Status: Active (not built yet)
   - Built after the current work (in-run growth, mastery, prices), unless Claude recommends earlier.
 - **Why:** the user wants many builds even within one direction, but a big tree shouldn't mean a long row of skill buttons every turn.
 - **Replaces:** "everything picked is always on" (D-096, D-097), for active skills only.
+
+### D-125 · 2026-12-09 · Mastery conditions, and mastery defines major nodes
+Status: Active (not built yet)
+- **Decision:**
+  - **A major node is a node with mastery; a minor node has none.** Usually majors are also bigger, cost more and change rules, but mastery is what defines them. The tree draws nodes by this rule (Kick has mastery, so it's major).
+  - **Each major node has its own mastery condition, written as data** on the existing trigger layer (event, condition, count), so a new condition is mostly data. Usually it relates to the node's effect, but it doesn't have to. Placeholder examples: "kick enemies into something 20 times", "kill 10 enemies while netted", "cast Arcane Bolt over a rock 15 times".
+  - **Rule for designing conditions:** they fill up naturally while playing the node's build. Never require bad play (e.g. "take 100 damage"), and never be faster to farm by losing or repeating easy fights.
+  - Unchanged: mastery only improves numbers, once per node (e.g. "+1 range" becomes "+2 range"); it never adds new effects.
+  - Claude's defaults, kept: practice fights don't count; it applies from the very next action; progress before owning the node doesn't count; progress is saved per character and carries across runs.
+  - The node card shows the condition, the progress and what mastery gives.
+  - The moment a node is mastered, a clear visual effect plays right away, on the hero and on the skill it affects, not just a text popup: a small celebration that doesn't slow the turn.
+  - A mastered skill's button in battle shows it (e.g. a gold mark or a "Mastered" tag); for a mastered passive, the skill it improves is marked. Mastered nodes get a gold ring on the tree.
+  - Proven with two or three placeholder major nodes with different kinds of conditions. Built after the in-run growth work.
+- **Why:** the user's call: a condition per node lets mastery reward playing the node's build, not just pressing a button.
+- **Replaces:** D-123's "count how many times the node's effect was used", its "skills and their upgrades have mastery, stat nodes don't" and its text popup.
+
+### D-126 · 2026-12-09 · Node prices follow a target pace
+Status: Active (the target is not set yet)
+- **Decision:**
+  - Node picking should feel harder: each node should feel earned. A rough pass now, real tuning later.
+  - Only node prices change; how points are earned stays. The trunk's free nodes and Kick at 1 point stay, so a new player still picks something right after the first run.
+  - Prices are set to match a target pace (e.g. "a won run buys about one big node", "about N runs to finish a direction's first route"), not picked one by one. Claude proposes the target and reports, from the bots, how many runs it takes to finish the trunk, get a first big node and finish one route. The target goes in `progression.md`.
+  - The real economy tuning happens after acts 2-3 and depths exist and the tree has real content, re-applying the same target pace.
+  - Built after the current work.
+- **Why:** the user wants each node to feel earned.
