@@ -14,6 +14,7 @@ How fights are played and shown. Rules live in `combat.md`; the menu and map are
 ## Playback
 
 - Enemies act one at a time, and explosions in a chain go off one at a time (`src/ui/playback.ts`).
+- **Knockback plays as a chain** (D-107): the hit lands and its damage shows where it landed; the pushed enemy slides along its path at a steady speed; if it hits a rock, a keg, the edge or another enemy, an impact plays (a burst, a squash into the blocker, a shake) and only then the collision damage shows (on both enemies if it hit one), with Dazed; a keg then explodes in its own beat. Placeholder motion.
 - Each team's part of a turn is sped up to fit 0.9 seconds.
 - A tap skips to the end of the turn and does nothing else. Taps up to 0.15 seconds too late are ignored too.
 - Popups: damage red, heals green, KO and statuses yellow, "interrupted!" big. They live on their own clock.
@@ -40,7 +41,7 @@ Results show only when asked for, so working out incoming damage is part of the 
 
 ## The tree screen
 
-- Lobby → **Tree**. Drag to move; mouse wheel or pinch to zoom; **Center** goes back to the ring's centre, where it opens. Border-zone nodes are drawn in their two neighbours' colours mixed, and their card names both (e.g. "Rogue / Archer"). Free nodes say **Pick (free)**.
+- Lobby → **Tree**. Drag to move; mouse wheel or pinch to zoom; **Center** goes back to the trunk, in the middle. Free nodes say **Pick (free)**.
 - Picked nodes are filled in their direction's color, with lit links. White outline: can be picked now. Colored outline: connected but too expensive. Dim: not connected yet. Big nodes are larger and named once zoomed in.
 - Hover a node (mouse) to preview its card. Tap a node to pin it: the panel shows what it does, with keywords in gold, and **Pick for N points**, or **Take back** for picks since the last run. The pinned card stays while the mouse moves; hover a keyword in it (touch: tap it, tap again to clear) to give every node that has the word a gold ring and show the keyword's one-line definition. Hovering a node no longer lights others.
 - During a run the tree can be looked at, not changed.
@@ -48,7 +49,7 @@ Results show only when asked for, so working out incoming damage is part of the 
 ## Fights
 
 All in `src/content/brawl.ts`, each tagged with the run rooms it appears in:
-- **Fight:** Patrol, Archers, Chains, Brute gang, Ambush (enemies on both sides), Ambush of seven, Ambush of eight.
+- **Fight,** by the floors it can be met on (D-106): Scouts, Lookouts, Goblin pack, Flail pair (three enemies, floors 1–3); Patrol, Chains (five, floors 3–6); Brute gang (four with a brute, floors 4–7); Archers, Ambush (six, enemies on both sides for Ambush, floors 5–8); Ambush of seven (7–9); Ambush of eight (8–9).
 - **Elite:** Horde, Surrounded.
 - **Boss:** Warband (the chief and eight others).
 - **Practice only** (menu → Practice): First fight, Swarm, Flood.

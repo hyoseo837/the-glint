@@ -6,16 +6,13 @@ import { type TreeNode, makeTree } from '../logic/tree.ts';
 import type { Modifier } from '../logic/stats.ts';
 
 /**
- * Placeholder names (D-096), in ring order: each is a neighbour of the next, and the last of the first (D-103).
- * Opposites (Warrior/Mage, Rogue/Cleric, Archer/Engineer) are far apart. The sixth places things: traps, barricades,
+ * Placeholder names (D-096), in ring order around the trunk: neighbours are drawn closer, opposites (Warrior/Mage,
+ * Rogue/Cleric, Archer/Engineer) far apart (D-103). On screen only: no links between directions (D-105). The sixth places things: traps, barricades,
  * turrets or summons. (idea) Folklore names once the theme is set: Mudang for Cleric, Blacksmith for Engineer, a
  * scholar-official for Mage.
  */
 export const DIRECTIONS = ['Warrior', 'Rogue', 'Archer', 'Mage', 'Cleric', 'Engineer'] as const;
 export type Direction = (typeof DIRECTIONS)[number];
-/** A direction, or the border zone between two neighbours. */
-type Zone = Direction | [Direction, Direction];
-
 /** Placeholder costs in meta points. The first trunk nodes are free and Kick costs 1, so any first run buys it (D-103). */
 const COST = { free: 0, kick: 1, minor: 2, skill: 2, major: 5 };
 
@@ -24,13 +21,12 @@ export const TRUNK = ['t-hp', 't-power', 'kick', 't-hp2', 't-power2'];
 /** The last trunk node: every direction grows from it. */
 const HUB = 't-power2';
 
-const where = (zone?: Zone) => (zone === undefined ? {} : { directions: typeof zone === 'string' ? [zone] : zone });
 /** A big node: a new skill or a rule. */
-const major = (id: string, parents: string[], zone: Zone | undefined, cost = COST.major): TreeNode => ({ id, kind: 'major', parents, ...where(zone), cost, build: id });
+const major = (id: string, parents: string[], direction: Direction | undefined, cost = COST.major): TreeNode => ({ id, kind: 'major', parents, ...(direction && { direction }), cost, build: id });
 /** A small step: stats... */
-const stat = (id: string, parents: string[], zone: Zone | undefined, modifier: Modifier, cost = COST.minor): TreeNode => ({ id, kind: 'minor', parents, ...where(zone), cost, modifiers: [modifier] });
+const stat = (id: string, parents: string[], direction: Direction | undefined, modifier: Modifier, cost = COST.minor): TreeNode => ({ id, kind: 'minor', parents, ...(direction && { direction }), cost, modifiers: [modifier] });
 /** ...or a small change to one skill. */
-const step = (id: string, parents: string[], zone: Zone): TreeNode => ({ id, kind: 'minor', parents, ...where(zone), cost: COST.minor, build: id });
+const step = (id: string, parents: string[], direction: Direction): TreeNode => ({ id, kind: 'minor', parents, direction, cost: COST.minor, build: id });
 
 export const NODES: TreeNode[] = [
   // Every character starts here with Step and Punch. The trunk: two free stat nodes to pick right away, Kick, two more.
@@ -41,38 +37,33 @@ export const NODES: TreeNode[] = [
   stat('t-hp2', ['kick'], undefined, { stat: 'maxHp', add: 10 }),
   stat(HUB, ['t-hp2'], undefined, { stat: 'power', add: 2 }),
 
-  // The six directions, stubs. Archer and Mage hold placeholders for a weapon, a tag modifier and a rule change.
+  // Each direction gives its own skills (D-105); mixing means picking from two. Placeholders, all of it.
+  // Warrior: Brace.
   stat('w-hp', [HUB], 'Warrior', { stat: 'maxHp', add: 10 }),
   stat('w-defense', ['w-hp'], 'Warrior', { stat: 'defense', add: 10 }),
+  major('brace', ['w-hp'], 'Warrior', COST.skill),
+  // Rogue: Dash and the Dash chain, small steps for one skill that split and rejoin at Flowing Dash.
   stat('r-power', [HUB], 'Rogue', { stat: 'power', add: 2 }),
   stat('r-crit', ['r-power'], 'Rogue', { stat: 'critDamage', add: 20 }),
+  major('dash', ['r-power'], 'Rogue', COST.skill),
+  step('dash-cut', ['dash'], 'Rogue'),
+  step('dash-edge', ['dash-cut'], 'Rogue'),
+  step('dash-reach', ['dash-cut'], 'Rogue'),
+  step('dash-flow', ['dash-edge', 'dash-reach'], 'Rogue'),
+  // Archer: a weapon and a tag modifier (to be split).
   stat('a-power', [HUB], 'Archer', { stat: 'power', add: 2 }),
   major('bow', ['a-power'], 'Archer'),
   major('pierce', ['bow'], 'Archer'),
+  // Mage: Unleash (to be redesigned as a Momentum spender) and a rule change through the triggered effects (to be split).
   stat('m-power', [HUB], 'Mage', { stat: 'power', add: 2 }),
+  major('unleash', ['m-power'], 'Mage'),
   stat('m-lifesteal', ['m-power'], 'Mage', { stat: 'lifesteal', add: 5 }),
   major('reaper', ['m-lifesteal'], 'Mage'),
+  // Cleric and Engineer: stubs.
   stat('c-lifesteal', [HUB], 'Cleric', { stat: 'lifesteal', add: 5 }),
   stat('c-hp', ['c-lifesteal'], 'Cleric', { stat: 'maxHp', add: 10 }),
   stat('e-defense', [HUB], 'Engineer', { stat: 'defense', add: 10 }),
   stat('e-hp', ['e-defense'], 'Engineer', { stat: 'maxHp', add: 10 }),
-
-  // Border zones, reached from either neighbour. Rogue/Archer: Dash, mobility and Momentum. Dash starts the Dash chain
-  // (small steps for one skill, splitting and rejoining at Flowing Dash); Unleash spends Momentum (placeholder).
-  major('dash', ['r-power', 'a-power'], ['Rogue', 'Archer'], COST.skill),
-  major('unleash', ['dash'], ['Rogue', 'Archer']),
-  step('dash-cut', ['dash'], ['Rogue', 'Archer']),
-  step('dash-edge', ['dash-cut'], ['Rogue', 'Archer']),
-  step('dash-reach', ['dash-cut'], ['Rogue', 'Archer']),
-  step('dash-flow', ['dash-edge', 'dash-reach'], ['Rogue', 'Archer']),
-  // Engineer/Warrior: bracing and holding ground.
-  major('brace', ['e-defense', 'w-hp'], ['Engineer', 'Warrior'], COST.skill),
-  // The other borders, one stub each. Warrior/Rogue: bleed and back attacks. Archer/Mage: explosions at range.
-  // Mage/Cleric: mana skills ((idea) mana as the second resource). Cleric/Engineer: wards.
-  stat('wr-crit', ['w-hp', 'r-power'], ['Warrior', 'Rogue'], { stat: 'critDamage', add: 20 }),
-  stat('am-power', ['a-power', 'm-power'], ['Archer', 'Mage'], { stat: 'power', add: 3 }),
-  stat('mc-lifesteal', ['m-power', 'c-lifesteal'], ['Mage', 'Cleric'], { stat: 'lifesteal', add: 5 }),
-  stat('ce-defense', ['c-lifesteal', 'e-defense'], ['Cleric', 'Engineer'], { stat: 'defense', add: 5 }),
 ];
 
 export const TREE = makeTree(NODES);

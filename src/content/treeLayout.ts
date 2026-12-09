@@ -1,57 +1,53 @@
 // Where each tree node is drawn, in tree units (about one node apart = 90). Layout only: the rules never read it,
-// so the tree's shape can change without touching them. Placeholder shape (D-103): the six directions around a ring,
-// centred on the trunk's last node, Warrior straight up and the rest clockwise; each border zone sits between its two
-// neighbours. The trunk runs in to the centre through the gap between Mage and Cleric.
+// so the tree's shape can change without touching them. Placeholder shape (D-103, D-105): the trunk is a short stem
+// in the middle, root at the bottom; the six directions fan out from its top around a ring, neighbours closer on
+// screen. No direction sits straight above or below the stem, so no link crosses it.
 
 export interface Spot {
   x: number;
   y: number;
 }
 
-/** Each direction's angle from straight up, clockwise, in degrees; a border sits halfway between its two. */
-export const ANGLE = { Warrior: 0, Rogue: 60, Archer: 120, Mage: 180, Cleric: 240, Engineer: 300 };
-const TRUNK_ANGLE = 210;
-const TRUNK_STEP = 65;
+/** Each direction's angle from straight up, clockwise, in degrees, seen from the middle. */
+export const ANGLE = { Warrior: 330, Rogue: 30, Archer: 90, Mage: 150, Cleric: 210, Engineer: 270 };
+const TRUNK_STEP = 55;
+/** How far out each direction's first node sits, and the step between nodes after it. */
+export const RING = { first: 280, step: 90 };
 
-/** `out` from the centre at an angle, and `side` across it (clockwise is +). */
+/** `out` from the middle at an angle, and `side` across it (clockwise is +). */
 export function polar(deg: number, out: number, side = 0): Spot {
   const a = (deg * Math.PI) / 180;
   return { x: Math.round(Math.sin(a) * out + Math.cos(a) * side), y: Math.round(-Math.cos(a) * out + Math.sin(a) * side) };
 }
 
-const ROGUE_ARCHER = 90;
-const ENGINEER_WARRIOR = 330;
+/** The `k`th node out along a direction (0 = its first), `side` across. */
+const at = (direction: keyof typeof ANGLE, k: number, side = 0) => polar(ANGLE[direction], RING.first + k * RING.step, side);
 
 export const LAYOUT = new Map<string, Spot>([
-  // The trunk, from the root in to the centre.
-  ...['root', 't-hp', 't-power', 'kick', 't-hp2', 't-power2'].map((id, i): [string, Spot] => [id, polar(TRUNK_ANGLE, (5 - i) * TRUNK_STEP)]),
-  ['w-hp', polar(ANGLE.Warrior, 150)],
-  ['w-defense', polar(ANGLE.Warrior, 240)],
-  ['r-power', polar(ANGLE.Rogue, 150)],
-  ['r-crit', polar(ANGLE.Rogue, 240)],
-  ['a-power', polar(ANGLE.Archer, 150)],
-  ['bow', polar(ANGLE.Archer, 240)],
-  ['pierce', polar(ANGLE.Archer, 330)],
-  ['m-power', polar(ANGLE.Mage, 150)],
-  ['m-lifesteal', polar(ANGLE.Mage, 240)],
-  ['reaper', polar(ANGLE.Mage, 330)],
-  ['c-lifesteal', polar(ANGLE.Cleric, 150)],
-  ['c-hp', polar(ANGLE.Cleric, 240)],
-  ['e-defense', polar(ANGLE.Engineer, 150)],
-  ['e-hp', polar(ANGLE.Engineer, 240)],
-  // Border zones.
-  ['dash', polar(ROGUE_ARCHER, 250)],
-  ['unleash', polar(ROGUE_ARCHER, 340, -70)],
-  ['dash-cut', polar(ROGUE_ARCHER, 340, 40)],
-  ['dash-edge', polar(ROGUE_ARCHER, 430, 0)],
-  ['dash-reach', polar(ROGUE_ARCHER, 430, 80)],
-  ['dash-flow', polar(ROGUE_ARCHER, 520, 40)],
-  ['brace', polar(ENGINEER_WARRIOR, 250)],
-  ['wr-crit', polar(30, 250)],
-  ['am-power', polar(150, 250)],
-  ['mc-lifesteal', polar(TRUNK_ANGLE, 400)],
-  ['ce-defense', polar(270, 250)],
+  // The trunk, a stem through the middle: the root at the bottom, the last node (where the directions start) at the top.
+  ...['root', 't-hp', 't-power', 'kick', 't-hp2', 't-power2'].map((id, i): [string, Spot] => [id, { x: 0, y: Math.round((2.5 - i) * TRUNK_STEP) }]),
+  ['w-hp', at('Warrior', 0)],
+  ['w-defense', at('Warrior', 1, -45)],
+  ['brace', at('Warrior', 1, 45)],
+  ['r-power', at('Rogue', 0)],
+  ['r-crit', at('Rogue', 1, -45)],
+  ['dash', at('Rogue', 1, 45)],
+  ['dash-cut', at('Rogue', 2, 45)],
+  ['dash-edge', at('Rogue', 3, 0)],
+  ['dash-reach', at('Rogue', 3, 90)],
+  ['dash-flow', at('Rogue', 4, 45)],
+  ['a-power', at('Archer', 0)],
+  ['bow', at('Archer', 1)],
+  ['pierce', at('Archer', 2)],
+  ['m-power', at('Mage', 0)],
+  ['unleash', at('Mage', 1, -45)],
+  ['m-lifesteal', at('Mage', 1, 45)],
+  ['reaper', at('Mage', 2, 45)],
+  ['c-lifesteal', at('Cleric', 0)],
+  ['c-hp', at('Cleric', 1)],
+  ['e-defense', at('Engineer', 0)],
+  ['e-hp', at('Engineer', 1)],
 ]);
 
-/** Where the tree screen opens and the Center button goes: the ring's centre, trunk included. */
-export const HOME: Spot = { x: 0, y: 60 };
+/** Where the tree screen opens and the Center button goes: the middle. */
+export const HOME: Spot = { x: 0, y: 0 };

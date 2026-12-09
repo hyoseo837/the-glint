@@ -10,8 +10,7 @@ Use these terms consistently in code, docs and conversation.
   - **Major node** (big node): changes a rule.
 - **Root**: where every character starts on the tree: empty, so a new character has Step and Punch.
 - **Trunk**: the shared start of the tree, before the ring of directions: two free stat nodes, Kick, two more stat nodes.
-- **Ring**: the six directions around the trunk, each next to two neighbours: Warrior, Rogue, Archer, Mage, Cleric, Engineer.
-- **Border zone**: the nodes between two neighbouring directions, blending both; reached from either side, never leading into the next direction.
+- **Ring**: how the six directions are drawn around the trunk: Warrior, Rogue, Archer, Mage, Cleric, Engineer. Neighbours are only closer on screen; nothing links two directions.
 - **Node keyword**: a term inside a node's description (e.g. Dash, Momentum, Explosion), from one list and written the same way everywhere. Hovering it in a pinned card lights up every node that has it, and shows a one-line definition. Not an action keyword.
 - **Character**: one saved tree and its meta points. Trying a different build means a new character.
 - **Meta points**: earned by runs, spent on nodes.

@@ -98,6 +98,7 @@ export function preview(battle: Battle, choice: Choice): Outcome {
     if (e.type !== 'hit' && e.type !== 'strike') continue;
     if (e.type === 'strike' && (e.kind === 'blast' || e.kind === 'mark')) out.booms++;
     if (e.type === 'hit' && e.unitId === choice.unitId) out.dazed += e.hits.filter((h) => !h.killed && h.statuses.includes('dazed')).length;
+    if (e.type === 'strike' && e.unitId === choice.unitId && !e.hits[0]?.killed && e.statuses?.includes('dazed')) out.dazed++;
     for (const h of e.hits) {
       if (h.unitId === choice.unitId) out.hpLost += h.damage;
       else out.dealt[h.unitId] = (out.dealt[h.unitId] ?? 0) + h.damage;

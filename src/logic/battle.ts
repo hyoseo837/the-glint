@@ -379,8 +379,8 @@ export type TickEvent =
   | { type: 'hit'; unitId: string; actionId: string; tiles: Hex[]; hits: HitResult[]; healed: number }
   /** A status doing something at tick end (e.g. bleed damage). */
   | { type: 'status'; unitId: string; status: StatusId; pos: Hex; damage: number; killed: boolean }
-  /** Damage from something other than the hit itself (a blast, a collision, ...), by `unitId`. `pos`: where it exploded. */
-  | { type: 'strike'; unitId: string; kind: StrikeKind; tiles: Hex[]; hits: Struck[]; pos?: Hex }
+  /** Damage from something other than the hit itself (a blast, a collision, ...), by `unitId`. `pos`: where it exploded. `statuses`: what a slam put on the unit pushed (shown at the impact). */
+  | { type: 'strike'; unitId: string; kind: StrikeKind; tiles: Hex[]; hits: Struck[]; pos?: Hex; statuses?: StatusId[] }
   /** HP a trigger gave `unitId`. */
   | { type: 'heal'; unitId: string; pos: Hex; amount: number };
 
@@ -451,8 +451,13 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
     if (!isFree(battle, next)) {
       const other = unitAt(battle, next);
       const slammed = other?.team === victim.team ? [victim, other] : [victim];
-      if (!other && effect.wallStatuses) result.statuses.push(...afflict(battle, victim, effect.wallStatuses));
+      const wall = !other && effect.wallStatuses ? afflict(battle, victim, effect.wallStatuses) : [];
+      const at = out.length;
       if (effect.collide) strike(battle, attacker, 'slam', slammed, (v) => hitDamage(effect.collide!, attacker.stats, v.stats, false), [], out);
+      // Statuses from hitting something belong to the impact, so they show after the slide.
+      const slam = out[at];
+      if (slam?.type === 'strike') slam.statuses = wall;
+      else result.statuses.push(...wall);
       explodeAt(battle, attacker, next, out);
       break;
     }

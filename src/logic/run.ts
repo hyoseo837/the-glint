@@ -24,6 +24,8 @@ export interface ActConfig {
   healFraction: number;
   /** Encounter names to draw from for each fight tier. */
   encounters: Record<FightTier, string[]>;
+  /** The floors (counted from 1, both ends included) an encounter can be met on; unlisted: any floor (D-106). */
+  encounterFloors?: Record<string, [number, number]>;
   /** XP and gold for winning a fight of each tier. */
   rewards: Record<FightTier, { xp: number; gold: number }>;
 }
@@ -103,7 +105,14 @@ export function generateMap(rng: Rng, act: ActConfig): Room[] {
 
   // Each pool is shuffled once and dealt out by position, so a route rarely meets the same fight twice in a row.
   const pools = { fight: shuffled(rng, act.encounters.fight), elite: shuffled(rng, act.encounters.elite), boss: shuffled(rng, act.encounters.boss) };
-  const deal = (tier: FightTier, floor: number, col: number) => pools[tier][(floor * 2 + col) % pools[tier].length]!;
+  const fits = (floor: number) => (name: string) => {
+    const [from, to] = act.encounterFloors?.[name] ?? [1, Infinity];
+    return floor + 1 >= from && floor + 1 <= to;
+  };
+  const deal = (tier: FightTier, floor: number, col: number) => {
+    const pool = pools[tier].filter(fits(floor));
+    return pool[(floor * 2 + col) % pool.length]!;
+  };
   const cells = [...used].sort((a, b) => a - b);
   const idOf = new Map(cells.map((c, i) => [c, i]));
   const bossId = cells.length;

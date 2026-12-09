@@ -622,7 +622,7 @@ Status: Active
 - **Replaces:** D-090's all depths open from the start and its "a lost run pays nothing, except at depth 1"; D-089's free choice of any depth.
 
 ### D-103 · 2026-12-09 · The tree is a ring with border zones; a short trunk
-Status: Active
+Status: Active (border zones, links between neighbouring directions, where Dash, Brace and Unleash sit, and the layout superseded by D-105)
 - **Decision:**
   - **Shape:** the six directions sit around a ring, in this order: Warrior → Rogue → Archer → Mage → Cleric → Engineer → back to Warrior (placeholder names). Opposites (Warrior/Mage, Rogue/Cleric, Archer/Engineer) are far apart and costly to mix.
   - **Border zones:** between each pair of neighbours, a zone of in-between nodes that blend both playstyles, reachable from either neighbour by different paths. Themes (placeholders): Warrior/Rogue bleed and back attacks; Rogue/Archer Dash, mobility and Momentum; Archer/Mage explosions at range; Mage/Cleric mana skills *(idea: mana is the second resource)*; Cleric/Engineer wards; Engineer/Warrior bracing and holding ground. The Warrior/Rogue, Archer/Mage and Cleric/Engineer themes were Claude's proposals, approved.
@@ -644,3 +644,30 @@ Status: Active
   - Bots (casual / careful), 60 runs each: a new character (Step and Punch) wins 0% / 0% and earns 1.6 / 1.9 points a run (never less than 1); with the free nodes and Kick, 2% / 27%; the whole trunk, 2% / 40%; the trunk with Rogue's +2 Power and Dash, 47% / 100%; the trunk, Brace and Warrior's +10 Max HP, 0% / 53%; the trunk, Archer's +2 Power, Dash and Unleash, 98% / 100%; the trunk and the whole Dash chain, 60% / 100%; the trunk, Archer's +2 Power, Bow and Piercing, 58% / 98%. Not tuned; the user judges by playing.
 - **Why:** the easy first runs taught little and felt bland; the user wants a hard game where the tree visibly makes you stronger.
 - **Replaces:** D-100 (tutorial fights and the ramp), D-097's easing, D-098's "per room the hero gets through" (the room you fall in now pays too), and Kick hitting the three tiles in front.
+
+### D-105 · 2026-12-09 · No border zones: each direction gives its own skills; the trunk sits in the middle
+Status: Active
+- **Decision:**
+  - **No border zones.** Each direction gives its own skills: Dash and its chain move into Rogue, Brace into Warrior, Unleash into Mage, all placeholders. Mixing directions means investing in two directions from the trunk.
+  - **No links between directions.** Paths may still split and merge, but only inside one direction. Keywords and their glow stay the hint for combos.
+  - **The ring is only on screen:** the directions stay arranged around a ring, the trunk in the middle; neighbours are just closer.
+  - **Layout:** the trunk is a short upright stem in the middle of the screen, root at the bottom, and the six directions open outward from its top in every direction (Warrior up-left, the rest clockwise). Layout only; rules unchanged.
+  - Border zones stay in `open-questions.md` as an *(idea)* that was tried, in case they fit once the tree has many more nodes.
+- **Why:** the goal is that every player ends up with a different build. Preset in-between zones push everyone toward the same blends, especially with Dash and Unleash sitting there. Mixing should come from picking from two directions. The trunk stuck out from the ring and looked awkward.
+- **Replaces:** D-103's border zones, links between neighbouring directions, Dash/Unleash/Brace in border zones, and its layout (the ring centred on the trunk's last node, the trunk running in through a gap).
+
+### D-106 · 2026-12-09 · Normal fights ramp up by floor
+Status: Active
+- **Decision:**
+  - Every run's normal fights get harder floor by floor, in step with level-ups. The same for every run and every character, by floor: not tied to the tree, not hidden easing, and enemies still don't scale with the character (D-089).
+  - Claude's curve: four new three-enemy fights (Scouts, Lookouts, Goblin pack, Flail pair) on floors 1–3; Patrol and Chains (five enemies) on 3–6; Brute gang on 4–7; Archers and Ambush (six) on 5–8; Ambush of seven on 7–9; Ambush of eight on 8–9. Level-ups come around floors 2, 5 and 9. Each fight carries its floor range; the map deals each fight room only fights that fit its floor.
+  - Elites and the boss are unchanged. Bots: most losses are now to the elites, which can come from floor 3; whether they feel out of place is an open question for the user.
+- **Why:** the user's call: the first floors should be gentler and the run should climb, by floor rather than by character.
+
+### D-107 · 2026-12-09 · Knockback plays as a chain
+Status: Active
+- **Decision:**
+  - A push plays in order: the hit lands and its damage shows where it landed; the pushed unit slides along its path at a steady speed; if it hits a rock, a keg, the edge or another enemy, the impact plays (a burst where they meet, a squash into the blocker, a shake) and only then the collision damage shows (on both enemies if it hit one), with Dazed; a keg then explodes in its own beat.
+  - Inside the existing playback limits (each team's part of a turn fits 0.9 seconds) and skippable with a tap. Placeholder motion; real art later.
+  - Claude's calls: the slide takes about 0.18 seconds and the impact beat 0.2; the Dazed from hitting something is recorded on the collision, not the kick, so it shows at the impact; the "knocked back" text is dropped, since the slide shows it.
+- **Why:** the user's request: the kick and collision damage showed together, so it didn't read as being pushed into something. Kick is the first skill every player gets, so it must feel punchy.

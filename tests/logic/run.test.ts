@@ -219,3 +219,12 @@ test('fights are dealt so that a room never leads to the same fight', () => {
     for (const r of rooms) for (const n of r.next) if (r.type === 'fight' && rooms[n]!.type === 'fight') assert.notEqual(rooms[n]!.encounter, r.encounter, `seed ${seed}`);
   }
 });
+
+test('normal fights are dealt by floor: easy ones low down, hard ones near the boss', () => {
+  const ramp: ActConfig = { ...act, encounters: { ...act.encounters, fight: ['easy', 'mid', 'hard'] }, encounterFloors: { easy: [1, 3], mid: [3, 6], hard: [7, 9] } };
+  for (const seed of SEEDS.slice(0, 50))
+    for (const room of generateMap(createRng(seed), ramp).filter((r) => r.type === 'fight')) {
+      const [from, to] = ramp.encounterFloors![room.encounter!]!;
+      assert.ok(room.floor + 1 >= from && room.floor + 1 <= to, `${room.encounter} on floor ${room.floor + 1}`);
+    }
+});

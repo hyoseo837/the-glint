@@ -82,7 +82,7 @@ export interface Build {
 }
 
 export const BUILDS: Build[] = [
-  // Skills the tree gives: Kick on the trunk; Dash, Unleash (Rogue/Archer border) and Brace (Engineer/Warrior border).
+  // Skills the tree gives: Kick on the trunk; Dash (Rogue), Brace (Warrior), Unleash (Mage).
   // Keyword terms (src/content/keywords.ts) are written exactly as listed there, so they link nodes.
   { id: 'kick', name: 'Kick', text: 'Kicks one enemy next to you for 10, with Knockback 2. If it hits something, 20 more. Into a rock, a Keg or the edge: Dazed (a Keg also makes an Explosion). Into another enemy: that one takes 20 too. Ready every fourth turn.', adds: KICK },
   { id: 'dash', name: 'Dash', text: 'Spend 2 Momentum: Dash 2 tiles in a straight line, through enemies. Hitting and being hit earn Momentum.', adds: DASH },
@@ -195,6 +195,8 @@ export interface Fight {
   first?: boolean;
   /** Which run rooms it's fought in. None: practice only. */
   tier?: FightTier;
+  /** The floors (from 1, both ends included) it can be met on, so fights grow harder as the run climbs (D-106). */
+  floors?: [number, number];
   hero: At;
   enemies: Partial<Record<Kind, At[]>>;
   rocks: At[];
@@ -217,13 +219,18 @@ export const FIGHTS: Fight[] = [
     rocks: [[6, 2], [5, 6]],
     kegs: [[8, 4]],
   },
-  { name: 'Patrol', note: '', tier: 'fight', ...SIDE, enemies: { goblin: [[7, 3], [7, 4], [6, 5], [8, 4]], archer: [[10, 2]] } },
-  { name: 'Archers', note: '', tier: 'fight', ...SIDE, enemies: { archer: [[10, 2], [8, 6], [9, 4]], goblin: [[7, 3], [7, 4], [6, 5]] } },
-  { name: 'Chains', note: '', tier: 'fight', ...SIDE, enemies: { flailer: [[8, 2], [7, 6], [9, 4]], goblin: [[7, 4], [7, 3]] } },
-  { name: 'Brute gang', note: '', tier: 'fight', ...SIDE, enemies: { brute: [[9, 3]], goblin: [[7, 3], [7, 4], [6, 5]] } },
-  { name: 'Ambush', note: '', tier: 'fight', ...CENTER, enemies: AMBUSH },
-  { name: 'Ambush of seven', note: '', tier: 'fight', ...CENTER, enemies: { ...AMBUSH, flailer: [[8, 4]] } },
-  { name: 'Ambush of eight', note: '', tier: 'fight', ...CENTER, enemies: { ...AMBUSH, flailer: [[8, 4]], goblin: [...AMBUSH.goblin!, [3, 3]] } },
+  // Normal fights by floor: three enemies low down, up to eight near the boss, in step with level-ups (D-106).
+  { name: 'Scouts', note: '', tier: 'fight', floors: [1, 3], ...SIDE, enemies: { goblin: [[7, 3], [7, 4]], archer: [[10, 2]] } },
+  { name: 'Lookouts', note: '', tier: 'fight', floors: [1, 3], ...SIDE, enemies: { archer: [[10, 2], [9, 5]], goblin: [[7, 4]] } },
+  { name: 'Goblin pack', note: '', tier: 'fight', floors: [1, 3], ...SIDE, enemies: { goblin: [[7, 3], [7, 4], [6, 5]] } },
+  { name: 'Flail pair', note: '', tier: 'fight', floors: [1, 3], ...SIDE, enemies: { flailer: [[8, 2], [8, 6]], goblin: [[7, 4]] } },
+  { name: 'Patrol', note: '', tier: 'fight', floors: [3, 6], ...SIDE, enemies: { goblin: [[7, 3], [7, 4], [6, 5], [8, 4]], archer: [[10, 2]] } },
+  { name: 'Chains', note: '', tier: 'fight', floors: [3, 6], ...SIDE, enemies: { flailer: [[8, 2], [7, 6], [9, 4]], goblin: [[7, 4], [7, 3]] } },
+  { name: 'Brute gang', note: '', tier: 'fight', floors: [4, 7], ...SIDE, enemies: { brute: [[9, 3]], goblin: [[7, 3], [7, 4], [6, 5]] } },
+  { name: 'Archers', note: '', tier: 'fight', floors: [5, 8], ...SIDE, enemies: { archer: [[10, 2], [8, 6], [9, 4]], goblin: [[7, 3], [7, 4], [6, 5]] } },
+  { name: 'Ambush', note: '', tier: 'fight', floors: [5, 8], ...CENTER, enemies: AMBUSH },
+  { name: 'Ambush of seven', note: '', tier: 'fight', floors: [7, 9], ...CENTER, enemies: { ...AMBUSH, flailer: [[8, 4]] } },
+  { name: 'Ambush of eight', note: '', tier: 'fight', floors: [8, 9], ...CENTER, enemies: { ...AMBUSH, flailer: [[8, 4]], goblin: [...AMBUSH.goblin!, [3, 3]] } },
   {
     name: 'Horde',
     note: 'easy',

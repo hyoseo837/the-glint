@@ -10,12 +10,11 @@ export interface TreeNode {
   kind: 'root' | 'minor' | 'major';
   /**
    * Its inward neighbours, closer to the root: owning any one of them opens it. Links only point outward, so owning
-   * a node never opens one closer to the root. Several parents: paths that merge, e.g. a border node reached from
-   * either neighbouring direction (D-103).
+   * a node never opens one closer to the root. Several parents: paths that merge, only inside one direction (D-105).
    */
   parents?: string[];
-  /** None: the shared trunk. One: a direction. Two neighbours on the ring: the border zone between them. */
-  directions?: string[];
+  /** Which direction it belongs to; none on the shared trunk. */
+  direction?: string;
   /** Meta points to pick it. */
   cost: number;
   /** Stat changes. */
@@ -113,30 +112,22 @@ export function runPoints(run: Run, abandoned = false): number {
 }
 
 /**
- * Everything wrong with a tree, as sentences (empty: fine): one root, unique ids, real parents, directions on the
- * `ring` (a border between two neighbours), links that keep their parent's directions (so a border never leads into the
- * next direction and far directions never meet), no border straight off the trunk, every node reachable from the root
- * with no loop of parents, every build known, every node placed.
+ * Everything wrong with a tree, as sentences (empty: fine): one root, unique ids, real parents, no links between
+ * directions, every node reachable from the root with no loop of parents, every build known, every node placed.
  */
-export function treeProblems(nodes: TreeNode[], ring: readonly string[], builds: Set<string>, layout: Map<string, unknown>): string[] {
+export function treeProblems(nodes: TreeNode[], builds: Set<string>, layout: Map<string, unknown>): string[] {
   const problems: string[] = [];
   const tree = makeTree(nodes);
   if (tree.size !== nodes.length) problems.push('duplicate node ids');
   const roots = nodes.filter((n) => n.kind === 'root');
   if (roots.length !== 1) problems.push(`${roots.length} roots`);
-  const on = (d: string) => ring.indexOf(d);
   for (const n of nodes) {
     if (n.kind !== 'root' && !n.parents?.length) problems.push(`${n.id}: no parent`);
-    const dirs = n.directions ?? [];
-    if (dirs.some((d) => on(d) < 0) || dirs.length > 2) problems.push(`${n.id}: directions not on the ring`);
-    else if (dirs.length === 2 && ![1, ring.length - 1].includes(Math.abs(on(dirs[0]!) - on(dirs[1]!)))) problems.push(`${n.id}: a border between directions that aren't neighbours`);
     for (const p of n.parents ?? []) {
       const parent = tree.get(p);
-      const from = parent?.directions ?? [];
       if (!parent) problems.push(`${n.id}: no parent ${p}`);
-      // Outward, a node keeps its parent's directions: trunk to anything, a direction to itself or a border with it.
-      else if (!from.every((d) => dirs.includes(d))) problems.push(`${n.id}: linked to ${p} in another direction`);
-      else if (dirs.length === 2 && from.length === 0) problems.push(`${n.id}: a border straight off the trunk`);
+      // The trunk leads into every direction; a direction never leads anywhere else.
+      else if (parent.direction && parent.direction !== n.direction) problems.push(`${n.id}: linked to ${p} in another direction`);
     }
     if (n.build && !builds.has(n.build)) problems.push(`${n.id}: no build ${n.build}`);
     if (!layout.has(n.id)) problems.push(`${n.id}: no position`);

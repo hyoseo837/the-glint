@@ -15,7 +15,7 @@ import { type Run, buyPotion, currentRoom, enterRoom, finishFight, heroStats, le
 import { type Character, type Tree, type TreeNode, canPick, canRefund, heroFrom, isPicked, isReachable, lockPicks, makeTree, newCharacter, pick, refund, runPoints } from './logic/tree.ts';
 import { MAX_MOMENTUM } from './logic/triggers.ts';
 import { type Choice, type Outcome, choiceTile, enemiesDecide, legalChoices, preview, startChoices } from './logic/turn.ts';
-import { boom, enemyStrike, heroStrike } from './render/brawlMotion.ts';
+import { boom, enemyStrike, heroStrike, impact } from './render/brawlMotion.ts';
 import { type BrawlHandles, type Tap, drawBrawl } from './render/brawlView.ts';
 import { tileCenter } from './render/board.ts';
 import { hoverableElement } from './render/hover.ts';
@@ -364,6 +364,14 @@ function feedback(events: TickEvent[], link = 0): void {
     if (e.type !== 'hit' && e.type !== 'strike') continue;
     const hurt = e.hits.filter((h) => h.unitId === HERO_ID).reduce((sum, h) => sum + h.damage, 0);
     if (e.type === 'strike' && e.pos) boom(fxLayer, app.ticker, e.pos);
+    if (e.type === 'strike' && e.kind === 'slam') {
+      // A push that hits something: its own beat, right as the slide arrives (D-107).
+      const pushed = e.hits[0]!;
+      const kicker = battle.units.find((u) => u.id === e.unitId);
+      if (kicker) impact(fxLayer, app.ticker, battle.units.find((u) => u.id === pushed.unitId), pushed.pos, kicker.pos);
+      shake(8);
+      continue;
+    }
     // Each explosion in a chain shakes a little harder than the last.
     shake(Math.min(12, hurt ? 3 + hurt / 5 : isBoom(e) ? 5 + link : 4));
   }

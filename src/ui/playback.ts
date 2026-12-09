@@ -9,21 +9,24 @@ export interface Beat {
   ms: number;
 }
 
-const MS = { move: 60, miss: 100, hit: 160, boom: 120 };
+/** `knock`: a hit that pushes someone holds for the slide; `slam`: the impact after it. */
+const MS = { move: 60, miss: 100, hit: 160, knock: 190, slam: 200, boom: 120 };
 /** However much happens, one team's part of a turn never takes longer than this. */
 export const MAX_MS = { player: 900, enemy: 900 };
 
 export const isBoom = (e: TickEvent) => e.type === 'strike' && (e.kind === 'blast' || e.kind === 'mark');
+const isSlam = (e: TickEvent) => e.type === 'strike' && e.kind === 'slam';
 
-/** Splits each action into beats: the action itself, then each explosion it sets off. */
+/** Splits each action into beats: the action itself, then each impact and explosion it sets off. */
 export function plan(actions: TickEvent[][], maxMs: number): Beat[][] {
   const out = actions.map((events) => {
     const beats: Beat[] = [{ events: [], ms: 0 }];
     for (const e of events) {
       let beat = beats.at(-1)!;
-      if (isBoom(e) && beat.events.length > 0) beats.push((beat = { events: [], ms: 0 }));
+      if ((isBoom(e) || isSlam(e)) && beat.events.length > 0) beats.push((beat = { events: [], ms: 0 }));
       beat.events.push(e);
-      const ms = isBoom(e) ? MS.boom : e.type === 'move' ? MS.move : e.type === 'hit' ? (e.hits.length ? MS.hit : MS.miss) : 0;
+      const knocked = e.type === 'hit' && e.hits.some((h) => h.knockedTo);
+      const ms = isBoom(e) ? MS.boom : isSlam(e) ? MS.slam : knocked ? MS.knock : e.type === 'move' ? MS.move : e.type === 'hit' ? (e.hits.length ? MS.hit : MS.miss) : 0;
       beat.ms = Math.max(beat.ms, ms);
     }
     return beats;

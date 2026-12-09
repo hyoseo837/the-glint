@@ -3,21 +3,11 @@
 ## The tree
 
 - **The core of build-crafting:** one large tree. No class lock: a character is whatever the player picks (D-096).
-- **Target scale:** Path of Exile-sized, on the order of a thousand nodes, most of them small. Built today: the structure and a handful of placeholder nodes; the screen and the rules are meant to hold at that size without a rewrite (checked with a made-up 1,092-node tree).
-- **Shape (D-103):** an empty root, a short shared **trunk**, then **six directions around a ring**, in this order: Warrior → Rogue → Archer → Mage → Cleric → Engineer → back to Warrior. Opposites (Warrior/Mage, Rogue/Cleric, Archer/Engineer) are far apart and costly to mix. Near the root the tree stays simple, so a new player isn't overwhelmed. Layout (placeholder data): the ring is centred on the trunk's last node, Warrior straight up, the rest clockwise; the trunk runs in through the gap between Mage and Cleric.
-- **Border zones:** between each pair of neighbouring directions, a zone of in-between nodes that blend both playstyles. A border node can be reached from either neighbour, by different paths. Themes (placeholders):
-
-  | Border | Theme |
-  |---|---|
-  | Warrior/Rogue | Bleed and back attacks |
-  | Rogue/Archer | Dash, mobility and Momentum |
-  | Archer/Mage | Explosions at range |
-  | Mage/Cleric | Mana skills *(idea: mana is the second resource, different from Momentum)* |
-  | Cleric/Engineer | Wards: placed things that heal you or weaken enemies nearby |
-  | Engineer/Warrior | Bracing and holding ground |
-
-- **Picking:** every link points outward from the root. A node can be picked only if one of its inward neighbours (closer to the root) is owned, and it costs meta points. Owning an outer node never opens an inner one, so you can't pass through a border zone into the next direction. Paths may merge (several inward neighbours); nothing links back inward. Links never join directions that aren't neighbours. `treeProblems` checks all of this.
-- **Keywords** are words inside a node's description, not a separate tag list (D-101). In "Dash hits every enemy it passes", **Dash** is a keyword, highlighted in the card. Hovering a highlighted keyword in a pinned card lights up every node whose description has that word, so combos across directions are hints the player discovers, not paths laid out. A one-line definition of the keyword shows below the card (like Slay the Spire's).
+- **Target scale:** Path of Exile-sized, on the order of a thousand nodes, most of them small. Built today: the structure and a handful of placeholder nodes; the screen and the rules are meant to hold at that size without a rewrite (checked with a made-up 1,164-node tree).
+- **Shape (D-103, D-105):** an empty root, a short shared **trunk**, then **six directions around a ring**, in this order: Warrior → Rogue → Archer → Mage → Cleric → Engineer → back to Warrior. The ring is only how they're drawn: neighbours sit closer on screen, opposites (Warrior/Mage, Rogue/Cleric, Archer/Engineer) far apart. Near the root the tree stays simple, so a new player isn't overwhelmed. Layout (placeholder data): the trunk is a short upright stem in the middle of the screen, root at the bottom; all six directions grow out of its top, spread evenly around it, Warrior up-left and the rest clockwise.
+- **Each direction gives its own skills.** Nothing links two directions, and there are no in-between zones. Mixing playstyles means investing in two directions from the trunk, so every player's blend comes from their own picks.
+- **Picking:** every link points outward from the root. A node can be picked only if one of its inward neighbours (closer to the root) is owned, and it costs meta points. Owning an outer node never opens an inner one. Paths may split and merge again (several inward neighbours), but only inside one direction; nothing links back inward. `treeProblems` checks all of this.
+- **Keywords** are words inside a node's description, not a separate tag list (D-101). In "Dash hits every enemy it passes", **Dash** is a keyword, highlighted in the card. Hovering a highlighted keyword in a pinned card lights up every node whose description has that word, so combos across directions are hints the player discovers (the only thing tying directions together), not paths laid out. A one-line definition of the keyword shows below the card (like Slay the Spire's).
   - **One list of terms** (`src/content/keywords.ts`), each written exactly the same way everywhere (capitalized, e.g. Momentum, Knockback, Dazed, Keg, Explosion, Projectile, Max HP). A node with the right words is linked; nothing else to fill in. A test fails if a node writes a term another way (e.g. "projectile").
   - *(idea)* Search by keyword, and a preview of the path to a node.
 - **Everything picked is always on.** Nodes are never switched off.
@@ -30,9 +20,9 @@
 - **Nodes never make other nodes useless.** Picks are permanent and always on, so every pick only adds.
 - Built placeholders, to prove each kind (`src/content/tree.ts`):
   - **Trunk:** +5 Max HP (free) → +1 Power (free) → **Kick** (1 point) → +10 Max HP → +2 Power, where the ring opens. A new character has only Step and Punch, and can pick something on the first look at the tree. Kick is the only basic skill.
-  - **Stat nodes** in every direction (+10 Max HP, +2 Power, +10 Defense, +5% Lifesteal, +20 Crit Damage), and one stub in each border zone without other content.
-  - **Rogue/Archer border:** Dash (reached from Rogue's or Archer's first node), then Unleash (a placeholder, to be redesigned as a Momentum spender) and the Dash chain: Cutting Dash (Dash hits enemies it passes for 10) → Sharp Dash (10 more) and Long Dash (3 tiles), which rejoin at Flowing Dash (each enemy hit gives 1 Momentum).
-  - **Engineer/Warrior border:** Brace.
+  - **Stat nodes** in every direction (+10 Max HP, +2 Power, +10 Defense, +5% Lifesteal, +20 Crit Damage).
+  - **Rogue:** Dash (after Rogue's first node), then the Dash chain: Cutting Dash (Dash hits enemies it passes for 10) → Sharp Dash (10 more) and Long Dash (3 tiles), which rejoin at Flowing Dash (each enemy hit gives 1 Momentum).
+  - **Warrior:** Brace. **Mage:** Unleash (a placeholder, to be redesigned as a Momentum spender).
   - **Placeholders, to be split into small nodes later:** Bow (a weapon: replaces Punch with Arrow Shot) and Piercing (a tag modifier) in Archer; Reaper (a rule change: kills explode) in Mage.
 - The prototype's other powers (Sword, Stunning Blow, Thorns, Wind, Fire Staff, Arcane Mark, Mines, Engine, Breaker) are off the tree; each will be split into small nodes.
 
@@ -45,7 +35,7 @@
 
 ## Directions
 
-Placeholders; names and details will change (D-096): **Warrior, Rogue, Archer, Mage, Cleric, Engineer**, in ring order. Today only Kick, the Rogue/Archer border, Brace and the three placeholders do anything new; the rest are stub routes with a stat node or two.
+Placeholders; names and details will change (D-096): **Warrior, Rogue, Archer, Mage, Cleric, Engineer**, in ring order. Today only Kick, Dash and its chain (Rogue), Brace (Warrior), Unleash (Mage) and the three placeholders do anything new; the rest are stub routes with a stat node or two.
 - *(idea)* Folklore names once the theme is set, to go with the Korean folklore bosses: Mudang (shaman) for Cleric, Blacksmith for Engineer/Summoner, a scholar-official for Mage. The game keeps the English placeholders for now.
 
 - Each direction should eventually have about 3-4 routes with clearly different playstyles. *(ideas)*
@@ -55,8 +45,12 @@ Placeholders; names and details will change (D-096): **Warrior, Rogue, Archer, M
   - Cleric: debuffs and healing.
   - Mage: ranged area damage, high damage, low defense.
   - Engineer: placing things (traps, barricades, turrets, or summons). Whether this stays one direction is undecided.
-- A mature character is a main + sub mix (e.g. Warrior 4 / Cleric 2), like dual Pokémon types. Mixing multiplies variety without adding more classes. Mixing neighbours goes through their border zone; mixing opposites means two separate long paths from the trunk.
+- A mature character is a main + sub mix (e.g. Warrior 4 / Cleric 2), like dual Pokémon types. Mixing multiplies variety without adding more classes. Any mix means two separate paths from the trunk; neighbours are only closer on screen.
 - **How strong nodes can be:** a big node with the small ones around it is worth about one depth (`run.md`).
+
+## Ideas tried
+
+- *(idea, tried and removed, D-105)* **Border zones:** preset in-between nodes between neighbouring directions, reachable from either side. Removed because they push everyone toward the same blends (especially with Dash and Unleash sitting there), while mixing should come from picking from two directions. May fit better once the tree has many more nodes.
 
 ## Characters
 

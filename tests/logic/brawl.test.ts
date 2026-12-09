@@ -10,6 +10,7 @@ import { hexBoard, hexToward } from '../../src/logic/hex.ts';
 import { hexKey, walkDistances } from '../../src/logic/path.ts';
 import { createRng, pick } from '../../src/logic/random.ts';
 import { type Choice, enemiesDecide, legalChoices, preview, resolveTurn } from '../../src/logic/turn.ts';
+import { MAX_MS, plan } from '../../src/ui/playback.ts';
 
 const at = (q: number, r: number) => ({ q, r });
 const club: ActionDef = { id: 'club', windup: 0, active: 1, recovery: 1, effect: { type: 'hit', powerPercent: 100, pattern: [at(1, 0), at(2, 0)] } };
@@ -117,6 +118,15 @@ test('kicked into a rock: hurt, dazed, and hit half again as hard', () => {
   assert.deepEqual(hps(b), [70]); // 10 + 20
   resolveTurn(b, [pickChoice(b, 'punch', 0)]);
   assert.deepEqual(hps(b), [40]);
+});
+
+test('a kick into a keg plays as a chain: the kick and slide, then the impact and daze, then the explosion', () => {
+  const b = arena([[6, 4]], [], [], [keg(8, 4)]);
+  const beats = plan([resolveTurn(b, [pickChoice(b, 'kick', 0)]).filter((e) => e.type !== 'move')], MAX_MS.player)[0]!;
+  const kinds = beats.map((beat) => beat.events.map((e) => (e.type === 'strike' ? e.kind : e.type)).join('+'));
+  assert.deepEqual(kinds, ['hit', 'slam', 'blast']);
+  const slam = beats[1]!.events[0]!;
+  assert.ok(slam.type === 'strike' && slam.statuses?.includes('dazed'));
 });
 
 test('kegs explode when punched or kicked into, hurt only enemies, and set each other off', () => {

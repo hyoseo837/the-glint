@@ -43,7 +43,7 @@ export function nodeName(n: TreeNode): string {
 /** What a tree node does. `picked`: the builds the character already has, so a weapon says what it replaces. */
 export function nodeCard(n: TreeNode, picked: string[]): Card {
   const build = BUILDS.find((b) => b.id === n.build);
-  const size = n.kind === 'root' ? 'Where every character starts' : `${n.kind === 'major' ? 'Big node' : 'Small node'} · ${n.directions?.join(' / ') ?? 'trunk'}`;
+  const size = n.kind === 'root' ? 'Where every character starts' : `${n.kind === 'major' ? 'Big node' : 'Small node'} · ${n.direction ?? 'trunk'}`;
   return {
     title: nodeName(n),
     lines: [

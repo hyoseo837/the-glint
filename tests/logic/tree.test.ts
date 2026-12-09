@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { ACT_1 } from '../../src/content/acts.ts';
 import { BUILDS, FIGHTS, HERO_ID, HERO_STATS, createBrawl } from '../../src/content/brawl.ts';
 import { GROWTH } from '../../src/content/growth.ts';
-import { DIRECTIONS, NODES, TREE, TRUNK } from '../../src/content/tree.ts';
+import { NODES, TREE, TRUNK } from '../../src/content/tree.ts';
 import { keywordsIn, misspelledKeywords, splitKeywords } from '../../src/content/keywords.ts';
 import { LAYOUT } from '../../src/content/treeLayout.ts';
 import { nodeText } from '../../src/ui/cards.ts';
@@ -14,43 +14,21 @@ import { type TreeNode, canPick, canRefund, heroFrom, lockPicks, makeTree, newCh
 
 const buildIds = new Set(BUILDS.map((b) => b.id));
 
-test('the tree is sound: one root, real links that point outward and keep their directions, everything reachable and placed', () => {
-  assert.deepEqual(treeProblems(NODES, DIRECTIONS, buildIds, LAYOUT), []);
+test('the tree is sound: one root, real links, no links between directions, everything reachable and placed', () => {
+  assert.deepEqual(treeProblems(NODES, buildIds, LAYOUT), []);
 });
 
 test('a thousand nodes pass the same checks', () => {
   const { nodes, layout } = stressTree();
   assert.ok(nodes.length >= 1000, `${nodes.length}`);
-  assert.deepEqual(treeProblems(nodes, DIRECTIONS, buildIds, layout), []);
+  assert.deepEqual(treeProblems(nodes, buildIds, layout), []);
 });
 
 test('the checks catch a broken tree', () => {
-  const n = (id: string, parents: string[], ...directions: string[]): TreeNode => ({ id, kind: 'minor', parents, cost: 2, ...(directions.length ? { directions } : {}) });
-  const bad = [
-    { id: 'r', kind: 'root', cost: 0 } as TreeNode,
-    n('a', ['r'], 'Mage'),
-    n('b', ['a', 'c'], 'Archer'),
-    n('c', ['r'], 'Archer'),
-    n('ma', ['a', 'c'], 'Mage', 'Archer'),
-    n('through', ['ma'], 'Archer'),
-    n('far', ['a'], 'Mage', 'Warrior'),
-    n('cut', ['r'], 'Mage', 'Cleric'),
-    n('x', ['y']),
-    n('y', ['x']),
-    n('lost', ['nope']),
-  ];
-  const problems = treeProblems(bad, DIRECTIONS, buildIds, new Map(bad.filter((x) => x.id !== 'a').map((x) => [x.id, 0])));
-  for (const p of [
-    'b: linked to a in another direction',
-    'through: linked to ma in another direction',
-    "far: a border between directions that aren't neighbours",
-    'cut: a border straight off the trunk',
-    'x: not reachable from the root, or in a loop',
-    'lost: no parent nope',
-    'a: no position',
-  ])
-    assert.ok(problems.includes(p), p);
-  assert.ok(!problems.some((p) => p.startsWith('ma:')), 'a border reached from both neighbours is fine');
+  const n = (id: string, parents: string[], direction?: string): TreeNode => ({ id, kind: 'minor', parents, cost: 2, ...(direction ? { direction } : {}) });
+  const bad = [{ id: 'r', kind: 'root', cost: 0 } as TreeNode, n('a', ['r'], 'Mage'), n('b', ['a', 'c'], 'Archer'), n('c', ['r'], 'Archer'), n('x', ['y']), n('y', ['x']), n('lost', ['nope'])];
+  const problems = treeProblems(bad, buildIds, new Map([['r', 0]]));
+  for (const p of ['b: linked to a in another direction', 'x: not reachable from the root, or in a loop', 'lost: no parent nope', 'a: no position']) assert.ok(problems.includes(p), p);
 });
 
 test('picking: only next to what you have, with enough points; the first trunk nodes are free and Kick costs 1', () => {
@@ -64,20 +42,16 @@ test('picking: only next to what you have, with enough points; the first trunk n
   assert.throws(() => pick(TREE, c, 't-hp2'));
 });
 
-test('a border node opens from either neighbour, and never leads into the next direction', () => {
-  const fromRogue = newCharacter('c1', 100);
-  for (const id of [...TRUNK, 'r-power']) pick(TREE, fromRogue, id);
-  assert.ok(canPick(TREE, fromRogue, 'dash'));
-  const fromArcher = newCharacter('c2', 100);
-  for (const id of [...TRUNK, 'a-power', 'dash']) pick(TREE, fromArcher, id);
-  // Owning Dash opens nothing further into Rogue: links only point outward.
-  assert.ok(!canPick(TREE, fromArcher, 'r-crit'));
-  assert.ok(NODES.filter((n) => n.parents?.includes('dash')).every((n) => n.directions?.length === 2));
+test('each direction gives its own skills, and nothing links two directions', () => {
+  assert.deepEqual(['dash', 'brace', 'unleash'].map((id) => TREE.get(id)!.direction), ['Rogue', 'Warrior', 'Mage']);
+  const c = newCharacter('c1', 100);
+  for (const id of [...TRUNK, 'r-power', 'dash']) pick(TREE, c, id);
+  assert.ok(!canPick(TREE, c, 'bow') && !canPick(TREE, c, 'unleash'), 'Rogue opens nothing in Archer or Mage');
 });
 
 test('a route that splits and rejoins: either side opens the node where they meet', () => {
   const c = newCharacter('c1', 100);
-  for (const id of [...TRUNK, 'a-power', 'dash', 'dash-cut', 'dash-reach']) pick(TREE, c, id);
+  for (const id of [...TRUNK, 'r-power', 'dash', 'dash-cut', 'dash-reach']) pick(TREE, c, id);
   assert.ok(canPick(TREE, c, 'dash-flow'));
   pick(TREE, c, 'dash-flow');
   pick(TREE, c, 'dash-edge');
@@ -101,9 +75,9 @@ test('refunds: free for picks since the last run, never after a run started with
 
 test('the hero a tree makes: minors add stats, every pick works in the fight, and small steps stack', () => {
   const c = newCharacter('c1', 100);
-  for (const id of [...TRUNK, 'w-hp', 'brace', 'a-power', 'dash', 'unleash', 'dash-cut', 'dash-edge', 'dash-reach', 'bow']) pick(TREE, c, id);
+  for (const id of [...TRUNK, 'w-hp', 'brace', 'r-power', 'dash', 'm-power', 'unleash', 'dash-cut', 'dash-edge', 'dash-reach', 'a-power', 'bow']) pick(TREE, c, id);
   const { stats, builds } = heroFrom(TREE, c, HERO_STATS);
-  assert.deepEqual([stats.maxHp, stats.power], [125, 15]);
+  assert.deepEqual([stats.maxHp, stats.power], [125, 19]);
   const hero = getUnit(createBrawl(FIGHTS[1]!, BUILDS.filter((b) => builds.includes(b.id)), { hp: stats.maxHp, stats }), HERO_ID);
   assert.deepEqual(hero.skills.map((s) => s.id), ['step', 'arrow shot', 'dash', 'kick', 'unleash', 'brace']);
   assert.deepEqual(hero.skills.find((s) => s.id === 'dash')!.effect, { type: 'dash', range: 3, powerPercent: 200 });

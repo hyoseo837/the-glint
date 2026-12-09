@@ -8,7 +8,7 @@ import { hitDamage } from '../logic/stats.ts';
 import { hasRule } from '../logic/statuses.ts';
 import { MAX_MOMENTUM } from '../logic/triggers.ts';
 import { SQUASH, UNIT_LIFT, drawBlock, fit, hexToGround, tileCenter, tileCorners } from './board.ts';
-import { leanOf, nudgeOf } from './brawlMotion.ts';
+import { KNOCK_MS, leanOf, nudgeOf } from './brawlMotion.ts';
 import { hoverable } from './hover.ts';
 import { type Project, drawPosture, lookOf } from './postures.ts';
 import { type Tween, retarget, tweenNow, tweenTo } from './tween.ts';
@@ -289,7 +289,9 @@ function drawUnit(unit: Unit, battle: Battle, size: number, show: BrawlShow, her
   const c = tileCenter(unit.pos);
   let slide = slides.get(unit);
   if (!slide) slides.set(unit, (slide = tweenTo([c.x, c.y])));
-  retarget(slide, [c.x, c.y], SLIDE_MS);
+  // Pushed: a steady slide along its path that arrives as the next beat (the impact) starts.
+  const knocked = events.some((e) => e.type === 'hit' && e.hits.some((h) => h.unitId === unit.id && h.knockedTo));
+  retarget(slide, [c.x, c.y], knocked ? KNOCK_MS : SLIDE_MS, knocked);
   const look = lookFor(unit);
   const kind = unit.team === 'player' ? 'hero' : (unit.kind ?? 'goblin');
   const dazed = hasRule(unit.statuses, 'preventsActions');

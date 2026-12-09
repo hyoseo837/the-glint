@@ -13,6 +13,7 @@ export const ACT_1: ActConfig = {
   weights: { fight: 6, elite: 2, heal: 2, shop: 2 },
   healFraction: 0.3,
   encounters: { fight: pool('fight'), elite: pool('elite'), boss: pool('boss') },
+  encounterFloors: Object.fromEntries(FIGHTS.flatMap((f) => (f.floors ? [[f.name, f.floors]] : []))),
   // The boss ends the run, so it pays nothing.
   rewards: { fight: { xp: 10, gold: 15 }, elite: { xp: 25, gold: 35 }, boss: { xp: 0, gold: 0 } },
 };

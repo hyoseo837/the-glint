@@ -121,3 +121,29 @@ export function heroStrike(layer: Container, ticker: Ticker, unit: Unit, dir: nu
   nudge(unit, [(f.x / d) * 0.7, (f.y / d) * 0.7], 50, 100);
   if (far) streak(layer, ticker, chest(unit), [far.x, far.y - UNIT_LIFT], color, 0.22, 220);
 }
+
+/** How long a pushed unit takes to slide to its new tile: its beat in playback (`knock`) is just longer. */
+export const KNOCK_MS = 180;
+
+/**
+ * A pushed unit slamming into something (a rock, a keg, the edge, another unit): it squashes into the blocker and
+ * bounces back, and a burst flashes where they meet. `at`: where it ended up; `from`: the pusher's tile; `victim`:
+ * gone if the slam killed it.
+ */
+export function impact(layer: Container, ticker: Ticker, victim: Unit | undefined, at: Hex, from: Hex): void {
+  const [p, q] = [tileCenter(from), tileCenter(at)];
+  const d = Math.hypot(q.x - p.x, q.y - p.y) || 1;
+  const [x, y] = [(q.x - p.x) / d, (q.y - p.y) / d];
+  if (victim) nudge(victim, [x * 0.35, y * 0.35], 35, 160);
+  // Where the two tiles meet, at chest height.
+  const [cx, cy] = [q.x + x * 0.85, q.y + y * 0.85 - UNIT_LIFT];
+  animate(layer, ticker, 240, (g, t) => {
+    const r = 0.25 + 0.6 * t;
+    g.circle(cx, cy, r * 0.8).fill({ color: 0xffffff, alpha: 0.7 * (1 - t) });
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + 0.3;
+      g.moveTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r).lineTo(cx + Math.cos(a) * (r + 0.45), cy + Math.sin(a) * (r + 0.45));
+    }
+    g.stroke({ width: 0.09 * (1 - t) + 0.02, color: 0xfff0c0, alpha: 1 - t });
+  });
+}

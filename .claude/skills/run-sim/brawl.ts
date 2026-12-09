@@ -8,7 +8,7 @@ import { type Battle, type Unit, battleResult } from '../../../src/logic/battle.
 import { BUILDS, FIGHTS, HERO_ID, HERO_STATS, RETIRED_BUILDS, createBrawl } from '../../../src/content/brawl.ts';
 import { ACT_1 } from '../../../src/content/acts.ts';
 import { TREE, TRUNK } from '../../../src/content/tree.ts';
-import { heroFrom, runPoints } from '../../../src/logic/tree.ts';
+import { heroFrom } from '../../../src/logic/tree.ts';
 import { GROWTH } from '../../../src/content/growth.ts';
 import { buyPotion, currentRoom, enterRoom, finishFight, heroStats, leaveShop, newRun, nextRooms, pickLevelUp } from '../../../src/logic/run.ts';
 import { hexDistance } from '../../../src/logic/hex.ts';
@@ -107,8 +107,8 @@ function runs(n: number, tree: string, bots: string[]): void {
   const picks = ALL.filter((b) => hero.builds.includes(b.id));
   const act = ACT_1;
   for (const name of bots) {
-    let [won, turns, levels, points] = [0, 0, 0, 0];
-    let fewest = Infinity;
+    let [won, turns, levels] = [0, 0, 0];
+    const reached: number[] = [];
     const died: Record<string, number> = {};
     for (let seed = 0; seed < n; seed++) {
       const rng = createRng(seed * 7919 + 1);
@@ -134,10 +134,9 @@ function runs(n: number, tree: string, bots: string[]): void {
       }
       if (run.state === 'won') won++;
       levels += run.level;
-      points += runPoints(run);
-      fewest = Math.min(fewest, runPoints(run));
+      reached.push(run.path.length);
     }
-    console.log(`${tree}, ${name.padEnd(8)} won ${Math.round((won / n) * 100)}% of runs · ${Math.round(turns / n)} turns a run · level ${(levels / n).toFixed(1)} · ${(points / n).toFixed(1)} points a run (fewest ${fewest}) · lost to ${JSON.stringify(died)}`);
+    console.log(`${tree}, ${name.padEnd(8)} won ${Math.round((won / n) * 100)}% of runs · ${Math.round(turns / n)} turns a run · level ${(levels / n).toFixed(1)} · usually reaches room ${reached.sort((a, b) => a - b)[Math.floor(n / 2)]} of 10 · lost to ${JSON.stringify(died)}`);
   }
 }
 

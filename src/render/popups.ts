@@ -46,9 +46,10 @@ function popupsFor(event: TickEvent, actorPos: Hex | undefined): Popup[] {
   if (event.type === 'move') return event.moved ? [] : [['blocked', event.from, 'quiet']];
   if (event.type === 'heal') return [[`+${event.amount}`, event.pos, 'heal']];
   if (event.type === 'strike') {
-    return event.hits.flatMap((h): Popup[] => [
+    return event.hits.flatMap((h, i): Popup[] => [
       [STRIKE_TEXT[event.kind].replace('#', String(h.damage)), h.pos, 'damage'],
       ...(h.killed ? [['KO', h.pos, 'status'] as Popup] : []),
+      ...(i === 0 && !h.killed ? (event.statuses ?? []).map((s): Popup => [STATUS_TEXT[s], h.pos, 'status']) : []),
     ]);
   }
   if (event.type === 'status') {
@@ -59,13 +60,12 @@ function popupsFor(event: TickEvent, actorPos: Hex | undefined): Popup[] {
   if (event.hits.length === 0) return actorPos ? [['miss', actorPos, 'quiet']] : [];
   const lifesteal: Popup[] = event.healed > 0 && actorPos ? [[`+${event.healed}`, actorPos, 'heal']] : [];
   return lifesteal.concat(event.hits.flatMap((h) => {
-    // Text goes where the unit ends up, so knocked-back units carry their popups.
-    const at = h.knockedTo ?? h.pos;
+    // Text goes where the hit landed: a knocked-back unit slides out from under it (D-107).
+    const at = h.pos;
     const out: Popup[] = [[h.crit ? `-${h.damage} crit!` : `-${h.damage}`, at, 'damage']];
     if (h.killed) out.push(['KO', at, 'status']);
     if (h.interrupted) out.push(['interrupted!', at, 'triumph']);
     for (const s of h.statuses) out.push([STATUS_TEXT[s], at, 'status']);
-    if (h.knockedTo) out.push(['knocked back', at, 'quiet']);
     return out;
   }));
 }

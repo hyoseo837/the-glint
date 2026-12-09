@@ -15,10 +15,10 @@ What the hero can do comes from the character's tree (`progression.md`). Everyth
 
 - **Everyone:** **Step** (one tile) and **Punch**, the basic attack: 20 to an adjacent enemy. Weapon nodes replace Punch with their own attacks.
 - **Kick** (the trunk, D-104): pushes one adjacent enemy 2 tiles, for 10. If it hits something, 20 more: into a rock, a keg or the edge it's also Dazed (a keg explodes); into another enemy, that one takes 20 too. Ready every fourth turn. The damage is in where it lands: a flailer or archer kicked into anything dies; a goblin kicked into a rock is dazed and the next Punch kills it.
-- From the tree's border zones (`progression.md`):
-  - **Dash** (Rogue/Archer): 2 Momentum, 2 tiles in a line through enemies, hurting nobody. The Dash chain grows it: 10 to each enemy passed, 10 more, 3 tiles, 1 Momentum per enemy hit.
-  - **Unleash** (Rogue/Archer, a placeholder to be redesigned as a Momentum spender): 6 Momentum, 30 to everything within 2.
-  - **Brace** (Engineer/Warrior): half damage.
+- From the tree's directions (`progression.md`):
+  - **Dash** (Rogue): 2 Momentum, 2 tiles in a line through enemies, hurting nobody. The Dash chain grows it: 10 to each enemy passed, 10 more, 3 tiles, 1 Momentum per enemy hit.
+  - **Unleash** (Mage, a placeholder to be redesigned as a Momentum spender): 6 Momentum, 30 to everything within 2.
+  - **Brace** (Warrior): half damage.
 - Back attacks and hits on dazed enemies deal 150%.
 - **No easing:** fights are the same from a character's first run (D-104). The first fight teaches the basics.
 
