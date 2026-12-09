@@ -27,8 +27,10 @@ export type Effect =
       type: 'line';
       powerPercent: number;
       range: number;
-      /** Passes through everyone in the line. */
+      /** Passes through everyone in the line (only along one of the six straight lines). */
       pierce?: boolean;
+      /** Can be aimed at any tile within `range`, not only along the six straight lines (D-112). */
+      anywhere?: boolean;
       /** Each foe hit bursts: this % of Power to every other foe next to it. */
       burstPercent?: number;
       /** Statuses on each foe hit directly. They go on after the bursts. */
@@ -86,6 +88,8 @@ export interface RunningAction {
   dir: Direction;
   /** How many tiles a dash covers. */
   distance?: number;
+  /** The tile a line attack is aimed at, when it's off the six straight lines: it hits just what's there (D-112). */
+  target?: Hex;
   /** Tiles a hit lands on, fixed when the action starts (tile-locked) unless the unit is knocked back. Empty for non-hits. */
   tiles: Hex[];
 }
@@ -289,7 +293,20 @@ export function hitTiles(battle: Battle, pos: Hex, action: ActionDef, dir: Direc
   if (effect?.type !== 'hit') return [];
   const tiles = effect.pattern.map((o) => hexAdd(pos, hexRotate(o, dir))).filter((h) => inArena(battle, h));
   if (!effect.projectile) return tiles;
-  return tiles.filter((t) => !hexLine(pos, t).slice(1).some((h) => blocksProjectile(battle, h)));
+  // A projectile stops at the first thing that blocks it: a rock is cover, a keg is hit and explodes (D-113).
+  return tiles.filter((t) => {
+    const path = hexLine(pos, t).slice(1, -1);
+    return !path.some((h) => blocksProjectile(battle, h)) && (!blocksProjectile(battle, t) || !!kegAt(battle, t));
+  });
+}
+
+/** What a shot aimed off the straight lines at `to` would hit: the first unit or keg on its way, or nothing past a rock. */
+export function shotTarget(battle: Battle, from: Hex, to: Hex): Hex | null {
+  for (const h of hexLine(from, to).slice(1)) {
+    if (kegAt(battle, h) || unitAt(battle, h)) return h;
+    if (blocksProjectile(battle, h)) return null;
+  }
+  return null;
 }
 
 /** The tiles a line attack from here would strike: the first foe or keg in the line, or all of them if it pierces. */
@@ -333,7 +350,7 @@ export function canStep(battle: Battle, unit: Unit, dir: Direction): boolean {
  * The action begins in the current tick, facing `dir` (default: current facing).
  * Its effect happens when its first active tick resolves.
  */
-export function startAction(battle: Battle, unitId: string, action: ActionDef, dir?: Direction, distance?: number): void {
+export function startAction(battle: Battle, unitId: string, action: ActionDef, dir?: Direction, distance?: number, target?: Hex): void {
   const unit = getUnit(battle, unitId);
   if (unit.current) throw new Error(`Unit ${unitId} is busy`);
   if (hasRule(unit.statuses, 'preventsActions')) throw new Error(`Unit ${unitId} can't act (status)`);
@@ -351,7 +368,7 @@ export function startAction(battle: Battle, unitId: string, action: ActionDef, d
   }
   unit.facing = facing;
   const own = { ...action, windup: effectiveWindup(unit, action) };
-  unit.current = { action: own, elapsed: 0, dir: facing, ...(distance ? { distance } : {}), tiles: hitTiles(battle, unit.pos, action, facing) };
+  unit.current = { action: own, elapsed: 0, dir: facing, ...(distance ? { distance } : {}), ...(target ? { target: { ...target } } : {}), tiles: hitTiles(battle, unit.pos, action, facing) };
 }
 
 /** Player first, then enemies by speed (higher first); ties keep unit order. */
@@ -484,7 +501,10 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
  * whoever was hit directly and is still standing.
  */
 function lineAttack(battle: Battle, unit: Unit, effect: Extract<Effect, { type: 'line' }>, dir: Direction): TickEvent[] {
-  const targets = lineTargets(battle, unit, effect, dir);
+  // Aimed off the straight lines: just the first thing on its way, never piercing (D-112).
+  const aimed = unit.current?.target;
+  const off = aimed && shotTarget(battle, unit.pos, aimed);
+  const targets = aimed ? (off ? [off] : []) : lineTargets(battle, unit, effect, dir);
   const struck = targets.map((t) => unitAt(battle, t)).filter((u) => u !== undefined) as Unit[];
   const spots = struck.map((u) => ({ ...u.pos }));
   const out: TickEvent[] = [];

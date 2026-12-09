@@ -54,6 +54,8 @@ export const NODES: TreeNode[] = [
   stat('a-power', [HUB], 'Archer', { stat: 'power', add: 2 }),
   major('bow', ['a-power'], 'Archer'),
   major('pierce', ['bow'], 'Archer'),
+  step('bow-range', ['bow'], 'Archer'),
+  major('bow-aim', ['bow-range'], 'Archer'),
   // Mage: Unleash (to be redesigned as a Momentum spender) and a rule change through the triggered effects (to be split).
   stat('m-power', [HUB], 'Mage', { stat: 'power', add: 2 }),
   major('unleash', ['m-power'], 'Mage'),

@@ -1,6 +1,6 @@
 // Enemy decision-making. Deterministic, so enemies stay readable.
 
-import { type ActionDef, type Battle, type Unit, canStep, cooldownLeft, hitTiles, isFreeToAct } from './battle.ts';
+import { type ActionDef, type Battle, type Unit, blastArea, canStep, cooldownLeft, hitTiles, isFreeToAct } from './battle.ts';
 import { type Direction, HEX_DIRECTIONS, hexAdd, hexDistance, hexEquals } from './hex.ts';
 import { hexKey, walkDistances } from './path.ts';
 
@@ -31,7 +31,9 @@ export function chooseAction(battle: Battle, unit: Unit): Choice | null {
   for (const action of closer ? [] : unit.skills) {
     if (cooldownLeft(battle, unit, action) > 0) continue;
     for (const dir of dirs) {
-      if (hitTiles(battle, unit.pos, action, dir).some((h) => hexEquals(h, foe.pos))) return { action, dir };
+      // It also attacks when it would set off a keg whose blast catches the foe (D-113).
+      const tiles = hitTiles(battle, unit.pos, action, dir);
+      if ([...tiles, ...blastArea(battle, tiles)].some((h) => hexEquals(h, foe.pos))) return { action, dir };
     }
   }
 

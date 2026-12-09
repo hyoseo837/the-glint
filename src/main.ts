@@ -262,7 +262,7 @@ async function take(choice: Choice): Promise<void> {
 
   const { effect } = choice.action;
   if ((effect?.type === 'line' || choice.action.id === 'kick') && choice.dir !== undefined) {
-    const last = effect?.type === 'line' ? lineTargets(battle, hero, effect, choice.dir).at(-1) : undefined;
+    const last = effect?.type === 'line' ? (choice.target ?? lineTargets(battle, hero, effect, choice.dir).at(-1)) : undefined;
     heroStrike(fxLayer, app.ticker, hero, choice.dir, last && hexDistance(last, hero.pos) > 1 ? tileCenter(last) : null, choice.action.tags?.includes('spell') ? 0xff8a3c : 0xbfe0ff);
   }
   startChoices(battle, [choice]);
@@ -411,7 +411,8 @@ function taps(choices: Choice[]): Tap[] {
     const { id, effect } = choice.action;
     if (kicking !== (id === 'kick')) return [];
     const at = id === 'brace' ? hero.pos : choiceTile(hero, choice);
-    const all: Hex[] = effect?.type === 'line' ? lineTargets(battle, hero, effect, choice.dir!) : at ? [at] : [];
+    // A straight shot can be tapped anywhere along its line; an aimed one (Free Aim) on its target.
+    const all: Hex[] = effect?.type === 'line' && !choice.target ? lineTargets(battle, hero, effect, choice.dir!) : at ? [at] : [];
     const tiles = all.filter((t) => !taken.has(hexKey(t)));
     if (tiles.length === 0) return [];
     for (const t of tiles) taken.add(hexKey(t));

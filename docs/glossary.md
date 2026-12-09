@@ -30,13 +30,13 @@ Use these terms consistently in code, docs and conversation.
 - **Momentum**: the resource earned by fighting and spent on dashes and Unleash.
 - **Intent**: what an enemy will do next, shown above its head.
 - **Learning aid**: a menu switch, off by default, that shows the HP every tap would cost you.
-- **Dazed**: can't act and takes 150%. **Marked**: explodes the next time it's hurt. **Keg**: an obstacle that explodes when anyone hits it or something is kicked into it, hurting everyone next to it, the hero too; kicked, it slides and explodes where it hits something.
+- **Dazed**: can't act and takes 150%. **Marked**: explodes the next time it's hurt. **Keg**: an obstacle that anything hitting it sets off (attacks, arrows, kicks, explosions), hurting everyone next to it, the hero too; kicked, it slides and explodes where it hits something.
 - **Crit**: a hit that deals Crit Damage % of its damage (base 120%). Never random: only from conditions (vulnerable target, back attack, mid-windup target) or skills that say so.
 - **Swift action**: a player action with the swift keyword: no windup or recovery, doesn't advance time, limited by charges.
 - **Interrupt**: a hit during windup that cancels the action. Keywords decide whether it happens.
 - **Status**: a lasting condition on a unit with a duration in ticks (bleed, weak, vulnerable, stun, rooted). See `design/keywords.md`.
 - **Obstacle**: terrain on a tile that blocks movement and/or projectiles (rocks and kegs block both).
-- **Projectile**: a hit that travels in straight lines and is stopped by projectile-blocking obstacles. Other hits ignore obstacles.
+- **Projectile**: a hit that flies to its target and is stopped by rocks; a keg in its way is hit and explodes. Along the six straight lines unless Free Aim lets it aim anywhere in reach. Other hits ignore obstacles.
 - **Keyword**: a tag on an action with a rule attached (e.g. unflinching, chip, breaker). See `design/keywords.md`.
 - **Feint**: an action whose pose looks identical to another's but punishes the expected response.
 - **Augment**: a bonus that lasts only for the current run and amplifies the tree. Smaller than a node.

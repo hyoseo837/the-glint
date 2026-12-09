@@ -138,7 +138,7 @@ export function drawMenu(root: HTMLElement, s: MenuState): void {
     'Hover a tile (or tap and hold it) to see what that tap would do: white on an enemy\'s HP bar is what it would lose.',
     'Want the HP each tap costs you on every tile? Turn on the learning aid above.',
     'Kick (from the tree) pushes one enemy 2 tiles: into a rock, a keg or another enemy, it hurts more. Once your tree uses Momentum, attacking and getting hit earn it. Kills heal 3.',
-    'Kegs explode when anyone hits them, enemies too, and hurt everyone next to them, you included. Orange outlines show a blast coming. Kick a keg to slide it into enemies.',
+    'Anything that hits a keg sets it off, arrows and enemies too, and it hurts everyone next to it, you included. Rocks are the cover. Orange outlines show a blast coming. Kick a keg to slide it into enemies.',
     'Hover over an enemy or a button, or tap and hold it, to find out more. A tap while a turn plays skips to its end.',
   ]) {
     how.append(make('p', text));

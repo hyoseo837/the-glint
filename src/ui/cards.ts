@@ -18,7 +18,7 @@ export const BUTTON_CARDS: Record<string, Card> = {
 };
 
 export function cardFor(thing: Unit | Obstacle): Card {
-  if (!('id' in thing)) return { title: 'Keg', lines: ['Anyone who hits it sets it off, enemies too: 30 to everyone around it, you included.', 'Kick it to slide it 2 tiles: it explodes where it hits something, or stops if nothing is in the way.'] };
+  if (!('id' in thing)) return { title: 'Keg', lines: ['Anything that hits it sets it off, arrows and enemies too: 30 to everyone around it, you included. Rocks are the cover.', 'Kick it to slide it 2 tiles: it explodes where it hits something, or stops if nothing is in the way.'] };
   const ticks = ticksToStrike(thing);
   const has = (id: string) => thing.statuses.some((s) => s.id === id);
   const kind = thing.kind as Kind;

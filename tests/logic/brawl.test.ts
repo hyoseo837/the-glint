@@ -76,12 +76,12 @@ test('a weapon replaces Punch with its own attack; a second one adds another', (
     return hps(b);
   };
   assert.deepEqual(attack(['sword', 'bow'], 'sword slash', [[4, 4], [5, 4]]), [60, 100]);
-  assert.deepEqual(attack(['sword', 'bow'], 'arrow shot', [[7, 4]]), [80]);
+  assert.deepEqual(attack(['sword', 'bow'], 'arrow shot', [[5, 4]]), [80]);
   assert.deepEqual(attack(['staff'], 'fire blast', [[4, 4], [5, 4], [5, 3]]), [80, 90, 90]);
 });
 
 test('modifiers go by tag: they change matching attacks and nothing else', () => {
-  const b = arena([[6, 4], [8, 4]], ['sword', 'bow', 'stun', 'pierce']);
+  const b = arena([[6, 4], [7, 4]], ['sword', 'bow', 'stun', 'pierce']);
   resolveTurn(b, [pickChoice(b, 'arrow shot', 0)]);
   assert.deepEqual(hps(b), [80, 80]);
   assert.ok(b.units.every((u) => u.statuses.length === 0));
@@ -90,6 +90,42 @@ test('modifiers go by tag: they change matching attacks and nothing else', () =>
   assert.deepEqual(hps(b), [40, 80]);
   const skills = hero(b).skills;
   assert.deepEqual(attackLines(skills.find((a) => a.id === 'arrow shot')!, builds(['stun', 'pierce'])).map((l) => l.split(':')[0]), ['Tap an enemy', '+ Piercing']);
+});
+
+test('Bow: 2 tiles on the straight lines; Long Shot reaches 3; Free Aim hits off the lines, never piercing', () => {
+  const shots = (b: Battle) => legalChoices(b, hero(b)).filter((c) => c.action.id === 'arrow shot');
+  // 3 tiles away on a line, and 2 tiles away off the lines.
+  const foes: [number, number][] = [[8, 4], [7, 3]];
+  assert.equal(shots(arena(foes, ['bow'])).length, 0, 'out of reach, and off the lines');
+  assert.equal(shots(arena(foes, ['bow', 'bow-range'])).length, 1, 'Long Shot reaches the one on the line');
+  const free = arena(foes, ['bow', 'bow-aim']);
+  const aimed = shots(free).find((c) => c.target);
+  assert.ok(aimed && aimed.target!.q === 7 && aimed.target!.r === 3);
+  resolveTurn(free, [aimed]);
+  assert.deepEqual(hps(free), [100, 80]);
+  // Off a line, Piercing does nothing: only the first enemy on the way.
+  const b = arena([[7, 3], [9, 2]], ['bow', 'bow-range', 'bow-aim', 'pierce'], [], [], at(5, 4));
+  const far = shots(b).find((c) => c.target && c.target.q === 7 && c.target.r === 3)!;
+  resolveTurn(b, [far]);
+  assert.deepEqual(hps(b), [80, 100]);
+  // A rock on the way: no shot.
+  const c = arena([[7, 3]], ['bow', 'bow-aim'], [], [rock(6, 3), rock(6, 4)], at(5, 4));
+  assert.equal(shots(c).length, 0);
+});
+
+test('anything that hits a keg sets it off: arrows too, both sides', () => {
+  const b = arena([[8, 4]], ['bow'], [], [keg(7, 4)]);
+  resolveTurn(b, [pickChoice(b, 'arrow shot', 0)]);
+  assert.equal(b.obstacles.length, 0, 'the player\'s arrow set it off');
+  assert.ok(hps(b)[0]! < 100);
+  // An enemy archer shoots the keg next to you, even with you out of its line.
+  const shot: ActionDef = { id: 'shot', windup: 0, active: 1, recovery: 1, keywords: [], effect: { type: 'hit', powerPercent: 100, pattern: [2, 3, 4, 5].map((n) => ({ q: n, r: 0 })), projectile: true } };
+  const c = arena([[9, 4]], [], [shot], [keg(6, 4)], at(6, 3));
+  enemiesDecide(c);
+  assert.equal(getUnit(c, 'd0').current?.action.id, 'shot');
+  tick(c);
+  assert.equal(c.obstacles.length, 0);
+  assert.ok(hero(c).hp < 100);
 });
 
 test('Arcane Mark: Fire Blast never sets off its own mark, a Sword Slash does', () => {

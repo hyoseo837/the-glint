@@ -37,13 +37,14 @@ const lineAttack = (id: string, tag: AttackTag, effect: Omit<Extract<Effect, { t
 /** The basic attack, until a weapon replaces it. */
 const PUNCH = lineAttack('punch', 'melee', { powerPercent: 200, range: 1 });
 const SWORD_SLASH = lineAttack('sword slash', 'melee', { powerPercent: 400, range: 1 });
-const ARROW_SHOT = lineAttack('arrow shot', 'projectile', { powerPercent: 200, range: 4 });
+// The player's Bow: 2 tiles along the six straight lines; tree nodes reach further and aim anywhere (D-112).
+const ARROW_SHOT = lineAttack('arrow shot', 'projectile', { powerPercent: 200, range: 2 });
 const FIRE_BLAST = lineAttack('fire blast', 'spell', { powerPercent: 200, range: 2, burstPercent: 100 });
 const ATTACK_IDS = [PUNCH, SWORD_SLASH, ARROW_SHOT, FIRE_BLAST].map((a) => a.id);
 const ATTACK_TEXT: Record<string, string> = {
   punch: '20 to an enemy next to you.',
   'sword slash': '40 to an enemy next to you.',
-  'arrow shot': '20 to the first enemy within 4 tiles, in a straight line.',
+  'arrow shot': '20 to the first enemy within 2 tiles, in a straight line. A Keg in the way explodes; a rock stops it.',
   'fire blast': '20 to the first enemy within 2 tiles, in a straight line, and 10 to every enemy around it.',
 };
 /** Through enemies, hurting nobody until tree nodes grow it. */
@@ -78,7 +79,7 @@ export interface Build {
   /** Stands in for a node kind until it's split into small nodes. */
   placeholder?: true;
   /** Changes to every attack with this tag. They add up. */
-  modifies?: { tag: AttackTag; reach?: number; pierce?: true; statuses?: StatusApplication[] };
+  modifies?: { tag: AttackTag; reach?: number; pierce?: true; anywhere?: true; statuses?: StatusApplication[] };
 }
 
 export const BUILDS: Build[] = [
@@ -95,7 +96,9 @@ export const BUILDS: Build[] = [
   { id: 'dash-flow', name: 'Flowing Dash', text: 'Each enemy Dash hits gives 1 Momentum.', triggers: [{ on: 'hit', skills: ['dash'], do: [{ type: 'momentum', amount: 1 }] }] },
   // ponytail: placeholders that prove their node kinds; each will be split into small nodes.
   { id: 'bow', name: 'Bow', text: '', placeholder: true, weapon: ARROW_SHOT },
-  { id: 'pierce', name: 'Piercing', text: 'Projectile attacks go through everyone in the line, and reach 1 tile further.', placeholder: true, modifies: { tag: 'projectile', reach: 1, pierce: true } },
+  { id: 'bow-range', name: 'Long Shot', text: 'Projectile attacks reach 1 tile further.', placeholder: true, modifies: { tag: 'projectile', reach: 1 } },
+  { id: 'bow-aim', name: 'Free Aim', text: 'Projectile attacks can hit any tile within reach, not only along the six straight lines. Off a straight line, the shot hits only the first enemy on its way. Rocks still stop it.', placeholder: true, modifies: { tag: 'projectile', anywhere: true } },
+  { id: 'pierce', name: 'Piercing', text: 'Projectile attacks along a straight line go through everyone in it.', placeholder: true, modifies: { tag: 'projectile', pierce: true } },
   { id: 'reaper', name: 'Reaper', text: 'Enemies you kill cause an Explosion: 20 to everything next to them. It chains.', placeholder: true, triggers: [{ on: 'kill', do: [{ type: 'blast', powerPercent: 200, radius: 1 }] }] },
 ];
 
@@ -136,8 +139,8 @@ function attacks(builds: Build[]): ActionDef[] {
   return own.map((attack) =>
     builds.reduce((a, { modifies: m }) => {
       if (!m || !a.tags?.includes(m.tag) || a.effect?.type !== 'line') return a;
-      const { range, pierce, statuses = [] } = a.effect;
-      return { ...a, effect: { ...a.effect, range: range + (m.reach ?? 0), pierce: pierce ?? m.pierce ?? false, statuses: [...statuses, ...(m.statuses ?? [])] } };
+      const { range, pierce, anywhere, statuses = [] } = a.effect;
+      return { ...a, effect: { ...a.effect, range: range + (m.reach ?? 0), pierce: pierce || !!m.pierce, anywhere: anywhere || !!m.anywhere, statuses: [...statuses, ...(m.statuses ?? [])] } };
     }, attack),
   );
 }
@@ -170,15 +173,17 @@ const attack = (id: string, windup: number, effect: Omit<Extract<Effect, { type:
 export const ENEMY_TEXT: Record<Kind, string> = {
   goblin: 'Runs up and swings a club: 15. Hits from behind hurt it half again as much.',
   flailer: 'Runs up and swings a chain at everything within 2 tiles: 15. Take it out first.',
-  archer: "Shoots in straight lines: 10. Can't shoot you up close.",
+  archer: "Shoots in straight lines: 10. Can't shoot you up close. Rocks stop its arrows; a Keg in the way explodes.",
   brute: 'Takes a turn to wind up, then stomps everything within 2 tiles: 25. Kick it to stop it.',
   chief: 'The boss. Takes a turn to wind up, then stomps everything within 2 tiles: 25. A kick won\'t stop it, unless it hits a rock.',
 };
 
+// Sturdy enough that small nodes take a kill from 3 hits to 2, never to 1 (D-114): with the whole trunk and one +2 Power
+// node (Power 15), nothing dies to one Punch or Arrow Shot, even a crit. One-hit kills need about Power 17-20 with crits.
 const ENEMIES: Record<Kind, Pick<UnitSpec, 'hp' | 'speed'> & { attack: ActionDef }> = {
-  goblin: { hp: 40, speed: 3, attack: attack('swing wide', 0, { powerPercent: 150, pattern: CONE }) },
-  flailer: { hp: 30, speed: 2, attack: attack('flail', 0, { powerPercent: 150, pattern: AROUND }) },
-  archer: { hp: 20, speed: 1, attack: attack('shot', 0, { powerPercent: 100, pattern: LINE, projectile: true }) },
+  goblin: { hp: 60, speed: 3, attack: attack('swing wide', 0, { powerPercent: 150, pattern: CONE }) },
+  flailer: { hp: 55, speed: 2, attack: attack('flail', 0, { powerPercent: 150, pattern: AROUND }) },
+  archer: { hp: 50, speed: 1, attack: attack('shot', 0, { powerPercent: 100, pattern: LINE, projectile: true }) },
   brute: { hp: 80, speed: 0, attack: attack('stomp', 1, { powerPercent: 250, pattern: AROUND }) },
   // ponytail: a stand-in boss until the real ones (D-065).
   chief: { hp: 200, speed: 0, attack: attack('stomp', 1, { powerPercent: 250, pattern: AROUND }, ['unflinching']) },

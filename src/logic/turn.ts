@@ -2,14 +2,16 @@
 // Works for any number of players: wait for a choice from each, then resolve them together.
 
 import { chooseAction } from './ai.ts';
-import { type ActionDef, type Battle, type TickEvent, type Unit, battleResult, canStep, cooldownLeft, hitTiles, inArena, isFree, isFreeToAct, kegAt, lineTargets, obstacleAt, startAction, tick, unitAt } from './battle.ts';
-import { type Direction, HEX_DIRECTIONS, type Hex, hexAdd } from './hex.ts';
+import { type ActionDef, type Battle, type TickEvent, type Unit, battleResult, canStep, cooldownLeft, hitTiles, inArena, isFree, isFreeToAct, kegAt, lineTargets, obstacleAt, shotTarget, startAction, tick, unitAt } from './battle.ts';
+import { type Direction, HEX_DIRECTIONS, type Hex, hexAdd, hexDistance, hexEquals, hexStraight, hexToward } from './hex.ts';
 
 export interface Choice {
   unitId: string;
   action: ActionDef;
   dir?: Direction;
   distance?: number;
+  /** A line attack aimed at a tile off the six straight lines (D-112). */
+  target?: Hex;
 }
 
 const DIRECTIONS: Direction[] = [0, 1, 2, 3, 4, 5];
@@ -23,7 +25,7 @@ export function enemiesDecide(battle: Battle): void {
 }
 
 export function startChoices(battle: Battle, choices: Choice[]): void {
-  for (const c of choices) startAction(battle, c.unitId, c.action, c.dir, c.distance);
+  for (const c of choices) startAction(battle, c.unitId, c.action, c.dir, c.distance, c.target);
 }
 
 export function resolveTurn(battle: Battle, choices: Choice[]): TickEvent[] {
@@ -35,6 +37,7 @@ export function resolveTurn(battle: Battle, choices: Choice[]): TickEvent[] {
 
 /** The tile a choice is aimed at: where a dash lands, or the neighbor it's done towards. Null if it has no direction. */
 export function choiceTile(unit: Unit, c: Choice): Hex | null {
+  if (c.target) return c.target;
   if (c.dir === undefined) return null;
   const d = HEX_DIRECTIONS[c.dir]!;
   const n = c.distance ?? 1;
@@ -57,7 +60,17 @@ export function legalChoices(battle: Battle, unit: Unit): Choice[] {
     if (effect?.type === 'move') return DIRECTIONS.filter((dir) => canStep(battle, unit, dir)).map((dir) => ({ ...base, dir }));
     if (effect?.type === 'hit' && effect.radial) return hitTiles(battle, unit.pos, action, 0).some(foeOn) ? [base] : [];
     if (effect?.type === 'hit') return DIRECTIONS.filter((dir) => inArena(battle, hexAdd(unit.pos, HEX_DIRECTIONS[dir]!)) && hitTiles(battle, unit.pos, action, dir).some(foeOn)).map((dir) => ({ ...base, dir }));
-    if (effect?.type === 'line') return DIRECTIONS.filter((dir) => lineTargets(battle, unit, effect, dir).length > 0).map((dir) => ({ ...base, dir }));
+    if (effect?.type === 'line') {
+      const straight = DIRECTIONS.filter((dir) => lineTargets(battle, unit, effect, dir).length > 0).map((dir) => ({ ...base, dir }));
+      if (!effect.anywhere) return straight;
+      // Aimed anywhere in range: every foe or keg off the straight lines that a shot would reach first.
+      const aimed = battle.tiles.filter((t) => {
+        if (hexStraight(unit.pos, t) || hexDistance(unit.pos, t) > effect.range || !foeOn(t)) return false;
+        const first = shotTarget(battle, unit.pos, t);
+        return !!first && hexEquals(first, t);
+      });
+      return [...straight, ...aimed.map((target) => ({ ...base, dir: hexToward(unit.pos, target), target }))];
+    }
     if (effect?.type === 'dash') {
       return DIRECTIONS.flatMap((dir) => {
         const out: Choice[] = [];

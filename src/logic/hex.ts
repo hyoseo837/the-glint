@@ -46,6 +46,12 @@ export function hexDistance(a: Hex, b: Hex): number {
   return (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2;
 }
 
+/** True if `to` lies on one of the six straight lines from `from`. */
+export function hexStraight(from: Hex, to: Hex): boolean {
+  const [q, r] = [to.q - from.q, to.r - from.r];
+  return q === 0 || r === 0 || q + r === 0;
+}
+
 /** The direction that points most nearly from `from` to `to`. */
 export function hexToward(from: Hex, to: Hex): Direction {
   const [q, r] = [to.q - from.q, to.r - from.r];

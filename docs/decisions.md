@@ -635,7 +635,7 @@ Status: Active (border zones, links between neighbouring directions, where Dash,
 - **Replaces:** D-096's no links between directions, loops only inside one direction, and the trunk-and-spokes layout; D-097's trunk (Kick → Dash → Brace → Unleash, 2 points each).
 
 ### D-104 · 2026-12-09 · No easing; Kick pushes one enemy; the room you fall in pays
-Status: Active
+Status: Active (what a kick kills superseded by D-114)
 - **Decision:**
   - **No easing for first runs.** Fights are normal from the very first run; the first fight (the tutorial) is enough for learning. The fun is facing a hard game and feeling the tree make you stronger; losses pay (D-102), so growth never stops.
   - **Kick pushes one adjacent enemy** 2 tiles, for 10. If it hits something, 20 more: into a rock, a keg or the edge it's also Dazed (a keg explodes); into another enemy, that one takes 20 too. Ready every fourth turn, as before. Claude's numbers: the damage is in where it lands, so aiming matters; a flailer or archer kicked into anything dies, a goblin kicked into a rock is dazed and the next Punch kills it, and the Chief kicked into a rock still loses its stomp. *(idea)* The old wide kick may come back as a node.
@@ -673,7 +673,7 @@ Status: Active
 - **Why:** the user's request: the kick and collision damage showed together, so it didn't read as being pushed into something. Kick is the first skill every player gets, so it must feel punchy.
 
 ### D-108 · 2026-12-09 · Kegs hurt everyone, anyone sets them off, and a kick slides them
-Status: Active
+Status: Active (arrows stopping at kegs superseded by D-113)
 - **Decision:**
   - A keg's explosion hurts everyone in the blast, the hero included. Explosions from the player's own powers (marks, Reaper, mines) still never hurt the hero; this is only for kegs.
   - Enemy attacks set kegs off too, not only the player's.
@@ -713,4 +713,32 @@ Status: Active
   - The faint coloured slices stay for now; the user isn't fond of them, a visual design question for later (`open-questions.md`).
 - **Why:** the user's call after seeing the screenshots.
 - **Replaces:** D-110's curl at the centre, its direction names and its spacing.
+
+### D-112 · 2026-12-09 · The player's Bow: 2 tiles on the straight lines, nodes to reach further and aim anywhere
+Status: Active
+- **Decision:**
+  - Taking Bow gives Arrow Shot with a range of 2 tiles, along the six straight lines only. Enemy archers stay as they are.
+  - Placeholder nodes in Archer: **Long Shot** (+1 range) after Bow, and **Free Aim** after it: Arrow Shot can hit any tile within range, not only the straight lines. Obstacles still block projectiles.
+  - **Piercing** applies only when the shot travels exactly along a straight line. A shot at an off-line tile hits just that target.
+  - Claude's calls: an off-line shot hits the first enemy or keg on its way (so you aim at what you can reach first); Piercing no longer adds +1 reach, since range is now Long Shot's job; the bots run Bow trees with each new node.
+- **Why:** the user's design for the Bow.
+- **Replaces:** Arrow Shot reaching 4 tiles, and Piercing's +1 reach.
+
+### D-113 · 2026-12-09 · Anything that hits a keg sets it off; rocks are the cover
+Status: Active
+- **Decision:**
+  - Arrows set kegs off, enemy and player arrows alike. One rule, no exceptions: anything that hits a keg sets it off. Rocks are the cover.
+  - The blast shows in the previews like the other keg cases (danger tiles, enemy hover, tap hover); the keg card and keyword definitions say so.
+  - Claude's call: an enemy also attacks when its attack would set off a keg whose blast catches the hero, so an archer can shoot the keg you stand next to.
+- **Why:** the user's call: one simple rule.
+- **Replaces:** D-108's call that arrows stop at a keg without setting it off.
+
+### D-114 · 2026-12-09 · Enemies are sturdy enough that small nodes never make one-hit kills
+Status: Active
+- **Decision:**
+  - The rule: small nodes (+Power and the like) reduce the number of hits a kill takes gradually, not suddenly into one-hit kills. One-hit kills come only from builds made for big single hits (e.g. a sniper or a heavy-hitting warrior route), and even then take some effort.
+  - Claude's numbers: goblin 40 → 60 HP, flailer 30 → 55, archer 20 → 50; brute (80) and the Chief (200) already fit. At Power 15 (the whole trunk and one +2 Power node) nothing dies to one Punch or Arrow Shot, even a crit; one-hit kills need about Power 17-20 with crits, 25-30 without. Hits to kill: `combat.md` → Enemies.
+  - Bots: much harder; a new character usually ends in room 2-4 of 10, the whole trunk wins 0% / 18% (casual / careful). Whether to ease the early game is an open question.
+- **Why:** the user's call: picking up a bit of Power turned a goblin into a one-hit kill, which felt unnatural.
+- **Replaces:** D-104's numbers where a flailer or archer kicked into anything dies.
 

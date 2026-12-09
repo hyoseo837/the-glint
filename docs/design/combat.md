@@ -14,7 +14,7 @@ The Momentum brawl (D-088): you against a crowd, one tap per turn. Its goals are
 What the hero can do comes from the character's tree (`progression.md`). Everything picked is always on.
 
 - **Everyone:** **Step** (one tile) and **Punch**, the basic attack: 20 to an adjacent enemy. Weapon nodes replace Punch with their own attacks.
-- **Kick** (the trunk, D-104): pushes one adjacent enemy 2 tiles, for 10. If it hits something, 20 more: into a rock, a keg or the edge it's also Dazed (a keg explodes); into another enemy, that one takes 20 too. Ready every fourth turn. The damage is in where it lands: a flailer or archer kicked into anything dies; a goblin kicked into a rock is dazed and the next Punch kills it.
+- **Kick** (the trunk, D-104): pushes one adjacent enemy 2 tiles, for 10. If it hits something, 20 more: into a rock, a keg or the edge it's also Dazed (a keg explodes); into another enemy, that one takes 20 too. Ready every fourth turn. The damage is in where it lands: kicked into anything (30) and punched (20), an archer dies; a goblin kicked into a rock (30) is dazed, and the next Punch, a crit on a dazed enemy (30), kills it.
 - From the tree's directions (`progression.md`):
   - **Dash** (Rogue): 2 Momentum, 2 tiles in a line through enemies, hurting nobody. The Dash chain grows it: 10 to each enemy passed, 10 more, 3 tiles, 1 Momentum per enemy hit.
   - **Unleash** (Mage, a placeholder to be redesigned as a Momentum spender): 6 Momentum, 30 to everything within 2.
@@ -24,7 +24,14 @@ What the hero can do comes from the character's tree (`progression.md`). Everyth
 
 ## What nodes do in a fight
 
-Each node's effect is a **build** in `src/content/brawl.ts`: a weapon, a skill it adds, changes to one skill (set or added numbers, so small steps stack), a modifier for every attack with a tag, or triggers. Placeholders today: Bow (**Arrow Shot**, projectile: 20, reaches 4 tiles), Piercing (projectiles hit everyone in the line, +1 reach), Reaper (kills explode for 20). The first weapon replaces Punch; each further one adds its own attack. Modifiers apply by tag; Kick, Dash and Unleash have none.
+Each node's effect is a **build** in `src/content/brawl.ts`: a weapon, a skill it adds, changes to one skill (set or added numbers, so small steps stack), a modifier for every attack with a tag, or triggers. Placeholders today:
+- **Bow** (D-112): **Arrow Shot**, projectile, 20 to the first enemy within 2 tiles along one of the six straight lines. Enemy archers are unchanged.
+- **Long Shot:** projectiles reach 1 tile further.
+- **Free Aim:** projectiles can be aimed at any tile within reach, not only along the straight lines. Off a straight line the shot hits only the first enemy or keg on its way; rocks still stop it.
+- **Piercing:** a projectile along a straight line goes through everyone in it. A shot aimed off the lines hits just its target.
+- **Reaper:** kills explode for 20.
+
+ The first weapon replaces Punch; each further one adds its own attack. Modifiers apply by tag; Kick, Dash and Unleash have none.
 
 The prototype's other powers (Sword, Stunning Blow, Thorns, Wind, Fire Staff, Arcane Mark, Mines, Engine, Breaker) are off the tree (D-097). Their builds stay in the code, unused, so the engine features they rely on (dazing hits, marks, thorns, mines, kicked enemies hitting each other) stay tested.
 
@@ -33,7 +40,7 @@ Attacks resolve in one fixed order: damage (setting off marks) → kegs explode 
 ## Combos
 
 - **Dazed:** kicked into a rock, a keg or the edge. Can't act this turn or next, and takes 150%.
-- **Keg** (D-108): explodes when anyone hits it (enemies too), when something is kicked into it, or when an explosion reaches it: 300% of the Power of whoever set it off (30 for the hero) to **everyone** next to it, the hero included.
+- **Keg** (D-108, D-113): **anything that hits it sets it off**, with no exceptions: attacks and arrows from either side, something kicked into it, an explosion reaching it. It deals 300% of the Power of whoever set it off (30 for the hero) to **everyone** next to it, the hero included.
   - **Kicked,** a keg slides 2 tiles like a unit and explodes where it hits something (a rock, the edge, a unit, another keg). With nothing in the way it comes to rest, still a keg: kicking one is also how you move it next to enemies, or away from you.
 - **Marked:** the next thing that hurts it makes it explode for 20.
 - Explosions set off kegs, mines and marks. Only a keg's blast hurts the hero; the player's own explosions (marks, Reaper, mines) never do.
@@ -43,20 +50,31 @@ Attacks resolve in one fixed order: damage (setting off marks) → kegs explode 
 
 | Enemy | HP | Attack | Answer |
 |---|---|---|---|
-| Goblin | 40 | runs up, then a wide swing, 15 | get behind it, kick it |
-| Flailer | 30 | runs up, then everything within 2, 15 | kill it first, dash away |
-| Archer | 20 | straight lines 2-5 tiles away, 10 | get next to it |
+| Goblin | 60 | runs up, then a wide swing, 15 | get behind it, kick it |
+| Flailer | 55 | runs up, then everything within 2, 15 | kill it first, dash away |
+| Archer | 50 | straight lines 2-5 tiles away, 10; a keg in the way explodes | get next to it, stand behind a rock |
 | Brute | 80 | a turn's warning, then everything within 2, 25 | kick it to interrupt |
 | Chief (stand-in boss) | 200 | the brute's stomp, but a kick won't interrupt it | kick it into a rock to daze it |
 
 Each recovers for a turn after attacking. Enemies have no crits.
+
+- **Sturdiness rule (D-114):** small nodes (+Power and the like) cut the hits a kill takes gradually, never suddenly into one-hit kills. One-hit kills come only from builds made for big single hits, and take some effort. Checked at Power 10 (no tree), 13 (the whole trunk) and 15 (the trunk and one +2 Power node, e.g. with Bow): Punch and Arrow Shot deal 20 / 26 / 30, or 30 / 39 / 45 as a crit (back attacks, dazed).
+
+  | Enemy | Hits at Power 10 | 13 | 15 | One hit needs |
+  |---|---|---|---|---|
+  | Goblin (60) | 3 (crit 2) | 3 (2) | 2 (2) | Power 30, or 20 with a crit |
+  | Flailer (55) | 3 (2) | 3 (2) | 2 (2) | Power 28, or 19 with a crit |
+  | Archer (50) | 3 (2) | 2 (2) | 2 (2) | Power 25, or 17 with a crit |
+  | Brute (80) | 4 (3) | 4 (3) | 3 (2) | — |
+  | Chief (200) | 10 (7) | 8 (6) | 7 (5) | — |
+- **Enemies attack kegs near you:** an enemy also attacks when its attack would set off a keg whose blast catches you (D-113), so standing next to a keg isn't safe from an archer that can't see you.
 
 - **AI:** no randomness. Each enemy attacks if it can; otherwise it walks one tile along the shortest path around obstacles, spreading out around the hero. Goblins and flailers step in first if they can, so one step back isn't enough to dodge them.
 - The chief is a placeholder until the real bosses (Korean folklore monsters, D-065).
 
 ## Board
 
-- A hexagon of 8 × 5 × 5 tiles. **Rocks** block movement and arrows. **Kegs** block both until they blow; an archer's arrow stops at a keg without setting it off, so a keg is still cover.
+- A hexagon of 8 × 5 × 5 tiles. **Rocks** block movement and arrows: rocks are the cover. **Kegs** block movement, and an arrow that reaches one sets it off (D-113).
 - Fights are data: which enemies stand where, rocks and kegs, and the tier (fight, elite, boss) that puts them on the run map. See `battle-ui.md` → Fights.
 
 ## Engine underneath
