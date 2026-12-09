@@ -40,6 +40,8 @@ export type Effect =
     }
   /** Hits taken while bracing deal half damage. */
   | { type: 'brace' }
+  /** Calls a new unit onto a free tile next to the user, fixed when it starts; at most `max` of its own alive (D-121). */
+  | { type: 'summon'; unit: Omit<UnitSpec, 'id' | 'pos' | 'team'>; max: number }
   | {
       type: 'hit';
       /** Damage as a % of the user's Power (200 = twice Power). See stats.ts hitDamage. */
@@ -129,6 +131,8 @@ export interface Unit {
   combo?: number;
   /** A sentry (D-120): while ready, it hits whatever comes next to it, any side, then rests. */
   guards?: boolean;
+  /** Who called it into the fight (D-121). */
+  summonedBy?: string;
   /** Effects that fire when something happens to or because of this unit. See triggers.ts. */
   triggers: Trigger[];
   /** When nothing closer is free, it walks sideways around the crowd. */
@@ -206,9 +210,16 @@ export function createBattle(tiles: Hex[], units: UnitSpec[], obstacles: Obstacl
       throw new Error(`Unit ${u.id} is on an occupied tile`);
     }
     if (!Number.isInteger(u.hp) || u.hp < 1) throw new Error(`Unit ${u.id} needs positive integer HP`);
+    battle.units.push(makeUnit(u));
+  }
+  return battle;
+}
+
+/** A unit as it enters the fight. */
+function makeUnit(u: UnitSpec): Unit {
     const stats: Stats = { ...BASE_STATS, maxHp: u.hp, ...u.stats };
     if (stats.maxHp < u.hp) throw new Error(`Unit ${u.id} has more HP than max HP`);
-    battle.units.push({
+    return {
       id: u.id,
       team: u.team,
       pos: { ...u.pos },
@@ -228,9 +239,7 @@ export function createBattle(tiles: Hex[], units: UnitSpec[], obstacles: Obstacl
       ...(u.kind ? { kind: u.kind } : {}),
       ...(u.shield ? { shield: u.shield } : {}),
       ...(u.guards ? { guards: true } : {}),
-    });
-  }
-  return battle;
+    };
 }
 
 export function getUnit(battle: Battle, id: string): Unit {
@@ -309,6 +318,11 @@ function blocksProjectile(battle: Battle, h: Hex): boolean {
  */
 export function hitTiles(battle: Battle, pos: Hex, action: ActionDef, dir: Direction): Hex[] {
   const effect = action.effect;
+  // A summon's tile: the free one that way, or the next free one around (D-121).
+  if (effect?.type === 'summon') {
+    const free = [0, 1, 5, 2, 4, 3].map((k) => hexAdd(pos, HEX_DIRECTIONS[(dir + k) % 6]!)).find((h) => isFree(battle, h));
+    return free ? [free] : [];
+  }
   if (effect?.type !== 'hit') return [];
   const tiles = effect.pattern.map((o) => hexAdd(pos, hexRotate(o, dir))).filter((h) => inArena(battle, h));
   if (!effect.projectile) return tiles;
@@ -420,6 +434,8 @@ export type TickEvent =
   | { type: 'move'; unitId: string; actionId: string; from: Hex; to: Hex; moved: boolean }
   /** `healed`: HP the attacker got back from Lifesteal. */
   | { type: 'hit'; unitId: string; actionId: string; tiles: Hex[]; hits: HitResult[]; healed: number }
+  /** `unitId` called `newId` onto `pos` (D-121). */
+  | { type: 'summon'; unitId: string; newId: string; pos: Hex }
   /** A status doing something at tick end (e.g. bleed damage). */
   | { type: 'status'; unitId: string; status: StatusId; pos: Hex; damage: number; killed: boolean }
   /** Damage from something other than the hit itself (a blast, a collision, ...), by `unitId`. `pos`: where it exploded. `statuses`: what a slam put on the unit pushed (shown at the impact). */
@@ -692,6 +708,15 @@ function resolveEffect(battle: Battle, unit: Unit): TickEvent[] {
   if (effect?.type === 'move') go(ahead(1));
   if (effect?.type === 'line') out.push(...lineAttack(battle, unit, effect, run.dir));
   if (effect?.type === 'brace') fire(battle, unit, 'brace', { pos: unit.pos }, out);
+  if (effect?.type === 'summon') {
+    const tile = run.tiles[0];
+    const own = battle.units.filter((u) => u.summonedBy === unit.id).length;
+    if (tile && isFree(battle, tile) && own < effect.max) {
+      const id = `${effect.unit.kind ?? 'unit'} ${unit.id}·${battle.tick}`;
+      battle.units.push({ ...makeUnit({ ...effect.unit, id, team: unit.team, pos: tile, facing: unit.facing }), summonedBy: unit.id });
+      out.push({ type: 'summon', unitId: unit.id, newId: id, pos: { ...tile } });
+    }
+  }
   if (effect?.type === 'dash') {
     const line = Array.from({ length: run.distance ?? effect.range }, (_, i) => ahead(i + 1));
     go(line.pop()!);

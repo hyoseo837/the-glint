@@ -42,9 +42,11 @@ export interface Before {
   units: Unit[];
   obstacles: Obstacle[];
   hp: Map<string, number>;
+  /** The battle's own list, so units called in mid-turn can be found when their beat plays (D-121). */
+  live: Unit[];
 }
 
-export const lookBefore = (battle: Battle): Before => ({ units: [...battle.units], obstacles: [...battle.obstacles], hp: new Map(battle.units.map((u) => [u.id, u.hp])) });
+export const lookBefore = (battle: Battle): Before => ({ units: [...battle.units], obstacles: [...battle.obstacles], hp: new Map(battle.units.map((u) => [u.id, u.hp])), live: battle.units });
 
 /** Takes a beat's damage off `before`, so what the next explosions do isn't shown yet. */
 export function advance(before: Before, beat: Beat): void {
@@ -52,6 +54,11 @@ export function advance(before: Before, beat: Beat): void {
   for (const e of beat.events) {
     if (e.type === 'heal') add(e.unitId, e.amount);
     if (e.type === 'hit') add(e.unitId, e.healed);
+    const called = e.type === 'summon' && before.live.find((u) => u.id === e.newId);
+    if (called) {
+      before.units = [...before.units, called];
+      before.hp.set(called.id, called.stats.maxHp);
+    }
     if (e.type !== 'hit' && e.type !== 'strike') continue;
     for (const h of e.hits) {
       add(h.unitId, -h.damage);

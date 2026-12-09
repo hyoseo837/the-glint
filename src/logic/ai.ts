@@ -1,7 +1,7 @@
 // Enemy decision-making. Deterministic, so enemies stay readable.
 
 import { type ActionDef, type Battle, type Unit, blastArea, canStep, cooldownLeft, hitTiles, isFreeToAct } from './battle.ts';
-import { type Direction, HEX_DIRECTIONS, hexAdd, hexDistance, hexEquals } from './hex.ts';
+import { type Direction, HEX_DIRECTIONS, hexAdd, hexDistance, hexEquals, hexToward } from './hex.ts';
 import { hexKey, walkDistances } from './path.ts';
 
 const DIRECTIONS: Direction[] = [0, 1, 2, 3, 4, 5];
@@ -22,6 +22,13 @@ export function chooseAction(battle: Battle, unit: Unit): Choice | null {
   const foes = battle.units.filter((u) => u.team !== unit.team);
   if (foes.length === 0) return null;
   const foe = foes.reduce((a, b) => (hexDistance(unit.pos, b.pos) < hexDistance(unit.pos, a.pos) ? b : a));
+
+  // A summoner calls whenever it can: off cooldown, under its cap, with a free tile next to it (D-121).
+  const call = unit.skills.find((a) => a.effect?.type === 'summon' && cooldownLeft(battle, unit, a) === 0);
+  if (call?.effect?.type === 'summon' && battle.units.filter((u) => u.summonedBy === unit.id).length < call.effect.max) {
+    const dir = hexToward(unit.pos, foe.pos);
+    if (hitTiles(battle, unit.pos, call, dir).length) return { action: call, dir };
+  }
 
   // Try the current facing first, so an enemy already lined up doesn't turn for no reason.
   const dirs = [unit.facing, ...DIRECTIONS.filter((d) => d !== unit.facing)];

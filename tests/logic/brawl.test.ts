@@ -471,3 +471,25 @@ test('a ready sentry hits whatever comes next to it, allies too, then rests', ()
   resolveTurn(c, [kick]);
   assert.equal(getUnit(c, 'd0').hp, 100 - 10 - 20, 'the kick and the guard: 10 + 20');
 });
+
+test('a summoner calls a goblin onto its outlined tile, 2 at most; a kick while it calls loses the call', () => {
+  const b = createBrawl({ name: 't', note: '', hero: [3, 4], rocks: [], kegs: [], enemies: { summoner: [[8, 4]] } }, builds(BASICS));
+  const s = b.units.find((u) => u.kind === 'summoner')!;
+  enemiesDecide(b);
+  assert.equal(s.current?.action.id, 'call');
+  const spot = s.current!.tiles[0]!;
+  const wait = () => resolveTurn(b, [legalChoices(b, hero(b)).find((c) => c.action.id === 'step' && c.dir === 3) ?? legalChoices(b, hero(b))[0]!]);
+  wait();
+  wait();
+  const called = b.units.filter((u) => u.summonedBy === s.id);
+  assert.equal(called.length, 1);
+  assert.deepEqual(called[0]!.pos, spot, 'where the outline was');
+  for (let i = 0; i < 12; i++) wait();
+  assert.ok(b.units.filter((u) => u.summonedBy === s.id).length <= 2, 'never more than 2 of its own');
+  // Kicked mid-call: nothing comes.
+  const c = createBrawl({ name: 't', note: '', hero: [5, 4], rocks: [], kegs: [], enemies: { summoner: [[6, 4]] } }, builds(BASICS));
+  enemiesDecide(c);
+  resolveTurn(c, [legalChoices(c, hero(c)).find((x) => x.action.id === 'kick')!]);
+  resolveTurn(c, [legalChoices(c, hero(c)).find((x) => x.action.id === 'step')!]);
+  assert.equal(c.units.filter((u) => u.summonedBy).length, 0);
+});

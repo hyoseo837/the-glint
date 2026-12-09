@@ -800,3 +800,12 @@ Status: Active
   - Claude's calls: 60 HP, not the planned 80, so walking in, taking the hit and punching it while it rests doesn't drag. The careful bot won't step into a lone sentry's reach on purpose, so its Watchpost numbers show fights it never finishes; a player would.
 - **Why:** the user's calls: the sentry hits anything that enters its reach, allies included; show it in the previews.
 
+### D-121 · 2026-12-09 · Enemies with personality, step 4: the Summoner
+Status: Active
+- **Decision:**
+  - **Summoner:** 50 HP. Every fourth turn it takes a turn to call a goblin onto a free tile next to it, toward the hero; the tile is fixed when the call starts and outlined. At most 2 of its own alive. A kick (any interrupting hit) while it calls loses the call. Otherwise it pokes the tile in front for 10.
+  - Called goblins are ordinary goblins; they act from the next turn.
+  - Fight: Gathering (floors 6-9).
+  - Claude's calls: the call outline is pink, a colour nothing else on the board uses; it walks up like everyone else for now (keeping its distance is for later).
+- **Why:** the user's plan (D-118).
+

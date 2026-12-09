@@ -47,6 +47,7 @@ const STRIKE_TEXT: Record<StrikeKind, string> = { blast: '-# boom', mark: '-# BO
 function popupsFor(event: TickEvent, actorPos: Hex | undefined): Popup[] {
   if (event.type === 'move') return event.moved ? [] : [['blocked', event.from, 'quiet']];
   if (event.type === 'shove') return [];
+  if (event.type === 'summon') return [['called!', event.pos, 'status']];
   if (event.type === 'heal') return [[`+${event.amount}`, event.pos, 'heal']];
   if (event.type === 'strike') {
     return event.hits.flatMap((h, i): Popup[] => [

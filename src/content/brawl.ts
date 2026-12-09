@@ -178,7 +178,7 @@ export function attackLines(attack: ActionDef, builds: Build[]): string[] {
 
 // --- Enemies ----------------------------------------------------------------------------------
 
-export type Kind = 'goblin' | 'flailer' | 'archer' | 'brute' | 'chief' | 'shieldbearer' | 'snarer' | 'duelist' | 'glutton' | 'sentry';
+export type Kind = 'goblin' | 'flailer' | 'archer' | 'brute' | 'chief' | 'shieldbearer' | 'snarer' | 'duelist' | 'glutton' | 'sentry' | 'summoner';
 /** Attacks with no windup land the turn they're shown; with 1, the turn after. */
 const attack = (id: string, windup: number, effect: Omit<Extract<Effect, { type: 'hit' }>, 'type'>, keywords: ActionDef['keywords'] = []): ActionDef => ({ id, windup, active: 1, recovery: 1, keywords, effect: { type: 'hit', ...effect } });
 
@@ -192,14 +192,17 @@ export const ENEMY_TEXT: Record<Kind, string> = {
   shieldbearer: 'Jabs a spear 2 tiles straight ahead: 20. Each shield pip blocks one whole hit, crash or blast, then breaks for good. Kick it into something: the kick and the crash break two.',
   snarer: "Throws a net in straight lines, 2 to 4 tiles: 5, and you can't step next turn. Dash and Kick still work. Rocks stop it; a Keg in the way explodes.",
   duelist: 'A combo of three: a jab at the tile in front (10), a sweep at the three in front (10), then a turn\'s warning and a lunge 2 tiles ahead (25). Step out of each. Kick it: the combo starts over.',
+  summoner: "Every fourth turn it takes a turn to call a goblin onto the outlined tile next to it (2 of its own at most). Kick it while it's calling: the call is lost. Pokes the tile in front: 10.",
   sentry: 'Never moves. While its eye is open, it hits whatever comes next to it at once, you or its allies (a step, a dash, a kick): 20. Then it rests a turn. On its own turn it hits you if you stand next to it.',
   glutton: 'Takes a turn to wind up, then bites the three tiles in front: 10, and 5 more for every turn it lives, up to 40. Kill it first.',
 };
 
+const GOBLIN_SWING = attack('swing wide', 0, { powerPercent: 150, pattern: CONE });
+
 // Sturdy enough that small nodes take a kill from 3 hits to 2, never to 1 (D-114): with the whole trunk and one +2 Power
 // node (Power 15), nothing dies to one Punch or Arrow Shot, even a crit. One-hit kills need about Power 17-20 with crits.
 const ENEMIES: Record<Kind, Pick<UnitSpec, 'hp' | 'speed' | 'shield' | 'triggers' | 'guards'> & { attack: ActionDef | ActionDef[]; still?: true }> = {
-  goblin: { hp: 60, speed: 3, attack: attack('swing wide', 0, { powerPercent: 150, pattern: CONE }) },
+  goblin: { hp: 60, speed: 3, attack: GOBLIN_SWING },
   flailer: { hp: 55, speed: 2, attack: attack('flail', 0, { powerPercent: 150, pattern: AROUND }) },
   archer: { hp: 50, speed: 1, attack: attack('shot', 0, { powerPercent: 100, pattern: LINE, projectile: true }) },
   brute: { hp: 80, speed: 0, attack: attack('stomp', 1, { powerPercent: 250, pattern: AROUND }) },
@@ -214,6 +217,15 @@ const ENEMIES: Record<Kind, Pick<UnitSpec, 'hp' | 'speed' | 'shield' | 'triggers
       { ...attack('jab', 0, { powerPercent: 100, pattern: [hex(1, 0)] }), recovery: 0, combo: [0, 3] },
       { ...attack('sweep', 0, { powerPercent: 100, pattern: ARC }), recovery: 0, combo: [1, 3] },
       { ...attack('lunge', 1, { powerPercent: 250, pattern: [hex(1, 0), hex(2, 0)] }), combo: [2, 3] },
+    ],
+  },
+  // Calls goblins (D-121): the call warns a turn ahead and a kick interrupts it.
+  summoner: {
+    hp: 50,
+    speed: 1,
+    attack: [
+      { id: 'call', windup: 1, active: 1, recovery: 1, cooldown: 3, keywords: [], effect: { type: 'summon', max: 2, unit: { kind: 'goblin', hp: 60, speed: 3, stats: { critDamage: 100 }, skills: [GOBLIN_SWING, STEP], flanks: true, closesIn: true } } },
+      attack('poke', 0, { powerPercent: 100, pattern: [hex(1, 0)] }),
     ],
   },
   // Never moves (no Step): it guards the tiles around it (D-120).
@@ -268,6 +280,7 @@ export const FIGHTS: Fight[] = [
   { name: 'Duel', note: '', tier: 'fight', floors: [3, 5], ...SIDE, enemies: { duelist: [[8, 4]], goblin: [[7, 3], [7, 5]], archer: [[10, 2]] } },
   { name: 'Watchpost', note: '', tier: 'fight', floors: [4, 7], ...SIDE, enemies: { sentry: [[8, 4]], goblin: [[7, 2], [7, 6]], archer: [[10, 3]], flailer: [[9, 6]] } },
   { name: 'Feeding time', note: '', tier: 'fight', floors: [5, 8], ...SIDE, enemies: { glutton: [[9, 4]], goblin: [[7, 3], [7, 4], [6, 5]], archer: [[10, 2], [8, 6]] } },
+  { name: 'Gathering', note: '', tier: 'fight', floors: [6, 9], ...SIDE, enemies: { summoner: [[10, 3]], goblin: [[7, 3], [7, 5]], archer: [[10, 1]], flailer: [[8, 6]] } },
   { name: 'Netters', note: '', tier: 'fight', floors: [5, 8], ...SIDE, enemies: { snarer: [[10, 2]], archer: [[9, 5]], shieldbearer: [[7, 4]], goblin: [[7, 3], [6, 5], [8, 4]] } },
   { name: 'Patrol', note: '', tier: 'fight', floors: [3, 6], ...SIDE, enemies: { goblin: [[7, 3], [7, 4], [6, 5], [8, 4]], archer: [[10, 2]] } },
   { name: 'Chains', note: '', tier: 'fight', floors: [3, 6], ...SIDE, enemies: { flailer: [[8, 2], [7, 6], [9, 4]], goblin: [[7, 4], [7, 3]] } },

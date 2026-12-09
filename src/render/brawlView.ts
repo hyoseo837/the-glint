@@ -26,6 +26,8 @@ const SHIELD = 0x8fc8ff;
 const NET = 0xd8e8c8;
 /** A sentry's reach and eye. */
 const GUARD = 0xc77dff;
+/** Where a summoner's call will appear. */
+const CALL = 0xff8ad8;
 /** A keg's blast: orange, so it reads apart from where enemies swing. */
 const BLAST = 0xffa63c;
 
@@ -81,6 +83,7 @@ const LOOK: Record<string, { color: number; edge: number; radius: number }> = {
   duelist: { color: 0xc7b8e0, edge: 0x5a4a78, radius: 0.4 },
   glutton: { color: 0xa8845a, edge: 0x5a3f22, radius: 0.62 },
   sentry: { color: 0x6e7684, edge: 0xc77dff, radius: 0.5 },
+  summoner: { color: 0xd9c25a, edge: 0x6b5a14, radius: 0.4 },
 };
 const lookFor = (unit: Unit) => LOOK[unit.team === 'player' ? 'hero' : (unit.kind ?? 'goblin')]!;
 
@@ -108,6 +111,11 @@ export function drawBrawl(root: Container, battle: Battle, width: number, height
     const [now, next] = [new Map<string, { tile: Hex; hits: number }>(), new Map<string, Hex>()];
     const blasts = new Map<string, Hex>();
     for (const u of battle.units) {
+      // A call isn't damage: its tile gets the newcomer's outline instead (D-121).
+      if (u.current?.action.effect?.type === 'summon' && phaseOf(u) === 'windup') {
+        for (const tile of u.current.tiles) danger.poly(tileCorners(tile, 0.8)).fill({ color: CALL, alpha: 0.12 }).stroke({ width: 0.06, color: CALL, alpha: 0.9 });
+        continue;
+      }
       const ticks = u.team === 'enemy' ? ticksToStrike(u) : null;
       if (ticks !== 0 && ticks !== 1) continue;
       // An attack that reaches a keg sets it off: its blast is danger too (D-108).
@@ -338,6 +346,11 @@ function drawBadge(unit: Unit, hero: Unit, size: number): Container | null {
     const d = tileCenter(HEX_DIRECTIONS[unit.current!.dir]!);
     g.poly([0.16, 0, -0.1, -0.13, -0.03, 0, -0.1, 0.13]).fill({ color: 0xc9ccd6, alpha: 0.8 });
     g.rotation = Math.atan2(d.y, d.x);
+  } else if (effect?.type === 'summon') {
+    // A call: a clock while it's coming, and "+1".
+    g.roundRect(-0.42, -0.2, 0.84, 0.4, 0.2).fill(0x14240c).stroke({ width: 0.05, color: CALL });
+    g.circle(-0.22, 0, 0.1).moveTo(-0.22, -0.06).lineTo(-0.22, 0).lineTo(-0.17, 0.03).stroke({ width: 0.035, color: CALL });
+    badge.addChild(boldText('+1', CALL, 0.3, size, 0.14, 0));
   } else if (guardReady(unit)) {
     // An open eye: ready to strike whatever comes next to it.
     g.ellipse(0, 0, 0.24, 0.13).fill(0x1c1030).stroke({ width: 0.04, color: GUARD }).circle(0, 0, 0.07).fill(GUARD);
