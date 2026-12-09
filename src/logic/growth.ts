@@ -1,6 +1,6 @@
 // In-run growth: XP and levels, level-up stat offers, potions. Pure helpers; run.ts holds the state.
 
-import { type Rng, randInt } from './random.ts';
+import { type Rng, randInt, shuffled } from './random.ts';
 import type { Modifier } from './stats.ts';
 
 /** A potion: a stat buff for the next few fights, drunk on purchase. Content data. */
@@ -29,6 +29,48 @@ export interface GrowthConfig {
   levelPool: Modifier[];
   /** What a shop sells. */
   potions: PotionDef[];
+  /** Augments a run can offer (D-117). None: no augment offers. */
+  augments?: Augment[];
+}
+
+/** A small boon for one run, picked 1 of 3 (D-085, D-117). Smaller than a tree node. Content data. */
+export interface Augment {
+  id: string;
+  name: string;
+  /** The tree direction it belongs to; none = any build. */
+  direction?: string;
+  text: string;
+  modifiers?: Modifier[];
+  /** A build (by id) it adds to the hero, for anything beyond stats. */
+  build?: string;
+  /** Offered only to a hero with this build (e.g. a Dash augment needs Dash). */
+  needs?: string;
+}
+
+/** How often an offer holds one augment from a direction you haven't put points in (D-086). */
+const OFF_DIRECTION_CHANCE = 1 / 3;
+const AUGMENT_CHOICES = 3;
+
+/**
+ * Up to 3 augments: none owned, none for a skill you lack. Weighted by the points `invested` in each direction
+ * (generic ones by the average); about 1 offer in 3 swaps one for a direction you haven't touched. Nothing invested: random.
+ */
+export function rollAugments(rng: Rng, pool: readonly Augment[], invested: Record<string, number>, owned: string[], powers: string[]): Augment[] {
+  const eligible = pool.filter((a) => !owned.includes(a.id) && (!a.needs || powers.includes(a.needs)));
+  const spent = Object.values(invested).filter((n) => n > 0);
+  if (spent.length === 0) return shuffled(rng, eligible).slice(0, AUGMENT_CHOICES);
+  const untouched = (a: Augment) => !!a.direction && !invested[a.direction];
+  const out: Augment[] = [];
+  const off = eligible.filter(untouched);
+  if (off.length && rng() < OFF_DIRECTION_CHANCE) out.push(off[randInt(rng, off.length)]!);
+  const average = spent.reduce((s, n) => s + n, 0) / spent.length;
+  const rest = eligible.filter((a) => !untouched(a)).map((a) => ({ a, w: a.direction ? invested[a.direction]! : average }));
+  while (out.length < AUGMENT_CHOICES && rest.length) {
+    let roll = rng() * rest.reduce((s, x) => s + x.w, 0);
+    const i = Math.max(0, rest.findIndex((x) => (roll -= x.w) < 0));
+    out.push(rest.splice(i, 1)[0]!.a);
+  }
+  return out;
 }
 
 /** XP needed to go from `level` to the next. */

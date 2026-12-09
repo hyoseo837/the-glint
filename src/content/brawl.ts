@@ -106,6 +106,15 @@ export const BUILDS: Build[] = [
   { id: 'reaper', name: 'Reaper', text: 'Enemies you kill cause an Explosion: 20 to everything next to them. It chains.', placeholder: true, triggers: [{ on: 'kill', do: [{ type: 'blast', powerPercent: 200, radius: 1 }] }] },
 ];
 
+/** What augments do beyond stats (D-117): small, for one run. See src/content/growth.ts. */
+export const AUGMENT_BUILDS: Build[] = [
+  { id: 'aug-boot', name: 'Heavy Boot', text: 'Kick hits for 5 more.', skills: { kick: { add: { powerPercent: 50 } } } },
+  { id: 'aug-guard', name: 'Steady Guard', text: 'Bracing gives 1 Momentum.', triggers: [{ on: 'brace', do: [{ type: 'momentum', amount: 1 }] }] },
+  { id: 'aug-dash', name: 'Light Dash', text: 'Dash hits for 5 more.', skills: { dash: { add: { powerPercent: 50 } } } },
+  { id: 'aug-aim', name: 'Steady Aim', text: 'Arrow Shot hits for 5 more.', skills: { 'arrow shot': { add: { powerPercent: 50 } } } },
+  { id: 'aug-overflow', name: 'Overflow', text: 'Each kill gives 1 Momentum.', triggers: [{ on: 'kill', do: [{ type: 'momentum', amount: 1 }] }] },
+];
+
 /**
  * The prototype's other powers. Off the tree (D-097): each will be split into small nodes. Kept so the
  * engine features they use (stun on hit, marks, thorns, mines, turncoats, bursts) stay tested.

@@ -103,6 +103,13 @@ export function heroFrom(tree: Tree, c: Character, base: Stats): { stats: Stats;
   return { stats: withModifiers(base, nodes.flatMap((n) => n.modifiers ?? [])), builds: nodes.flatMap((n) => n.build ?? []) };
 }
 
+/** Meta points the character put in each direction (the trunk counts for none): augment offers lean toward them. */
+export function investment(tree: Tree, c: Character): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const n of c.picked.map((id) => tree.get(id))) if (n?.direction) out[n.direction] = (out[n.direction] ?? 0) + n.cost;
+  return out;
+}
+
 /**
  * Meta points a run pays when it ends (depth 1, D-098, D-102): 1 per room fought in, win or lose, the room you fell in
  * too, so any first run buys Kick (D-104). A won run of 10 rooms pays 10. Abandoning pays only the rooms left alive.

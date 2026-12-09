@@ -2,7 +2,7 @@
 
 import { Application, Container } from 'pixi.js';
 import { ACT_1 } from './content/acts.ts';
-import { BUILDS, type Build, FIGHTS, type Fight, HERO_ID, HERO_STATS, RETIRED_BUILDS, attackLines, createBrawl, titleCase } from './content/brawl.ts';
+import { BUILDS, type Build, FIGHTS, type Fight, HERO_ID, HERO_STATS, AUGMENT_BUILDS, RETIRED_BUILDS, attackLines, createBrawl, titleCase } from './content/brawl.ts';
 import { GROWTH } from './content/growth.ts';
 import { NODES, TREE } from './content/tree.ts';
 import { ANGLE, HOME, LAYOUT, type Spot } from './content/treeLayout.ts';
@@ -11,8 +11,8 @@ import { type Battle, type Obstacle, type Team, type TickEvent, type Unit, battl
 import { xpToNext } from './logic/growth.ts';
 import { type Hex, hexDistance } from './logic/hex.ts';
 import { hexKey } from './logic/path.ts';
-import { type Run, buyPotion, currentRoom, enterRoom, finishFight, heroStats, leaveShop, newRun, nextRooms, pickLevelUp } from './logic/run.ts';
-import { type Character, type Tree, type TreeNode, canPick, canRefund, heroFrom, isPicked, isReachable, lockPicks, makeTree, newCharacter, pick, refund, runPoints } from './logic/tree.ts';
+import { type Run, buyPotion, currentRoom, enterRoom, finishFight, heroStats, leaveShop, newRun, nextRooms, pickAugment, pickLevelUp } from './logic/run.ts';
+import { type Character, type Tree, type TreeNode, canPick, canRefund, heroFrom, investment, isPicked, isReachable, lockPicks, makeTree, newCharacter, pick, refund, runPoints } from './logic/tree.ts';
 import { MAX_MOMENTUM } from './logic/triggers.ts';
 import { type Choice, type Outcome, choiceTile, enemiesDecide, legalChoices, preview, startChoices } from './logic/turn.ts';
 import { boom, enemyStrike, heroStrike, impact } from './render/brawlMotion.ts';
@@ -41,7 +41,7 @@ const BOOM_FIRST_MS = 90;
 const SAVE_KEY = 'glint';
 const SEEN_KEY = 'glint-brawl-seen';
 /** Version 5 runs came from the power picker: they get the old basics (Kick, Dash, Brace, Unleash), which everyone had then. */
-const SAVE_VERSION = 6;
+const SAVE_VERSION = 7;
 /** The characters: each one a tree and its points, apart from the run save. */
 const CHARACTERS_KEY = 'glint-characters';
 const CHARACTERS_VERSION = 2;
@@ -152,7 +152,7 @@ function save(battle = session?.battle): void {
 const saveCharacters = () => remember(CHARACTERS_KEY, JSON.stringify(characters));
 
 /** Builds by id. Runs started before the tree may still carry retired powers: they play on until the run ends. */
-const buildsOf = (ids: string[]) => [...BUILDS, ...RETIRED_BUILDS].filter((b) => ids.includes(b.id));
+const buildsOf = (ids: string[]) => [...BUILDS, ...AUGMENT_BUILDS, ...RETIRED_BUILDS].filter((b) => ids.includes(b.id));
 
 function load(): void {
   numbers = recall(NUMBERS_KEY) === '1';
@@ -171,6 +171,8 @@ function load(): void {
   try {
     const data = JSON.parse(recall(SAVE_KEY) ?? 'null');
     if (data?.v === 5 && data.run) data.run.powers = ['kick', 'dash', 'brace', 'unleash', ...data.run.powers];
+    // Runs from before augments (D-117) carry on, offered them from the next elite.
+    if ((data?.v === 5 || data?.v === 6) && data.run) Object.assign(data.run, { augments: [], pendingAugments: 0, augmentOffer: [], invested: {}, growth: GROWTH, act: { ...data.run.act, augmentAfter: ACT_1.augmentAfter } });
     else if (data?.v !== SAVE_VERSION) return;
     run = data.run;
     const fight = FIGHTS.find((f) => f.name === data.fight?.name);
@@ -506,7 +508,8 @@ function renderMap(): void {
   meter(r.hp, stats.maxHp);
   const potions = r.potions.map((a) => `${a.potion.name} (${a.fightsLeft})`);
   // The room key goes last: on a narrow screen it's the part that can be cut off.
-  el('info').textContent = [note, `Level ${r.level + 1} (${r.xp}/${xpToNext(r.growth, r.level)} XP)`, `${r.gold} gold`, ...potions, note ? '' : 'Rooms: F fight, E elite, H rest, S shop, B boss'].filter(Boolean).join(' · ');
+  const augments = r.augments.length ? [`Augments: ${r.augments.map((a) => a.name).join(', ')}`] : [];
+  el('info').textContent = [note, `Level ${r.level + 1} (${r.xp}/${xpToNext(r.growth, r.level)} XP)`, `${r.gold} gold`, ...potions, ...augments, note ? '' : 'Rooms: F fight, E elite, H rest, S shop, B boss'].filter(Boolean).join(' · ');
   el('coach').hidden = true;
 }
 
@@ -630,7 +633,16 @@ function show(): void {
     return;
   }
   render();
-  if (r?.state === 'levelUp') {
+  if (r?.state === 'augment') {
+    const stats = heroStats(r);
+    const held = r.augments.length ? [`You have: ${r.augments.map((a) => a.name).join(', ')}.`] : [];
+    drawChoice(el('menu'), 'Pick an augment', [`${r.hp}/${stats.maxHp} HP · Power ${stats.power} · Defense ${stats.defense}`, 'It lasts until the run ends.', ...held],
+      r.augmentOffer.map((a, i) => ({
+        name: a.name,
+        note: [a.direction ?? 'Any', a.direction && !r.invested[a.direction] ? 'New direction' : '', a.text].filter(Boolean).join(' · '),
+        onClick: () => betweenFights(() => pickAugment(r, i)),
+      })));
+  } else if (r?.state === 'levelUp') {
     const stats = heroStats(r);
     drawChoice(el('menu'), `Level ${r.level - r.pendingLevels + 2}! Pick one`, [`${r.hp}/${stats.maxHp} HP · Power ${stats.power} · Defense ${stats.defense} · Lifesteal ${stats.lifesteal}%`],
       r.offer.map((m, i) => ({ name: modifierText(m), note: modifierNote(m), onClick: () => betweenFights(() => pickLevelUp(r, i)) })));
@@ -807,7 +819,7 @@ function openMenu(): void {
       lockPicks(c);
       saveCharacters();
       const { stats, builds } = heroFrom(TREE, c, HERO_STATS);
-      run = newRun(ACT_1, GROWTH, Date.now() >>> 0, stats, builds);
+      run = newRun(ACT_1, GROWTH, Date.now() >>> 0, stats, builds, investment(TREE, c));
       session = null;
       result = null;
       note = '';

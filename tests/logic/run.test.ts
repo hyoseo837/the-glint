@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import type { GrowthConfig } from '../../src/logic/growth.ts';
+import type { Augment, GrowthConfig } from '../../src/logic/growth.ts';
 import { createRng } from '../../src/logic/random.ts';
 import {
   type ActConfig,
@@ -15,6 +15,7 @@ import {
   newRun,
   nextRooms,
   pickLevelUp,
+  pickAugment,
 } from '../../src/logic/run.ts';
 import { BASE_STATS } from '../../src/logic/stats.ts';
 import { ACT_1 } from '../../src/content/acts.ts';
@@ -239,4 +240,44 @@ test('the act has a normal fight for every floor, and an elite for every floor e
     assert.ok(ACT_1.encounters.fight.some(fits), `no fight on floor ${floor}`);
     if (floor > ACT_1.specialFrom) assert.ok(ACT_1.encounters.elite.some(fits), `no elite on floor ${floor}`);
   }
+});
+
+test('augments: one to start, one after each elite; offers lean to your directions and never reroll', () => {
+  const pool: Augment[] = [
+    { id: 'any', name: 'Any', text: '', modifiers: [{ stat: 'maxHp', add: 5 }] },
+    { id: 'w', name: 'W', direction: 'Warrior', text: '', modifiers: [{ stat: 'defense', add: 5 }] },
+    { id: 'r', name: 'R', direction: 'Rogue', text: '' },
+    { id: 'm', name: 'M', direction: 'Mage', text: '' },
+    { id: 'dash', name: 'D', direction: 'Rogue', text: '', needs: 'dash' },
+  ];
+  const growth: GrowthConfig = { xpBase: 999, xpStep: 0, levelChoices: 3, levelPool: [], potions: [], augments: pool };
+  const act = { ...ACT_1, augmentAfter: ['elite' as const] };
+  const run = newRun(act, growth, 4, { ...BASE_STATS, maxHp: 100 }, [], { Warrior: 10 });
+  assert.equal(run.state, 'augment');
+  assert.deepEqual(newRun(act, growth, 4, { ...BASE_STATS, maxHp: 100 }, [], { Warrior: 10 }).augmentOffer, run.augmentOffer, 'same seed, same offer');
+  assert.ok(run.augmentOffer.every((a) => a.id !== 'dash'), 'never for a skill you lack');
+  const w = run.augmentOffer.findIndex((a) => a.id === 'w');
+  if (w >= 0) {
+    pickAugment(run, w);
+    assert.deepEqual([heroStats(run).defense, run.state], [5, 'map']);
+  } else pickAugment(run, 0);
+  // Over many seeds, an untouched direction shows up only in the off slot: at most one per offer.
+  for (let seed = 0; seed < 50; seed++) {
+    const r = newRun(act, growth, seed, { ...BASE_STATS, maxHp: 100 }, ['dash'], { Warrior: 10 });
+    assert.ok(r.augmentOffer.filter((a) => a.direction && a.direction !== 'Warrior').length <= 1);
+    assert.equal(new Set(r.augmentOffer.map((a) => a.id)).size, r.augmentOffer.length, 'no duplicates');
+  }
+  // An elite win offers another; a normal fight doesn't.
+  const fightRoom = (type: string) => {
+    const room = run.rooms.find((x) => x.type === type)!;
+    run.state = 'fight';
+    run.path.push(room.id);
+  };
+  fightRoom('fight');
+  finishFight(run, 50);
+  assert.equal(run.state, 'map');
+  fightRoom('elite');
+  finishFight(run, 50);
+  assert.equal(run.state, 'augment');
+  assert.ok(run.augmentOffer.every((a) => !run.augments.some((b) => b.id === a.id)), 'nothing you already have');
 });

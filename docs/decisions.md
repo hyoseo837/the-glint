@@ -762,3 +762,13 @@ Status: Active
   - *(idea)* For a Mage node later: +1 Mana on a turn you don't attack. The base rule stays simple.
 - **Why:** the user's call: Mana must feel different from Momentum. Momentum asks "keep hitting"; Mana asks "pick your moment".
 
+### D-117 · 2026-12-09 · Augments: the system, with placeholders
+Status: Active
+- **Decision:**
+  - Built to D-085/D-086: pick 1 of 3 at the start of a run and after each elite (and after each act's boss but the last, once there's more than one act). They last the run and are smaller than tree nodes.
+  - "Invested" = meta points spent per direction; offers weight directions by it, generic augments by the average. About 1 offer in 3 holds one from a direction with no points; with no points at all, offers are random.
+  - Level-ups stay alongside augments for now. Offers can't be skipped. Augments for a skill you don't have are never offered, and none you already hold.
+  - Nine placeholder augments, about half a node each, using existing mechanics only. No balance.
+  - Claude's calls: an augment offer comes before level-ups; offers have their own seeded stream (no rerolls on reload); the map's top line lists the ones you hold; saves move to version 7 and older runs carry on with empty augments.
+- **Why:** the user's call, with the four recommended defaults.
+

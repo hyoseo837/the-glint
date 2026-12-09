@@ -131,7 +131,7 @@ export function drawMenu(root: HTMLElement, s: MenuState): void {
   const how = fold('How to play', false);
   for (const text of [
     'Your character is a tree. Every run pays meta points: one per room you fight in, win or lose, even the one you fall in. Spend them on nodes next to ones you have: the first few are free. Picks are permanent once a run starts with them; until then you can take them back.',
-    'A run: climb the map to the boss. HP carries over between rooms; rests heal, shops sell potions, elites are tougher. Winning fights earns XP and gold, and level-ups make you stronger for the rest of the run.',
+    'A run: climb the map to the boss. HP carries over between rooms; rests heal, shops sell potions, elites are tougher. Winning fights earns XP and gold, and level-ups make you stronger for the rest of the run. Pick an augment at the start and after each elite: a small boon until the run ends.',
     'One tap is one turn: you act, then every enemy does. Nothing moves until you tap.',
     'Blue tiles: step. Orange: attack. Once your tree has them: green tiles dash, for 2 Momentum, and tapping yourself braces.',
     'With several weapons, pick the attack at the bottom left (or press its number). Out of its reach, another one is used if it can be.',

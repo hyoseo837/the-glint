@@ -16,5 +16,7 @@ export const ACT_1: ActConfig = {
   encounterFloors: Object.fromEntries(FIGHTS.flatMap((f) => (f.floors ? [[f.name, f.floors]] : []))),
   // The boss ends the run, so it pays nothing.
   rewards: { fight: { xp: 10, gold: 15 }, elite: { xp: 25, gold: 35 }, boss: { xp: 0, gold: 0 } },
+  // An augment after each elite (D-117); after the boss too, once an act isn't the last.
+  augmentAfter: ['elite'],
 };
 

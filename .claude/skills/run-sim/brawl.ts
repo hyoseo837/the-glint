@@ -5,12 +5,12 @@
 //   a tree without the whole trunk gets the easing for the trunk nodes it has, as in the game.
 
 import { type Battle, type Unit, battleResult } from '../../../src/logic/battle.ts';
-import { BUILDS, FIGHTS, HERO_ID, HERO_STATS, RETIRED_BUILDS, createBrawl } from '../../../src/content/brawl.ts';
+import { AUGMENT_BUILDS, BUILDS, FIGHTS, HERO_ID, HERO_STATS, RETIRED_BUILDS, createBrawl } from '../../../src/content/brawl.ts';
 import { ACT_1 } from '../../../src/content/acts.ts';
 import { TREE, TRUNK } from '../../../src/content/tree.ts';
-import { heroFrom } from '../../../src/logic/tree.ts';
+import { heroFrom, investment } from '../../../src/logic/tree.ts';
 import { GROWTH } from '../../../src/content/growth.ts';
-import { buyPotion, currentRoom, enterRoom, finishFight, heroStats, leaveShop, newRun, nextRooms, pickLevelUp } from '../../../src/logic/run.ts';
+import { buyPotion, currentRoom, enterRoom, finishFight, heroStats, leaveShop, newRun, nextRooms, pickAugment, pickLevelUp } from '../../../src/logic/run.ts';
 import { hexDistance } from '../../../src/logic/hex.ts';
 import { type Rng, createRng, pick } from '../../../src/logic/random.ts';
 import { type Choice, enemiesDecide, legalChoices, resolveTurn } from '../../../src/logic/turn.ts';
@@ -90,15 +90,16 @@ function fight(b: Battle, name: string, rng: Rng): Battle {
 }
 
 /** Every build, retired powers too. */
-const ALL = [...BUILDS, ...RETIRED_BUILDS];
+const ALL = [...BUILDS, ...AUGMENT_BUILDS, ...RETIRED_BUILDS];
 /** Tree node ids or build ids joined by +; `trunk` is the whole trunk, `none` nothing. */
 const words = (set: string) => set.split('+').flatMap((w) => (w === 'trunk' ? TRUNK : w === 'none' ? [] : [w]));
 const buildsOf = (set: string) => ALL.filter((b) => words(set).includes(b.id));
 /** The hero a tree makes: node ids count with their stats and builds (as in the game); other words are build ids. */
-function treeHero(set: string): { stats: typeof HERO_STATS; builds: string[] } {
+function treeHero(set: string): { stats: typeof HERO_STATS; builds: string[]; invested: Record<string, number> } {
   const ids = words(set);
-  const { stats, builds } = heroFrom(TREE, { id: 'sim', points: 0, picked: ids.filter((id) => TREE.has(id)), fresh: [] }, HERO_STATS);
-  return { stats, builds: [...builds, ...ids.filter((id) => !TREE.has(id))] };
+  const c = { id: 'sim', points: 0, picked: ids.filter((id) => TREE.has(id)), fresh: [] };
+  const { stats, builds } = heroFrom(TREE, c, HERO_STATS);
+  return { stats, builds: [...builds, ...ids.filter((id) => !TREE.has(id))], invested: investment(TREE, c) };
 }
 
 /** Whole runs of act 1 with the real map, rewards, level-ups and shop: `run [runs] [trees] [bots]`. */
@@ -112,9 +113,10 @@ function runs(n: number, tree: string, bots: string[]): void {
     const died: Record<string, number> = {};
     for (let seed = 0; seed < n; seed++) {
       const rng = createRng(seed * 7919 + 1);
-      const run = newRun(act, GROWTH, seed + 1, hero.stats, picks.map((b) => b.id));
+      const run = newRun(act, GROWTH, seed + 1, hero.stats, picks.map((b) => b.id), hero.invested);
       while (run.state !== 'won' && run.state !== 'lost') {
-        if (run.state === 'levelUp') pickLevelUp(run, Math.floor(rng() * run.offer.length));
+        if (run.state === 'augment') pickAugment(run, Math.floor(rng() * run.augmentOffer.length));
+        else if (run.state === 'levelUp') pickLevelUp(run, Math.floor(rng() * run.offer.length));
         else if (run.state === 'shop') {
           for (const p of run.growth.potions) if (run.gold >= p.price) buyPotion(run, p.id);
           leaveShop(run);
@@ -125,7 +127,7 @@ function runs(n: number, tree: string, bots: string[]): void {
           const room = best(nextRooms(run), (r) => value(r.type) + rng() * 0.1);
           enterRoom(run, room.id);
           if (run.state !== 'fight') continue;
-          const b = fight(createBrawl(FIGHTS.find((f) => f.name === room.encounter)!, picks, { hp: run.hp, stats: heroStats(run) }), name, rng);
+          const b = fight(createBrawl(FIGHTS.find((f) => f.name === room.encounter)!, ALL.filter((x) => run.powers.includes(x.id)), { hp: run.hp, stats: heroStats(run) }), name, rng);
           turns += b.tick;
           const won = battleResult(b) === 'won';
           if (!won) died[room.encounter!] = (died[room.encounter!] ?? 0) + 1;

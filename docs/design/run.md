@@ -60,13 +60,20 @@ How the steps work:
 
 ## Augments
 
-Not built yet. Bonuses that last only for the current run, so each run can push your character in a new way.
+Bonuses that last only for the current run, so each run can push your character in a new way. The system is built with placeholder augments (D-117); real content comes with the directions.
 
 - **They amplify the tree, not replace it.** Offers are weighted toward the directions you've invested in (like Hades boons depending on your weapon).
 - **Smaller than tree nodes.** The tree stays the core of the character.
 - **A taste of something else:** sometimes one comes from a direction you haven't invested in, which might inspire your next tree choice.
 - **Where they come from:** pick 1 of 3 at the start of the run, after every elite, and after each act's boss except the last. That's about 3 per act, depending on the route. Elites become the risk you take for power, and nobody starts empty-handed. Normal fights keep paying XP and gold.
 - **How offers are drawn:** all three from your directions, more often the ones you've invested most in. In about one offer in three, one slot comes from a direction you haven't touched. With no directions yet, all three are random.
+- **Built (D-117):**
+  - "Invested" = meta points spent in each direction (the trunk counts for none). A direction with twice the points comes up about twice as often; generic ("Any") augments weigh as much as your average direction.
+  - The screen: "Pick an augment", 3 cards, each with its name, its direction (or "Any"), "New direction" when you have no points there, and one line. No skip. It comes before any level-up.
+  - No augment you already hold, and none for a skill you don't have (e.g. no Dash augment without Dash).
+  - The map's top line lists the ones you hold; the pick screen too.
+  - Seeded on their own stream, so reloading can't reroll an offer. After the boss: wired for acts before the last; act 1 is the only act, so not yet.
+  - Placeholders (`src/content/growth.ts`): Hardy (+5 Max HP), Heavy Boot (Kick +5; needs Kick), Thick Hide (Warrior, +5 Defense), Steady Guard (Warrior, Brace gives 1 Momentum), Keen Edge (Rogue, +10 Crit Damage), Light Dash (Rogue, Dash +5), Steady Aim (Archer, Arrow Shot +5), Overflow (Mage, kills give 1 Momentum), Deep Well (Mage, +1 Max Mana; needs Arcane Bolt).
 
 ## Levels
 
@@ -76,7 +83,7 @@ Not built yet. Bonuses that last only for the current run, so each run can push 
   - Level 0 → 1 needs 20 XP, then 30, 40, ... (+10 each); leftover XP carries over.
   - **Each level-up: pick 1 of 3 stat bonuses**, drawn at random (no repeats within one offer) from: +15 Max HP, +4 Power, +15 Defense, +8% Lifesteal. A Max HP bonus also heals by the same amount. Several level-ups at once are picked one after another. Bonuses last the whole run. Offers are seeded, so reloading can't reroll one.
   - Only stats that change a brawl are offered: Haste, Cooldown Reduction, Tenacity and Crit Damage barely do (D-092).
-  - Kept until augments arrive, which may replace them.
+  - Kept alongside augments for now (D-117); whether augments replace them is decided after playtesting.
   - Numbers are knobs in `src/content/acts.ts` (rewards) and `src/content/growth.ts` (XP curve, bonus pool, potions).
 - **Undecided:** whether in-run levels stay at all (see Open questions).
 
