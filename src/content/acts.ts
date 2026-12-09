@@ -16,3 +16,10 @@ export const ACT_1: ActConfig = {
   // The boss ends the run, so it pays nothing.
   rewards: { fight: { xp: 10, gold: 15 }, elite: { xp: 25, gold: 35 }, boss: { xp: 0, gold: 0 } },
 };
+
+/**
+ * Until a character has the trunk's basics, runs are quietly easier, so the first ones can be won with
+ * Step and Punch alone (D-097): a quarter of each kind of enemy (at least one), at half HP.
+ */
+export const EASIER = { share: 25, hp: 50 };
+export const ACT_1_EASY: ActConfig = { ...ACT_1, easier: EASIER };

@@ -46,12 +46,14 @@ In priority order:
 
 ## References
 
-- Shogun Showdown: telegraphed attacks, attack queue, 1D positioning.
-- Sea of Stars: breaking a caster's locks to interrupt it.
-- Into the Breach: full-information puzzle combat.
-- Hoplite: hex positioning roguelike.
-- Darkest Dungeon: position-gated skills.
-- Grandia: interrupting casts on a timeline.
-- Slay the Spire / Slay the Spire 2: room map, relics, co-op roguelike.
-- Path of Exile: passive tree with minor and major nodes.
-- League of Legends: in-run levels.
+The main references are **Hades, the Slay the Spire series and Path of Exile** (D-095).
+
+- **Slay the Spire:** the room map, acts, enemy intents, Ascension-style depths.
+- **Slay the Spire 2:** co-op with simultaneous choice.
+- **Path of Exile:** one big tree, minor and major nodes, picks that must connect.
+- **Hades:** boons weighted by your build (our augments); a back-attack bonus that isn't a crit.
+- **Diablo:** the player chooses the difficulty; enemies don't scale with the character.
+- **Into the Breach:** full-information puzzle combat.
+- **Hoplite:** a hex positioning roguelike.
+- **League of Legends:** levels within a run.
+- **Shogun Showdown:** telegraphed attacks.

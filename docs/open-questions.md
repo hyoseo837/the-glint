@@ -5,29 +5,29 @@ Collected from the design docs. When one is answered, update the relevant design
 ## Next topics
 
 **Where things stand (2026-12-09):**
-- **Released:** v0.2.0 on https://glint.hyoseo.dev (`stable` = tag `v0.2.0`). `main` holds it plus later docs; `feature/brawl-run` is merged and finished. Start the next step on a new branch from `main` (`tech.md` → Workflow).
-- **The game is the Momentum brawl** (D-092): one tap per turn against a crowd. Punch and Kick, dash, brace, Unleash; Momentum; 12 powers in 4 directions picked before a run (stand-ins for the tree); combos (daze, kegs, marks, mines); intent badges and danger tiles; one-at-a-time playback that a tap skips. Details: `design/combat.md`, `design/battle-ui.md`.
-- **Results only on request** (D-094): hover an enemy for its attack tiles and damage; hover (touch: hold) a tile for what that tap would do, as white on enemy HP bars. HP costs on every tile are behind the menu's learning aid, off by default.
-- **Run:** one act, 9 floors + boss, on a generated map (fight, elite, rest, shop, boss), HP carried over, a death ends the run, XP and level-ups (pick 1 of 3: +15 Max HP, +4 Power, +15 Defense, +8% Lifesteal), gold, two potions. 7 fights, 2 elites, a stand-in boss (Warband, with a 200 HP chief). Practice fights in the menu. Saved every turn and every room (one browser-storage key, `tech.md` → Persistence). Details: `design/run.md`.
-- **Not built:** the lobby, the meta tree, meta points, augments, difficulty depths, upgrade and event rooms, equipment, real bosses, more enemy kinds.
-- **Design direction:** reset on 2026-12-08 (D-078). The pillars, in order: the skill tree, roguelike runs, combat that's the same in solo and multiplayer, fast but never urgent (`design/overview.md`). Main target: a desktop browser on Windows with a mouse; touch must keep working, without polish (D-094). Bosses will be Korean folklore monsters (D-065). Art is postponed (D-066).
+- **Released:** v0.2.0 on https://glint.hyoseo.dev (`stable` = tag `v0.2.0`). **In progress:** `feature/meta-tree`, branched from `main`: the meta tree's structure, the lobby and characters (D-096 to D-098). Not merged, no version bump.
+- **The game is the Momentum brawl** (D-092): one tap per turn against a crowd. Step and Punch for everyone; Kick, Dash, Brace and Unleash come from the tree's trunk; Momentum; combos (daze, kegs, marks); intent badges and danger tiles; one-at-a-time playback that a tap skips. Details: `design/combat.md`, `design/battle-ui.md`.
+- **The meta tree (first slice):** the lobby (start a run, the tree, practice), a tree screen that pans and zooms, picking connected nodes with meta points, free take-backs until the next run, one character saved apart from the run. Placeholder content only: the trunk, a few stat nodes, the Dash chain (Rogue), Bow and Piercing (Archer), Reaper (Mage). Runs pay 1 point per room (depth 1 rule). Until a character has the trunk, fights are quietly easier. Details: `design/progression.md`.
+- **Results only on request** (D-094): hover an enemy for its attack tiles and damage; hover (touch: hold) a tile for what that tap would do. HP costs on every tile are behind the lobby's learning aid, off by default.
+- **Run:** one act, 9 floors + boss, on a generated map (fight, elite, rest, shop, boss), HP carried over, a death ends the run, XP and level-ups, gold, two potions. Saved every turn and every room (`tech.md` → Persistence). Details: `design/run.md`.
+- **Not built:** the tree's real content, character slots, augments, difficulty depths, upgrade and event rooms, equipment, real bosses, more enemy kinds.
+- **Design direction:** reset on 2026-12-08 (D-078). The pillars, in order: the skill tree, roguelike runs, combat that's the same in solo and multiplayer, fast but never urgent (`design/overview.md`). Main references: Hades, Slay the Spire, Path of Exile (D-095). Main target: a desktop browser on Windows with a mouse; touch must keep working, without polish (D-094). Bosses will be Korean folklore monsters (D-065). Art is postponed (D-066).
 
 **What playtests showed** (keep these in mind when designing):
 - Builds that play differently are exactly the wanted style. Area damage and Wind felt great; walking freely felt more strategic than moving only by attacking and dashing (D-080).
 - Seeing who does what matters: enemies act one at a time, chains go off link by link, and a tap skips (D-081).
-- A no-powers run to the boss was fun but a little too easy while every result was shown. With results only on request, working out the damage yourself is fun and it's clear why you died (D-094). Difficulty comes from depths later, not from stronger enemies now.
-- Bots (`run-sim` skill, `node .claude/skills/run-sim/brawl.ts run 60 0,1,3 casual,trader`): a careful bot wins every run, even with no powers; a casual one wins 43% with none, 67% with one, 98% with three. Previews don't change bots.
+- With results only on request, working out the damage yourself is fun and it's clear why you died (D-094). Difficulty comes from depths later, not from stronger enemies now.
+- Bots (`run-sim` skill, `node .claude/skills/run-sim/brawl.ts run 40 none,trunk casual,trader`), 2026-12-09: an empty tree on the easier setup wins 98% (casual) / 85% (careful; its losses are all to the boss). With the whole trunk, on the normal act, 33% / 93%. So finishing the trunk is a big step up in difficulty for a casual player. Not tuned; the user judges by playing.
 
-**Next, in the order the user named: the meta tree, augments, more enemy kinds.** Each is a larger feature: plan it with the `planner` subagent, show the user the plan, and settle the design questions below with them (recommended defaults) before building.
+**Next, in the order the user named: the meta tree (in progress), augments, more enemy kinds.** Each is a larger feature: plan it with the `planner` subagent, show the user the plan, and settle the design questions with them (recommended defaults) before building.
 
-**1. The meta tree (with the lobby it lives in).**
-- Decided: one large free-roaming tree, no class lock; minor nodes (mostly stats) and major nodes (rules, identity); ~6 directions with hybrids; changed only between runs (D-084); weapon nodes add attacks, modifier nodes go by tag (D-087); Kick is a node near the root; a major node with its minors is worth about one depth (D-090); points per room, paid only for won runs except at depth 1 (D-090). Details: `design/progression.md`, `design/run.md` → Difficulty.
-- Open, to ask: what the lobby holds in the first slice (start a run, the tree, depth choice?); how many nodes and which directions first (today's 4 power directions are the obvious seed); node costs (draft: minor 2, major 5) and starting points; how big the tree looks (a hex-around-directions layout is an *(idea)*); respec (paid removal or an undo window); a cap on active nodes; how a "fast character" is expressed now that Haste does nothing.
-- In the code: the menu's power picker (`src/ui/menu.ts`, `picked` saved under `glint-powers`) is where the tree goes; `Run.powers` (ids) is what a run carries. Powers are `Build` data in `src/content/brawl.ts` (`weapon`, `modifies` by tag, `triggers` from `src/logic/triggers.ts`, `skills` overrides, `noAttack`), applied by `createBrawl`. Nodes can reuse that shape, plus stat modifiers (`src/logic/stats.ts`, `withModifiers`). The tree and points must persist apart from the run save, with their own version (`tech.md` → Persistence). Rule: content is data; logic has no DOM or Pixi.
+**1. The meta tree.** The structure is built (D-096, D-097, D-098); next is the user's playtest of it, then content.
+- Open, to ask: the real content per direction, built from small nodes (each of the prototype's powers split into several); whether Engineer and Summoner stay one direction; how the jump from the easier first runs to the normal act should feel; whether the first fight should teach each new basic when it's picked; node costs and how stingy points are; character slots (a New character button); paid removal and a node cap *(ideas)*; how a "fast character" is expressed now that Haste does nothing.
+- In the code: nodes are data in `src/content/tree.ts` (kind, parents, direction, cost, modifiers or a build, keywords); positions in `src/content/treeLayout.ts`; what a node does in a fight is a `Build` in `src/content/brawl.ts` (`weapon`, `adds`, `skills` patches with `add` for small steps, `modifies` by tag, `triggers`). Rules in `src/logic/tree.ts`; `treeProblems` checks a tree. Run `npm test` after adding nodes.
 
 **2. Augments.**
 - Decided: they last one run, amplify the tree (offers weighted to invested directions, like Hades boons), are smaller than nodes, sometimes one comes from an uninvested direction (about one offer in three); pick 1 of 3 at the run's start, after every elite, and after each act's boss but the last (D-085, D-086). Details: `design/run.md` → Augments.
-- Open, to ask: the first augment list per direction; whether level-ups stay once augments exist; how "invested" is measured before the tree exists (until then, weight by the picked powers' directions).
+- Open, to ask: the first augment list per direction; whether level-ups stay once augments exist; how "invested" is measured (nodes carry their direction, so e.g. points spent per direction).
 - In the code: the level-up flow is the template: `Run.offer` and `pendingLevels`, `state: 'levelUp'`, `pickLevelUp` in `src/logic/run.ts`, drawn by `drawChoice` in `src/ui/menu.ts`, shown by `show()` in `src/main.ts`. Offers must stay seeded so a reload can't reroll them: level-ups use `createRng(run.seed + 1 + bonuses.length)`; give augments their own stream (e.g. a different offset). Bump `SAVE_VERSION` in `src/main.ts` when the run's shape changes.
 
 **3. More enemy kinds.**
@@ -47,9 +47,11 @@ After those (the user decides): difficulty depths (D-089, D-090); upgrade and ev
 - Run: is HP the right pressure across 10 rooms (hero has 100 HP, heal rooms give 30%)? Other heal sources (after fights, potions)?
 - Run: forbid two heal or two elite rooms in a row on a route (Slay the Spire does)?
 - Run: once augments are built, do level-ups stay, or do augments replace them?
+- *(idea)* A second resource that feels different from Momentum, possibly from Mage or Cleric nodes.
+- *(idea)* Ten depths for now; with a large tree there may be more later.
 - Run: is equipment run-only or kept on the account?
 - Progression: what do extra points do once a character is capped?
-- Progression: how are bad builds recovered (paid node removal, undo window)?
+- Progression: besides free take-backs until the next run and starting a new character, should there be paid removal *(idea)*?
 - Stats: swift actions need a rule change, since every action currently requires at least 1 active tick. What should the rule become?
 - Stats: Haste and other speed stats do almost nothing in the brawl, so they're out of the rewards. When the tree is designed, how is a "fast character" expressed (e.g. sometimes acting twice in a turn)?
 - Stats: should Healing Bonus also boost heal rooms (today it only boosts the unit's own healing, i.e. Lifesteal)?

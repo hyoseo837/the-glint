@@ -4,7 +4,7 @@
 // How fights look and read: src/render/brawlView.ts and src/main.ts.
 
 import type { ActionDef, AttackTag, Battle, Effect, UnitSpec } from '../logic/battle.ts';
-import type { FightTier } from '../logic/run.ts';
+import type { Easier, FightTier } from '../logic/run.ts';
 import { BASE_STATS, type Stats } from '../logic/stats.ts';
 import { createBattle } from '../logic/battle.ts';
 import { type Hex, hexBoard, hexDistance } from '../logic/hex.ts';
@@ -46,45 +46,66 @@ const ATTACK_TEXT: Record<string, string> = {
   'arrow shot': '20 to the first enemy within 4 tiles, in a straight line.',
   'fire blast': '20 to the first enemy within 2 tiles, in a straight line, and 10 to every enemy around it.',
 };
-const DASH: ActionDef = { id: 'dash', ...INSTANT, cost: 2, keywords: ['chip'], effect: { type: 'dash', range: 3, powerPercent: 100 } };
-/** Knockback. In the real tree, a node near the root. */
+/** Through enemies, hurting nobody until tree nodes grow it. */
+const DASH: ActionDef = { id: 'dash', ...INSTANT, cost: 2, keywords: ['chip'], effect: { type: 'dash', range: 2, powerPercent: 0 } };
+/** Knockback. */
 const KICK: ActionDef = { id: 'kick', ...INSTANT, cooldown: 3, effect: { type: 'hit', powerPercent: 100, pattern: ARC, knockback: 2, collide: 100, wallStatuses: [{ id: 'dazed', ticks: 1 }] } };
 const UNLEASH: ActionDef = { id: 'unleash', ...INSTANT, cost: 6, effect: { type: 'hit', powerPercent: 300, pattern: AROUND, radial: true } };
 const BRACE: ActionDef = { id: 'brace', ...INSTANT, effect: { type: 'brace' } };
 
-/** What every hero has: fighting earns Momentum, kills heal. */
+/** What every hero has: fighting earns Momentum, kills heal. Step and Punch are the only skills everyone has. */
 const INNATE: Trigger[] = [
   { on: 'hit', skills: [...ATTACK_IDS, 'kick'], do: [{ type: 'momentum', amount: 1 }] },
   { on: 'hurt', do: [{ type: 'momentum', amount: 1 }] },
   { on: 'kill', do: [{ type: 'heal', amount: 3 }] },
 ];
 
-// --- Builds: a taste of what the tree could do ------------------------------------------------
+// --- Builds: what tree nodes do (src/content/tree.ts) -----------------------------------------
 
 export interface Build {
   id: string;
-  direction: 'Warrior' | 'Archer' | 'Mage' | 'Engineer';
   name: string;
   /** For a weapon, empty: its attack says it all (see `powerText`). */
   text: string;
   triggers?: Trigger[];
-  /** Changes to the hero's skills, by id. */
-  skills?: Record<string, { cooldown?: number; effect?: object }>;
+  /** Changes to the hero's skills, by id: `effect` sets fields, `add` adds to number fields (so small steps stack). */
+  skills?: Record<string, { cooldown?: number; effect?: object; add?: Record<string, number> }>;
   /** The first weapon takes Punch's place; each one adds its own attack. */
   weapon?: ActionDef;
-  /** Takes Punch's place with no attack at all. */
-  noAttack?: true;
+  /** A skill that isn't an attack (Kick, Dash, ...). */
+  adds?: ActionDef;
+  /** Stands in for a node kind until it's split into small nodes. */
+  placeholder?: true;
   /** Changes to every attack with this tag. They add up. */
   modifies?: { tag: AttackTag; reach?: number; pierce?: true; statuses?: StatusApplication[] };
 }
 
-export const MAX_BUILDS = 3;
 export const BUILDS: Build[] = [
-  { id: 'sword', direction: 'Warrior', name: 'Sword', text: '', weapon: SWORD_SLASH },
-  { id: 'stun', direction: 'Warrior', name: 'Stunning Blow', text: 'Melee attacks daze: no attack this turn or next, and your hits on it deal half again as much.', modifies: { tag: 'melee', statuses: [{ id: 'dazed', ticks: 1 }] } },
+  // The shared trunk: the basics.
+  { id: 'kick', name: 'Kick', text: 'Knocks the three tiles in front of you back 2, for 10, and 10 more if they hit something. Into a rock or the edge: dazed. Into a keg: boom! Ready every fourth turn.', adds: KICK },
+  { id: 'dash', name: 'Dash', text: 'Spend 2 Momentum: dash 2 tiles in a straight line, through enemies. Fighting earns Momentum.', adds: DASH },
+  { id: 'brace', name: 'Brace', text: 'Tap yourself: take half damage this turn.', adds: BRACE },
+  { id: 'unleash', name: 'Unleash', text: 'Spend all 6 Momentum: 30 to every enemy within 2 tiles.', adds: UNLEASH },
+  // Small steps for one skill: the Dash chain.
+  { id: 'dash-cut', name: 'Cutting Dash', text: 'Dash cuts every enemy it passes for 10.', skills: { dash: { add: { powerPercent: 100 } } } },
+  { id: 'dash-edge', name: 'Sharp Dash', text: 'Dash cuts for 10 more.', skills: { dash: { add: { powerPercent: 100 } } } },
+  { id: 'dash-reach', name: 'Long Dash', text: 'Dash can go 3 tiles.', skills: { dash: { add: { range: 1 } } } },
+  { id: 'dash-flow', name: 'Flowing Dash', text: 'Each enemy Dash cuts gives 1 Momentum.', triggers: [{ on: 'hit', skills: ['dash'], do: [{ type: 'momentum', amount: 1 }] }] },
+  // ponytail: placeholders that prove their node kinds; each will be split into small nodes.
+  { id: 'bow', name: 'Bow', text: '', placeholder: true, weapon: ARROW_SHOT },
+  { id: 'pierce', name: 'Piercing', text: 'Projectiles go through everyone in the line, and reach 1 tile further.', placeholder: true, modifies: { tag: 'projectile', reach: 1, pierce: true } },
+  { id: 'reaper', name: 'Reaper', text: 'Enemies you kill explode for 20 on everything next to them. It chains.', placeholder: true, triggers: [{ on: 'kill', do: [{ type: 'blast', powerPercent: 200, radius: 1 }] }] },
+];
+
+/**
+ * The prototype's other powers. Off the tree (D-097): each will be split into small nodes. Kept so the
+ * engine features they use (stun on hit, marks, thorns, mines, turncoats, bursts) stay tested.
+ */
+export const RETIRED_BUILDS: Build[] = [
+  { id: 'sword', name: 'Sword', text: '', weapon: SWORD_SLASH },
+  { id: 'stun', name: 'Stunning Blow', text: 'Melee attacks daze: no attack this turn or next, and your hits on it deal half again as much.', modifies: { tag: 'melee', statuses: [{ id: 'dazed', ticks: 1 }] } },
   {
     id: 'thorns',
-    direction: 'Warrior',
     name: 'Thorns',
     text: 'Whoever hits you takes 20, at any range. Bracing gives 1 Momentum.',
     triggers: [
@@ -92,28 +113,24 @@ export const BUILDS: Build[] = [
       { on: 'brace', do: [{ type: 'momentum', amount: 1 }] },
     ],
   },
-  { id: 'bow', direction: 'Archer', name: 'Bow', text: '', weapon: ARROW_SHOT },
-  { id: 'pierce', direction: 'Archer', name: 'Piercing', text: 'Projectiles go through everyone in the line, and reach 1 tile further.', modifies: { tag: 'projectile', reach: 1, pierce: true } },
   {
     id: 'wind',
-    direction: 'Archer',
     name: 'Wind',
-    text: 'Dashing cuts for 20 instead of 10, and gives 1 Momentum per enemy you pass.',
+    text: 'Dashing cuts every enemy you pass for 20, and gives 1 Momentum for each.',
     triggers: [{ on: 'hit', skills: ['dash'], do: [{ type: 'momentum', amount: 1 }] }],
-    skills: { dash: { effect: { powerPercent: 200 } } },
+    skills: { dash: { add: { powerPercent: 200 } } },
   },
-  { id: 'staff', direction: 'Mage', name: 'Fire Staff', text: '', weapon: FIRE_BLAST },
-  { id: 'mark', direction: 'Mage', name: 'Arcane Mark', text: 'Spells mark the enemies they hit directly. The next thing that hurts a marked enemy sets it off: 20 to it and everyone next to it.', modifies: { tag: 'spell', statuses: [{ id: 'marked', ticks: 99 }] } },
-  { id: 'reaper', direction: 'Mage', name: 'Reaper', text: 'Enemies you kill explode for 20 on everything next to them. It chains.', triggers: [{ on: 'kill', do: [{ type: 'blast', powerPercent: 200, radius: 1 }] }] },
-  { id: 'mines', direction: 'Engineer', name: 'Mines', noAttack: true, text: 'Replaces Punch with mines: you drop one on every tile you leave (up to 2). Enemies that touch one blow up: 15 to everyone around. You have no other attack.', triggers: [{ on: 'move', do: [{ type: 'mine', powerPercent: 150 }] }] },
-  { id: 'engine', direction: 'Engineer', name: 'Engine', text: 'Gain 1 Momentum every turn.', triggers: [{ on: 'turn', do: [{ type: 'momentum', amount: 1 }] }] },
-  { id: 'breaker', direction: 'Engineer', name: 'Breaker', text: 'Kick every other turn. Collisions deal 20, and kicked enemies hit each other for double.', skills: { kick: { cooldown: 1, effect: { collide: 200, turncoat: true } } } },
+  { id: 'staff', name: 'Fire Staff', text: '', weapon: FIRE_BLAST },
+  { id: 'mark', name: 'Arcane Mark', text: 'Spells mark the enemies they hit directly. The next thing that hurts a marked enemy sets it off: 20 to it and everyone next to it.', modifies: { tag: 'spell', statuses: [{ id: 'marked', ticks: 99 }] } },
+  { id: 'mines', name: 'Mines', text: 'You drop a mine on every tile you leave (up to 2). An enemy that touches one blows it up: 15 to everyone around.', triggers: [{ on: 'move', do: [{ type: 'mine', powerPercent: 150 }] }] },
+  { id: 'engine', name: 'Engine', text: 'Gain 1 Momentum every turn.', triggers: [{ on: 'turn', do: [{ type: 'momentum', amount: 1 }] }] },
+  { id: 'breaker', name: 'Breaker', text: 'Kick every other turn. Collisions deal 20, and kicked enemies hit each other for double.', skills: { kick: { cooldown: 1, effect: { collide: 200, turncoat: true } } } },
 ];
 
 /** The hero's attacks: every weapon's, each with the modifiers for its tag. */
 function attacks(builds: Build[]): ActionDef[] {
   const own = builds.flatMap((b) => b.weapon ?? []);
-  if (own.length === 0 && !builds.some((b) => b.noAttack)) own.push(PUNCH);
+  if (own.length === 0) own.push(PUNCH);
   return own.map((attack) =>
     builds.reduce((a, { modifies: m }) => {
       if (!m || !a.tags?.includes(m.tag) || a.effect?.type !== 'line') return a;
@@ -125,7 +142,7 @@ function attacks(builds: Build[]): ActionDef[] {
 
 export const titleCase = (id: string) => id.replace(/\b[a-z]/g, (c) => c.toUpperCase());
 
-/** What a power says, given the ones picked so far. */
+/** What a build says, given the ones picked so far. */
 export function powerText(b: Build, picked: Build[]): string {
   if (b.weapon) {
     const first = picked.find((p) => p.weapon) ?? b;
@@ -238,12 +255,24 @@ export const FIGHTS: Fight[] = [
 
 const BOARD = hexBoard(8, 5, 5);
 
-/** A fresh fight. Enemies haven't decided yet. In a run, the hero comes in with the run's HP and stats. */
-export function createBrawl(fight: Fight, builds: Build[], hero: { hp: number; stats: Stats } = { hp: HERO_STATS.maxHp, stats: HERO_STATS }): Battle {
-  const skills = [STEP, ...attacks(builds), DASH, KICK, UNLEASH, BRACE].map((a) =>
+/** Skills a build can add, in the order their buttons and taps are tried. */
+const ADDED = [DASH, KICK, UNLEASH, BRACE].map((a) => a.id);
+
+/**
+ * A fresh fight. Enemies haven't decided yet. In a run, the hero comes in with the run's HP and stats.
+ * `easier`: fewer and weaker enemies.
+ */
+export function createBrawl(fight: Fight, builds: Build[], hero: { hp: number; stats: Stats } = { hp: HERO_STATS.maxHp, stats: HERO_STATS }, easier?: Easier): Battle {
+  const { share = 100, hp = 100 } = easier ?? {};
+  const added = builds.flatMap((b) => b.adds ?? []).sort((a, b) => ADDED.indexOf(a.id) - ADDED.indexOf(b.id));
+  const skills = [STEP, ...attacks(builds), ...added].map((a) =>
     builds.reduce((s, b) => {
       const patch = b.skills?.[s.id];
-      return patch ? ({ ...s, ...patch, effect: { ...s.effect, ...patch.effect } } as ActionDef) : s;
+      if (!patch) return s;
+      const { add = {}, ...set } = patch;
+      const effect: Record<string, unknown> = { ...s.effect, ...set.effect };
+      for (const [key, n] of Object.entries(add)) effect[key] = ((effect[key] as number | undefined) ?? 0) + n;
+      return { ...s, ...set, effect } as ActionDef;
     }, a),
   );
   const you: UnitSpec = {
@@ -257,8 +286,9 @@ export function createBrawl(fight: Fight, builds: Build[], hero: { hp: number; s
     triggers: [...INNATE, ...builds.flatMap((b) => b.triggers ?? [])],
   };
   const enemies = (Object.keys(fight.enemies) as Kind[]).flatMap((kind) =>
-    fight.enemies[kind]!.map((at, i): UnitSpec => {
+    fight.enemies[kind]!.slice(0, Math.ceil((fight.enemies[kind]!.length * share) / 100)).map((at, i): UnitSpec => {
       const { attack, ...rest } = ENEMIES[kind];
+      rest.hp = Math.ceil((rest.hp * hp) / 100);
       // Crit Damage 100: their damage is always the number you expect.
       return { ...rest, id: `${kind} ${i + 1}`, kind, team: 'enemy', pos: hex(...at), facing: 3, stats: { critDamage: 100 }, skills: [attack, STEP], flanks: true, closesIn: kind === 'goblin' || kind === 'flailer' };
     }),

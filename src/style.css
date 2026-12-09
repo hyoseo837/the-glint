@@ -134,7 +134,8 @@ button.plain {
 }
 
 #coach,
-#card {
+#card,
+#tree-panel {
   position: absolute;
   z-index: 1;
   border-radius: 10px;
@@ -165,9 +166,22 @@ button.plain {
   background: #1d1d28f5;
   pointer-events: none;
 }
-#card p {
+#card p,
+#tree-panel p {
   margin: 6px 0 0;
   font-size: 15px;
+}
+#tree-panel {
+  right: 12px;
+  bottom: 8px;
+  width: min(300px, 44%);
+  padding: 10px 14px;
+  border: 1px solid #4a4a5e;
+  background: #1d1d28f5;
+}
+#tree-panel button {
+  width: 100%;
+  margin-top: 10px;
 }
 
 #menu {

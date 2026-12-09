@@ -469,7 +469,7 @@ Status: Active (names superseded by D-083; combining Kick modifiers superseded b
 - **Why:** one order gives every mix of Kick modifiers a single meaning. Enemies that come to you, each with its own weakness, are fighters rather than floor markings.
 
 ### D-083 · 2026-12-08 · Punch is the basic attack, Kick the basic knockback
-Status: Active (one attack named after its first replacement superseded by D-087)
+Status: Active (one attack named after its first replacement superseded by D-087; Kick's place in the tree and everyone having it superseded by D-097)
 - **Decision:** the classless basic attack is called Punch. Kick is a classless basic skill (knockback), a node near the root that can be taken before committing to any direction. Modifiers that change what the attack is are named after their direction and described as replacing Punch (e.g. "Replaces Punch with Sword Slash"). With several modifiers, the attack takes the name of the one that replaced Punch, and the tooltip lists the others. Claude's call: in the prototype the old Shove becomes Kick and everyone has it; if several powers replace Punch, the first one picked names the attack and the others still add their effect.
 - **Why:** calling everything "kick" feels weird.
 - **Replaces:** Kick as the basic attack's name (D-080, D-082).
@@ -491,7 +491,7 @@ Status: Active
 - **Why:** taking the harder room is how you get stronger, every run has its own flavor from the first fight, and each augment stays an event.
 
 ### D-087 · 2026-12-08 · Attacks are a skill list; modifiers go by tag
-Status: Active
+Status: Active (the prototype's weapons and Mines superseded by D-097)
 - **Decision:** taking a weapon node removes Punch and adds that weapon's attack as its own skill (e.g. Bow adds Arrow Shot). A second weapon adds a second attack, and both stay available. Modifier nodes apply to attacks by tag (melee, projectile, spell): e.g. Piercing to projectiles, Stunning Blow to melee. Claude's calls in the prototype: the weapons are Sword, Bow and Fire Staff; Fire Blast reaches 2 tiles; Kick, Dash and Unleash have no tag, so Stunning Blow doesn't make kicking into walls pointless; Mines can't be combined with weapons; buttons pick which attack a tap uses, and one that can't reach gives way to one that can.
 - **Why:** to play something like a spellblade, mixing Sword Slash and Fire Blast. Sword damage on a ranged attack feels wrong. It fits one damage type plus tags.
 - **Rejected:** merging every modifier into one attack.
@@ -521,7 +521,7 @@ Status: Active
 - **Why:** the last stable version is always playable, and previews allow testing on a tablet.
 
 ### D-092 · 2026-12-08 · The brawl is the game; the old combat is gone
-Status: Active
+Status: Active (powers picked before a run superseded by D-096)
 - **Decision:** the brawl replaces the old combat completely, at once rather than as a last step: the old combat's code, tests, page and docs are deleted (v0.1.0 keeps them in git history). The game opens on the menu; a new player gets the first fight first. Approved defaults from the plan: a death ends the run; powers are picked before a run and stay picked; level-ups stay until augments arrive. Claude's calls:
   - Run fights are new fights for the act (7 fights, 2 elites, and a stand-in boss, Warband with a 200 HP unflinching chief); First fight, Swarm and Flood are practice only.
   - Level-up bonuses are only stats that change a brawl: +15 Max HP, +4 Power, +15 Defense, +8% Lifesteal. Potions: Strength +5 Power, Iron skin +50 Defense; Swiftness is dropped. Haste and other speed stats barely do anything in the brawl, so they're not offered.
@@ -544,3 +544,47 @@ Status: Active
   - Claude's calls: on touch, tap and hold a tile previews it (the existing hold, so normal play needs no extra taps). While a tile is previewed, every other enemy's HP bar hides, so a big fight stays readable. The top bar names the action, how many it hits, dazes and Momentum, and HP lost and healed only with the toggle on. Hovering an enemy you can attack shows both its attack and your attack's result.
 - **Why:** playtest: showing every expected result all the time is too easy. The player wants to work incoming damage out, still see why they got hit, and look up a result only when asking for it. No change to enemies; the user judges difficulty by playing.
 - **Replaces:** D-093, including its list of kept hints (the heal and BOOM in the hover text, damage numbers by HP bars).
+
+### D-095 · 2026-12-09 · Main reference games: Hades, Slay the Spire, Path of Exile
+Status: Active
+- **Decision:** the main reference games are Hades, the Slay the Spire series and Path of Exile. The references list matches the current game, one line each on what we take: Slay the Spire (room map, acts, intents, Ascension-style depths), Slay the Spire 2 (co-op, simultaneous choice), Path of Exile (one big tree, minor and major nodes, connected picks), Hades (boons weighted by your build, i.e. augments; a back-attack bonus separate from crits), Diablo (player-chosen difficulty, no enemy scaling), Into the Breach, Hoplite, League of Legends (in-run levels), and Shogun Showdown for telegraphed attacks only. References that only served the old interrupt and windup combat (Sea of Stars, Grandia) are dropped.
+- **Why:** the user named them as the references for the game, when planning the meta tree, and asked for the list to match the current game.
+
+### D-096 · 2026-12-09 · The meta tree's structure, and characters
+Status: Active
+- **Decision:** the first slice of the meta tree builds its structure, not its content:
+  - **Shape:** one large tree; a shared trunk from an empty root, then six directions. No class lock: a character is whatever the player picks. A node can be picked only if it connects to the root or to a picked node. There are no links between directions: mixing (e.g. a spellblade) means investing in two directions from the trunk. Small loops are allowed only inside one direction (two paths in a route that rejoin).
+  - **Keywords** on every node (e.g. Mark, Pierce, Knockback, Explosion) hint at combos: hovering a node lights up the others that share one. Searching by keyword comes later; the keywords are in the data now.
+  - **Data:** a node is one line of data (kind, parents, direction, cost, stat changes or a build, keywords), reusing the existing modifiers, builds and triggers. Where nodes are drawn is separate layout data the rules never read.
+  - **Scale:** built for about a thousand nodes, most of them small (Path of Exile): the tree screen pans and zooms, opens on the trunk, and stays fast at that size (checked with a made-up 1,163-node tree). Room is left for search and a path preview.
+  - **Everything picked is always on.** No switching nodes off, now or later.
+  - **Changing your mind:** anything picked since the last run can be taken back for free until the next run starts; after that it's permanent. Picking takes two taps (the node, then Pick).
+  - **Characters:** a character is one saved tree and its meta points, saved under a character id with its own format version, apart from the run save. To try a different build, a player starts a new character and the old one stays saved. The screen shows one character for now; no New character button until there are character slots. Only things with no gameplay effect (achievements, color palettes) would be shared between characters; not built.
+  - **Placeholder directions:** Warrior, Rogue, Archer, Mage, Cleric, and Engineer (placing things: traps, barricades, turrets or summons; undecided whether that's one direction).
+  - The menu becomes the lobby: start a run, the tree, practice. The power picker is gone.
+  - Claude's calls: the lobby's Tree button also works during a run, to look only; the shape is a trunk going up with six spokes (placeholder layout); test tools (a reset with 20 points, the thousand-node tree) are behind `?dev` in the address, so they work on previews too.
+- **Why:** the final tree will be too big to build at once, so the structure has to make filling it in easy and be checked before investing in content. Permanent picks make a separate character the way to try another build. Links across directions would lay combos out as paths; keywords let the player discover them.
+- **Replaces:** D-092's powers picked before a run (the picker); the open questions on what the lobby holds and on a free undo window.
+
+### D-097 · 2026-12-09 · Small steps, the trunk and the first runs
+Status: Active
+- **Decision:**
+  - **Power comes from many small nodes**, each a small step. Small nodes are either stats or a small change to one skill; big nodes change a rule. Demo: a Dash chain in the Rogue direction, Cutting Dash (Dash cuts enemies it passes for 10) → Sharp Dash (10 more) and Long Dash (3 tiles), which rejoin at Flowing Dash (each cut gives 1 Momentum).
+  - **Design rule: nodes never make other nodes useless.** Picks are permanent and always on, so every pick only adds.
+  - **The prototype's 12 powers come off the tree.** They're too strong as single nodes; each will be split into several small ones. Bow (a weapon), Piercing (a tag modifier) and Reaper (a rule change through the triggered effects) stay only as placeholders that prove their node kinds, marked to be split later. Mines, which took attacks away, is gone with the rest.
+  - **The trunk:** the root is empty, so a new character has only Step and Punch. The trunk unlocks the basics in this order: Kick (rocks and kegs start to matter), Dash (brings in Momentum), Brace, Unleash (the Momentum payoff, where the tree splits). Dash starts weaker (2 tiles, no damage) so the Dash chain can grow it.
+  - **First runs:** until a character has the whole trunk, fights are quietly easier, without saying so: a quarter of each kind of enemy (at least one) at half HP. Bots with Step and Punch alone win 85-98% of those runs.
+  - The first fight's prompts show only for skills the hero has, and the fight buttons and Momentum bar show only once the hero has something that uses them.
+  - Claude's calls: the trunk's nodes cost 2 points, like small nodes, so the first runs buy the basics quickly; the easier setup applies to practice fights too, so the first fight stays a gentle start; the other powers stay in the code as retired builds, only so the engine features they use stay tested.
+- **Why:** builds should grow in small steps that feel like your own, and nothing permanent should ever turn into a dead pick. A new player meets the basic systems one at a time, and the first runs should feel plain but winnable.
+- **Replaces:** D-083's Kick for everyone as a node near the root (it's now the first trunk node), and D-087's prototype weapons and Mines.
+
+### D-098 · 2026-12-09 · Meta points for now
+Status: Active
+- **Decision:** a run pays 1 meta point per room the hero gets through, win or lose, all at once when the run ends; a won run pays 10, and abandoning pays like dying. This is the depth 1 rule of D-090: at deeper depths only won runs will pay. Costs are the draft's placeholders: small nodes 2, big nodes 5 (trunk nodes 2). New characters start with 0 points; 20 is only for testing, behind `?dev`.
+- **Why:** depths aren't built yet, so every run is depth 1, where lost runs pay too.
+
+### D-099 · 2026-12-09 · Tests live in a top-level tests/ folder
+Status: Active
+- **Decision:** the test files move out of `src/` into a top-level `tests/` folder that mirrors `src/` (e.g. `tests/logic/battle.test.ts`). `npm test`, type checking and the build work as before.
+- **Why:** the user asked to keep tests apart from the game's code.

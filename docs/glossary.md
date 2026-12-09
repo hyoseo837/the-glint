@@ -6,9 +6,14 @@ Use these terms consistently in code, docs and conversation.
 - **Act**: one section of a run with its own map, ending in a boss.
 - **Floor**: one row of the run map. A route visits one room per floor.
 - **Node**: a point on the meta progression tree.
-  - **Minor node**: small, mostly stats; connects the tree.
-  - **Major node**: big; changes rules or mechanics.
-- **Direction**: one of the ~6 broad regions of the meta tree (sometimes called "classes"). Not a class lock.
+  - **Minor node** (small node): a small step: stats, or a small change to one skill. Most of the tree.
+  - **Major node** (big node): changes a rule.
+- **Root**: where every character starts on the tree: empty, so a new character has Step and Punch.
+- **Trunk**: the shared start of the tree, before it splits into directions: Kick, Dash, Brace, Unleash.
+- **Node keyword**: a combo hint on a tree node (e.g. Pierce, Explosion); hovering a node lights up the ones that share one. Not an action keyword.
+- **Character**: one saved tree and its meta points. Trying a different build means a new character.
+- **Meta points**: earned by runs, spent on nodes.
+- **Direction**: one of the six broad regions of the meta tree (sometimes called "classes"). Not a class lock. Placeholders: Warrior, Rogue, Archer, Mage, Cleric, Engineer.
 - **Pose**: how an enemy looks while it's about to hit (leaning in, shaking, a pale outline).
 - **Windup / active / recovery**: the three phases of every action, counted in ticks.
 - **Tick**: one step of the shared combat clock: one turn.
@@ -20,7 +25,7 @@ Use these terms consistently in code, docs and conversation.
 - **Punch**: the classless basic attack every character starts with, until a weapon replaces it.
 - **Weapon**: a node that removes Punch and adds its own attack as a skill.
 - **Attack tag**: what kind of attack it is (melee, projectile, spell). Modifier nodes go by it.
-- **Kick**: the classless basic knockback skill, a node near the root of the tree.
+- **Kick**: the classless basic knockback skill, the first trunk node.
 - **Momentum**: the resource earned by fighting and spent on dashes and Unleash.
 - **Intent**: what an enemy will do next, shown above its head.
 - **Learning aid**: a menu switch, off by default, that shows the HP every tap would cost you.
@@ -37,7 +42,6 @@ Use these terms consistently in code, docs and conversation.
 - **Level-up bonus**: the stat bonus picked (1 of 3) at each level-up. Lasts the run.
 - **Potion**: a stat buff bought in a shop, drunk at once, lasting a few fights.
 - **Run**: one attempt from act 1 to the end (or death).
-- **Power** (in the menu): a stand-in for a tree node, picked before a run. Not the Power stat.
-- **Practice**: a single fight outside a run, from the menu.
+- **Practice**: a single fight outside a run, from the lobby, with the character's tree.
 - **Depth**: the difficulty of a run (1-10), chosen by the player.
-- **Lobby**: the screen outside a run, where runs start and the meta tree and skill loadout live. Not built yet.
+- **Lobby**: the screen outside a run: start a run, the tree, practice.

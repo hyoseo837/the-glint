@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BASE_STATS, type Stats, hitDamage, reduceByPercent, withModifiers } from './stats.ts';
+import { BASE_STATS, type Stats, hitDamage, reduceByPercent, withModifiers } from '../../src/../src/logic/stats.ts';
 
 const unit = (s: Partial<Stats> = {}): Stats => ({ ...BASE_STATS, maxHp: 100, ...s });
 

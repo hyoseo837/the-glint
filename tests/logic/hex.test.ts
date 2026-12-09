@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HEX_DIRECTIONS, hexBoard, hexDirection, hexDistance, hexLine, hexNeighbors, hexRotate } from './hex.ts';
+import { HEX_DIRECTIONS, hexBoard, hexDirection, hexDistance, hexLine, hexNeighbors, hexRotate } from '../../src/../src/logic/hex.ts';
 
 test('hexBoard has the requested side lengths', () => {
   for (const [a, b, c] of [[1, 1, 1], [4, 4, 4], [4, 6, 4], [2, 5, 3]] as const) {

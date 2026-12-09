@@ -1,11 +1,13 @@
 // Bots for the fights (src/content/brawl.ts): single fights, or whole runs with `run` as the first argument.
-// Fights: node brawl.ts [fights per cell] [powers: none | all | pairs | e.g. sword+wind,reaper] [bots] [fights] [part, e.g. 0/4]
-//   prints average HP lost % (a loss = 100) / win % / turns per fight.
-// Runs: node brawl.ts run [runs] [powers per run, e.g. 0,3] [bots]
+// Fights: node brawl.ts [fights per cell] [builds: none | all | pairs | e.g. trunk+bow,reaper] [bots] [fights] [part, e.g. 0/4]
+//   prints average HP lost % (a loss = 100) / win % / turns per fight. `trunk` stands for the trunk's basics.
+// Runs: node brawl.ts run [runs] [trees, e.g. none,trunk,trunk+bow+pierce] [bots]
+//   a tree without the whole trunk plays the easier act, as in the game.
 
 import { type Battle, type Unit, battleResult } from '../../../src/logic/battle.ts';
-import { BUILDS, FIGHTS, HERO_ID, HERO_STATS, createBrawl } from '../../../src/content/brawl.ts';
-import { ACT_1 } from '../../../src/content/acts.ts';
+import { BUILDS, FIGHTS, HERO_ID, HERO_STATS, RETIRED_BUILDS, createBrawl } from '../../../src/content/brawl.ts';
+import { ACT_1, ACT_1_EASY } from '../../../src/content/acts.ts';
+import { TRUNK } from '../../../src/content/tree.ts';
 import { GROWTH } from '../../../src/content/growth.ts';
 import { buyPotion, currentRoom, enterRoom, finishFight, heroStats, leaveShop, newRun, nextRooms, pickLevelUp } from '../../../src/logic/run.ts';
 import { hexDistance } from '../../../src/logic/hex.ts';
@@ -86,15 +88,20 @@ function fight(b: Battle, name: string, rng: Rng): Battle {
   return b;
 }
 
-/** Whole runs of act 1 with the real map, rewards, level-ups and shop: `run [runs] [powers per run] [bots]`. */
-function runs(n: number, powers: number, bots: string[]): void {
+/** Every build, retired powers too; `trunk` is the trunk's basics. */
+const ALL = [...BUILDS, ...RETIRED_BUILDS];
+const buildsOf = (set: string) => ALL.filter((b) => set.split('+').flatMap((w) => (w === 'trunk' ? TRUNK : [w])).includes(b.id));
+
+/** Whole runs of act 1 with the real map, rewards, level-ups and shop: `run [runs] [trees] [bots]`. */
+function runs(n: number, tree: string, bots: string[]): void {
+  const picks = buildsOf(tree);
+  const act = TRUNK.every((id) => picks.some((b) => b.id === id)) ? ACT_1 : ACT_1_EASY;
   for (const name of bots) {
     let [won, turns, levels] = [0, 0, 0];
     const died: Record<string, number> = {};
     for (let seed = 0; seed < n; seed++) {
       const rng = createRng(seed * 7919 + 1);
-      const picks = BUILDS.filter((b) => !b.noAttack).sort(() => rng() - 0.5).slice(0, powers);
-      const run = newRun(ACT_1, GROWTH, seed + 1, HERO_STATS, picks.map((b) => b.id));
+      const run = newRun(act, GROWTH, seed + 1, HERO_STATS, picks.map((b) => b.id));
       while (run.state !== 'won' && run.state !== 'lost') {
         if (run.state === 'levelUp') pickLevelUp(run, Math.floor(rng() * run.offer.length));
         else if (run.state === 'shop') {
@@ -107,7 +114,7 @@ function runs(n: number, powers: number, bots: string[]): void {
           const room = best(nextRooms(run), (r) => value(r.type) + rng() * 0.1);
           enterRoom(run, room.id);
           if (run.state !== 'fight') continue;
-          const b = fight(createBrawl(FIGHTS.find((f) => f.name === room.encounter)!, picks, { hp: run.hp, stats: heroStats(run) }), name, rng);
+          const b = fight(createBrawl(FIGHTS.find((f) => f.name === room.encounter)!, picks, { hp: run.hp, stats: heroStats(run) }, act.easier), name, rng);
           turns += b.tick;
           const won = battleResult(b) === 'won';
           if (!won) died[room.encounter!] = (died[room.encounter!] ?? 0) + 1;
@@ -117,12 +124,12 @@ function runs(n: number, powers: number, bots: string[]): void {
       if (run.state === 'won') won++;
       levels += run.level;
     }
-    console.log(`${powers} powers, ${name.padEnd(8)} won ${Math.round((won / n) * 100)}% of runs · ${Math.round(turns / n)} turns a run · level ${(levels / n).toFixed(1)} · lost to ${JSON.stringify(died)}`);
+    console.log(`${tree}, ${name.padEnd(8)} won ${Math.round((won / n) * 100)}% of runs · ${Math.round(turns / n)} turns a run · level ${(levels / n).toFixed(1)} · lost to ${JSON.stringify(died)}`);
   }
 }
 
 if (process.argv[2] === 'run') {
-  for (const powers of (process.argv[4] ?? '0,3').split(',')) runs(Number(process.argv[3] ?? 50), Number(powers), (process.argv[5] ?? 'casual,trader').split(','));
+  for (const tree of (process.argv[4] ?? 'none,trunk').split(',')) runs(Number(process.argv[3] ?? 50), tree, (process.argv[5] ?? 'casual,trader').split(','));
   process.exit(0);
 }
 
@@ -130,12 +137,11 @@ const count = Number(process.argv[2] ?? 8);
 const wanted = process.argv[3] ?? 'none';
 const bots = (process.argv[4] ?? 'naive,avoider,avoider2,trader').split(',');
 const fights = FIGHTS.filter((f) => (process.argv[5] ?? 'Horde,Surrounded,Swarm').split(',').includes(f.name));
-const sets = wanted === 'all' ? [[], ...BUILDS.map((b) => [b])] : wanted === 'pairs' ? BUILDS.flatMap((x, i) => BUILDS.slice(i + 1).map((y) => [x, y])) : wanted.split(',').map((w) => BUILDS.filter((b) => w.split('+').includes(b.id)));
+const sets = wanted === 'all' ? [[], ...ALL.map((b) => [b])] : wanted === 'pairs' ? ALL.flatMap((x, i) => ALL.slice(i + 1).map((y) => [x, y])) : wanted.split(',').map(buildsOf);
 const rows: string[][] = [];
 const half = process.argv[6]?.split('/').map(Number);
 for (const [i, builds] of sets.entries()) {
   if (half && i % half[1]! !== half[0]) continue;
-  if (builds.some((b) => b.noAttack) && builds.some((b) => b.weapon)) continue;
   for (const name of bots) {
     const row = [builds.map((b) => b.name).join('+') || 'none', name];
     for (const f of fights) {
@@ -154,4 +160,4 @@ for (const [i, builds] of sets.entries()) {
     rows.push(row);
   }
 }
-for (const r of [['powers', 'bot', ...fights.map((f) => f.name)], ...rows]) console.log(r.map((v) => v.padEnd(22)).join(''));
+for (const r of [['builds', 'bot', ...fights.map((f) => f.name)], ...rows]) console.log(r.map((v) => v.padEnd(22)).join(''));

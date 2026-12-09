@@ -2,60 +2,72 @@
 
 ## The tree
 
-- **The core of build-crafting:** one large, free-roaming tree. No class lock; identity emerges from where you invest.
-- Minor nodes are mostly stats and connect the tree. Major nodes change rules and mechanics and form identity (Path of Exile-style). Both use the shared effect system (modifiers and triggered effects, `stats.md`). Haste does almost nothing in the brawl, so a "fast character" needs another expression (`open-questions.md`).
-- **Changed only between runs,** never during one: permanent choices come from taste, not from what the current fight needs. Within a run, augments amplify it (`run.md`).
-- The tree is too big to complete, but nothing is hard-locked.
-- Unlocked skills are freely equipped before a run, with no deckbuilding stress.
+- **The core of build-crafting:** one large tree. No class lock: a character is whatever the player picks (D-096).
+- **Target scale:** Path of Exile-sized, on the order of a thousand nodes, most of them small. Built today: the structure and a handful of placeholder nodes; the screen and the rules are meant to hold at that size without a rewrite (checked with a made-up 1,163-node tree).
+- **Shape:** an empty root, then a shared **trunk** like a tutorial, then **six directions**. Near the root the tree stays simple, so a new player isn't overwhelmed. The layout is placeholder data (a trunk going up, six spokes); a hexagon of directions is an *(idea)*.
+- **Picking:** a node can be picked only if it connects to the root or to a picked node, and costs meta points. Paths are the choices.
+- **No links between directions.** Mixing directions (e.g. a spellblade) means investing in two of them from the trunk. Small loops are allowed only inside one direction: two paths in a route that rejoin.
+- **Keywords:** every node carries keywords (e.g. Mark, Pierce, Knockback, Explosion). Hovering a node lights up the nodes that share one, so combos across directions are hints the player discovers, not paths laid out. *(idea)* Search by keyword, and a preview of the path to a node.
+- **Everything picked is always on.** Nodes are never switched off.
+- **Changed only between runs** (D-084). During a run the tree can be looked at, not changed.
 - **Balance goal:** every combination can clear the game. Equal strength is not required (PvE).
+
+## Small and big nodes
+
+- **Power comes from many small nodes, each a small step** (D-097). A small node is either **stats** (through the shared modifiers, `stats.md`) or a **small change to one skill**. A **big node changes a rule** (through the triggered effects, `stats.md` → Effect system).
+- **Nodes never make other nodes useless.** Picks are permanent and always on, so every pick only adds.
+- Built placeholders, to prove each kind (`src/content/tree.ts`):
+  - **Trunk:** Kick → Dash → Brace → Unleash. A new character has only Step and Punch; the trunk unlocks the basics one at a time.
+  - **Stat nodes** in every direction (+10 Max HP, +2 Power, +10 Defense, +5% Lifesteal).
+  - **Small skill changes:** the Dash chain in Rogue. Cutting Dash (Dash cuts enemies it passes for 10) → Sharp Dash (10 more) and Long Dash (3 tiles), which rejoin at Flowing Dash (each cut gives 1 Momentum).
+  - **Placeholders, to be split into small nodes later:** Bow (a weapon: replaces Punch with Arrow Shot) and Piercing (a tag modifier) in Archer; Reaper (a rule change: kills explode) in Mage.
+- The prototype's other powers (Sword, Stunning Blow, Thorns, Wind, Fire Staff, Arcane Mark, Mines, Engine, Breaker) are off the tree; each will be split into small nodes.
 
 ## Punch, weapons and tags
 
 - Everyone starts with the same classless **Punch**.
-- **Weapon nodes** remove Punch and add their own attack as a skill (e.g. "Replaces Punch with Arrow Shot"). Every further weapon adds another attack, and all stay available (e.g. a spellblade with Sword Slash and Fire Blast).
-- **Modifier nodes** apply to every attack with a matching tag (melee, projectile, spell): e.g. Piercing to projectiles, Stunning Blow to melee. An attack's tooltip lists the modifiers on it.
-- *(ideas)* Warrior: more damage, stun; stays a strong close-range hit. Archer: range, piercing. Mage: area damage. Engineer: a node that removes the basic attack entirely in exchange for something big.
-- **Kick** is a classless basic skill (knockback): a node near the root, available before committing to any direction. Until the tree exists, everyone has it.
+- **Weapon nodes** remove Punch and add their own attack as a skill (e.g. "Replaces Punch with Arrow Shot"). Every further weapon adds another attack, and all stay available.
+- **Modifier nodes** apply to every attack with a matching tag (melee, projectile, spell): e.g. Piercing to projectiles. An attack's tooltip lists the modifiers on it.
+- **Kick** is the first trunk node, before any direction.
 
 ## Directions
 
-- ~6 directions, each with ~3 winning plans.
-- A mature character is a main + sub mix (e.g. Warrior 4 / Healer 2, or Mage 4 / Summoner 1 / Healer 1), like dual Pokémon types. Mixing multiplies variety without adding more classes.
-- Tentative directions (likely to change):
-  - Warrior: slow, stable, strong.
-  - Rogue: fast, flexible, risky, low damage.
-  - Mage: strong AoE, fragile.
-  - Engineer: barricades, mines, turrets.
-  - Healer: sustain.
-  - Summoner: summons.
-- *(idea)* Give each direction a different relationship with time:
-  - Warrior: long windups that can't be interrupted.
-  - Rogue: short actions, cancels, dodges.
-  - Mage: long channels, fragile during windup.
-  - Engineer: placed objects run on their own timers.
-  - Healer: protects others' windups.
-  - Summoner: more units on the timeline.
-- *(idea)* Lay the 6 directions around a hexagon. Neighbors share hybrid nodes on their borders; opposite directions are far apart and costlier to mix.
+Placeholders; names and details will change (D-096): **Warrior, Rogue, Archer, Mage, Cleric, Engineer**. Today only the trunk, the Dash chain and the three placeholders do anything new; the rest are stub routes with a stat node or two.
 
-- **How strong nodes can be:** a major node with the minor ones around it is worth about one depth (`run.md`).
+- Each direction should eventually have about 3-4 routes with clearly different playstyles. *(ideas)*
+  - Warrior: strong single-tile hits; melee area; defense and thorns; melee crowd control.
+  - Archer: sniper (one big shot); poison arrows; more piercing.
+  - Rogue: weak but many melee hits; bleed; high mobility.
+  - Cleric: debuffs and healing.
+  - Mage: ranged area damage, high damage, low defense.
+  - Engineer: placing things (traps, barricades, turrets, or summons). Whether this stays one direction is undecided.
+- A mature character is a main + sub mix (e.g. Warrior 4 / Cleric 2), like dual Pokémon types. Mixing multiplies variety without adding more classes.
+- **How strong nodes can be:** a big node with the small ones around it is worth about one depth (`run.md`).
 
-## Meta points (ROUGH DRAFT, will change freely)
+## Characters
 
+- **A character is one saved tree and its meta points.** Picks are permanent, so to try a different build a player starts a new character; the old one stays saved.
+- Saved under a character id with its own format version, apart from the run save (`tech.md` → Persistence). The screen shows one character; a New character button comes with character slots.
+- Only things with no gameplay effect (achievements, color palettes) would be shared between characters. Not built.
+
+## Meta points
+
+- **Built (stand-in):** every room the hero gets through pays 1 point, win or lose, all at once when the run ends; a won run pays 10, and abandoning pays like dying (D-098). This is the depth 1 rule of D-090: at deeper depths only won runs will pay (`run.md` → Difficulty).
+- Costs (placeholders): small nodes 2, big nodes 5, trunk nodes 2. New characters start with 0 points.
 - Lean **stingy**: the time invested in growing your own tree is what builds attachment.
-- Points are earned per room cleared, if the run is won. At depth 1, a lost run pays too. Deeper runs pay more per room (`run.md`).
-- Placeholder numbers: 1 point per room at depth 1, minor node 2, major node 5. Adjust toward stingier through play.
 
-## Respec and limits
+## Changing your mind
 
-- **Permanent investment** (no free respec), but bad builds must be recoverable. Undecided: paid node removal (costs points), a free undo window for recent picks.
-- Possible cap on active nodes. Cap-raising nodes must not become a mandatory detour that everyone takes.
+- Anything picked since the last run can be taken back for free until the next run starts. After that it's permanent.
+- *(ideas)* Paid removal (for any node whose removal keeps the rest connected); a cap on picked nodes (cap-raising nodes must not become a detour everyone takes); usage-based node evolution (nodes strengthen or evolve based on how you play, e.g. many counter wins evolve the counter node).
 
 ## Account identity
 
 Things that can't simply be copied from someone else's build:
-- **Usage-based node evolution:** nodes strengthen or evolve based on how you actually play (e.g. many counter wins → the counter node evolves).
+- *(idea)* **Usage-based node evolution** (above).
 - **Cosmetic uniqueness:** random account-specific color palettes on top of the defaults. No balance impact, and visible to others in co-op. Gameplay-meaning colors (danger, posture, status) are reserved and never randomized.
 
 ## Open questions
 
 - What extra points do once a character is capped (e.g. pay for node removal / re-allocation).
+- How a "fast character" is expressed, now that Haste does almost nothing in the brawl (`open-questions.md`).

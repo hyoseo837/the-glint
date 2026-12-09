@@ -1,6 +1,6 @@
-// The screens over the board: the main menu (runs, powers, practice, how to play), level-ups and the shop.
+// The screens over the board: the lobby (runs, the tree, practice, how to play), level-ups and the shop.
 
-import { BUILDS, type Build, FIGHTS, type Fight, MAX_BUILDS, powerText } from '../content/brawl.ts';
+import { FIGHTS, type Fight } from '../content/brawl.ts';
 import type { Modifier, StatId } from '../logic/stats.ts';
 
 export interface MenuState {
@@ -12,16 +12,19 @@ export interface MenuState {
   run: string | null;
   /** A practice fight in progress. */
   practice: string | null;
-  picked: Build[];
+  /** The character, e.g. "Character 1 · 4 points". */
+  character: string;
   /** The learning aid: HP costs on every tile. */
   numbers: boolean;
   onNumbers: () => void;
-  onPick: (builds: Build[]) => void;
+  onTree: () => void;
   onStartRun: () => void;
   onPractice: (fight: Fight) => void;
   onBack: () => void;
   onAbandon: () => void;
   onSkipIntro: () => void;
+  /** Test tools, behind ?dev in the address. */
+  dev: { onReset: () => void; onStress: () => void } | null;
 }
 
 export interface Option {
@@ -56,14 +59,6 @@ export function modifierText(m: Modifier): string {
   return `${m.add >= 0 ? '+' : ''}${m.add}${FLAT.includes(m.stat) ? '' : '%'} ${STAT_NAMES[m.stat]}`;
 }
 export const modifierNote = (m: Modifier) => STAT_NOTES[m.stat] ?? '';
-
-/** Why a power can't be picked now, or null. */
-function blocked(b: Build, picked: Build[]): string | null {
-  if (picked.includes(b)) return null;
-  if (b.weapon && picked.some((p) => p.noAttack)) return "Can't combine with Mines";
-  if (b.noAttack && picked.some((p) => p.weapon)) return "Can't combine with weapons";
-  return picked.length >= MAX_BUILDS ? powerText(b, picked) : null;
-}
 
 const make = <K extends keyof HTMLElementTagNameMap>(tag: K, text = '', className = '') => Object.assign(document.createElement(tag), { textContent: text, className });
 
@@ -111,31 +106,21 @@ export function drawMenu(root: HTMLElement, s: MenuState): void {
   }
 
   if (s.result) page.append(make('h2', s.result));
+  page.append(make('p', s.character));
   if (s.run) {
     page.append(
       button({ name: 'Continue the run', note: s.run, className: 'big', onClick: s.onBack }),
-      make('p', 'Powers stay as they are until the run is over.'),
+      row([{ name: 'Tree', note: "look only: it can't change until the run is over", onClick: s.onTree }]),
       button({ name: 'Abandon the run', note: '', className: 'plain', onClick: s.onAbandon }),
     );
   } else {
     if (s.practice) page.append(button({ name: `Back to ${s.practice}`, note: '', className: 'big', onClick: s.onBack }));
-    page.append(button({ name: 'Start a run', note: 'one act: fights, elites, shops and rests, then the boss', className: 'big', onClick: s.onStartRun }));
-    const powers = fold(`Powers (${s.picked.length}/${MAX_BUILDS})`, true);
-    powers.append(make('p', 'A stand-in for the skill tree. Everyone has Punch, the basic attack, and Kick, which knocks enemies back.'));
-    for (const direction of new Set(BUILDS.map((b) => b.direction))) {
-      powers.append(make('h3', direction));
-      powers.append(
-        row(
-          BUILDS.filter((b) => b.direction === direction).map((b) => {
-            const on = s.picked.includes(b);
-            const why = blocked(b, s.picked);
-            return { name: b.name, note: why ?? powerText(b, s.picked), pressed: on, disabled: why !== null, onClick: () => s.onPick(on ? s.picked.filter((p) => p !== b) : [...s.picked, b]) };
-          }),
-        ),
-      );
-    }
+    page.append(
+      button({ name: 'Start a run', note: 'one act: fights, elites, shops and rests, then the boss', className: 'big', onClick: s.onStartRun }),
+      row([{ name: 'Tree', note: 'spend points on nodes: your character', onClick: s.onTree }]),
+    );
     const practice = fold('Practice', false);
-    practice.append(make('p', 'Single fights, outside a run, with the powers above (the first fight teaches the basics, with none).'));
+    practice.append(make('p', 'Single fights, outside a run, with your tree.'));
     practice.append(row(FIGHTS.filter((f) => !f.tier).map((f) => ({ name: f.name, note: f.note, onClick: () => s.onPractice(f) }))));
   }
   page.append(
@@ -143,9 +128,10 @@ export function drawMenu(root: HTMLElement, s: MenuState): void {
   );
   const how = fold('How to play', false);
   for (const text of [
+    'Your character is a tree. Every run pays meta points: one per room you get through, win or lose. Spend them on nodes next to ones you have. Picks are permanent once a run starts with them; until then you can take them back.',
     'A run: climb the map to the boss. HP carries over between rooms; rests heal, shops sell potions, elites are tougher. Winning fights earns XP and gold, and level-ups make you stronger for the rest of the run.',
     'One tap is one turn: you act, then every enemy does. Nothing moves until you tap.',
-    'Blue tiles: step. Green: dash, for 2 Momentum. Orange: attack. Yourself: brace.',
+    'Blue tiles: step. Orange: attack. Once your tree has them: green tiles dash, for 2 Momentum, and tapping yourself braces.',
     'With several weapons, pick the attack at the bottom left (or press its number). Out of its reach, another one is used if it can be.',
     'Badges over enemies show what they are about to do, and how much it hurts. Red tiles get hit this turn, outlined ones next turn.',
     'Hover an enemy (or tap and hold it) to see only its attack, with its damage on each tile.',
@@ -155,6 +141,13 @@ export function drawMenu(root: HTMLElement, s: MenuState): void {
     'Hover over an enemy or a button, or tap and hold it, to find out more. A tap while a turn plays skips to its end.',
   ]) {
     how.append(make('p', text));
+  }
+  if (s.dev) {
+    const dev = fold('Test tools', false);
+    dev.append(row([
+      { name: 'Reset the character', note: 'a fresh tree with 20 points', onClick: s.dev.onReset },
+      { name: 'Thousand-node tree', note: 'a made-up tree for the scale check; picks there are not saved', onClick: s.dev.onStress },
+    ]));
   }
   root.replaceChildren(page);
 }

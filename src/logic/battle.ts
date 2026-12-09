@@ -20,7 +20,7 @@ export type Phase = 'windup' | 'active' | 'recovery';
 /** What an action does on its first active tick. */
 export type Effect =
   | { type: 'move' } // step one tile in the action's direction
-  /** Moves 2 to `range` tiles in a straight line, hitting every enemy passed. Rocks stop it, units don't. */
+  /** Moves 2 to `range` tiles in a straight line, hitting every enemy passed (nobody at 0 damage). Rocks stop it, units don't. */
   | { type: 'dash'; range: number; powerPercent: number }
   /** Hits the first foe in a straight line. How its modifiers combine: see `lineAttack` below. */
   | {
@@ -554,7 +554,7 @@ function resolveEffect(battle: Battle, unit: Unit): TickEvent[] {
     const line = Array.from({ length: run.distance ?? effect.range }, (_, i) => ahead(i + 1));
     go(line.pop()!);
     const passed = line.filter((h) => unitAt(battle, h));
-    if (passed.length) out.push(...resolveHit(battle, unit, { type: 'hit', powerPercent: effect.powerPercent, pattern: [] }, passed));
+    if (passed.length && effect.powerPercent > 0) out.push(...resolveHit(battle, unit, { type: 'hit', powerPercent: effect.powerPercent, pattern: [] }, passed));
   }
   if (effect?.type === 'hit') {
     out.push(...resolveHit(battle, unit, effect, run.tiles));

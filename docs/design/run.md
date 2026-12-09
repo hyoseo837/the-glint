@@ -29,8 +29,10 @@ The meta tree is the core of build-crafting (`progression.md`). Variety within a
   - Floors 1–2: fights only. Last floor before the boss: heal. In between: fight 6 : elite 2 : heal 2 : shop 2.
   - Fight rooms draw normal fights, elite rooms elite ones, the boss room a boss fight (each fight is tagged with its tier; list in `battle-ui.md` → Fights). Each pool is shuffled once per map and dealt out by position, so a route rarely meets the same fight twice in a row.
 - **HP carries over** between fights. A heal room restores 30% of max HP (rounded up).
-- **A death ends the run.** It's won when the boss is beaten. Either way, back to the menu.
-- **Before a run:** pick up to 3 powers in the menu (stand-ins for the tree, `combat.md`). They stay as they are until the run is over. A run can be abandoned from the menu.
+- **A death ends the run.** It's won when the boss is beaten. Either way, back to the lobby.
+- **Before a run:** spend meta points on the character's tree in the lobby (`progression.md`). The tree stays as it is until the run is over. A run can be abandoned from the lobby; it pays like a loss.
+- **Meta points:** when a run ends, it pays 1 point per room the hero got through, win or lose; a won run pays 10 (the depth 1 rule, D-098). Shown in the run's last line.
+- **Until the character has the trunk's basics,** runs are quietly easier (`combat.md` → The hero).
 - After a won fight: straight to the map (or a level-up), with one line saying what it paid.
 - **Map screen:** drawn bottom to top; rooms are letters in circles (F, E, H, S, B). The top bar shows HP, level, XP, gold and active potions. Rooms you can enter are outlined white and numbered: tap one or press its number. The route taken is drawn in blue; skipped rooms fade.
 - All numbers are knobs in `src/content/acts.ts`.
@@ -52,7 +54,7 @@ How the steps work:
   8. Normal fights have an enemy with a trait.
   9. Enemies have more HP.
   10. Bosses have a second phase.
-- **Rewards:** each room pays more meta points deeper down: 1 at depth 1, 2 at depths 2-4, 3 at 5-7, 4 at 8-10. **A lost run pays nothing, except at depth 1,** so new characters grow through early losing streaks. The first clear of each depth pays a one-time bonus worth a major node, and a color palette.
+- **Rewards:** each room pays more meta points deeper down: 1 at depth 1, 2 at depths 2-4, 3 at 5-7, 4 at 8-10. **A lost run pays nothing, except at depth 1,** so new characters grow through early losing streaks. Built: only depth 1. The first clear of each depth pays a one-time bonus worth a major node, and a color palette.
 - **How strong nodes can be:** an empty tree should win about half its runs at depth 1, and a mature one (about 8 major nodes) about half at depth 8. So a major node with the minor ones around it is worth about one depth. The last two are for skill and lucky augments.
 
 ## Augments

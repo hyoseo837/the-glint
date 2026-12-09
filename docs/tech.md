@@ -30,12 +30,13 @@
 ## Architecture rules
 
 - **Code layout:**
-  - `src/logic/` game rules, no PixiJS or DOM; tests sit next to each file (`*.test.ts`).
-    - `hex.ts` axial hex math (directions, rotation, lines, boards) · `battle.ts` battle state, actions, hits, obstacles, the tick clock · `keywords.ts` interrupt rules · `statuses.ts` status rules · `ai.ts` enemy decisions · `path.ts` walking distances (BFS) · `turn.ts` one full turn (player, then enemies, then enemies decide) and previews · `triggers.ts` Momentum and power triggers · `run.ts` run map generation and run state (rooms, HP, powers, win/lose; one seed for everything random) · `random.ts` seeded RNG · `stats.ts` stats, modifiers, damage and percent formulas · `growth.ts` XP curve, level-up offers, potion timers.
-  - `src/content/` content data: `brawl.ts` (hero, attacks, powers, enemies, fights), `obstacles.ts`, `acts.ts` (map size, room mix, rewards, fight pools), `growth.ts` (XP curve, level-up bonuses, potions).
-  - `src/render/` PixiJS drawing: `board.ts` (hex geometry, tiles, rocks), `brawlView.ts` (the fight: units, intents, tappable tiles), `brawlMotion.ts` (lunges and other effects), `postures.ts` (the goblin's poses), `tween.ts` (smooth movement that survives redraws), `popups.ts` (combat text), `mapView.ts` (run map), `hover.ts` (hover, or hold on touch).
-  - `src/ui/` DOM screens and helpers: `menu.ts` (menu, level-up, shop), `cards.ts` (info cards), `coach.ts` (first-fight prompts), `playback.ts` (turn timing).
-  - `index.html` + `src/style.css`: the page. `src/main.ts` wires logic, views and input; switches between menu, map, rooms and fights; saves; holds the playback loop.
+  - `src/logic/` game rules, no PixiJS or DOM.
+    - `hex.ts` axial hex math (directions, rotation, lines, boards) · `battle.ts` battle state, actions, hits, obstacles, the tick clock · `keywords.ts` interrupt rules · `statuses.ts` status rules · `ai.ts` enemy decisions · `path.ts` walking distances (BFS) · `turn.ts` one full turn (player, then enemies, then enemies decide) and previews · `triggers.ts` Momentum and power triggers · `run.ts` run map generation and run state (rooms, HP, powers, win/lose; one seed for everything random) · `random.ts` seeded RNG · `stats.ts` stats, modifiers, damage and percent formulas · `growth.ts` XP curve, level-up offers, potion timers · `tree.ts` the meta tree's rules: nodes, picking, refunds, the hero a character's picks make, run payouts, tree checks.
+  - `src/content/` content data: `brawl.ts` (hero, attacks, builds: what nodes do in a fight, enemies, fights), `tree.ts` (the tree's nodes, directions, trunk), `treeLayout.ts` (where nodes are drawn; the rules never read it), `treeStress.ts` (a made-up thousand-node tree for the scale test), `obstacles.ts`, `acts.ts` (map size, room mix, rewards, fight pools, the easier setup), `growth.ts` (XP curve, level-up bonuses, potions).
+  - `src/render/` PixiJS drawing: `board.ts` (hex geometry, tiles, rocks), `brawlView.ts` (the fight: units, intents, tappable tiles), `brawlMotion.ts` (lunges and other effects), `postures.ts` (the goblin's poses), `tween.ts` (smooth movement that survives redraws), `popups.ts` (combat text), `mapView.ts` (run map), `treeView.ts` (the tree screen: sprites sharing a few textures, pan and zoom, nearest-node hit test), `hover.ts` (hover, or hold on touch).
+  - `src/ui/` DOM screens and helpers: `menu.ts` (lobby, level-up, shop), `cards.ts` (info cards, tree node cards), `coach.ts` (first-fight prompts), `playback.ts` (turn timing).
+  - `tests/` the tests, mirroring `src/` (e.g. `tests/logic/battle.test.ts`); see Testing.
+  - `index.html` + `src/style.css`: the page. `src/main.ts` wires logic, views and input; switches between lobby, tree, map, rooms and fights; saves; holds the playback loop.
 - **Game logic is plain TypeScript** with no PixiJS or DOM imports. It must run and be tested in Node.
 - Rendering (PixiJS) only reads game state and sends player input; it never owns rules.
 - **Turns yield events:** `teamSteps` resolves a team's part of a turn one unit at a time and yields its `TickEvent`s (move, hit, strike, status) after each, with state updated up to that point. The view plays them in order; animations hook in there. `resolveTurn` runs it all at once (tests, simulations).
@@ -46,12 +47,14 @@
 
 - **Save anywhere:** the run and the current fight are saved in browser storage under one key, after every room and at the start of every turn, so quitting mid-fight resumes in the middle of it. The run's map and offers come from its seed. A save with another format version is dropped (a new run).
 - **Browser storage keys** (all in `src/main.ts`):
-  - `glint`: the save, `{ v, run, fight }`. `v` is `SAVE_VERSION` (5): bump it whenever the shape of `Run` or of the saved fight changes. `run` is the `Run` from `src/logic/run.ts` (its `act` and `growth` content is saved with it); `fight` is `{ name, builds, lessons, battle }` or null. A fight saved with a result (the page closed during the last blow) is finished on load.
+  - `glint`: the save, `{ v, run, fight }`. `v` is `SAVE_VERSION` (6): bump it whenever the shape of `Run` or of the saved fight changes. A version 5 run (from the power picker) is kept and gets the trunk's basics, which everyone had then. `run` is the `Run` from `src/logic/run.ts` (its `act` and `growth` content is saved with it); `fight` is `{ name, builds, lessons, battle }` or null. A fight saved with a result (the page closed during the last blow) is finished on load.
   - `glint-brawl-seen`: the first fight was offered (no intro after that).
-  - `glint-powers`: the powers picked last, comma-separated ids.
+  - `glint-characters`: the characters, `{ v, current, list }`. `v` is `CHARACTERS_VERSION` (1); each character is `{ id, points, picked, fresh }` (`Character` in `src/logic/tree.ts`; `fresh` = picks since the last run, which can still be taken back). Apart from the run save, so a new run or a dropped save never touches the tree.
+  - `glint-powers` (the old power picker) is no longer read.
   - `glint-numbers`: the learning aid is on (`'1'`).
-- For browser checks, a test can rewrite `glint` to jump anywhere: drop every enemy from the saved battle to win it, empty the hero to lose, set `run.path` to stand before the boss, or set `run.state` to `'shop'` with gold.
+- For browser checks, a test can rewrite `glint-characters` to give points or picks, and `glint` to jump anywhere: drop every enemy from the saved battle to win it, empty the hero to lose, set `run.path` to stand before the boss, or set `run.state` to `'shop'` with gold.
 - Browser storage can be wiped, which is fatal for a long-term meta tree. Cloud save will be needed eventually.
+- **Test tools:** with `?dev` in the address (e.g. a preview's `/?dev`), a new character starts with 20 points and the lobby has Test tools: reset the character with 20 points, and the thousand-node tree (its picks are never saved).
 
 ## Hosting
 
@@ -79,7 +82,8 @@ Cloudflare Pages builds the GitHub repo. The user sets it up and owns the dashbo
 
 ## Testing
 
-- Unit tests for game logic (`node:test`, next to the code).
+- Unit tests for game logic (`node:test`) live in a top-level `tests/` folder that mirrors `src/`: the tests for `src/logic/battle.ts` are in `tests/logic/battle.test.ts`. `npm test` (`node --test`) finds every `*.test.ts`; `tsconfig.json` includes `tests`, so `npm run typecheck` checks them too. The game build never imports them.
+- Tree checks: `treeProblems` in `src/logic/tree.ts` finds a broken tree (one root, real parents, no links between directions, everything reachable with no loop of parents, known builds, every node placed); tests run it on the real tree and on the thousand-node one.
 - Simulations in Node to catch crashes and get rough balance numbers. Judge balance by HP lost per fight as well as win rate, since HP carries over between rooms. `.claude/skills/run-sim/brawl.ts` (the `run-sim` skill) plays single fights or whole runs with bots: a careless one, careful ones that look ahead, and a casual mix.
 - **Browser checks** (headless Chromium via Playwright, below): start `npm run dev -- --port 5199 --strictPort` in the background, run a Python script with `uv run --no-project --with playwright==1.65.3 python <script>`, then stop the server with `fuser -k 5199/tcp`. Keep scripts in the session scratchpad, not the repo. Read the screenshots to judge layout.
   - Mouse: `page.mouse.move` hovers; enemy and tile positions aren't in the DOM, so either rig the save so things stand where you know, or sweep a coarse grid (30 px) and watch `#card` / `#info` change (slow: a minute or so).

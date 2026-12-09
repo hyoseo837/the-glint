@@ -4,7 +4,7 @@ How fights are played and shown. Rules live in `combat.md`; the menu and map are
 
 ## Controls
 
-- Tap a tile: **blue** steps, **green** dashes, **orange** attacks (or kicks, after the Kick button), yourself braces.
+- Tap a tile: **blue** steps, **orange** attacks (or kicks, after the Kick button); once the tree has them, **green** dashes and tapping yourself braces.
 - Mouse first: the main target is a desktop browser on Windows. Touch works too, without polish.
 - With several weapons, the attack buttons at the bottom left (or keys 1, 2, ...) pick which attack a tap uses. Out of its reach, another one is used if it can be.
 - **Kick** then pick a direction; Esc cancels. **Unleash** and **Brace** are buttons.
@@ -30,12 +30,20 @@ Results show only when asked for, so working out incoming damage is part of the 
 
 - **Intents:** a badge over each head: red = damage this turn, orange with a clock = next turn, arrow = moving, dots = recovering. Red tiles get hit this turn, outlined ones next turn.
 - **Poses:** an enemy about to hit leans in, shakes and gets a pale outline; each type attacks in its own way. Whoever hit you keeps a red ring until your next tap, and the top bar says who did how much.
-- Top bar: HP, Momentum, and the floor, fight, turn and powers.
+- Top bar: HP, Momentum (once the hero has a skill that spends it), and the floor, fight and turn.
+- Kick, Unleash and Brace buttons show only once the tree has them.
 
 ## An easy way in
 
-- **First fight:** the first thing a new player sees, outside a run: four enemies, no powers, and prompts that move on when you've done the thing. Skippable.
-- Then the menu, with the powers open and the last picks kept.
+- **First fight:** the first thing a new player sees, outside a run, with the character's tree (empty at first, so Step and Punch against an easier crowd) and prompts that move on when you've done the thing. Prompts about a skill show only if the hero has it. Skippable; replayable from Practice.
+- Then the lobby: start a run, the tree, practice.
+
+## The tree screen
+
+- Lobby → **Tree**. Drag to move; mouse wheel or pinch to zoom; **Center** goes back to the trunk, where it opens.
+- Picked nodes are filled in their direction's color, with lit links. White outline: can be picked now. Colored outline: connected but too expensive. Dim: not connected yet. Big nodes are larger and named once zoomed in.
+- Hover a node (mouse) for its card; nodes that share a keyword with it get a gold ring. Tap a node to select it; the panel shows what it does and **Pick for N points**, or **Take back** for picks since the last run.
+- During a run the tree can be looked at, not changed.
 
 ## Fights
 

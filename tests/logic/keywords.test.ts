@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { interrupts, validateKeywords } from './keywords.ts';
+import { interrupts, validateKeywords } from '../../src/../src/logic/keywords.ts';
 
 test('interrupt table from docs/design/keywords.md', () => {
   assert.equal(interrupts([], []), true);

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { type Status, applyStatus, dealtPercent, hasRule } from './statuses.ts';
+import { type Status, applyStatus, dealtPercent, hasRule } from '../../src/../src/logic/statuses.ts';
 
 test('weak lowers damage dealt by a percentage; vulnerable makes hits against the unit crits', () => {
   const weak = (potency: number): Status => ({ id: 'weak', ticks: 2, potency, appliedTick: 0 });

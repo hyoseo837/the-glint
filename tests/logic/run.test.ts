@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import type { GrowthConfig } from './growth.ts';
-import { createRng } from './random.ts';
+import type { GrowthConfig } from '../../src/../src/logic/growth.ts';
+import { createRng } from '../../src/../src/logic/random.ts';
 import {
   type ActConfig,
   type FightTier,
@@ -15,8 +15,8 @@ import {
   newRun,
   nextRooms,
   pickLevelUp,
-} from './run.ts';
-import { BASE_STATS } from './stats.ts';
+} from '../../src/../src/logic/run.ts';
+import { BASE_STATS } from '../../src/../src/logic/stats.ts';
 
 const act: ActConfig = {
   floors: 9,

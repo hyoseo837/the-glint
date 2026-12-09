@@ -11,24 +11,22 @@ The Momentum brawl (D-088): you against a crowd, one tap per turn. Its goals are
 
 ## The hero (100 HP)
 
-- **Step:** one tile. **Dash:** 2 Momentum, 2-3 tiles in a line through enemies, 10 each. **Brace:** half damage.
-- **Punch,** the basic attack: 20 to an adjacent enemy. Weapons replace it with their own attacks.
-- **Kick:** knocks the three front tiles back 2, 10 damage, 10 more on collision, every fourth turn.
-- **Unleash:** 6 Momentum, 30 to everything within 2.
+What the hero can do comes from the character's tree (`progression.md`). Everything picked is always on.
+
+- **Everyone:** **Step** (one tile) and **Punch**, the basic attack: 20 to an adjacent enemy. Weapon nodes replace Punch with their own attacks.
+- **The trunk** adds, in order:
+  - **Kick:** knocks the three front tiles back 2, 10 damage, 10 more on collision, every fourth turn.
+  - **Dash:** 2 Momentum, 2 tiles in a line through enemies, hurting nobody. The Dash chain grows it: 10 to each enemy passed, 10 more, 3 tiles, 1 Momentum per enemy cut.
+  - **Brace:** half damage.
+  - **Unleash:** 6 Momentum, 30 to everything within 2.
 - Back attacks and hits on dazed enemies deal 150%.
+- **Until the character has the whole trunk, fights are quietly easier:** a quarter of each kind of enemy (at least one) at half HP (D-097). Numbers: `EASIER` in `src/content/acts.ts`.
 
-## Powers (stand-ins for tree nodes, up to 3)
+## What nodes do in a fight
 
-Picked in the menu before a run; they can't change during one (D-085).
+Each node's effect is a **build** in `src/content/brawl.ts`: a weapon, a skill it adds, changes to one skill (set or added numbers, so small steps stack), a modifier for every attack with a tag, or triggers. Placeholders today: Bow (**Arrow Shot**, projectile: 20, reaches 4 tiles), Piercing (projectiles hit everyone in the line, +1 reach), Reaper (kills explode for 20). The first weapon replaces Punch; each further one adds its own attack. Modifiers apply by tag; Kick, Dash and Unleash have none.
 
-| Direction | Powers |
-|---|---|
-| Warrior | **Sword** (Sword Slash, melee: 40 to an adjacent enemy), Stunning Blow (melee dazes), Thorns (attackers take 20) |
-| Archer | **Bow** (Arrow Shot, projectile: 20, reaches 4 tiles), Piercing (projectiles hit everyone in the line, +1 reach), Wind (dashes cut for 20 and earn Momentum) |
-| Mage | **Fire Staff** (Fire Blast, spell: 20, reaches 2 tiles, 10 to everyone around), Arcane Mark (spells mark), Reaper (kills explode for 20) |
-| Engineer | Mines (no attack, so no weapons; drops mines, up to 2, 15 each), Engine (+1 Momentum a turn), Breaker (Kick every other turn, collisions 20, kicked enemies hit each other) |
-
-Weapons are in bold. The first replaces Punch; each adds its own attack. Modifiers apply by tag; Kick, Dash and Unleash have none.
+The prototype's other powers (Sword, Stunning Blow, Thorns, Wind, Fire Staff, Arcane Mark, Mines, Engine, Breaker) are off the tree (D-097). Their builds stay in the code, unused, so the engine features they rely on (dazing hits, marks, thorns, mines, kicked enemies hitting each other) stay tested.
 
 Attacks resolve in one fixed order: damage (setting off marks) → kegs explode → each enemy hit bursts → daze and mark go on whoever's left. So an attack never sets off its own mark.
 

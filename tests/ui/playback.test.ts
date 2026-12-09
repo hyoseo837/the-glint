@@ -1,16 +1,17 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BUILDS, FIGHTS, HERO_ID, HERO_STATS, createBrawl } from '../content/brawl.ts';
-import { battleResult, endTick, teamSteps } from '../logic/battle.ts';
-import { createRng, pick } from '../logic/random.ts';
-import { enemiesDecide, legalChoices, startChoices } from '../logic/turn.ts';
-import { MAX_MS, advance, isBoom, lookBefore, plan } from './playback.ts';
+import { BUILDS, FIGHTS, HERO_ID, HERO_STATS, RETIRED_BUILDS, createBrawl } from '../../src/content/brawl.ts';
+import { TRUNK } from '../../src/content/tree.ts';
+import { battleResult, endTick, teamSteps } from '../../src/logic/battle.ts';
+import { createRng, pick } from '../../src/logic/random.ts';
+import { enemiesDecide, legalChoices, startChoices } from '../../src/logic/turn.ts';
+import { MAX_MS, advance, isBoom, lookBefore, plan } from '../../src/../src/ui/playback.ts';
 
 test('playback: one explosion per beat, never over the time limit, and it ends at what really happened', () => {
   let chains = 0;
   for (let seed = 0; seed < 30; seed++) {
     const rng = createRng(seed);
-    const battle = createBrawl(FIGHTS[seed % FIGHTS.length]!, BUILDS.filter((b) => ['reaper', 'staff', 'wind', 'thorns'].includes(b.id)), { hp: 100, stats: { ...HERO_STATS, lifesteal: 20 } });
+    const battle = createBrawl(FIGHTS[seed % FIGHTS.length]!, [...BUILDS, ...RETIRED_BUILDS].filter((b) => ['reaper', 'staff', 'wind', 'thorns', ...TRUNK].includes(b.id)), { hp: 100, stats: { ...HERO_STATS, lifesteal: 20 } });
     enemiesDecide(battle);
     while (!battleResult(battle) && battle.tick < 30) {
       const hero = battle.units.find((u) => u.id === HERO_ID)!;

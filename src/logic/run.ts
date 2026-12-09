@@ -26,6 +26,14 @@ export interface ActConfig {
   encounters: Record<FightTier, string[]>;
   /** XP and gold for winning a fight of each tier. */
   rewards: Record<FightTier, { xp: number; gold: number }>;
+  /** Fewer and weaker enemies in its fights. */
+  easier?: Easier;
+}
+
+/** An easier fight: `share` % of each kind of enemy shows up, with `hp` % of their HP (both rounded up). */
+export interface Easier {
+  share: number;
+  hp: number;
 }
 
 export interface Room {
@@ -46,7 +54,7 @@ export interface Run {
   growth: GrowthConfig;
   /** Everything random in the run comes from it, so a saved run plays on the same. */
   seed: number;
-  /** The powers picked before the run (a stand-in for the tree, which can't change during a run). */
+  /** The builds the character's tree gave the hero (the tree can't change during a run). */
   powers: string[];
   rooms: Room[];
   /** Rooms entered so far, in order; the last one is where the hero is. */

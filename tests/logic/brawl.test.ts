@@ -1,20 +1,25 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ACT_1 } from '../content/acts.ts';
-import { BUILDS, FIGHTS, HERO_ID, HERO_STATS, attackLines, createBrawl } from '../content/brawl.ts';
-import { KEG, ROCK } from '../content/obstacles.ts';
-import { type ActionDef, type Battle, type Obstacle, battleResult, createBattle, getUnit } from './battle.ts';
-import { hexBoard, hexToward } from './hex.ts';
-import { hexKey, walkDistances } from './path.ts';
-import { createRng, pick } from './random.ts';
-import { type Choice, enemiesDecide, legalChoices, preview, resolveTurn } from './turn.ts';
+import { ACT_1 } from '../../src/content/acts.ts';
+import { BUILDS, FIGHTS, HERO_ID, HERO_STATS, RETIRED_BUILDS, attackLines, createBrawl } from '../../src/content/brawl.ts';
+import { TRUNK } from '../../src/content/tree.ts';
+import { KEG, ROCK } from '../../src/content/obstacles.ts';
+import { type ActionDef, type Battle, type Obstacle, battleResult, createBattle, getUnit } from '../../src/../src/logic/battle.ts';
+import { hexBoard, hexToward } from '../../src/../src/logic/hex.ts';
+import { hexKey, walkDistances } from '../../src/../src/logic/path.ts';
+import { createRng, pick } from '../../src/../src/logic/random.ts';
+import { type Choice, enemiesDecide, legalChoices, preview, resolveTurn } from '../../src/../src/logic/turn.ts';
 
 const at = (q: number, r: number) => ({ q, r });
 const club: ActionDef = { id: 'club', windup: 0, active: 1, recovery: 1, effect: { type: 'hit', powerPercent: 100, pattern: [at(1, 0), at(2, 0)] } };
 
-/** The prototype's hero at (5,4) with dummies; no enemy acts unless it's given a skill. */
-function arena(dummies: [q: number, r: number, hp?: number][], builds: string[] = [], skills: ActionDef[] = [], obstacles: Obstacle[] = [], heroAt = at(5, 4)): Battle {
-  const { stats, skills: own, triggers } = getUnit(createBrawl(FIGHTS.find((f) => f.name === 'Horde')!, BUILDS.filter((b) => builds.includes(b.id))), HERO_ID);
+/** Every build, the retired powers too: their engine features stay tested. */
+const ALL = [...BUILDS, ...RETIRED_BUILDS];
+const builds = (ids: string[]) => ALL.filter((b) => ids.includes(b.id));
+
+/** The hero (with the trunk's basics) at (5,4) with dummies; no enemy acts unless it's given a skill. */
+function arena(dummies: [q: number, r: number, hp?: number][], picked: string[] = [], skills: ActionDef[] = [], obstacles: Obstacle[] = [], heroAt = at(5, 4)): Battle {
+  const { stats, skills: own, triggers } = getUnit(createBrawl(FIGHTS.find((f) => f.name === 'Horde')!, builds([...TRUNK, ...picked])), HERO_ID);
   return createBattle(
     hexBoard(8, 5, 5),
     [
@@ -62,7 +67,7 @@ test('a weapon replaces Punch with its own attack; a second one adds another', (
   assert.deepEqual(attackIds(arena([])), ['punch']);
   assert.deepEqual(attackIds(arena([], ['bow'])), ['arrow shot']);
   assert.deepEqual(attackIds(arena([], ['sword', 'staff'])), ['sword slash', 'fire blast']);
-  assert.deepEqual(attackIds(arena([], ['mines'])), []);
+  assert.deepEqual(attackIds(arena([], ['mines'])), ['punch'], 'nothing takes an attack away');
   const attack = (builds: string[], id: string, foes: [number, number][]) => {
     const b = arena(foes, builds, [], [], at(3, 4));
     resolveTurn(b, [pickChoice(b, id, 0)]);
@@ -82,7 +87,7 @@ test('modifiers go by tag: they change matching attacks and nothing else', () =>
   resolveTurn(b, [pickChoice(b, 'sword slash', 0)]);
   assert.deepEqual(hps(b), [40, 80]);
   const skills = hero(b).skills;
-  assert.deepEqual(attackLines(skills.find((a) => a.id === 'arrow shot')!, BUILDS.filter((x) => ['stun', 'pierce'].includes(x.id))).map((l) => l.split(':')[0]), ['Tap an enemy', '+ Piercing']);
+  assert.deepEqual(attackLines(skills.find((a) => a.id === 'arrow shot')!, builds(['stun', 'pierce'])).map((l) => l.split(':')[0]), ['Tap an enemy', '+ Piercing']);
 });
 
 test('Arcane Mark: Fire Blast never sets off its own mark, a Sword Slash does', () => {
@@ -132,7 +137,7 @@ test('a keg that blows up opens the way for pathfinding', () => {
   assert.equal(walkDistances(b, at(7, 4)).get('6,4'), 1);
 });
 
-test('Mines: no attack; leaving a tile drops a mine that goes off under an enemy', () => {
+test('Mines: leaving a tile drops a mine that goes off under an enemy', () => {
   const walk: ActionDef = { id: 'walk', windup: 0, active: 1, recovery: 0, effect: { type: 'move' } };
   const b = arena([[7, 4, 60]], ['mines'], [walk]);
   enemiesDecide(b);
@@ -156,11 +161,12 @@ test('Engine: 1 Momentum every turn', () => {
   assert.equal(hero(b).momentum, 5);
 });
 
-test('a dash costs 2 Momentum, hits who it passes, and is stopped by rocks and an empty bar', () => {
+test('a dash costs 2 Momentum, goes 2 tiles through enemies, and is stopped by rocks and an empty bar', () => {
   const b = arena([[6, 4]]);
+  assert.ok(!legalChoices(b, hero(b)).some((c) => c.action.id === 'dash' && c.distance === 3));
   resolveTurn(b, [pickChoice(b, 'dash', 0, 2)]);
   assert.deepEqual(hero(b).pos, at(7, 4));
-  assert.equal(getUnit(b, 'd0').hp, 90);
+  assert.equal(getUnit(b, 'd0').hp, 100, 'only Cutting Dash hurts');
   assert.equal(hero(b).momentum, 2);
   hero(b).momentum = 1;
   assert.ok(!legalChoices(b, hero(b)).some((c) => c.action.id === 'dash'));
@@ -200,8 +206,20 @@ test('Thorns hurts whoever hits you, and such a kill heals', () => {
   assert.equal(hero(b).hp, 98); // 5 lost, 3 healed
 });
 
+test('the Dash chain: each small step adds to the last', () => {
+  const dash = (picked: string[]) => {
+    const b = arena([[6, 4], [7, 4]], picked);
+    resolveTurn(b, [pickChoice(b, 'dash', 0, 3)]);
+    return [...hps(b), hero(b).momentum];
+  };
+  assert.deepEqual(dash(['dash-reach']), [100, 100, 2]);
+  assert.deepEqual(dash(['dash-reach', 'dash-cut']), [90, 90, 2]);
+  assert.deepEqual(dash(['dash-reach', 'dash-cut', 'dash-edge']), [80, 80, 2]);
+  assert.deepEqual(dash(['dash-reach', 'dash-cut', 'dash-edge', 'dash-flow']), [80, 80, 4]);
+});
+
 test('Wind: dashing through enemies hurts more and pays Momentum back', () => {
-  const b = arena([[6, 4], [7, 4]], ['wind']);
+  const b = arena([[6, 4], [7, 4]], ['wind', 'dash-reach']);
   resolveTurn(b, [pickChoice(b, 'dash', 0, 3)]);
   assert.equal(getUnit(b, 'd0').hp, 80);
   assert.equal(hero(b).momentum, 4);
@@ -237,7 +255,7 @@ test('random play: what a tap would do is what happens, and a saved fight plays 
     const rng = createRng(seed);
     // Half the time with Lifesteal and more Power, as a run can give.
     const stats = seed % 2 ? { ...HERO_STATS, lifesteal: 20, power: 14 } : HERO_STATS;
-    const b = createBrawl(FIGHTS[seed % FIGHTS.length]!, BUILDS.filter(() => rng() < 0.35), { hp: 90, stats });
+    const b = createBrawl(FIGHTS[seed % FIGHTS.length]!, ALL.filter(() => rng() < 0.35), { hp: 90, stats });
     enemiesDecide(b);
     while (!battleResult(b) && b.tick < 30) {
       const before = JSON.stringify(b);

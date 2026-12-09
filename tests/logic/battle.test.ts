@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { hexBoard } from './hex.ts';
+import { hexBoard } from '../../src/../src/logic/hex.ts';
 import {
   type ActionDef,
   type UnitSpec,
@@ -14,7 +14,7 @@ import {
   tick,
   tickSteps,
   ticksToStrike,
-} from './battle.ts';
+} from '../../src/../src/logic/battle.ts';
 
 const strike: ActionDef = { id: 'strike', windup: 2, active: 1, recovery: 1 };
 const step: ActionDef = { id: 'step', windup: 0, active: 1, recovery: 0, effect: { type: 'move' } };
@@ -238,7 +238,7 @@ test('tick reports each effect in resolution order, with state updated step by s
   assert.equal(b.tick, 1);
 });
 
-const withStatus = (app: import('./statuses.ts').StatusApplication, extra: object = {}): ActionDef => ({
+const withStatus = (app: import('../../src/../src/logic/statuses.ts').StatusApplication, extra: object = {}): ActionDef => ({
   ...jab(1),
   effect: { type: 'hit', powerPercent: 10, pattern: [{ q: 1, r: 0 }], statuses: [app], ...extra },
 });
