@@ -7,7 +7,7 @@ Collected from the design docs. When one is answered, update the relevant design
 **Where things stand (2026-12-08):**
 - **The game is the Momentum brawl** (D-092): one tap per turn against a crowd, Punch and Kick, 12 powers picked before a run, combos, intents over enemies, one-at-a-time playback. Details: `design/combat.md`, `design/battle-ui.md`.
 - **Run:** one act on a generated map (fight, elite, rest, shop, boss), HP carrying over, a death ends the run, XP and level-ups (pick 1 of 3 stat bonuses), gold, potions. Saved every turn and every room. Details: `design/run.md`.
-- **Released:** v0.2.0 on glint.hyoseo.dev: the brawl as the main game, one act of a run, results only on request. Built on `feature/brawl-run` (not merged into `main` yet).
+- **Released:** v0.2.0 on glint.hyoseo.dev: the brawl as the main game, one act of a run, results only on request. `main` and `stable` are both at v0.2.0.
 - **Not built:** the lobby, the meta tree, augments, difficulty depths, upgrade and event rooms, equipment, real bosses.
 - **Design direction:** reset on 2026-12-08 (D-078). The pillars, in order: the skill tree, roguelike runs, combat that's the same in solo and multiplayer, fast but never urgent (`design/overview.md`). Bosses will be Korean folklore monsters (D-065). Art is postponed (D-066).
 - **Shelved:** the longer-attacks work (D-075, D-076), kept in a git stash ("feature/commitment"), now for the old combat only.
