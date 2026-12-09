@@ -21,6 +21,8 @@ Use these terms consistently in code, docs and conversation.
 - **Facing**: the hex direction a unit points, set by its last action. **Front** = facing ± one direction (180°); the rest is the back.
 - **Speed**: fixed unit property that orders enemy resolution within a tick (the player always resolves first). There is no Speed stat.
 - **Stat**: a number on a unit that sources can change (Max HP, Power, Defense, Haste, ...). See `design/stats.md`.
+- **Loadout**: the active skills a character brings into a run, chosen in the lobby from those its tree owns; passive nodes need no slot.
+- **Mastery**: a node's one improvement in numbers, earned by using it a set number of times; counts carry across runs, per character. A node that reached it is **mastered**.
 - **Modifier**: the one shared way any source (node, equipment, potion, level-up bonus) changes a stat.
 - **Triggered effect**: event → condition → effect (e.g. on interrupt, heal). For one-off or conditional effects.
 - **Punch**: the classless basic attack every character starts with, until a weapon replaces it.

@@ -10,14 +10,18 @@
 - **Keywords** are words inside a node's description, not a separate tag list (D-101). In "Dash hits every enemy it passes", **Dash** is a keyword, highlighted in the card. Hovering a highlighted keyword in a pinned card lights up every node whose description has that word, so combos across directions are hints the player discovers (the only thing tying directions together), not paths laid out. A one-line definition of the keyword shows below the card (like Slay the Spire's).
   - **One list of terms** (`src/content/keywords.ts`), each written exactly the same way everywhere (capitalized, e.g. Momentum, Knockback, Dazed, Keg, Explosion, Projectile, Max HP). A node with the right words is linked; nothing else to fill in. A test fails if a node writes a term another way (e.g. "projectile").
   - *(idea)* Search by keyword, and a preview of the path to a node.
-- **Everything picked is always on.** Nodes are never switched off.
+- **The tree is the library of everything the character owns** (D-124, not built yet). Picks stay permanent. **Passive nodes** (stats, skill upgrades, rule changes) are always on. **Active skills** (the ones you press: Kick, Dash, Brace, Unleash, Arcane Bolt, weapon attacks) go into a limited **loadout**:
+  - A bit fewer slots than a mature character owns, so choosing what to bring matters, but enough for a focused build of one to three directions. The number, and whether the basic attack (Punch or a weapon's attacks) takes a slot: open.
+  - Chosen freely in the lobby before each run. Kick is one skill among the others; it doesn't have to be brought.
+  - Fixed for the run: no swapping in rest rooms. *(idea)* An occasional swap as an event, once event rooms exist.
+  - Mastery (D-123) only grows for skills actually used, so a skill left at home doesn't progress.
 - **Changed only between runs** (D-084). During a run the tree can be looked at, not changed.
 - **Balance goal:** every combination can clear the game. Equal strength is not required (PvE).
 
 ## Small and big nodes
 
 - **Power comes from many small nodes, each a small step** (D-097). A small node is either **stats** (through the shared modifiers, `stats.md`) or a **small change to one skill**. A **big node changes a rule** (through the triggered effects, `stats.md` → Effect system).
-- **Nodes never make other nodes useless.** Picks are permanent and always on, so every pick only adds.
+- **Nodes never make other nodes useless.** Picks are permanent and passives always on, so every pick only adds.
 - Built placeholders, to prove each kind (`src/content/tree.ts`):
   - **Trunk:** +5 Max HP (free) → +1 Power (free) → **Kick** (1 point) → +10 Max HP → **+3 Max Mana** (1 point: unlocks Mana, D-116) → +2 Power, where the ring opens. A new character has only Step and Punch, and can pick something on the first look at the tree. Kick is the only basic skill.
   - **Stat nodes** in every direction (+10 Max HP, +2 Power, +10 Defense, +5% Lifesteal, +20 Crit Damage).
@@ -68,12 +72,19 @@ Placeholders; names and details will change (D-096): **Warrior, Rogue, Archer, M
 ## Changing your mind
 
 - Anything picked since the last run can be taken back for free until the next run starts. After that it's permanent.
-- *(ideas)* Paid removal (for any node whose removal keeps the rest connected); a cap on picked nodes (cap-raising nodes must not become a detour everyone takes); usage-based node evolution (nodes strengthen or evolve based on how you play, e.g. many counter wins evolve the counter node).
+- *(ideas)* Paid removal (for any node whose removal keeps the rest connected); a cap on picked nodes (cap-raising nodes must not become a detour everyone takes). Node mastery is decided (below, D-123).
 
 ## Account identity
 
 Things that can't simply be copied from someone else's build:
-- *(idea)* **Usage-based node evolution** (above).
+- **Node mastery** (D-123, not built yet): the nodes you actually use get better, so your character grows from how you play.
+  - Only numbers improve, never new effects or nodes. E.g. a node gives Dash attacks 5 damage; after 20 uses it gives 7.
+  - One mastery step per node. Once reached, the node is mastered, and that's it.
+  - Only nodes that are used have it (skills and their upgrades); pure stat nodes (+2 Power and the like) don't.
+  - What counts is how many times the node's effect was used. Counts keep growing across runs and are saved per character.
+  - It applies at once, even mid-run, with a short popup. It isn't a choice, so the tree still only changes between runs (D-084).
+  - The node card shows the progress and what mastery gives; mastered nodes look different on the tree.
+  - First proven on two or three placeholder nodes (e.g. Kick, Dash damage, Arcane Bolt) with placeholder thresholds.
 - **Cosmetic uniqueness:** random account-specific color palettes on top of the defaults. No balance impact, and visible to others in co-op. Gameplay-meaning colors (danger, posture, status) are reserved and never randomized.
 
 ## Open questions

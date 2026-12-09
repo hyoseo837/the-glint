@@ -36,7 +36,7 @@ Status: Superseded by D-063
 - **Why:** augments are random; playstyle identity belongs to the tree.
 
 ### D-006 · 2026-11-15 · Account identity
-Status: Active
+Status: Active (usage-based evolution made concrete by D-123)
 - **Decision:** usage-based node evolution, plus random account-specific cosmetic palettes. Gameplay-meaning colors are never randomized.
 - **Why:** tree choices can be copied; play history and cosmetics can't. Cosmetic randomness has no balance cost.
 - **Rejected:** random *performance* traits per account (unfair bad rolls).
@@ -551,7 +551,7 @@ Status: Active
 - **Why:** the user named them as the references for the game, when planning the meta tree, and asked for the list to match the current game.
 
 ### D-096 · 2026-12-09 · The meta tree's structure, and characters
-Status: Active (keywords as tags on nodes and the hover glow superseded by D-101; no links between directions, loops only inside one direction, and the trunk-and-spokes layout superseded by D-103)
+Status: Active (everything picked always on superseded for active skills by D-124; keywords as tags on nodes and the hover glow superseded by D-101; no links between directions, loops only inside one direction, and the trunk-and-spokes layout superseded by D-103)
 - **Decision:** the first slice of the meta tree builds its structure, not its content:
   - **Shape:** one large tree; a shared trunk from an empty root, then six directions. No class lock: a character is whatever the player picks. A node can be picked only if it connects to the root or to a picked node. There are no links between directions: mixing (e.g. a spellblade) means investing in two directions from the trunk. Small loops are allowed only inside one direction (two paths in a route that rejoin).
   - **Keywords** on every node (e.g. Mark, Pierce, Knockback, Explosion) hint at combos: hovering a node lights up the others that share one. Searching by keyword comes later; the keywords are in the data now.
@@ -567,7 +567,7 @@ Status: Active (keywords as tags on nodes and the hover glow superseded by D-101
 - **Replaces:** D-092's powers picked before a run (the picker); the open questions on what the lobby holds and on a free undo window.
 
 ### D-097 · 2026-12-09 · Small steps, the trunk and the first runs
-Status: Active (the easing superseded by D-100, then D-104; the trunk's content, order and costs superseded by D-103)
+Status: Active (picks always on superseded for active skills by D-124; the easing superseded by D-100, then D-104; the trunk's content, order and costs superseded by D-103)
 - **Decision:**
   - **Power comes from many small nodes**, each a small step. Small nodes are either stats or a small change to one skill; big nodes change a rule. Demo: a Dash chain in the Rogue direction, Cutting Dash (Dash cuts enemies it passes for 10) → Sharp Dash (10 more) and Long Dash (3 tiles), which rejoin at Flowing Dash (each cut gives 1 Momentum).
   - **Design rule: nodes never make other nodes useless.** Picks are permanent and always on, so every pick only adds.
@@ -816,3 +816,30 @@ Status: Active
   - Readability with many markers (Claude's calls): each marker has one place (over the head, on the body, at the feet, on the floor) and its own colour, never shared; lasting states sit beside the intent badge, never under it. Checked on a crowded board with every new marker at once.
 - **Why:** the user's plan (D-118): elites built around the new enemies, by floor; big fights must stay readable.
 
+### D-123 · 2026-12-09 · Node mastery: the nodes you use get better
+Status: Active (not built yet)
+- **Decision:**
+  - Mastery only improves numbers; it never adds new effects or nodes (e.g. Dash damage 5 → 7 after 20 uses).
+  - One mastery step per node; once reached, the node is mastered.
+  - Only nodes that are used (skills and their upgrades) have mastery; pure stat nodes don't.
+  - What counts is how many times the node's effect was used. Counts grow across runs and are saved per character.
+  - It applies at once, even mid-run, with a short popup. It isn't a choice, so D-084 holds.
+  - The node card shows progress and what mastery gives; mastered nodes look different on the tree.
+  - Proven first with two or three placeholder nodes (e.g. Kick, Dash damage, Arcane Bolt), placeholder thresholds, no balance.
+  - Built after the in-run growth work (augments vs level-ups, equipment).
+- **Why:** the user's call, for the first pillar: the nodes you actually use get better, so your character grows from how you play.
+- **Replaces:** the open "usage-based node evolution" idea (D-006), which read as nodes evolving into new effects.
+
+### D-124 · 2026-12-09 · A limited skill loadout
+Status: Active (not built yet)
+- **Decision:**
+  - The tree is the library of everything the character owns. Picks stay permanent.
+  - Active skills (the ones you press: Kick, Dash, Brace, Unleash, Arcane Bolt, weapon attacks) go into a limited number of loadout slots. Passive nodes stay always on, so the permanent "this is my character" feeling holds.
+  - Slots: a bit fewer than a mature character owns, enough for a focused build of one to three directions. Claude proposes the number and whether the basic attack takes a slot.
+  - Chosen freely in the lobby before a run. Kick is one skill among the others; it doesn't have to be brought.
+  - No swapping in rest rooms. *(idea)* An occasional swap as an event, once event rooms exist.
+  - The run map shows which elite each elite room holds (name, short hint on hover), to plan equipment and augment picks around it. Normal fights stay unlabelled.
+  - Mastery (D-123) only progresses for skills actually used, so it works as is.
+  - Built after the current work (in-run growth, mastery, prices), unless Claude recommends earlier.
+- **Why:** the user wants many builds even within one direction, but a big tree shouldn't mean a long row of skill buttons every turn.
+- **Replaces:** "everything picked is always on" (D-096, D-097), for active skills only.
