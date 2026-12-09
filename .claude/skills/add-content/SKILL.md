@@ -14,7 +14,7 @@ Content is data. If it can't be expressed with the existing data fields, it need
 | Adding | Put it in | Also |
 |---|---|---|
 | Attack or power | `src/content/brawl.ts` (`BUILDS`, attacks via `lineAttack`) | A weapon adds an attack; modifiers go by tag (melee, projectile, spell). Its card text: `ATTACK_TEXT` / the build's `text`. |
-| Enemy | `src/content/brawl.ts` (`Kind`, `ENEMIES`, `ENEMY_TEXT`) | Its look: `LOOK` in `src/render/brawlView.ts`, its attack effect in `enemyStrike` (`src/render/brawlMotion.ts`). |
+| Enemy | `src/content/brawl.ts` (`Kind`, `ENEMIES`, `ENEMY_TEXT`) | Its look: `LOOK` in `src/render/brawlView.ts` (required: drawing an enemy without one crashes), its attack effect in `enemyStrike` (`src/render/brawlMotion.ts`). AI flags `flanks` / `closesIn` are set in `createBrawl`. Its attack should be a `hit` effect with a tile pattern: danger tiles, the badge and the enemy hover read those. Give it one clear answer (the player's counter) for the Enemies table in `combat.md`. |
 | Fight | `FIGHTS` in `src/content/brawl.ts` | Its `tier` (fight, elite, boss) puts it on the run map; no tier = practice only. |
 | Obstacle | `src/content/obstacles.ts` | Its look: `OBSTACLE_LOOK` in `src/render/board.ts`. |
 | Status | `src/logic/statuses.ts` (`StatusId`, `STATUS_RULES`) | The one kind not in `src/content`. Its popup text: `STATUS_TEXT` in `src/render/popups.ts`. A status needing a new hook is a new rule (see above). |

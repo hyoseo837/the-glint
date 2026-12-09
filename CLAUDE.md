@@ -1,6 +1,6 @@
 # The Glint: A Turn-Based Roguelike (working title)
 
-A hobby turn-based roguelike for the web. Stage: **the Momentum brawl inside a one-act run** (one-tap turns against a crowd, powers picked before a run as stand-ins for the tree, a branching map with fight/elite/rest/shop/boss rooms, XP/levels/gold/potions, saving mid-fight). Next: playtesting the run; then the lobby and the meta tree. Art is postponed.
+A hobby turn-based roguelike for the web. Stage: **v0.2.0, the Momentum brawl inside a one-act run** (one-tap turns against a crowd, powers picked before a run as stand-ins for the tree, a branching map with fight/elite/rest/shop/boss rooms, XP/levels/gold/potions, saving mid-fight, results shown only on request). Next: the meta tree (with the lobby), augments, more enemy kinds. Art is postponed.
 
 **Pillars, in priority order** (details: `docs/design/overview.md`):
 1. A skill tree complex enough to build a character that's truly your own.
@@ -32,7 +32,7 @@ Dev environment: WSL + nvm (`nvm use`), project on the WSL filesystem, dev serve
 ## Resuming work
 
 - Current state and the suggested next steps: `docs/open-questions.md` → Next topics.
-- How to run, code map, workflow (feature branches, commit/merge only when asked): `docs/tech.md`.
+- How to run, code map, workflow (feature branches, commit/merge only when asked), save keys, browser checks, preview addresses and releases: `docs/tech.md`.
 
 ## Working with the user
 

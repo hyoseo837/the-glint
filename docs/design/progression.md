@@ -3,7 +3,7 @@
 ## The tree
 
 - **The core of build-crafting:** one large, free-roaming tree. No class lock; identity emerges from where you invest.
-- Minor nodes are mostly stats and connect the tree. Major nodes change rules and mechanics and form identity (Path of Exile-style). Both use the shared effect system (modifiers and triggered effects, `stats.md`); builds can aim for Haste breakpoints.
+- Minor nodes are mostly stats and connect the tree. Major nodes change rules and mechanics and form identity (Path of Exile-style). Both use the shared effect system (modifiers and triggered effects, `stats.md`). Haste does almost nothing in the brawl, so a "fast character" needs another expression (`open-questions.md`).
 - **Changed only between runs,** never during one: permanent choices come from taste, not from what the current fight needs. Within a run, augments amplify it (`run.md`).
 - The tree is too big to complete, but nothing is hard-locked.
 - Unlocked skills are freely equipped before a run, with no deckbuilding stress.
