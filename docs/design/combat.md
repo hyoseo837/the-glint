@@ -56,6 +56,8 @@ Attacks resolve in one fixed order: damage (setting off marks) → kegs explode 
 | Archer | 50 | straight lines 2-5 tiles away, 10; a keg in the way explodes | get next to it, stand behind a rock |
 | Brute | 80 | a turn's warning, then everything within 2, 25 | kick it to interrupt |
 | Chief (stand-in boss) | 200 | the brute's stomp, but a kick won't interrupt it | kick it into a rock to daze it |
+| Shieldbearer (D-118) | 50 + 2 shield pips | runs up, then jabs 2 tiles straight ahead, 20. Each pip blocks one whole hit, collision or blast, then breaks for good | many small hits; kick it into something (the kick and the crash break both pips, and it's dazed); kegs |
+| Snarer (D-118) | 50 | nets in straight lines 2-4 tiles away, 5, and you can't step next turn (Dash and Kick still work) | break its line with rocks, kill it before the goblins reach you |
 
 Each recovers for a turn after attacking. Enemies have no crits.
 
@@ -68,6 +70,8 @@ Each recovers for a turn after attacking. Enemies have no crits.
   | Archer (50) | 3 (2) | 2 (2) | 2 (2) | Power 25, or 17 with a crit |
   | Brute (80) | 4 (3) | 4 (3) | 3 (2) | — |
   | Chief (200) | 10 (7) | 8 (6) | 7 (5) | — |
+  | Shieldbearer (50 + 2 pips) | 5 (4) | 4 (4) | 4 (4) | never: the pips come first |
+  | Snarer (50) | 3 (2) | 2 (2) | 2 (2) | Power 25, or 17 with a crit |
 - **Enemies attack kegs near you:** an enemy also attacks when its attack would set off a keg whose blast catches you (D-113), so standing next to a keg isn't safe from an archer that can't see you.
 
 - **AI:** no randomness. Each enemy attacks if it can; otherwise it walks one tile along the shortest path around obstacles, spreading out around the hero. Goblins and flailers step in first if they can, so one step back isn't enough to dodge them.

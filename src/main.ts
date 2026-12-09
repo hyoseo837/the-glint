@@ -412,7 +412,7 @@ function taps(choices: Choice[]): Tap[] {
   return [...choices].sort((a, b) => order(a) - order(b)).flatMap((choice): Tap[] => {
     const { id, effect } = choice.action;
     if (kicking !== (id === 'kick')) return [];
-    const at = id === 'brace' ? hero.pos : choiceTile(hero, choice);
+    const at = id === 'brace' || id === 'wait' ? hero.pos : choiceTile(hero, choice);
     // A straight shot can be tapped anywhere along its line; an aimed one (Free Aim) on its target.
     const all: Hex[] = effect?.type === 'line' && !choice.target ? lineTargets(battle, hero, effect, choice.dir!) : at ? [at] : [];
     const tiles = all.filter((t) => !taken.has(hexKey(t)));
@@ -420,7 +420,7 @@ function taps(choices: Choice[]): Tap[] {
     for (const t of tiles) taken.add(hexKey(t));
     const o = preview(battle, choice);
     const tap: Omit<Tap, 'tile'> = {
-      kind: id === 'brace' ? 'self' : id === 'dash' ? 'dash' : id === 'step' ? 'move' : 'attack',
+      kind: id === 'brace' || id === 'wait' ? 'self' : id === 'dash' ? 'dash' : id === 'step' ? 'move' : 'attack',
       cost: price(o),
       gain: gain(choice, o),
       dealt: o.dealt,
@@ -440,7 +440,7 @@ const price = (o: Outcome) => (numbers && o.hpLost ? `-${o.hpLost}` : '');
 function gain({ action: { id } }: Choice, o: Outcome): string {
   if (id === 'brace') return '';
   const boom = o.booms ? (o.booms > 1 ? `${o.booms} BOOM` : 'BOOM') : o.dazed ? 'DAZE' : '';
-  return [o.crits.length ? 'CRIT' : '', boom].filter(Boolean).join(' ');
+  return [o.blocked ? 'BLOCK' : '', o.crits.length ? 'CRIT' : '', boom].filter(Boolean).join(' ');
 }
 
 /** The top bar while a tile is hovered: no exact numbers, except your own HP with the learning aid on. */
@@ -448,6 +448,7 @@ function describe(choice: Choice, o: Outcome): string {
   const parts = [
     ...(numbers ? [o.hpLost ? `you lose ${o.hpLost} HP` : 'no damage to you', ...(o.healed ? [`heal ${o.healed}`] : [])] : []),
     ...(o.hit ? [`hits ${o.hit} ${o.hit > 1 ? 'enemies' : 'enemy'}`] : []),
+    ...(o.blocked ? [`${o.blocked} blocked by a shield`] : []),
     ...(o.crits.length ? [`crit: ${o.crits.join(', ')}`] : []),
     ...(o.dazed ? [`${o.dazed} dazed`] : []),
     ...(o.momentum ? [`${o.momentum > 0 ? '+' : ''}${o.momentum} Momentum`] : []),
@@ -459,7 +460,8 @@ function hint(): string {
   if (!session) return '';
   if (kicking) return 'Pick an enemy to kick';
   const where = run ? `Floor ${currentRoom(run)!.floor + 1}: ` : '';
-  return blame || `${where}${session.fight.name} · turn ${session.battle.tick + 1}`;
+  const netted = session.hero.statuses.some((s) => s.id === 'rooted') ? "Netted: you can't step this turn. " : '';
+  return blame || `${netted}${where}${session.fight.name} · turn ${session.battle.tick + 1}`;
 }
 
 /** The info card. `keywords`: highlight keyword terms (tree nodes). */

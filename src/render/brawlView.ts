@@ -20,6 +20,10 @@ const DANGER = 0xe0402f;
 const CRIT = 0xffd23c;
 /** Mana: blue. */
 const MANA = 0x5aa8ff;
+/** Shield pips and the shieldbearer's shield. */
+const SHIELD = 0x8fc8ff;
+/** The snarer's net. */
+const NET = 0xd8e8c8;
 /** A keg's blast: orange, so it reads apart from where enemies swing. */
 const BLAST = 0xffa63c;
 
@@ -70,6 +74,8 @@ const LOOK: Record<string, { color: number; edge: number; radius: number }> = {
   archer: { color: 0xa678d6, edge: 0x5b3a82, radius: 0.36 },
   brute: { color: 0xb5484f, edge: 0x64222a, radius: 0.66 },
   chief: { color: 0x8a2f6e, edge: 0xf2c94c, radius: 0.75 },
+  shieldbearer: { color: 0x7a93a8, edge: 0x34485a, radius: 0.46 },
+  snarer: { color: 0x4fa89a, edge: 0x24564f, radius: 0.38 },
 };
 const lookFor = (unit: Unit) => LOOK[unit.team === 'player' ? 'hero' : (unit.kind ?? 'goblin')]!;
 
@@ -409,6 +415,18 @@ function drawUnit(unit: Unit, battle: Battle, size: number, show: BrawlShow, her
       g.moveTo(ax, ay).lineTo(sx, sy).lineTo(cx, cy).stroke({ width: 0.03 * size, color: 0xe8e0d0 });
       if (striking) g.moveTo(sx, sy).lineTo(...px(1.05, 0, UNIT_LIFT)).stroke({ width: 0.06 * size, color: 0xffffff });
     }
+    if (kind === 'shieldbearer') {
+      // A spear along its facing, and the shield in front while it has pips.
+      const [sx, sy] = px(striking ? 1.15 : 0.85, -0.3, UNIT_LIFT);
+      g.moveTo(...px(-0.2, -0.3, UNIT_LIFT)).lineTo(sx, sy).stroke({ width: 0.06 * size, color: 0xd9c9a8 });
+      if (unit.shield) g.ellipse(...px(0.45, 0.15, UNIT_LIFT - 0.05), 0.22 * size, 0.3 * size).fill(SHIELD).stroke({ width: 0.05 * size, color: 0x1f3550 });
+    }
+    if (kind === 'snarer') {
+      // A rolled net at its side.
+      const [nx, ny] = px(0.3, 0.45, UNIT_LIFT - 0.1);
+      g.circle(nx, ny, 0.17 * size).stroke({ width: 0.04 * size, color: NET });
+      g.moveTo(nx - 0.12 * size, ny).lineTo(nx + 0.12 * size, ny).moveTo(nx, ny - 0.12 * size).lineTo(nx, ny + 0.12 * size).stroke({ width: 0.03 * size, color: NET });
+    }
     if (kind === 'brute' || kind === 'chief') {
       // One foot up while the stomp is coming.
       const lift = striking ? 0.5 : winding ? 0.3 : 0;
@@ -443,6 +461,15 @@ function drawUnit(unit: Unit, battle: Battle, size: number, show: BrawlShow, her
     stars.onRender = spin;
     view.addChild(stars);
   }
+  // Netted: can't step this turn (D-118). A net over its feet.
+  if (unit.statuses.some((s) => s.id === 'rooted')) {
+    const net = new Graphics();
+    const r = 0.55 * size;
+    net.ellipse(0, 0, r, r * SQUASH);
+    for (let k = -2; k <= 2; k++) net.moveTo(k * 0.2 * size - 0.3 * size, -0.25 * size).lineTo(k * 0.2 * size + 0.3 * size, 0.25 * size).moveTo(k * 0.2 * size + 0.3 * size, -0.25 * size).lineTo(k * 0.2 * size - 0.3 * size, 0.25 * size);
+    net.stroke({ width: 0.035 * size, color: NET, alpha: 0.9 });
+    view.addChild(net);
+  }
   if (unit.statuses.some((s) => s.id === 'marked')) {
     const mark = new Graphics().star(0, 0, 4, 0.26 * size, 0.13 * size).fill(0xff8a1f).stroke({ width: 0.05 * size, color: 0xfff0d0 });
     mark.position.set(0, -up + 0.05 * size);
@@ -475,6 +502,13 @@ function drawUnit(unit: Unit, battle: Battle, size: number, show: BrawlShow, her
     for (let i = 0; i < max; i++) bar.circle((i - (max - 1) / 2) * 0.2 * size, top + h + 0.13 * size, 0.07 * size).fill(i < unit.mana ? MANA : 0x3a3a48);
   }
   bar.visible = unit.team === 'player' || hp < unit.stats.maxHp;
+  // Shield pips left, over the HP bar, always shown (D-118).
+  if (unit.shield) {
+    const pips = new Graphics();
+    for (let i = 0; i < unit.shield; i++) pips.roundRect((i - (unit.shield - 1) / 2) * 0.32 * size - 0.13 * size, top - 0.38 * size, 0.26 * size, 0.3 * size, 0.08 * size);
+    pips.fill(SHIELD).stroke({ width: 0.03 * size, color: 0x1f3550 });
+    view.addChild(pips);
+  }
   bar.addChild(marked);
   view.addChild(bar);
   const mark = (loss: number) => {

@@ -1,7 +1,7 @@
 // Triggered effects: when something happens to a unit or because of it, something else follows. Builds are made of these.
 // Data on the unit. See docs/design/stats.md (Effect system).
 
-import type { Battle, TickEvent, Unit } from './battle.ts';
+import { type Battle, type TickEvent, type Unit, breakShield } from './battle.ts';
 import { type Hex, hexDistance } from './hex.ts';
 import { hitDamage } from './stats.ts';
 
@@ -34,6 +34,8 @@ export interface Struck {
   pos: Hex;
   damage: number;
   killed: boolean;
+  /** A shield pip took it. */
+  blocked?: boolean;
 }
 
 /**
@@ -44,10 +46,11 @@ export function strike(battle: Battle, by: Unit, kind: StrikeKind, victims: Unit
   const lit: Hex[] = [];
   const hits = victims.map((v): Struck => {
     if (takeMark(v)) lit.push({ ...v.pos });
-    const dealt = Math.min(v.hp, damage(v));
+    const blocked = breakShield(v);
+    const dealt = blocked ? 0 : Math.min(v.hp, damage(v));
     v.hp -= dealt;
     if (v.hp === 0) battle.units.splice(battle.units.indexOf(v), 1);
-    return { unitId: v.id, pos: { ...v.pos }, damage: dealt, killed: v.hp === 0 };
+    return { unitId: v.id, pos: { ...v.pos }, damage: dealt, killed: v.hp === 0, ...(blocked ? { blocked } : {}) };
   });
   out.push({ type: 'strike', unitId: by.id, kind, tiles, hits, ...(pos ? { pos: { ...pos } } : {}) });
   for (const h of hits) if (h.killed) fire(battle, by, 'kill', { pos: h.pos }, out);

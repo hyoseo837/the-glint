@@ -36,7 +36,7 @@ A hit can apply any number of statuses, each with a duration in ticks and a pote
 | **weak** | deals *potency* % less damage per hit |
 | **vulnerable** | hits against it are **crits** (120% damage by default, `stats.md`) |
 | **stun** | can't act; applying it cancels the current action (even unflinching) |
-| **rooted** | can't step (forced movement still works); a step already under way is blocked |
+| **rooted** | can't step (forced movement and Dash still work); a step already under way is blocked. On the hero it's "netted": a net at your feet and a line in the top bar. With nothing else to do, you can **Wait** (tap yourself) so the turn passes (D-118). |
 
 - **Duration:** counts tick ends, starting after the tick it was applied in. Stun 1 = the unit loses its next tick.
 - **Reapplying** refreshes to the longest duration and the highest potency (placeholder).

@@ -26,6 +26,7 @@ export function cardFor(thing: Unit | Obstacle): Card {
     title: `${kind[0]!.toUpperCase()}${kind.slice(1)} · ${thing.hp}/${thing.stats.maxHp} HP`,
     lines: [
       ENEMY_TEXT[kind],
+      ...(thing.shield ? [`Shield: ${thing.shield} ${thing.shield > 1 ? 'pips' : 'pip'} left, each blocking one whole hit.`] : []),
       ...(has('dazed') ? ["Dazed: can't act."] : []),
       ...(critState(thing) ? [`Your hits crit now (${critState(thing)}): half again as much. Gold ring.`] : []),
       ...(has('marked') ? ['Marked: the next thing that hurts it makes it explode.'] : []),

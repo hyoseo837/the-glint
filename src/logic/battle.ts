@@ -121,6 +121,8 @@ export interface Unit {
   momentum: number;
   /** Refills 1 a turn up to stats.maxMana, spent on actions with a mana cost (D-116). */
   mana: number;
+  /** Shield pips left: each blocks one whole hit, collision or blast, then breaks for good (D-118). */
+  shield?: number;
   /** Effects that fire when something happens to or because of this unit. See triggers.ts. */
   triggers: Trigger[];
   /** When nothing closer is free, it walks sideways around the crowd. */
@@ -149,6 +151,7 @@ export interface UnitSpec {
   flanks?: boolean;
   closesIn?: boolean;
   kind?: string;
+  shield?: number;
 }
 
 /** Terrain on a tile. What it blocks is data, so new kinds need no code. */
@@ -216,6 +219,7 @@ export function createBattle(tiles: Hex[], units: UnitSpec[], obstacles: Obstacl
       flanks: u.flanks ?? false,
       closesIn: u.closesIn ?? false,
       ...(u.kind ? { kind: u.kind } : {}),
+      ...(u.shield ? { shield: u.shield } : {}),
     });
   }
   return battle;
@@ -399,6 +403,8 @@ export interface HitResult {
   statuses: StatusId[];
   /** Where knockback pushed the unit, or null if it didn't move. */
   knockedTo: Hex | null;
+  /** A shield pip took it: no damage (D-118). */
+  blocked?: boolean;
 }
 
 /** One step of a tick, in order. Views play these one by one (later: animations). */
@@ -465,7 +471,8 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
   const crit = !!why;
   const full = hitDamage(effect.powerPercent, attacker.stats, victim.stats, crit, dealtPercent(attacker.statuses));
   const braced = victim.current?.action.effect?.type === 'brace';
-  const damage = Math.min(victim.hp, braced ? Math.ceil(full / 2) : full);
+  const blocked = breakShield(victim);
+  const damage = blocked ? 0 : Math.min(victim.hp, braced ? Math.ceil(full / 2) : full);
   victim.hp -= damage;
   const result: HitResult = {
     unitId: victim.id,
@@ -477,6 +484,7 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
     killed: victim.hp === 0,
     statuses: [],
     knockedTo: null,
+    ...(blocked ? { blocked } : {}),
   };
   if (result.killed) {
     removeUnit(battle, victim);
@@ -586,11 +594,19 @@ function shoveKeg(battle: Battle, by: Unit, keg: Obstacle, dir: Direction, dista
   out.push({ type: 'shove', unitId: by.id, from, to: { ...keg.pos } });
 }
 
-/** Moves the unit if the tile is free and nothing holds it. */
+/** A shield pip takes the hit instead, and breaks. True if it did. */
+export function breakShield(unit: Unit): boolean {
+  if (!unit.shield) return false;
+  unit.shield--;
+  return true;
+}
+
+/** Moves the unit if the tile is free and nothing holds it. Rooted stops steps, not dashes (D-118). */
 function moveTo(battle: Battle, unit: Unit, to: Hex): TickEvent {
   const from = { ...unit.pos };
   // Blocked (or rooted since it started): stays put, time is still spent.
-  const moved = !hasRule(unit.statuses, 'preventsMoving') && isFree(battle, to);
+  const stepping = unit.current!.action.effect?.type === 'move';
+  const moved = !(stepping && hasRule(unit.statuses, 'preventsMoving')) && isFree(battle, to);
   if (moved) unit.pos = to;
   return { type: 'move', unitId: unit.id, actionId: unit.current!.action.id, from, to, moved };
 }

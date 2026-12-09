@@ -84,9 +84,9 @@ export function enemyStrike(layer: Container, ticker: Ticker, unit: Unit, target
     return;
   }
   const [x, y, d] = towards(unit, target);
-  if (unit.kind === 'archer') {
+  if (unit.kind === 'archer' || unit.kind === 'snarer') {
     nudge(unit, [-x * 0.12, -y * 0.12], 40, 120);
-    streak(layer, ticker, chest(unit), chest(target), 0xffffff, 0.06, 220);
+    streak(layer, ticker, chest(unit), chest(target), unit.kind === 'snarer' ? 0xd8e8c8 : 0xffffff, unit.kind === 'snarer' ? 0.14 : 0.06, 220);
   } else if (stomps) {
     nudge(unit, [0, -0.5], 70, 60);
     const c = tileCenter(unit.pos);
@@ -105,7 +105,7 @@ export function enemyStrike(layer: Container, ticker: Ticker, unit: Unit, target
   }
   if (!landed) return;
   nudge(target, [x * 0.18, y * 0.18], 30, 90);
-  if (unit.kind !== 'archer') streak(layer, ticker, chest(unit), chest(target), 0xff4a36, 0.16, 250);
+  if (unit.kind !== 'archer' && unit.kind !== 'snarer') streak(layer, ticker, chest(unit), chest(target), 0xff4a36, 0.16, 250);
 }
 
 /** An explosion's ring. */

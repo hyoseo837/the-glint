@@ -35,7 +35,7 @@ const STATUS_TEXT: Record<StatusId, string> = {
   weak: 'weakened',
   vulnerable: 'vulnerable',
   stun: 'stunned!',
-  rooted: 'rooted',
+  rooted: 'netted!',
   dazed: 'dazed!',
   marked: 'marked',
 };
@@ -49,7 +49,7 @@ function popupsFor(event: TickEvent, actorPos: Hex | undefined): Popup[] {
   if (event.type === 'heal') return [[`+${event.amount}`, event.pos, 'heal']];
   if (event.type === 'strike') {
     return event.hits.flatMap((h, i): Popup[] => [
-      [STRIKE_TEXT[event.kind].replace('#', String(h.damage)), h.pos, 'damage'],
+      h.blocked ? ['shield!', h.pos, 'status'] : [STRIKE_TEXT[event.kind].replace('#', String(h.damage)), h.pos, 'damage'],
       ...(h.killed ? [['KO', h.pos, 'status'] as Popup] : []),
       ...(i === 0 && !h.killed ? (event.statuses ?? []).map((s): Popup => [STATUS_TEXT[s], h.pos, 'status']) : []),
     ]);
@@ -65,7 +65,7 @@ function popupsFor(event: TickEvent, actorPos: Hex | undefined): Popup[] {
     // Text goes where the hit landed: a knocked-back unit slides out from under it (D-107). It stacks with what
     // happens where the unit lands, so the collision's numbers go above it instead of on top of it.
     const at = h.pos;
-    const out: Popup[] = [[h.crit ? `-${h.damage} crit!` : `-${h.damage}`, at, 'damage', h.knockedTo ?? undefined]];
+    const out: Popup[] = [h.blocked ? ['shield!', at, 'status', h.knockedTo ?? undefined] : [h.crit ? `-${h.damage} crit!` : `-${h.damage}`, at, 'damage', h.knockedTo ?? undefined]];
     if (h.killed) out.push(['KO', at, 'status']);
     if (h.interrupted) out.push(['interrupted!', at, 'triumph']);
     for (const s of h.statuses) out.push([STATUS_TEXT[s], at, 'status']);

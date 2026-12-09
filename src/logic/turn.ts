@@ -45,7 +45,15 @@ export function choiceTile(unit: Unit, c: Choice): Hex | null {
 }
 
 /** Everything the player can do now that isn't pointless (attacks have to hit someone). */
+/** Tap yourself and let the turn pass: offered only when nothing else is (e.g. netted with nobody in reach), so a turn never gets stuck. */
+export const WAIT: ActionDef = { id: 'wait', windup: 0, active: 1, recovery: 0 };
+
 export function legalChoices(battle: Battle, unit: Unit): Choice[] {
+  const all = choicesOf(battle, unit);
+  return all.length || unit.team !== 'player' || !isFreeToAct(unit) ? all : [{ unitId: unit.id, action: WAIT }];
+}
+
+function choicesOf(battle: Battle, unit: Unit): Choice[] {
   if (!isFreeToAct(unit)) return [];
   // The hero can also aim a hit at a keg: to set it off, or to push it (D-108).
   const foeOn = (h: Hex) => {
@@ -106,6 +114,8 @@ export interface Outcome {
   blast: Hex[];
   /** Why its hits crit, one entry per different reason (dazed, from behind, ...). */
   crits: CritReason[];
+  /** Its hits a shield pip takes instead (D-118). */
+  blocked: number;
 }
 
 /** What a choice would lead to this turn. Exact (nothing is random), unless another player gets in the way. */
@@ -113,7 +123,7 @@ export function preview(battle: Battle, choice: Choice): Outcome {
   const copy = structuredClone(battle);
   const before = copy.units.find((u) => u.id === choice.unitId)!;
   const momentum = before.momentum;
-  const out: Outcome = { hpLost: 0, healed: 0, hit: 0, dealt: {}, dazed: 0, booms: 0, momentum: 0, blast: [], crits: [] };
+  const out: Outcome = { hpLost: 0, healed: 0, hit: 0, dealt: {}, dazed: 0, booms: 0, momentum: 0, blast: [], crits: [], blocked: 0 };
   for (const e of resolveTurn(copy, [choice])) {
     if (e.type === 'heal' && e.unitId === choice.unitId) out.healed += e.amount;
     if (e.type === 'hit' && e.unitId === choice.unitId) out.healed += e.healed;
@@ -124,6 +134,7 @@ export function preview(battle: Battle, choice: Choice): Outcome {
     if (e.type === 'hit' && e.unitId === choice.unitId) out.dazed += e.hits.filter((h) => !h.killed && h.statuses.includes('dazed')).length;
     if (e.type === 'strike' && e.unitId === choice.unitId && !e.hits[0]?.killed && e.statuses?.includes('dazed')) out.dazed++;
     for (const h of e.hits) {
+      if (h.blocked && e.unitId === choice.unitId) out.blocked++;
       if (h.unitId === choice.unitId) out.hpLost += h.damage;
       else out.dealt[h.unitId] = (out.dealt[h.unitId] ?? 0) + h.damage;
     }

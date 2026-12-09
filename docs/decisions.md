@@ -772,3 +772,12 @@ Status: Active
   - Claude's calls: an augment offer comes before level-ups; offers have their own seeded stream (no rerolls on reload); the map's top line lists the ones you hold; saves move to version 7 and older runs carry on with empty augments.
 - **Why:** the user's call, with the four recommended defaults.
 
+### D-118 · 2026-12-09 · Enemies with personality, step 1: the Shieldbearer and the Snarer
+Status: Active
+- **Decision:**
+  - The plan: new enemies each ask for a different answer, not bigger numbers; they arrive one at a time by floor; their intent and lasting state show on the board. Order: Shieldbearer and Snarer; Duelist and Glutton; Sentry; Summoner; then three elites (Shield wall, Gatehouse, Feast).
+  - **Shieldbearer:** 50 HP and 2 shield pips. Each pip blocks one whole hit, collision or blast (statuses and knockback still land), then breaks for good. Jabs 2 tiles straight ahead for 20.
+  - **Snarer:** 50 HP. Nets in straight lines 2-4 tiles away for 5, and the hero can't step next turn. Dash and Kick still work. When nothing else is possible, the hero can Wait (tap yourself).
+  - Fights: Shield line and Snare (floors 2-4), Netters (5-8, one snarer: two could keep you netted for good).
+- **Why:** the user's calls: "can't step for a turn" for the Snarer; broken shields never come back; new kinds one at a time by floor.
+

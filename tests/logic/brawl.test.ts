@@ -381,3 +381,37 @@ test('Mana: starts full, a bolt spends 3, it refills 1 a turn; nothing on the wa
   resolveTurn(b, [legalChoices(b, me).find((c) => c.action.id === 'step')!]);
   assert.equal(me.mana, 3, 'never past the max');
 });
+
+test('shields: each pip blocks one whole hit; a kick into a rock breaks two and dazes', () => {
+  const b = arena([[6, 4]]);
+  getUnit(b, 'd0').shield = 2;
+  assert.equal(preview(b, pickChoice(b, 'punch', 0)).blocked, 1);
+  resolveTurn(b, [pickChoice(b, 'punch', 0)]);
+  assert.deepEqual([hps(b), getUnit(b, 'd0').shield], [[100], 1]);
+  resolveTurn(b, [pickChoice(b, 'punch', 0)]);
+  assert.deepEqual([hps(b), getUnit(b, 'd0').shield], [[100], 0]);
+  resolveTurn(b, [pickChoice(b, 'punch', 0)]);
+  assert.ok(hps(b)[0]! < 100, 'broken shields never come back');
+  const c = arena([[6, 4]], [], [], [rock(8, 4)]);
+  getUnit(c, 'd0').shield = 2;
+  resolveTurn(c, [pickChoice(c, 'kick', 0)]);
+  const d = getUnit(c, 'd0');
+  assert.deepEqual([d.hp, d.shield, d.statuses.map((s) => s.id)], [100, 0, ['dazed']]);
+});
+
+test("netted: you can't step next turn, but can Dash; with nothing else to do, you can Wait", () => {
+  const net: ActionDef = { id: 'net', windup: 0, active: 1, recovery: 1, keywords: [], effect: { type: 'hit', powerPercent: 50, pattern: [2, 3, 4].map((n) => ({ q: n, r: 0 })), projectile: true, statuses: [{ id: 'rooted', ticks: 1 }] } };
+  const b = arena([[9, 4]], ['r-power', 'dash'], [net]);
+  enemiesDecide(b);
+  resolveTurn(b, [legalChoices(b, hero(b)).find((c) => c.action.id === 'step' && c.dir === 0)!]);
+  const choices = legalChoices(b, hero(b)).map((c) => c.action.id);
+  assert.ok(!choices.includes('step'));
+  assert.ok(choices.includes('dash'));
+  const c = arena([[9, 4]], [], [net]);
+  hero(c).skills = hero(c).skills.filter((x) => x.id === 'step' || x.id === 'punch');
+  enemiesDecide(c);
+  resolveTurn(c, [legalChoices(c, hero(c)).find((x) => x.action.id === 'step' && x.dir === 0)!]);
+  assert.deepEqual(legalChoices(c, hero(c)).map((x) => x.action.id), ['wait']);
+  resolveTurn(c, legalChoices(c, hero(c)));
+  assert.ok(legalChoices(c, hero(c)).some((x) => x.action.id === 'step'), 'free again the turn after');
+});

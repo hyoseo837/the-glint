@@ -28,6 +28,7 @@ Use these terms consistently in code, docs and conversation.
 - **Attack tag**: what kind of attack it is (melee, projectile, spell). Modifier nodes go by it.
 - **Kick**: the classless basic skill on the trunk: pushes one adjacent enemy 2 tiles, hurting more if it hits something.
 - **Momentum**: the resource earned by fighting and spent on dashes and Unleash.
+- **Shield pip**: one whole hit (or collision, or blast) an enemy blocks; it breaks for good. **Netted**: rooted, on the hero.
 - **Mana**: the second resource: starts each fight full, refills 1 a turn, spent by direction skills (Arcane Bolt).
 - **Intent**: what an enemy will do next, shown above its head.
 - **Learning aid**: a menu switch, off by default, that shows the HP every tap would cost you.

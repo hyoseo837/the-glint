@@ -31,6 +31,8 @@ Results show only when asked for, so working out incoming damage is part of the 
 
 - **Intents:** a badge over each head: red = damage this turn, orange with a clock = next turn, arrow = moving, dots = recovering. Red tiles get hit this turn, outlined ones next turn.
 - **Poses:** an enemy about to hit leans in, shakes and gets a pale outline; each type attacks in its own way. Whoever hit you keeps a red ring until your next tap, and the top bar says who did how much.
+- **Shield pips** (D-118): blue pips over a shieldbearer's head, always shown, one per hit it still blocks. A blocked hit pops "shield!" instead of damage; hovering a tap shows BLOCK on the tile and "N blocked by a shield" in the top bar.
+- **Netted** (D-118): a net at your feet, and "Netted: you can't step this turn" in the top bar; the step tiles are gone. If nothing else is possible, your own tile lights up: tap it to Wait.
 - **Crit-able enemies** (D-115): an enemy that any hit would crit right now (dazed, vulnerable, or winding up) gets a gold ring at its feet, and its card says so. Back attacks depend on where you hit from, so they show only in the hover preview.
 - Top bar: HP, Momentum and Mana (each once the hero has a skill that spends it), and the floor, fight and turn. Mana also shows as blue dots under the hero's HP bar; a Mana skill's button says its cost and greys out while Mana is short.
 - Kick, Unleash and Brace buttons show only once the tree has them.
@@ -52,7 +54,7 @@ Results show only when asked for, so working out incoming damage is part of the 
 ## Fights
 
 All in `src/content/brawl.ts`, each tagged with the run rooms it appears in:
-- **Fight,** by the floors it can be met on (D-106): Scouts, Lookouts, Goblin pack, Flail pair (three enemies, floors 1–3); Patrol, Chains (five, floors 3–6); Brute gang (four with a brute, floors 4–7); Archers, Ambush (six, enemies on both sides for Ambush, floors 5–8); Ambush of seven (7–9); Ambush of eight (8–9).
+- **Fight,** by the floors it can be met on (D-106): Scouts, Lookouts, Goblin pack, Flail pair (three enemies, floors 1–3); Patrol, Chains (five, floors 3–6); Brute gang (four with a brute, floors 4–7); Archers, Ambush (six, enemies on both sides for Ambush, floors 5–8); Ambush of seven (7–9); Ambush of eight (8–9). New kinds come one at a time (D-118): Shield line (a shieldbearer, a goblin, an archer) and Snare (a snarer, two goblins) on floors 2–4; Netters (a snarer, a shieldbearer, three goblins, an archer) on 5–8.
 - **Elite,** by floor (D-109): Brutes (two brutes, two goblins, an archer) and Flail gang (four flailers, two archers) on floors 3–6; Horde (ten enemies) on 6–9; Surrounded (ten, on both sides) on 7–9.
 - **Boss:** Warband (the chief and eight others).
 - **Practice only** (menu → Practice): First fight, Swarm, Flood.
