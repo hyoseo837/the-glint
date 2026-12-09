@@ -178,7 +178,7 @@ export function attackLines(attack: ActionDef, builds: Build[]): string[] {
 
 // --- Enemies ----------------------------------------------------------------------------------
 
-export type Kind = 'goblin' | 'flailer' | 'archer' | 'brute' | 'chief' | 'shieldbearer' | 'snarer';
+export type Kind = 'goblin' | 'flailer' | 'archer' | 'brute' | 'chief' | 'shieldbearer' | 'snarer' | 'duelist' | 'glutton';
 /** Attacks with no windup land the turn they're shown; with 1, the turn after. */
 const attack = (id: string, windup: number, effect: Omit<Extract<Effect, { type: 'hit' }>, 'type'>, keywords: ActionDef['keywords'] = []): ActionDef => ({ id, windup, active: 1, recovery: 1, keywords, effect: { type: 'hit', ...effect } });
 
@@ -191,11 +191,13 @@ export const ENEMY_TEXT: Record<Kind, string> = {
   chief: 'The boss. Takes a turn to wind up, then stomps everything within 2 tiles: 25. A kick won\'t stop it, unless it hits a rock.',
   shieldbearer: 'Jabs a spear 2 tiles straight ahead: 20. Each shield pip blocks one whole hit, crash or blast, then breaks for good. Kick it into something: the kick and the crash break two.',
   snarer: "Throws a net in straight lines, 2 to 4 tiles: 5, and you can't step next turn. Dash and Kick still work. Rocks stop it; a Keg in the way explodes.",
+  duelist: 'A combo of three: a jab at the tile in front (10), a sweep at the three in front (10), then a turn\'s warning and a lunge 2 tiles ahead (25). Step out of each. Kick it: the combo starts over.',
+  glutton: 'Takes a turn to wind up, then bites the three tiles in front: 10, and 5 more for every turn it lives, up to 40. Kill it first.',
 };
 
 // Sturdy enough that small nodes take a kill from 3 hits to 2, never to 1 (D-114): with the whole trunk and one +2 Power
 // node (Power 15), nothing dies to one Punch or Arrow Shot, even a crit. One-hit kills need about Power 17-20 with crits.
-const ENEMIES: Record<Kind, Pick<UnitSpec, 'hp' | 'speed' | 'shield'> & { attack: ActionDef }> = {
+const ENEMIES: Record<Kind, Pick<UnitSpec, 'hp' | 'speed' | 'shield' | 'triggers'> & { attack: ActionDef | ActionDef[] }> = {
   goblin: { hp: 60, speed: 3, attack: attack('swing wide', 0, { powerPercent: 150, pattern: CONE }) },
   flailer: { hp: 55, speed: 2, attack: attack('flail', 0, { powerPercent: 150, pattern: AROUND }) },
   archer: { hp: 50, speed: 1, attack: attack('shot', 0, { powerPercent: 100, pattern: LINE, projectile: true }) },
@@ -204,6 +206,16 @@ const ENEMIES: Record<Kind, Pick<UnitSpec, 'hp' | 'speed' | 'shield'> & { attack
   chief: { hp: 200, speed: 0, attack: attack('stomp', 1, { powerPercent: 250, pattern: AROUND }, ['unflinching']) },
   // Enemies with a personality (D-118): each asks for its own answer.
   shieldbearer: { hp: 50, speed: 2, shield: 2, attack: attack('jab', 0, { powerPercent: 200, pattern: [hex(1, 0), hex(2, 0)] }) },
+  duelist: {
+    hp: 60,
+    speed: 2,
+    attack: [
+      { ...attack('jab', 0, { powerPercent: 100, pattern: [hex(1, 0)] }), recovery: 0, combo: [0, 3] },
+      { ...attack('sweep', 0, { powerPercent: 100, pattern: ARC }), recovery: 0, combo: [1, 3] },
+      { ...attack('lunge', 1, { powerPercent: 250, pattern: [hex(1, 0), hex(2, 0)] }), combo: [2, 3] },
+    ],
+  },
+  glutton: { hp: 70, speed: 0, triggers: [{ on: 'turn', do: [{ type: 'grow', percent: 50, max: 300 }] }], attack: attack('bite', 1, { powerPercent: 100, pattern: ARC }) },
   snarer: { hp: 50, speed: 1, attack: attack('net', 0, { powerPercent: 50, pattern: [2, 3, 4].map((n) => hex(n, 0)), projectile: true, statuses: [{ id: 'rooted', ticks: 1 }] }) },
 };
 
@@ -250,6 +262,8 @@ export const FIGHTS: Fight[] = [
   // New kinds one at a time by floor (D-118): each first comes with enemies you know.
   { name: 'Shield line', note: '', tier: 'fight', floors: [2, 4], ...SIDE, enemies: { shieldbearer: [[7, 4]], goblin: [[7, 3]], archer: [[10, 2]] } },
   { name: 'Snare', note: '', tier: 'fight', floors: [2, 4], ...SIDE, enemies: { snarer: [[10, 3]], goblin: [[7, 3], [7, 4]] } },
+  { name: 'Duel', note: '', tier: 'fight', floors: [3, 5], ...SIDE, enemies: { duelist: [[8, 4]], goblin: [[7, 3], [7, 5]], archer: [[10, 2]] } },
+  { name: 'Feeding time', note: '', tier: 'fight', floors: [5, 8], ...SIDE, enemies: { glutton: [[9, 4]], goblin: [[7, 3], [7, 4], [6, 5]], archer: [[10, 2], [8, 6]] } },
   { name: 'Netters', note: '', tier: 'fight', floors: [5, 8], ...SIDE, enemies: { snarer: [[10, 2]], archer: [[9, 5]], shieldbearer: [[7, 4]], goblin: [[7, 3], [6, 5], [8, 4]] } },
   { name: 'Patrol', note: '', tier: 'fight', floors: [3, 6], ...SIDE, enemies: { goblin: [[7, 3], [7, 4], [6, 5], [8, 4]], archer: [[10, 2]] } },
   { name: 'Chains', note: '', tier: 'fight', floors: [3, 6], ...SIDE, enemies: { flailer: [[8, 2], [7, 6], [9, 4]], goblin: [[7, 4], [7, 3]] } },
@@ -328,7 +342,7 @@ export function createBrawl(fight: Fight, builds: Build[], hero: { hp: number; s
     fight.enemies[kind]!.map((at, i): UnitSpec => {
       const { attack, ...rest } = ENEMIES[kind];
       // Crit Damage 100: their damage is always the number you expect.
-      return { ...rest, id: `${kind} ${i + 1}`, kind, team: 'enemy', pos: hex(...at), facing: 3, stats: { critDamage: 100 }, skills: [attack, STEP], flanks: true, closesIn: kind === 'goblin' || kind === 'flailer' || kind === 'shieldbearer' };
+      return { ...rest, id: `${kind} ${i + 1}`, kind, team: 'enemy', pos: hex(...at), facing: 3, stats: { critDamage: 100 }, skills: [...[attack].flat(), STEP], flanks: true, closesIn: ['goblin', 'flailer', 'shieldbearer', 'duelist', 'glutton'].includes(kind) };
     }),
   );
   return createBattle(BOARD, [you, ...enemies], [...fight.rocks.map((at) => ({ ...ROCK, pos: hex(...at) })), ...fight.kegs.map((at) => ({ ...KEG, pos: hex(...at) }))]);

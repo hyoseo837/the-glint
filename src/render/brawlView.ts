@@ -5,7 +5,7 @@ import { type Battle, type Obstacle, type TickEvent, type Unit, blastArea, critS
 import { HEX_DIRECTIONS, type Hex, hexEquals } from '../logic/hex.ts';
 import { hexKey } from '../logic/path.ts';
 import { hitDamage } from '../logic/stats.ts';
-import { hasRule } from '../logic/statuses.ts';
+import { dealtPercent, hasRule } from '../logic/statuses.ts';
 import { MAX_MOMENTUM } from '../logic/triggers.ts';
 import { SQUASH, UNIT_LIFT, drawBlock, fit, hexToGround, tileCenter, tileCorners } from './board.ts';
 import { KNOCK_MS, leanOf, nudgeOf } from './brawlMotion.ts';
@@ -76,6 +76,8 @@ const LOOK: Record<string, { color: number; edge: number; radius: number }> = {
   chief: { color: 0x8a2f6e, edge: 0xf2c94c, radius: 0.75 },
   shieldbearer: { color: 0x7a93a8, edge: 0x34485a, radius: 0.46 },
   snarer: { color: 0x4fa89a, edge: 0x24564f, radius: 0.38 },
+  duelist: { color: 0xc7b8e0, edge: 0x5a4a78, radius: 0.4 },
+  glutton: { color: 0xa8845a, edge: 0x5a3f22, radius: 0.62 },
 };
 const lookFor = (unit: Unit) => LOOK[unit.team === 'player' ? 'hero' : (unit.kind ?? 'goblin')]!;
 
@@ -196,7 +198,7 @@ export function drawBrawl(root: Container, battle: Battle, width: number, height
       const ticks = unit ? ticksToStrike(unit) : null;
       const effect = unit?.current?.action.effect;
       if (unit && hero && ticks !== null && effect?.type === 'hit') {
-        const damage = String(hitDamage(effect.powerPercent, unit.stats, hero.stats, false));
+        const damage = String(hitDamage(effect.powerPercent, unit.stats, hero.stats, false, dealtPercent(unit.statuses)));
         for (const tile of unit.current!.tiles) {
           focus.poly(tileCorners(tile, 0.95)).fill({ color: ticks === 0 ? DANGER : 0xff9a3c, alpha: 0.5 });
           const c = tileCenter(tile);
@@ -313,7 +315,7 @@ function drawBadge(unit: Unit, hero: Unit, size: number): Container | null {
   const g = new Graphics();
   badge.addChild(g);
   if (ticks !== null && effect?.type === 'hit') {
-    const damage = hitDamage(effect.powerPercent, unit.stats, hero.stats, false);
+    const damage = hitDamage(effect.powerPercent, unit.stats, hero.stats, false, dealtPercent(unit.statuses));
     g.roundRect(-0.42, -0.2, 0.84, 0.4, 0.2);
     if (ticks === 0) {
       g.fill(0xc42f22).stroke({ width: 0.04, color: 0xffd8d0 });
@@ -421,6 +423,11 @@ function drawUnit(unit: Unit, battle: Battle, size: number, show: BrawlShow, her
       g.moveTo(...px(-0.2, -0.3, UNIT_LIFT)).lineTo(sx, sy).stroke({ width: 0.06 * size, color: 0xd9c9a8 });
       if (unit.shield) g.ellipse(...px(0.45, 0.15, UNIT_LIFT - 0.05), 0.22 * size, 0.3 * size).fill(SHIELD).stroke({ width: 0.05 * size, color: 0x1f3550 });
     }
+    if (kind === 'duelist') {
+      // A thin blade, held out further on each step of the combo.
+      const reach = 0.7 + 0.2 * (unit.combo ?? 0) + (striking ? 0.25 : 0);
+      g.moveTo(...px(0.1, 0.35, UNIT_LIFT)).lineTo(...px(reach, 0.35, UNIT_LIFT)).stroke({ width: 0.04 * size, color: 0xe8e8f0 });
+    }
     if (kind === 'snarer') {
       // A rolled net at its side.
       const [nx, ny] = px(0.3, 0.45, UNIT_LIFT - 0.1);
@@ -502,10 +509,33 @@ function drawUnit(unit: Unit, battle: Battle, size: number, show: BrawlShow, her
     for (let i = 0; i < max; i++) bar.circle((i - (max - 1) / 2) * 0.2 * size, top + h + 0.13 * size, 0.07 * size).fill(i < unit.mana ? MANA : 0x3a3a48);
   }
   bar.visible = unit.team === 'player' || hp < unit.stats.maxHp;
+  // Lasting states sit just left of the intent badge, level with it, so the two never cover each other.
+  const BADGE_Y = -(UNIT_LIFT + look.radius + 0.5) * size;
+  const SIDE_MARK = -0.62 * size;
+  // Its combo: a dot per step, the next one gold (D-119).
+  const steps = unit.skills.find((a) => a.combo)?.combo?.[1];
+  if (steps) {
+    const dots = new Graphics();
+    for (let i = 0; i < steps; i++) {
+      dots.circle(SIDE_MARK - (steps - 1 - i) * 0.22 * size, BADGE_Y, 0.09 * size);
+      if (i === (unit.combo ?? 0)) dots.fill(CRIT).stroke({ width: 0.03 * size, color: 0x6b5200 });
+      else dots.fill(i < (unit.combo ?? 0) ? 0x8a8a96 : 0x2c2c3a).stroke({ width: 0.03 * size, color: 0x0c0c12 });
+    }
+    view.addChild(dots);
+  }
+  // Growth: how many times it has grown, on its body (D-119).
+  const rage = unit.statuses.find((s) => s.id === 'rage');
+  if (rage?.potency) {
+    const n = new Text({ text: `+${rage.potency / 10}`, style: { fontFamily: 'system-ui, sans-serif', fontSize: 30, fontWeight: '800', fill: 0xffb03a, stroke: { color: 0x2a1600, width: 6 } } });
+    n.anchor.set(0.5);
+    n.scale.set((0.012 * size) / 1);
+    n.position.set(0, -up + 0.05 * size);
+    body.addChild(n);
+  }
   // Shield pips left, over the HP bar, always shown (D-118).
   if (unit.shield) {
     const pips = new Graphics();
-    for (let i = 0; i < unit.shield; i++) pips.roundRect((i - (unit.shield - 1) / 2) * 0.32 * size - 0.13 * size, top - 0.38 * size, 0.26 * size, 0.3 * size, 0.08 * size);
+    for (let i = 0; i < unit.shield; i++) pips.roundRect(SIDE_MARK - i * 0.3 * size - 0.12 * size, BADGE_Y - 0.15 * size, 0.24 * size, 0.3 * size, 0.08 * size);
     pips.fill(SHIELD).stroke({ width: 0.03 * size, color: 0x1f3550 });
     view.addChild(pips);
   }

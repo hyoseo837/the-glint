@@ -82,6 +82,8 @@ export interface ActionDef {
   cost?: number;
   /** Mana spent when it fires (D-116). */
   mana?: number;
+  /** A step of a combo: [which step, of how many]. Only the unit's current step can be started (D-119). */
+  combo?: [step: number, of: number];
 }
 
 export interface RunningAction {
@@ -123,6 +125,8 @@ export interface Unit {
   mana: number;
   /** Shield pips left: each blocks one whole hit, collision or blast, then breaks for good (D-118). */
   shield?: number;
+  /** The combo step it's on (0 = the first). A push sends it back to 0 (D-119). */
+  combo?: number;
   /** Effects that fire when something happens to or because of this unit. See triggers.ts. */
   triggers: Trigger[];
   /** When nothing closer is free, it walks sideways around the crowd. */
@@ -452,6 +456,7 @@ function critReason(victim: Unit, effect: HitEffect, dir: Direction): CritReason
 function cancelAction(battle: Battle, unit: Unit): void {
   const action = unit.current!.action;
   if (action.keywords?.includes('committed')) startCooldown(battle, unit, action);
+  if (unit.combo) unit.combo = 0; // an interrupted combo starts over
   unit.current = null; // idle from the next tick
 }
 
@@ -497,6 +502,7 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
   const wasActing = !!victim.current;
   result.statuses.push(...afflict(battle, victim, effect.statuses ?? []));
   result.interrupted ||= wasActing && !victim.current;
+  if (effect.knockback && victim.combo) victim.combo = 0; // pushed: its combo starts over (D-119)
   let pushed = 0;
   while (pushed < (effect.knockback ?? 0)) {
     const next = hexAdd(victim.pos, HEX_DIRECTIONS[dir]!);
@@ -645,6 +651,7 @@ function resolveEffect(battle: Battle, unit: Unit): TickEvent[] {
   startCooldown(battle, unit, run.action); // the action fires now
   unit.momentum -= run.action.cost ?? 0;
   if (run.action.mana) unit.mana -= run.action.mana;
+  if (run.action.combo) unit.combo = (run.action.combo[0] + 1) % run.action.combo[1];
   const ahead = (n: number) => ({ q: unit.pos.q + HEX_DIRECTIONS[run.dir]!.q * n, r: unit.pos.r + HEX_DIRECTIONS[run.dir]!.r * n });
   const out: TickEvent[] = [];
   const go = (to: Hex) => {

@@ -38,6 +38,7 @@ const STATUS_TEXT: Record<StatusId, string> = {
   rooted: 'netted!',
   dazed: 'dazed!',
   marked: 'marked',
+  rage: 'grows',
 };
 
 const STRIKE_TEXT: Record<StrikeKind, string> = { blast: '-# boom', mark: '-# BOOM', strikeBack: '-# thorns', slam: '-# slam!', turncoat: '-# oops!' };

@@ -30,6 +30,7 @@ export function chooseAction(battle: Battle, unit: Unit): Choice | null {
   const closer = unit.closesIn && gap > 1 && dirs.some((d) => canStep(battle, unit, d) && hexDistance(hexAdd(unit.pos, HEX_DIRECTIONS[d]!), foe.pos) < gap);
   for (const action of closer ? [] : unit.skills) {
     if (cooldownLeft(battle, unit, action) > 0) continue;
+    if (action.combo && action.combo[0] !== (unit.combo ?? 0)) continue; // only the combo's next step
     for (const dir of dirs) {
       // It also attacks when it would set off a keg whose blast catches the foe (D-113).
       const tiles = hitTiles(battle, unit.pos, action, dir);

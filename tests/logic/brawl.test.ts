@@ -415,3 +415,32 @@ test("netted: you can't step next turn, but can Dash; with nothing else to do, y
   resolveTurn(c, legalChoices(c, hero(c)));
   assert.ok(legalChoices(c, hero(c)).some((x) => x.action.id === 'step'), 'free again the turn after');
 });
+
+test('a combo goes step by step; a kick sends it back to the first', () => {
+  const step = (id: string, n: number, windup = 0): ActionDef => ({ id, windup, active: 1, recovery: n === 2 ? 1 : 0, keywords: [], combo: [n, 3], effect: { type: 'hit', powerPercent: 100, pattern: [{ q: 1, r: 0 }] } });
+  const b = arena([[6, 4]], [], [step('jab', 0), step('sweep', 1), step('lunge', 2, 1)]);
+  hero(b).skills = hero(b).skills.filter((a) => a.id !== 'dash' && a.id !== 'brace');
+  const next = () => {
+    enemiesDecide(b);
+    return getUnit(b, 'd0').current?.action.id;
+  };
+  const stand = () => resolveTurn(b, [legalChoices(b, hero(b)).find((c) => c.action.id === 'punch')!]);
+  assert.equal(next(), 'jab');
+  stand();
+  assert.equal(next(), 'sweep');
+  stand();
+  assert.equal(next(), 'lunge');
+  resolveTurn(b, [pickChoice(b, 'kick', 0)]);
+  assert.equal(getUnit(b, 'd0').combo, 0, 'kicked: starts over');
+});
+
+test('growth: +5 damage every turn it lives, up to 40', () => {
+  const bite: ActionDef = { id: 'bite', windup: 0, active: 1, recovery: 1, keywords: [], effect: { type: 'hit', powerPercent: 100, pattern: [{ q: 1, r: 0 }] } };
+  const b = arena([[9, 4]], [], [bite]);
+  const g = getUnit(b, 'd0');
+  g.triggers = [{ on: 'turn', do: [{ type: 'grow', percent: 50, max: 300 }] }];
+  for (let i = 0; i < 3; i++) resolveTurn(b, [legalChoices(b, hero(b)).find((c) => c.action.id === 'step')!]);
+  assert.equal(g.statuses.find((s) => s.id === 'rage')?.potency, 150);
+  for (let i = 0; i < 6; i++) resolveTurn(b, [legalChoices(b, hero(b)).find((c) => c.action.id === 'step')!]);
+  assert.equal(g.statuses.find((s) => s.id === 'rage')?.potency, 300, 'capped: 10 + 30 = 40');
+});

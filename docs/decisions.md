@@ -781,3 +781,12 @@ Status: Active
   - Fights: Shield line and Snare (floors 2-4), Netters (5-8, one snarer: two could keep you netted for good).
 - **Why:** the user's calls: "can't step for a turn" for the Snarer; broken shields never come back; new kinds one at a time by floor.
 
+### D-119 · 2026-12-09 · Enemies with personality, step 2: the Duelist and the Glutton
+Status: Active
+- **Decision:**
+  - **Duelist:** 60 HP, a combo of three steps, one a turn: jab (the tile in front, 10), sweep (the three in front, 10), then a turn's warning and a lunge 2 tiles ahead (25), then a rest. Only its next step can start. Any push (a kick) or interruption sends it back to the first step.
+  - **Glutton:** 70 HP; a turn's warning, then a bite at the three tiles in front: 10, +5 every turn it lives, up to 40.
+  - Fights: Duel (floors 3-5), Feeding time (5-8).
+  - Claude's calls on readability: lasting states (shield pips, combo dots) sit left of the intent badge, level with it, so neither covers the other; the Glutton's growth is a "+N" on its body. Enemy badges and attack tiles now count damage changes from statuses (they showed the base number before).
+- **Why:** the user's plan (D-118): each enemy asks for its own answer; lasting states show on the board.
+

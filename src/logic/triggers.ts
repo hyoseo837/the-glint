@@ -25,7 +25,9 @@ export type TriggerEffect =
   /** Hurts whoever attacked. */
   | { type: 'strikeBack'; powerPercent: number }
   /** Leaves a mine where it happened. */
-  | { type: 'mine'; powerPercent: number };
+  | { type: 'mine'; powerPercent: number }
+  /** Its damage grows by `percent` (as rage), up to `max` (D-119). */
+  | { type: 'grow'; percent: number; max: number };
 
 export type StrikeKind = 'blast' | 'mark' | 'strikeBack' | 'slam' | 'turncoat';
 
@@ -104,6 +106,10 @@ export function fire(battle: Battle, unit: Unit, on: Trigger['on'], at: { skill?
         const mines = battle.obstacles.filter((o) => o.kind === 'mine');
         if (mines.length >= MAX_MINES) battle.obstacles.splice(battle.obstacles.indexOf(mines[0]!), 1);
         battle.obstacles.push({ kind: 'mine', pos: { ...at.pos }, blocksMovement: false, blocksProjectiles: false, blastPercent: e.powerPercent });
+      } else if (e.type === 'grow') {
+        let rage = unit.statuses.find((s) => s.id === 'rage');
+        if (!rage) unit.statuses.push((rage = { id: 'rage', ticks: 999, potency: 0, appliedTick: battle.tick }));
+        rage.potency = Math.min(e.max, rage.potency + e.percent);
       } else if (e.type === 'momentum') unit.momentum = Math.min(MAX_MOMENTUM, unit.momentum + e.amount);
       else {
         const amount = Math.min(e.amount, unit.stats.maxHp - unit.hp);
