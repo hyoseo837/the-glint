@@ -153,6 +153,7 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 - D-162 · 2026-12-10 · Keeping manager mode's usage down · Active
 - D-163 · 2026-12-10 · Block plan approved · Active
 - D-164 · 2026-12-10 · Healing Bonus, wide hits, the tree's slices · Active
+- D-165 · 2026-12-10 · Milestones, waterfall-style · Active (from the next session)
 
 ## Superseded and dropped
 

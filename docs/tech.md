@@ -137,6 +137,16 @@ uv run --no-project --with playwright==1.65.3 python my_test.py
 - Ask the user about design rules before building them (offer a recommended default); record answers in the docs as part of the same change.
 - After a change, tell the user what changed for the player, what to try and what to watch for, plus any call you made on your own that they may want to change.
 
+### Milestones (from the next session, D-165; replaces step-by-step reporting)
+
+Waterfall-style, one milestone at a time:
+1. **The user settles the milestone's content.**
+2. **Claude plans it** (the `planner` for anything big) and **the user approves once.**
+3. **Claude builds it through without step reports**, still in manager mode (one `coder` at a time, bundled tasks, commit and push each finished step on the feature branch). Claude decides placeholder and technical details itself and stops only for questions that change the game's direction; other questions are collected for the end.
+4. **One report at the end** with the preview link: what changed for the player, what to try, the calls Claude made, the collected questions.
+5. **The user playtests and sends feedback as one batch**, which starts the next round.
+- New ideas that come up during a build go to the next milestone, unless the user marks them "urgent".
+
 ### Manager mode (active since 2026-12-10, D-140, D-141)
 
 - Claude acts as the manager and **doesn't write code itself**.
