@@ -11,7 +11,7 @@ import { ACT_1 } from '../../../src/content/acts.ts';
 import { TREE, TRUNK } from '../../../src/content/tree.ts';
 import { heroFrom, investment, runPoints } from '../../../src/logic/tree.ts';
 import { GROWTH } from '../../../src/content/growth.ts';
-import { buyItem, buyPotion, currentRoom, enterRoom, finishFight, heroStats, leaveShop, newRun, nextRooms, pickAugment, takeDrop } from '../../../src/logic/run.ts';
+import { buyItem, buyPotion, priceOf, startMomentum, currentRoom, enterRoom, finishFight, heroStats, leaveShop, newRun, nextRooms, pickAugment, takeDrop } from '../../../src/logic/run.ts';
 import { hexDistance } from '../../../src/logic/hex.ts';
 import { type Rng, createRng, pick } from '../../../src/logic/random.ts';
 import { type Choice, enemiesDecide, legalChoices, resolveTurn } from '../../../src/logic/turn.ts';
@@ -118,8 +118,8 @@ function playRun(hero: ReturnType<typeof treeHero>, picks: typeof ALL, seed: num
     else if (run.state === 'loot') takeDrop(run, true);
     else if (run.state === 'shop') {
       // An item for an empty slot first, then potions.
-      for (const i of run.growth.items ?? []) if (run.stock.includes(i.id) && !run.equipment[i.slot] && run.gold >= i.price) buyItem(run, i.id);
-      for (const p of run.growth.potions) if (run.gold >= p.price) buyPotion(run, p.id);
+      for (const i of run.growth.items ?? []) if (run.stock.includes(i.id) && !run.equipment[i.slot] && run.gold >= priceOf(run, i.price)) buyItem(run, i.id);
+      for (const p of run.growth.potions) if (run.gold >= priceOf(run, p.price)) buyPotion(run, p.id);
       leaveShop(run);
     } else {
       // Rests when hurt, elites when healthy, shops with gold.
@@ -128,7 +128,7 @@ function playRun(hero: ReturnType<typeof treeHero>, picks: typeof ALL, seed: num
       const room = best(nextRooms(run), (r) => value(r.type) + rng() * 0.1);
       enterRoom(run, room.id);
       if (run.state !== 'fight') continue;
-      const b = fight(createBrawl(FIGHTS.find((f) => f.name === room.encounter)!, ALL.filter((x) => run.powers.includes(x.id)), { hp: run.hp, stats: heroStats(run) }), name, rng);
+      const b = fight(createBrawl(FIGHTS.find((f) => f.name === room.encounter)!, ALL.filter((x) => run.powers.includes(x.id)), { hp: run.hp, stats: heroStats(run), momentum: startMomentum(run) }), name, rng);
       turns += b.tick;
       const won = battleResult(b) === 'won';
       if (!won) died = room.encounter!;

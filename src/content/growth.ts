@@ -4,8 +4,9 @@
 import type { GrowthConfig } from '../logic/growth.ts';
 
 export const GROWTH: GrowthConfig = {
-  xpBase: 20, // level 0 → 1 needs 20 XP, then 30, 40, ...
-  xpStep: 10,
+  // About 2 level-ups (2 augments) in a full act (D-138): level 1 at 30 XP, level 2 at 80, then 150, ...
+  xpBase: 30,
+  xpStep: 20,
   potions: [
     { id: 'strength', name: 'Strength', price: 40, fights: 3, modifiers: [{ stat: 'power', add: 5 }] },
     { id: 'iron skin', name: 'Iron skin', price: 40, fights: 3, modifiers: [{ stat: 'defense', add: 50 }] },
@@ -23,16 +24,17 @@ export const GROWTH: GrowthConfig = {
     { id: 'amber-charm', name: 'Amber Charm', slot: 'trinket', price: 60, modifiers: [{ stat: 'maxHp', add: 10 }, { stat: 'defense', add: 5 }] },
     { id: 'blood-stone', name: 'Blood Stone', slot: 'trinket', price: 60, modifiers: [{ stat: 'lifesteal', add: 8 }] },
   ],
-  // ponytail: placeholder augments (D-117), each about half a tree node; real content comes with the directions.
+  // ponytail: placeholder augments (D-138): the engine and the run, never stats or skills. No balance yet.
   augments: [
-    { id: 'hardy', name: 'Hardy', text: '+5 Max HP, and heals as much.', modifiers: [{ stat: 'maxHp', add: 5 }] },
-    { id: 'heavy-boot', name: 'Heavy Boot', text: 'Kick hits for 5 more.', build: 'aug-boot', needs: 'kick' },
-    { id: 'thick-hide', name: 'Thick Hide', direction: 'Warrior', text: '+5 Defense.', modifiers: [{ stat: 'defense', add: 5 }] },
-    { id: 'steady-guard', name: 'Steady Guard', direction: 'Warrior', text: 'Bracing gives 1 Momentum.', build: 'aug-guard', needs: 'brace' },
-    { id: 'keen-edge', name: 'Keen Edge', direction: 'Rogue', text: '+10 Crit Damage.', modifiers: [{ stat: 'critDamage', add: 10 }] },
-    { id: 'light-dash', name: 'Light Dash', direction: 'Rogue', text: 'Dash hits for 5 more.', build: 'aug-dash', needs: 'dash' },
-    { id: 'steady-aim', name: 'Steady Aim', direction: 'Archer', text: 'Arrow Shot hits for 5 more.', build: 'aug-aim', needs: 'bow' },
-    { id: 'overflow', name: 'Overflow', direction: 'Mage', text: 'Each kill gives 1 Momentum.', build: 'aug-overflow' },
-    { id: 'deep-well', name: 'Deep Well', direction: 'Mage', text: '+1 Max Mana.', modifiers: [{ stat: 'maxMana', add: 1 }], needs: 'arcane' },
+    { id: 'spare-hand', name: 'Spare Hand', text: '+1 skill slot for this run: {skill} comes along.', slot: true },
+    { id: 'field-dressing', name: 'Field Dressing', text: 'Heal 12 HP after every fight you win.', heal: { amount: 12, after: 'fight' } },
+    { id: 'campfire', name: 'Campfire Cook', text: 'Rests heal twice as much.', restPercent: 100 },
+    { id: 'fat-purse', name: 'Fat Purse', text: 'Fights pay 75% more gold.', goldPercent: 75 },
+    { id: 'haggler', name: 'Haggler', text: 'Everything in shops costs a third less.', discount: 33 },
+    { id: 'quick-study', name: 'Quick Study', text: 'Fights give 50% more XP: augments come sooner.', xpPercent: 50 },
+    { id: 'battle-scars', name: 'Battle Scars', direction: 'Warrior', text: 'Heal 35 HP after every elite you beat.', heal: { amount: 35, after: 'elite' } },
+    { id: 'head-start', name: 'Head Start', direction: 'Rogue', text: 'Start every fight with full Momentum (6, not 4).', startMomentum: 6, needs: ['dash', 'unleash'] },
+    { id: 'trophy-hunter', name: 'Trophy Hunter', direction: 'Archer', text: 'Elites pay twice the gold and XP.', elitePercent: 100 },
+    { id: 'mana-spring', name: 'Mana Spring', direction: 'Mage', text: 'Mana refills 2 a turn, not 1.', build: 'aug-spring', needs: ['arcane'] },
   ],
 };

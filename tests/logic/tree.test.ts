@@ -9,7 +9,7 @@ import { LAYOUT } from '../../src/content/treeLayout.ts';
 import { nodeText } from '../../src/ui/cards.ts';
 import { stressTree } from '../../src/content/treeStress.ts';
 import { getUnit } from '../../src/logic/battle.ts';
-import { enterRoom, finishFight, newRun, nextRooms, pickAugment } from '../../src/logic/run.ts';
+import { enterRoom, finishFight, newRun, nextRooms } from '../../src/logic/run.ts';
 import { type TreeNode, canPick, canRefund, heroFrom, lockPicks, makeTree, newCharacter, pick, refund, runPoints, treeProblems } from '../../src/logic/tree.ts';
 
 const buildIds = new Set(BUILDS.map((b) => b.id));
@@ -92,14 +92,12 @@ test('an empty tree: Step and Punch only', () => {
 
 test('a run pays a point per room fought in, the one you fall in too; abandoning pays the rooms left alive', () => {
   const run = newRun(ACT_1, GROWTH, 1, HERO_STATS);
-  pickAugment(run, 0);
   assert.equal(runPoints(run), 0);
   enterRoom(run, nextRooms(run)[0]!.id);
   assert.equal(runPoints(run, true), 0, 'abandoned in the first fight');
   finishFight(run, 0);
   assert.equal(runPoints(run), 1, 'fell in the first room: enough for Kick');
   const second = newRun(ACT_1, GROWTH, 1, HERO_STATS);
-  pickAugment(second, 0);
   enterRoom(second, nextRooms(second)[0]!.id);
   finishFight(second, 50);
   enterRoom(second, nextRooms(second)[0]!.id);

@@ -43,7 +43,7 @@ Use these terms consistently in code, docs and conversation.
 - **Projectile**: a hit that flies to its target and is stopped by rocks; a keg in its way is hit and explodes. Along the six straight lines unless Free Aim lets it aim anywhere in reach. Other hits ignore obstacles.
 - **Keyword**: a tag on an action with a rule attached (e.g. unflinching, chip, breaker). See `design/keywords.md`.
 - **Feint**: an action whose pose looks identical to another's but punishes the expected response.
-- **Augment**: a bonus that lasts only for the current run and amplifies the tree. Smaller than a node. Picked 1 of 3 at the start of a run and at each level-up.
+- **Augment**: a boon that lasts only for the current run: the engine and the run (loadout slots, healing between fights, gold, XP, prices, resources at a fight's start), never stats or skills. Picked 1 of 3 at each level-up.
 - **Equipment**: run-only items in a few slots (e.g. head, body, trinket) that change stats only.
 - **Potion**: a stat buff bought in a shop, drunk at once, lasting a few fights.
 - **Run**: one attempt from act 1 to the end (or death).

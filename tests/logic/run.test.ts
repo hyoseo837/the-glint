@@ -14,8 +14,11 @@ import {
   heroStats,
   leaveShop,
   newRun,
+  nextPick,
   nextRooms,
   pickAugment,
+  priceOf,
+  startMomentum,
   statsIfWorn,
   takeDrop,
 } from '../../src/logic/run.ts';
@@ -127,10 +130,9 @@ const growth: GrowthConfig = {
   ],
 };
 
-/** A run whose first room is `type`, entered (fights wait for finishFight); the starting augment is picked. */
+/** A run whose first room is `type`, entered (fights wait for finishFight). */
 function runInto(type: Run['rooms'][number]['type'], hp = 100): Run {
   const run = newRun(act, growth, 5, { ...BASE_STATS, maxHp: 100 });
-  pickAugment(run, run.augmentOffer.findIndex((a) => a.id === 'quick'));
   run.hp = hp;
   run.rooms.find((r) => r.floor === 0)!.type = type; // ponytail: test-only override of the map
   enterRoom(run, nextRooms(run).find((r) => r.type === type)!.id);
@@ -157,7 +159,7 @@ test('several level-ups at once are picked one by one', () => {
   pickAugment(run, 0);
   assert.equal(run.state, 'augment');
   pickAugment(run, 0);
-  assert.deepEqual([run.state, run.augments.length], ['map', 3]);
+  assert.deepEqual([run.state, run.augments.length], ['map', 2]);
   assert.throws(() => pickAugment(run, 0), /No augment/);
 });
 
@@ -201,7 +203,6 @@ test('a lost fight pays nothing; the boss ends the run', () => {
 test('a run survives saving: the same offers after a reload', () => {
   const few: GrowthConfig = { ...growth, xpBase: 5, xpStep: 0 };
   const run = newRun(act, few, 9, hero, ['sword']);
-  pickAugment(run, 0);
   enterRoom(run, nextRooms(run)[0]!.id);
   finishFight(run, 5);
   const saved = JSON.parse(JSON.stringify(run)) as Run;
@@ -240,44 +241,49 @@ test('the act has a normal fight for every floor, and an elite for every floor e
   }
 });
 
-test('augments: one to start, one per level-up; offers lean to your directions and never reroll', () => {
+test('augments (D-138): none to start; offers mix general and your directions, only what this run can use, never reroll', () => {
   const pool: Augment[] = [
-    { id: 'any', name: 'Any', text: '', modifiers: [{ stat: 'maxHp', add: 5 }] },
-    { id: 'w', name: 'W', direction: 'Warrior', text: '', modifiers: [{ stat: 'defense', add: 5 }] },
+    { id: 'any', name: 'Any', text: '', goldPercent: 50 },
+    { id: 'any2', name: 'Any 2', text: '', discount: 20 },
+    { id: 'w', name: 'W', direction: 'Warrior', text: '', heal: { amount: 10, after: 'fight' } },
     { id: 'r', name: 'R', direction: 'Rogue', text: '' },
-    { id: 'm', name: 'M', direction: 'Mage', text: '' },
-    { id: 'dash', name: 'D', direction: 'Rogue', text: '', needs: 'dash' },
+    { id: 'mana', name: 'M', direction: 'Warrior', text: '', needs: ['arcane'] },
+    { id: 'slot', name: 'S', text: '+1 slot: {skill}', slot: true },
   ];
   const growth: GrowthConfig = { xpBase: 30, xpStep: 0, potions: [], augments: pool };
-  const act = ACT_1;
-  const run = newRun(act, growth, 4, { ...BASE_STATS, maxHp: 100 }, [], { Warrior: 10 });
-  assert.equal(run.state, 'augment');
-  assert.deepEqual(newRun(act, growth, 4, { ...BASE_STATS, maxHp: 100 }, [], { Warrior: 10 }).augmentOffer, run.augmentOffer, 'same seed, same offer');
-  assert.ok(run.augmentOffer.every((a) => a.id !== 'dash'), 'never for a skill you lack');
-  const w = run.augmentOffer.findIndex((a) => a.id === 'w');
-  if (w >= 0) {
-    pickAugment(run, w);
-    assert.deepEqual([heroStats(run).defense, run.state], [5, 'map']);
-  } else pickAugment(run, 0);
-  // Over many seeds, an untouched direction shows up only in the off slot: at most one per offer.
-  for (let seed = 0; seed < 50; seed++) {
-    const r = newRun(act, growth, seed, { ...BASE_STATS, maxHp: 100 }, ['dash'], { Warrior: 10 });
-    assert.ok(r.augmentOffer.filter((a) => a.direction && a.direction !== 'Warrior').length <= 1);
-    assert.equal(new Set(r.augmentOffer.map((a) => a.id)).size, r.augmentOffer.length, 'no duplicates');
-  }
-  // A fight without a level-up offers nothing; an elite's XP (40) levels up and offers another.
-  const fightRoom = (type: string) => {
-    const room = run.rooms.find((x) => x.type === type)!;
-    run.state = 'fight';
-    run.path.push(room.id);
+  const start = (seed: number, spare: Run['spare'] = []) => newRun(ACT_1, growth, seed, { ...BASE_STATS, maxHp: 100 }, [], { Warrior: 10 }, spare);
+  assert.deepEqual([start(4).state, start(4).pendingAugments], ['map', 0], 'nothing at the start');
+  const offer = (seed: number, spare: Run['spare'] = []) => {
+    const run = start(seed, spare);
+    run.pendingAugments = 1;
+    nextPick(run);
+    return run;
   };
-  fightRoom('fight');
+  assert.deepEqual(offer(4).augmentOffer, offer(4).augmentOffer, 'same seed, same offer');
+  for (let seed = 0; seed < 50; seed++) {
+    const ids = offer(seed).augmentOffer.map((a) => a.id);
+    assert.ok(!ids.includes('r'), 'never an untouched direction');
+    assert.ok(!ids.includes('mana'), 'never one this run cannot use');
+    assert.ok(!ids.includes('slot'), 'no extra slot with nothing left at home');
+    assert.ok(ids.includes('w') && ids.some((id) => id.startsWith('any')), 'a mix');
+  }
+  // The extra slot names what it brings, and brings it.
+  const withSlot = [...Array(30).keys()].map((seed) => offer(seed, [{ id: 'dash', name: 'Dash' }])).find((r) => r.augmentOffer.some((a) => a.slot))!;
+  const i = withSlot.augmentOffer.findIndex((a) => a.slot);
+  assert.equal(withSlot.augmentOffer[i]!.text, '+1 slot: Dash');
+  pickAugment(withSlot, i);
+  assert.ok(withSlot.powers.includes('dash'));
+  assert.deepEqual(withSlot.spare, []);
+});
+
+test('augment effects (D-138): healing after fights, more gold, cheaper shops, more from rests', () => {
+  const run = runInto('fight', 50);
+  run.augments.push({ id: 'h', name: 'H', text: '', heal: { amount: 12, after: 'fight' } }, { id: 'g', name: 'G', text: '', goldPercent: 100 }, { id: 'd', name: 'D', text: '', discount: 50 });
   finishFight(run, 50);
-  assert.equal(run.state, 'map');
-  fightRoom('elite');
-  finishFight(run, 50);
-  assert.equal(run.state, 'augment');
-  assert.ok(run.augmentOffer.every((a) => !run.augments.some((b) => b.id === a.id)), 'nothing you already have');
+  assert.deepEqual([run.hp, run.gold], [62, 30]); // fight pays 15 gold, doubled
+  assert.equal(priceOf(run, 40), 20);
+  run.augments.push({ id: 's', name: 'S', text: '', startMomentum: 6 });
+  assert.equal(startMomentum(run), 6);
 });
 
 test('equipment (D-128): an elite drops an item to wear or not, shops sell 2, Max HP heals and clamps, reloads change nothing', () => {
@@ -289,7 +295,6 @@ test('equipment (D-128): an elite drops an item to wear or not, shops sell 2, Ma
   const geared: GrowthConfig = { ...growth, xpBase: 1e9, items };
   const into = (type: Run['rooms'][number]['type']) => {
     const run = newRun(act, geared, 5, { ...BASE_STATS, maxHp: 100 });
-    pickAugment(run, run.augmentOffer.findIndex((a) => a.id === 'quick'));
     run.rooms.find((r) => r.floor === 0)!.type = type; // ponytail: test-only override of the map
     enterRoom(run, nextRooms(run).find((r) => r.type === type)!.id);
     return run;

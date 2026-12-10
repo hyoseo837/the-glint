@@ -16,11 +16,15 @@
   - **Shown like policy cards** (D-129): slots on top (the attack slot, then the 4 skill slots), every owned skill and attack as a card below. Drag a card into a slot to bring it (it stays in exactly that slot; empty slots in between are fine, D-131), out to leave it home, or onto a filled slot to swap; while a card is held, the slots it fits glow and the rest are plainly shut. Touch: tap a card, then a slot (or the cards below, to leave it home). A card's hover shows its full text. During a run the loadout is shown, not changeable.
   - Chosen freely in the lobby before each run (practice fights use it too). Kick is one skill among the others; it doesn't have to be brought. The first fight still lends Kick, outside the slots.
   - A newly bought skill goes into the loadout on its own if a slot is free; a first weapon becomes the free attack in Punch's place. Taking a pick back takes it out.
-  - **Upgrades of a skill left at home do nothing that run** (e.g. Cutting Dash without Dash, Free Aim with Punch as the attack). The Mana and Momentum bars show only if a brought skill uses them; augments are offered only for brought skills.
+  - **Upgrades of a skill left at home do nothing that run** (e.g. Cutting Dash without Dash, Free Aim with Punch as the attack). The Mana and Momentum bars show only if a brought skill uses them; augments are offered only for brought skills and resources they use (D-138).
   - Fixed for the run: no swapping in rest rooms. *(idea)* An occasional swap as an event, once event rooms exist.
   - Mastery (D-123) only grows for skills actually used, so a skill left at home doesn't progress.
 - **Changed only between runs** (D-084). During a run the tree can be looked at, not changed.
 - **Balance goal:** every combination can clear the game. Equal strength is not required (PvE).
+
+## What each layer gives (D-138)
+
+- **The tree is what you can do:** skills, rules, and their numbers. **Equipment is stats** (run-only). **Augments are the engine and the run** (run-only): loadout slots, healing outside the fight, economy (gold, XP, prices), and resources at the start of a fight and how fast they refill. Those are augment-only: the tree never gives them. Cooldowns and extra actions aren't augment-only; the tree can give them. Details in `run.md` → Augments.
 
 ## Small and big nodes
 

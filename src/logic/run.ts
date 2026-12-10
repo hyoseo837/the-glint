@@ -62,10 +62,12 @@ export interface Run {
   equipment: Partial<Record<GearSlot, ItemDef>>;
   /** What the last elite dropped, waiting for Wear it / Keep yours. */
   drop: ItemDef | null;
-  /** Augments picked this run (D-117), and the ones waiting: `pendingAugments` still to pick (one at the start, one per level-up, D-128), `augmentOffer` the current 3. */
+  /** Augments picked this run, and the ones waiting: `pendingAugments` still to pick (one per level-up, D-138), `augmentOffer` the current 3. */
   augments: Augment[];
   pendingAugments: number;
   augmentOffer: Augment[];
+  /** Owned skills left at home (build id and name): what an extra-slot augment can bring along (D-138). */
+  spare: { id: string; name: string }[];
   /** Meta points the character put in each direction: augment offers lean toward them. */
   invested: Record<string, number>;
   hp: number;
@@ -146,7 +148,7 @@ function roomType(rng: Rng, act: ActConfig, floor: number): Exclude<RoomType, 'b
   return pickWeighted(rng, act.weights);
 }
 
-export function newRun(act: ActConfig, growth: GrowthConfig, seed: number, heroBase: Stats, powers: string[] = [], invested: Record<string, number> = {}): Run {
+export function newRun(act: ActConfig, growth: GrowthConfig, seed: number, heroBase: Stats, powers: string[] = [], invested: Record<string, number> = {}, spare: Run['spare'] = []): Run {
   const run: Run = {
     act,
     growth,
@@ -160,8 +162,9 @@ export function newRun(act: ActConfig, growth: GrowthConfig, seed: number, heroB
     equipment: {},
     drop: null,
     augments: [],
-    pendingAugments: 1, // one to start the run with
+    pendingAugments: 0, // none to start with: the first comes with the first level-up (D-138)
     augmentOffer: [],
+    spare,
     invested,
     hp: heroBase.maxHp,
     level: 0,
@@ -170,7 +173,6 @@ export function newRun(act: ActConfig, growth: GrowthConfig, seed: number, heroB
     stock: [],
     state: 'map',
   };
-  nextPick(run);
   return run;
 }
 
@@ -216,7 +218,7 @@ export function enterRoom(run: Run, id: number): void {
   if (!room) throw new Error(`Room ${id} can't be entered now`);
   run.path.push(id);
   const maxHp = heroStats(run).maxHp;
-  if (room.type === 'heal') run.hp = Math.min(maxHp, run.hp + Math.ceil(maxHp * run.act.healFraction));
+  if (room.type === 'heal') run.hp = Math.min(maxHp, run.hp + Math.ceil((maxHp * run.act.healFraction * (100 + perk(run, 'restPercent'))) / 100));
   else if (room.type === 'shop') {
     // Potions, and 2 random items (D-128), seeded so a reload sells the same.
     run.stock = [...run.growth.potions.map((p) => p.id), ...rollItems(run, 2000, 2).map((i) => i.id)];
@@ -242,9 +244,13 @@ export function finishFight(run: Run, hpLeft: number): void {
     run.state = 'won';
     return;
   }
+  // Augments (D-138): more gold and XP, more from elites, healing after fights.
   const reward = run.act.rewards[type];
-  run.gold += reward.gold;
-  const grown = addXp(run.growth, run.level, run.xp, reward.xp);
+  const elite = type === 'elite' ? perk(run, 'elitePercent') : 0;
+  run.gold += Math.round((reward.gold * (100 + perk(run, 'goldPercent') + elite)) / 100);
+  for (const a of run.augments) if (a.heal && (a.heal.after === 'fight' || type === 'elite')) run.hp += a.heal.amount;
+  run.hp = Math.min(heroStats(run).maxHp, run.hp);
+  const grown = addXp(run.growth, run.level, run.xp, Math.round((reward.xp * (100 + perk(run, 'xpPercent') + elite)) / 100));
   run.level = grown.level;
   run.xp = grown.xp;
   run.pendingAugments += grown.levels;
@@ -268,7 +274,12 @@ export function takeDrop(run: Run, wearIt: boolean): void {
 export function nextPick(run: Run): void {
   while (run.pendingAugments > 0) {
     // Its own stream per pick, apart from level-ups': reloading the page can't reroll an offer.
-    run.augmentOffer = rollAugments(createRng(run.seed + 1000 + run.augments.length), run.growth.augments ?? [], run.invested, run.augments.map((a) => a.id), run.powers);
+    const usable = (a: Augment) => (!a.needs || a.needs.some((id) => run.powers.includes(id))) && (!a.slot || run.spare.length > 0);
+    const spare = run.spare[run.augments.length % Math.max(1, run.spare.length)];
+    run.augmentOffer = rollAugments(createRng(run.seed + 1000 + run.augments.length), run.growth.augments ?? [], run.invested, run.augments.map((a) => a.id), usable).map((a) =>
+      // The extra slot names the skill it brings along.
+      a.slot && spare ? { ...a, build: spare.id, text: a.text.replace('{skill}', spare.name) } : a,
+    );
     if (run.augmentOffer.length) {
       run.state = 'augment';
       return;
@@ -284,18 +295,30 @@ export function pickAugment(run: Run, index: number): void {
   if (run.state !== 'augment' || !augment) throw new Error(`No augment choice ${index}`);
   run.augments.push(augment);
   if (augment.build) run.powers = [...run.powers, augment.build];
+  if (augment.slot) run.spare = run.spare.filter((s) => s.id !== augment.build);
   for (const m of augment.modifiers ?? []) if (m.stat === 'maxHp') run.hp += m.add;
   run.pendingAugments--;
   run.augmentOffer = [];
   nextPick(run);
 }
 
+/** How much of an augment effect the run has, summed (D-138). */
+function perk(run: Run, key: 'restPercent' | 'goldPercent' | 'xpPercent' | 'elitePercent' | 'discount'): number {
+  return run.augments.reduce((sum, a) => sum + (a[key] ?? 0), 0);
+}
+
+/** A shop price after discounts (D-138). */
+export const priceOf = (run: Run, price: number) => Math.round((price * (100 - Math.min(90, perk(run, 'discount')))) / 100);
+
+/** The Momentum each fight starts with: the usual, or more from an augment (D-138). */
+export const startMomentum = (run: Run): number | undefined => Math.max(0, ...run.augments.map((a) => a.startMomentum ?? 0)) || undefined;
+
 /** Buys and drinks a potion from the current shop. Each potion is sold once per shop. */
 export function buyPotion(run: Run, id: string): void {
   const potion = run.growth.potions.find((p) => p.id === id);
   if (run.state !== 'shop' || !potion || !run.stock.includes(id)) throw new Error(`${id} isn't for sale here`);
-  if (run.gold < potion.price) throw new Error(`Not enough gold for ${id}`);
-  run.gold -= potion.price;
+  if (run.gold < priceOf(run, potion.price)) throw new Error(`Not enough gold for ${id}`);
+  run.gold -= priceOf(run, potion.price);
   run.stock = run.stock.filter((s) => s !== id);
   drinkPotion(run.potions, potion);
 }
@@ -304,8 +327,8 @@ export function buyPotion(run: Run, id: string): void {
 export function buyItem(run: Run, id: string): void {
   const item = run.growth.items?.find((i) => i.id === id);
   if (run.state !== 'shop' || !item || !run.stock.includes(id)) throw new Error(`${id} isn't for sale here`);
-  if (run.gold < item.price) throw new Error(`Not enough gold for ${id}`);
-  run.gold -= item.price;
+  if (run.gold < priceOf(run, item.price)) throw new Error(`Not enough gold for ${id}`);
+  run.gold -= priceOf(run, item.price);
   run.stock = run.stock.filter((s) => s !== id);
   wear(run, item);
 }

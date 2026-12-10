@@ -24,7 +24,7 @@ export interface Trigger {
 }
 
 export type TriggerEffect =
-  | { type: 'momentum' | 'heal'; amount: number }
+  | { type: 'momentum' | 'heal' | 'mana'; amount: number }
   /** Hurts every foe near where it happened. */
   | { type: 'blast'; powerPercent: number; radius: number }
   /** Hurts whoever attacked. */
@@ -124,6 +124,7 @@ export function fire(battle: Battle, unit: Unit, on: Trigger['on'], at: { skill?
         if (!rage) unit.statuses.push((rage = { id: 'rage', ticks: 999, potency: 0, appliedTick: battle.tick }));
         rage.potency = Math.min(e.max, rage.potency + e.percent);
       } else if (e.type === 'progress') (battle.progress ??= {})[e.node] = (battle.progress[e.node] ?? 0) + 1;
+      else if (e.type === 'mana') unit.mana = Math.min(unit.stats.maxMana, unit.mana + e.amount);
       else if (e.type === 'momentum') unit.momentum = Math.min(MAX_MOMENTUM, unit.momentum + e.amount);
       else {
         const amount = Math.min(e.amount, unit.stats.maxHp - unit.hp);

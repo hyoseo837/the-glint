@@ -480,13 +480,13 @@ Status: Active
 - **Why:** permanent choices should come from the player's taste, not from what they need to survive the current fight.
 
 ### D-085 · 2026-12-08 · Augments return, amplifying the tree for one run
-Status: Active (where augments come from: D-086)
+Status: Active (role and size superseded by D-138: augments are the engine and the run, stronger than a small node)
 - **Decision:** augments are back with a new role. They last only for the current run. They amplify the tree rather than replace it: offers are weighted toward the directions the player has invested in, like Hades boons depending on your weapon. They're smaller than tree nodes. Sometimes one comes from a direction the player hasn't invested in.
 - **Why:** to keep runs interesting when the tree can't change mid-run: a run lets the player push their character in a new way, while the tree stays the core. The odd one out is a taste that might inspire the next tree choice.
 - **Replaces:** D-063's removal of augments. The tree as the core of build-crafting stays.
 
 ### D-086 · 2026-12-08 · Where augments come from
-Status: Active
+Status: Superseded by D-138
 - **Decision:** pick 1 of 3 augments at the start of every run, after every elite, and after each act's boss except the last. Offers come from the player's directions, more often the ones invested in most. In about one offer in three, one slot comes from an untouched direction. With no directions yet, offers are random. Proposed by Claude, approved by the user.
 - **Why:** taking the harder room is how you get stronger, every run has its own flavor from the first fight, and each augment stays an event.
 
@@ -763,7 +763,7 @@ Status: Active (Mana dots superseded by D-133)
 - **Why:** the user's call: Mana must feel different from Momentum. Momentum asks "keep hitting"; Mana asks "pick your moment".
 
 ### D-117 · 2026-12-09 · Augments: the system, with placeholders
-Status: Active (where augments come from superseded by D-128)
+Status: Active (where augments come from superseded by D-128, D-138; the placeholders replaced by D-138)
 - **Decision:**
   - Built to D-085/D-086: pick 1 of 3 at the start of a run and after each elite (and after each act's boss but the last, once there's more than one act). They last the run and are smaller than tree nodes.
   - "Invested" = meta points spent per direction; offers weight directions by it, generic augments by the average. About 1 offer in 3 holds one from a direction with no points; with no points at all, offers are random.
@@ -881,7 +881,7 @@ Status: Active
 - **Replaces:** D-087's "a second weapon adds a second attack, and both stay available" (now: in a slot); D-124's open slot count, attack slot and its "after the current work".
 
 ### D-128 · 2026-12-09 · Augments come from level-ups; equipment takes over stats; no upgrade room
-Status: Active (the stat augments, a stand-in, removed by D-130)
+Status: Active (the start-of-run pick superseded by D-138; the stat augments removed by D-130)
 - **Decision:**
   - **Each level-up is a pick 1 of 3 augments**, instead of the stat bonus pick. The pick at the start of each run stays. No augment offers after elites; elites give more XP instead (40, was 25), so the next augment comes sooner. In-run levels stay, as the source of augments.
   - The XP bar shows how close the next augment is, and the pick screen reads as an augment reward.
@@ -958,4 +958,16 @@ Status: Active
 Status: Active
 - **Decision:** every stat is always shown as a small cell (short name, value) in a panel on the left of the battle and the map, below the gear slots on the map; on a narrow screen it's a block of five across the top and the board sits below it. The board moves aside so nothing covers it. Hovering a stat (holding on touch) shows its sources, e.g. "Defense 30 = base 0 + tree 10 + Iron Helm 20" (tree, old level-ups, each augment, item and potion by name), and what it means in play: the % less damage for Defense, what a 100% hit deals for Power, and so on.
 - **Why:** the user's request: see your whole build's numbers and where they come from.
+
+### D-138 · 2026-12-09 · Augments are the engine and the run
+
+Status: Active
+- **Decision:**
+  - **Role:** like Slay the Spire's energy and HP relics, augments give what the tree and equipment can't. Tree = what you can do; equipment = stats; augments = the engine and the run. Augment-only: loadout slots (+1 for the run), healing outside the fight (after fights, after elites, at rests), economy (gold, XP, shop prices, elite rewards), resources at the start of a fight and how fast they refill. Cooldowns and extra actions are not augment-only. Augments never give stats or change a skill's numbers. Written as a design rule in `run.md` and `progression.md`.
+  - **Offers:** a mix of general augments and augments for the directions the character has points in; never one the run can't use (a resource no brought skill uses, a skill left at home, an extra slot with nothing left at home). The "one from an untouched direction" rule is dropped.
+  - **Count:** no augment at the start of a run; the first comes with the first level-up. About 2 per act (5–7 over a three-act run): levels at 30, 80, 150 XP... (bots: about 1.8 in a won run of today's act). Elites still pay extra XP. Each augment stronger than today's, below a big node.
+  - Placeholders replaced (no balance work): Spare Hand, Field Dressing, Campfire Cook, Fat Purse, Haggler, Quick Study; Battle Scars (Warrior), Head Start (Rogue), Trophy Hunter (Archer), Mana Spring (Mage).
+  - Claude's calls: Spare Hand names the skill it brings (one left at home, chosen by the run); the old augments in saved runs keep their effect where they can.
+- **Why:** the user's call: each layer gives its own thing, so augments shape the run without competing with the tree.
+- **Replaces:** D-086; D-085's "amplify the tree, smaller than a node, a taste of an untouched direction"; D-128's start-of-run pick; the D-117 placeholders.
 

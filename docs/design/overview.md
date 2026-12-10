@@ -39,7 +39,7 @@ In priority order:
 | Stats, damage, crits, cooldowns, effect system | `stats.md` |
 | Action keywords, statuses, interrupt rules | `keywords.md` |
 | Battle controls, playback, on-screen feedback, the fights | `battle-ui.md` |
-| Run map, rooms, in-run growth (augments, levels, upgrades, shop) | `run.md` |
+| Run map, rooms, in-run growth (augments, levels, equipment, shop) | `run.md` |
 | Meta tree, points, account identity | `progression.md` |
 | Co-op (postponed) | `coop.md` |
 | World, theme, art (placeholder) | `world-art.md` |

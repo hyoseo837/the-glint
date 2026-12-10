@@ -1,6 +1,6 @@
 // In-run growth: XP and levels (each level-up is an augment pick, D-128), augments, potions. Pure helpers; run.ts holds the state.
 
-import { type Rng, randInt, shuffled } from './random.ts';
+import { type Rng, shuffled } from './random.ts';
 import type { Modifier } from './stats.ts';
 
 /** A potion: a stat buff for the next few fights, drunk on purchase. Content data. */
@@ -45,42 +45,59 @@ export interface GrowthConfig {
   augments?: Augment[];
 }
 
-/** A small boon for one run, picked 1 of 3 (D-085, D-117). Smaller than a tree node. Content data. */
+/**
+ * A boon for one run, picked 1 of 3 at each level-up (D-138). Augments give what the tree and equipment never do: the
+ * engine and the run (loadout slots, healing between fights, gold, XP, prices, resources at the start of a fight).
+ * Stronger than a small node, below a big one. Content data.
+ */
 export interface Augment {
   id: string;
   name: string;
-  /** The tree direction it belongs to; none = any build. */
+  /** The tree direction it belongs to; none = general, for any build. */
   direction?: string;
   text: string;
+  /** Only in runs saved before D-138: augments no longer give stats (equipment does). */
   modifiers?: Modifier[];
-  /** A build (by id) it adds to the hero, for anything beyond stats. */
+  /** A build (by id) it adds to the hero, for what happens in fights (e.g. Mana refilling faster). */
   build?: string;
-  /** Offered only to a hero with this build (e.g. a Dash augment needs Dash). */
-  needs?: string;
+  /** Offered only if one of these builds is brought this run (e.g. a Mana augment needs a Mana skill). */
+  needs?: string[];
+  /** +1 skill slot for this run, holding a skill left at home; offered only if one was. `{skill}` in the text names it. */
+  slot?: true;
+  /** Heals this much after each won fight (`fight`), or only after elites (`elite`). */
+  heal?: { amount: number; after: 'fight' | 'elite' };
+  /** Rests heal this % more. */
+  restPercent?: number;
+  /** Fights pay this % more gold, and XP. */
+  goldPercent?: number;
+  xpPercent?: number;
+  /** Elites pay this % more gold and XP. */
+  elitePercent?: number;
+  /** Shop prices are this % lower. */
+  discount?: number;
+  /** Momentum every fight starts with (instead of the usual). */
+  startMomentum?: number;
 }
 
-/** How often an offer holds one augment from a direction you haven't put points in (D-086). */
-const OFF_DIRECTION_CHANCE = 1 / 3;
 const AUGMENT_CHOICES = 3;
 
 /**
- * Up to 3 augments: none owned, none for a skill you lack. Weighted by the points `invested` in each direction
- * (generic ones by the average); about 1 offer in 3 swaps one for a direction you haven't touched. Nothing invested: random.
+ * Up to 3 augments: none owned, none the run can't use (`usable`). General ones and ones for the directions the
+ * character put points in (D-138); untouched directions are never offered. A mix when it can: one for a direction,
+ * one general, then the last weighted by the points `invested` (general ones by the average). Nothing invested: general only.
  */
-export function rollAugments(rng: Rng, pool: readonly Augment[], invested: Record<string, number>, owned: string[], powers: string[]): Augment[] {
-  const eligible = pool.filter((a) => !owned.includes(a.id) && (!a.needs || powers.includes(a.needs)));
+export function rollAugments(rng: Rng, pool: readonly Augment[], invested: Record<string, number>, owned: string[], usable: (a: Augment) => boolean): Augment[] {
+  const eligible = pool.filter((a) => !owned.includes(a.id) && usable(a) && (!a.direction || invested[a.direction]));
   const spent = Object.values(invested).filter((n) => n > 0);
-  if (spent.length === 0) return shuffled(rng, eligible).slice(0, AUGMENT_CHOICES);
-  const untouched = (a: Augment) => !!a.direction && !invested[a.direction];
+  const average = spent.length ? spent.reduce((s, n) => s + n, 0) / spent.length : 1;
+  const rest = shuffled(rng, eligible).map((a) => ({ a, w: a.direction ? invested[a.direction]! : average }));
   const out: Augment[] = [];
-  const off = eligible.filter(untouched);
-  if (off.length && rng() < OFF_DIRECTION_CHANCE) out.push(off[randInt(rng, off.length)]!);
-  const average = spent.reduce((s, n) => s + n, 0) / spent.length;
-  const rest = eligible.filter((a) => !untouched(a)).map((a) => ({ a, w: a.direction ? invested[a.direction]! : average }));
+  const take = (i: number) => i >= 0 && out.push(rest.splice(i, 1)[0]!.a);
+  take(rest.findIndex((x) => x.a.direction));
+  take(rest.findIndex((x) => !x.a.direction));
   while (out.length < AUGMENT_CHOICES && rest.length) {
     let roll = rng() * rest.reduce((s, x) => s + x.w, 0);
-    const i = Math.max(0, rest.findIndex((x) => (roll -= x.w) < 0));
-    out.push(rest.splice(i, 1)[0]!.a);
+    take(Math.max(0, rest.findIndex((x) => (roll -= x.w) < 0)));
   }
   return out;
 }

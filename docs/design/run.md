@@ -3,7 +3,7 @@
 ## What makes runs differ
 
 The meta tree is the core of build-crafting (`progression.md`). Variety within a run comes from:
-- augments (one at the start, then one per level-up)
+- augments (one per level-up: the run's engine, D-138)
 - the route taken on the room map
 - enemy encounters
 - equipment and potions
@@ -62,28 +62,32 @@ How the steps work:
 
 ## Augments
 
-Bonuses that last only for the current run, so each run can push your character in a new way. The system is built with placeholder augments (D-117); real content comes with the directions.
+Boons that last only for the current run, like Slay the Spire's energy and HP relics (D-138). The system is built with placeholder augments; real content comes with the directions.
 
-- **They amplify the tree, not replace it.** Offers are weighted toward the directions you've invested in (like Hades boons depending on your weapon).
-- **Smaller than tree nodes.** The tree stays the core of the character.
-- **A taste of something else:** sometimes one comes from a direction you haven't invested in, which might inspire your next tree choice.
-- **Where they come from** (D-128): pick 1 of 3 at the start of the run, then one at **every level-up**. Elites pay the most XP, so the next augment comes sooner: they're the risk you take for power. Nobody starts empty-handed. A typical run gives **3–4 augments** (the start plus 2–3 level-ups; bots, 2026-12-09); a run that dies early, 1–2.
-- **How offers are drawn:** all three from your directions, more often the ones you've invested most in. In about one offer in three, one slot comes from a direction you haven't touched. With no directions yet, all three are random.
-- **Built (D-117):**
-  - "Invested" = meta points spent in each direction (the trunk counts for none). A direction with twice the points comes up about twice as often; generic ("Any") augments weigh as much as your average direction.
-  - The screen reads as a reward: "A new run: pick an augment" or "Level 2! Pick an augment", 3 cards, each with its name, its direction (or "Any"), "New direction" when you have no points there, and one line. No skip. Several level-ups at once are picked one after another.
-  - No augment you already hold, and none for a skill you don't have (e.g. no Dash augment without Dash).
-  - The map's top line lists the ones you hold; the pick screen too.
-  - Seeded on their own stream, so reloading can't reroll an offer.
-  - Placeholders (`src/content/growth.ts`): Hardy (+5 Max HP), Heavy Boot (Kick +5; needs Kick), Thick Hide (Warrior, +5 Defense), Steady Guard (Warrior, Brace gives 1 Momentum), Keen Edge (Rogue, +10 Crit Damage), Light Dash (Rogue, Dash +5), Steady Aim (Archer, Arrow Shot +5), Overflow (Mage, kills give 1 Momentum), Deep Well (Mage, +1 Max Mana; needs Arcane Bolt).
+- **The design rule: each layer gives its own thing.** The tree is what you can do (skills, rules, their numbers); equipment is stats; **augments are the engine and the run.** Things only augments ever give:
+  - **Loadout slots:** +1 skill slot for this run, holding a skill you left at home.
+  - **Healing outside the fight:** after won fights, after elites, more at rests.
+  - **Economy:** more gold, more XP, cheaper shops, more from elites.
+  - **Resources at the start of a fight, and how fast they refill:** Momentum or Mana up from the first turn; Mana refilling faster.
+  - *(idea)* once-per-run saves, e.g. surviving a killing blow at 1 HP.
+  - Not augment-only: cooldowns and extra actions, which the tree can give too. Augments never give stats (equipment's job) or change a skill's numbers (the tree's).
+- **Strength:** each one is a real choice, stronger than a small node but below a big one.
+- **Where they come from** (D-138): **one at every level-up**, none at the start of a run. Levels are spaced so a full act gives **about 2** (bots, 2026-12-09: about 1.8 in a won run; a run lost early, 0–1); a full three-act run about 5–7, about 2 per act. Elites pay the most XP, so they bring the next one sooner.
+- **Offers** (D-138): 3 cards, a mix of general augments and augments for the directions you've put points in (one of each when both exist; the third weighted by points, general ones counting as your average direction). **Never one you can't use this run:** none for a resource no brought skill uses, none for a skill left at home, no extra slot with nothing left at home. Directions you haven't touched are never offered. Nothing you already hold.
+- **Built:**
+  - The screen reads as a reward: "Level 2! Pick an augment", 3 cards, each with its name, its direction (or "Any build") and one line. No skip. Several level-ups at once are picked one after another.
+  - The map's top line lists the ones you hold; the pick screen too. Seeded on their own stream, so reloading can't reroll an offer.
+  - Placeholders (`src/content/growth.ts`), no balance yet:
+    - General: **Spare Hand** (+1 skill slot for this run; names the skill it brings), **Field Dressing** (heal 12 after every won fight), **Campfire Cook** (rests heal twice as much), **Fat Purse** (fights pay 75% more gold), **Haggler** (shops a third cheaper), **Quick Study** (50% more XP).
+    - Warrior: **Battle Scars** (heal 35 after every elite you beat). Rogue: **Head Start** (every fight starts with full Momentum; needs Dash or Unleash). Archer: **Trophy Hunter** (elites pay double gold and XP). Mage: **Mana Spring** (Mana refills 2 a turn; needs Arcane Bolt).
 
 ## Levels
 
 - **Levels** (like League of Legends) stay, as the source of augments: each run starts at level 0, fights give XP, and **each level-up is an augment pick** (D-128). Stats come from equipment and potions, not levels.
 - **Built:**
   - Winning a fight pays XP and gold: fight 10 XP / 15 gold, elite 40 XP / 35 gold. The boss ends the run and pays nothing. A lost fight pays nothing.
-  - Level 0 → 1 needs 20 XP, then 30, 40, ... (+10 each); leftover XP carries over.
-  - The run map shows an XP bar: "Next augment: 12/20 XP".
+  - Level 1 needs 30 XP, then 50 more (level 2 at 80), then 70 more, ... (+20 each); leftover XP carries over (D-138).
+  - The run map shows an XP bar: "Next augment: 12/30 XP".
   - Numbers are knobs in `src/content/acts.ts` (rewards) and `src/content/growth.ts` (XP curve, augments, potions).
 
 ## Shop

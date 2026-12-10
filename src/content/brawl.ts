@@ -113,13 +113,7 @@ export const BUILDS: Build[] = [
 ];
 
 /** What augments do beyond stats (D-117): small, for one run. See src/content/growth.ts. */
-export const AUGMENT_BUILDS: Build[] = [
-  { id: 'aug-boot', name: 'Heavy Boot', text: 'Kick hits for 5 more.', skills: { kick: { add: { powerPercent: 50 } } } },
-  { id: 'aug-guard', name: 'Steady Guard', text: 'Bracing gives 1 Momentum.', triggers: [{ on: 'brace', do: [{ type: 'momentum', amount: 1 }] }] },
-  { id: 'aug-dash', name: 'Light Dash', text: 'Dash hits for 5 more.', skills: { dash: { add: { powerPercent: 50 } } } },
-  { id: 'aug-aim', name: 'Steady Aim', text: 'Arrow Shot hits for 5 more.', skills: { 'arrow shot': { add: { powerPercent: 50 } } } },
-  { id: 'aug-overflow', name: 'Overflow', text: 'Each kill gives 1 Momentum.', triggers: [{ on: 'kill', do: [{ type: 'momentum', amount: 1 }] }] },
-];
+export const AUGMENT_BUILDS: Build[] = [{ id: 'aug-spring', name: 'Mana Spring', text: 'Mana refills 2 a turn, not 1.', triggers: [{ on: 'turn', do: [{ type: 'mana', amount: 1 }] }] }];
 
 /**
  * The prototype's other powers. Off the tree (D-097): each will be split into small nodes. Kept so the
@@ -430,7 +424,7 @@ export const MASTERY_BUILDS: Build[] = BUILDS.flatMap((b) =>
 /** The skills a fight's mastered builds improve, to mark their buttons. */
 export const masteredSkills = (builds: Build[]) => new Set(builds.filter((b) => MASTERY_BUILDS.includes(b) && b.id.endsWith('+mastered')).flatMap((b) => Object.keys(b.skills ?? {})));
 
-export function createBrawl(fight: Fight, builds: Build[], hero: { hp: number; stats: Stats } = { hp: HERO_STATS.maxHp, stats: HERO_STATS }): Battle {
+export function createBrawl(fight: Fight, builds: Build[], hero: { hp: number; stats: Stats; momentum?: number } = { hp: HERO_STATS.maxHp, stats: HERO_STATS }): Battle {
   const added = builds.flatMap((b) => b.adds ?? []).sort((a, b) => ADDED.indexOf(a.id) - ADDED.indexOf(b.id));
   const skills = patchSkills([STEP, ...attacks(builds), ...added], builds);
   const you: UnitSpec = {
@@ -439,7 +433,7 @@ export function createBrawl(fight: Fight, builds: Build[], hero: { hp: number; s
     pos: hex(...fight.hero),
     hp: hero.hp,
     stats: hero.stats,
-    momentum: 4,
+    momentum: hero.momentum ?? 4,
     skills,
     triggers: [...INNATE, ...builds.flatMap((b) => b.triggers ?? [])],
   };

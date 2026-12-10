@@ -11,7 +11,7 @@ import { type Battle, type Obstacle, type Team, type TickEvent, type Unit, battl
 import { xpToNext } from './logic/growth.ts';
 import { type Hex, hexDistance } from './logic/hex.ts';
 import { hexKey } from './logic/path.ts';
-import { type Run, buyItem, buyPotion, currentRoom, enterRoom, finishFight, heroStats, leaveShop, newRun, nextPick, nextRooms, pickAugment, statsIfWorn, takeDrop } from './logic/run.ts';
+import { type Run, buyItem, priceOf, startMomentum, buyPotion, currentRoom, enterRoom, finishFight, heroStats, leaveShop, newRun, nextPick, nextRooms, pickAugment, statsIfWorn, takeDrop } from './logic/run.ts';
 import { type Character, type Tree, type TreeNode, canPick, canRefund, heroFrom, investment, isPicked, isReachable, lockPicks, makeTree, newCharacter, pick, refund, runPoints } from './logic/tree.ts';
 import { MAX_MOMENTUM } from './logic/triggers.ts';
 import { type Choice, type Outcome, choiceTile, enemiesDecide, legalChoices, preview, startChoices } from './logic/turn.ts';
@@ -44,7 +44,7 @@ const BOOM_FIRST_MS = 90;
 const SAVE_KEY = 'glint';
 const SEEN_KEY = 'glint-brawl-seen';
 /** Version 5 runs came from the power picker: they get the old basics (Kick, Dash, Brace, Unleash), which everyone had then. */
-const SAVE_VERSION = 9;
+const SAVE_VERSION = 10;
 /** The characters: each one a tree and its points, apart from the run save. */
 const CHARACTERS_KEY = 'glint-characters';
 const CHARACTERS_VERSION = 4;
@@ -240,7 +240,9 @@ function load(): void {
       if (r.state === 'levelUp') nextPick(r);
     }
     // Runs from before equipment (D-128): nothing worn, today's items.
-    if (data?.v >= 5 && data.v <= 8 && data.run) Object.assign(data.run, { equipment: {}, drop: null, growth: GROWTH });
+    if (data?.v >= 5 && data.v <= 8 && data.run) Object.assign(data.run, { equipment: {}, drop: null });
+    // Runs from before augments became the engine and the run (D-138): today's augments and XP curve; augments already picked stay.
+    if (data?.v >= 5 && data.v <= 9 && data.run) Object.assign(data.run, { growth: GROWTH, spare: data.run.spare ?? [] });
     else if (data?.v !== SAVE_VERSION) return;
     run = data.run;
     const fight = FIGHTS.find((f) => f.name === data.fight?.name);
@@ -254,7 +256,7 @@ function load(): void {
   }
 }
 
-function startFight(fight: Fight, builds: Build[], hero?: { hp: number; stats: Unit['stats'] }): void {
+function startFight(fight: Fight, builds: Build[], hero?: { hp: number; stats: Unit['stats']; momentum?: number }): void {
   remember(SEEN_KEY, '1');
   const battle = createBrawl(fight, builds, hero);
   enemiesDecide(battle);
@@ -281,7 +283,7 @@ function startRoomFight(): void {
   const r = run!;
   // Each brought major node not mastered yet carries its condition, counting toward mastery (D-125).
   const tracked = r.powers.filter((id) => masteryOf(id) && !isMastered(me(), id)).map(trackerId);
-  startFight(FIGHTS.find((f) => f.name === currentRoom(r)!.encounter)!, buildsOf([...r.powers, ...tracked]), { hp: r.hp, stats: heroStats(r) });
+  startFight(FIGHTS.find((f) => f.name === currentRoom(r)!.encounter)!, buildsOf([...r.powers, ...tracked]), { hp: r.hp, stats: heroStats(r), momentum: startMomentum(r) });
 }
 
 /** A run is over: it pays meta points (D-098, D-103). */
@@ -293,17 +295,22 @@ function payOut(r: Run, abandoned = false): string {
   return `+${points} point${points === 1 ? '' : 's'}`;
 }
 
+/** XP earned this run so far, across levels. */
+const totalXp = (r: Run) => Array.from({ length: r.level }, (_, l) => xpToNext(r.growth, l)).reduce((s, n) => s + n, r.xp);
+
 /** After the last blow: back to the run (map, level-up or its end), or to the menu after practice. */
 function endFight(): void {
   const { battle, hero, fight } = session!;
   const won = battleResult(battle) === 'won';
   session = null;
   if (run?.state === 'fight') {
-    const level = run.level;
-    const reward = run.act.rewards[currentRoom(run)!.type as 'fight'];
+    const { level, gold } = run;
+    const xp = totalXp(run);
     finishFight(run, won ? hero.hp : 0);
     const state = run.state as Run['state']; // changed by finishFight
-    note = won ? `Won ${fight.name}: +${reward.gold} gold, +${reward.xp} XP${run.level > level ? ', level up: a new augment!' : ''}` : '';
+    // What it actually paid, augments included (D-138).
+    const healed = run.hp - hero.hp;
+    note = won ? `Won ${fight.name}: +${run.gold - gold} gold, +${totalXp(run) - xp} XP${healed > 0 ? `, healed ${healed}` : ''}${run.level > level ? ', level up: a new augment!' : ''}` : '';
     if (state === 'lost') result = `Run over on floor ${currentRoom(run)!.floor + 1}: ${fight.name} beat you. ${payOut(run)}. ${blame}`;
     if (state === 'won') result = `Run cleared! The boss fell with ${run.hp} HP left in you. ${payOut(run)}.`;
     if (state === 'lost' || state === 'won') run = null;
@@ -747,12 +754,12 @@ function show(): void {
   if (r?.state === 'augment') {
     const stats = heroStats(r);
     const held = r.augments.length ? [`You have: ${r.augments.map((a) => a.name).join(', ')}.`] : [];
-    // The reward reads as one: the run's first, or a level-up's (D-128).
-    const title = r.path.length === 0 ? 'A new run: pick an augment' : `Level ${r.level - r.pendingAugments + 2}! Pick an augment`;
-    drawChoice(el('menu'), title, ['An augment is a boon for the rest of this run. Each level-up brings another: elites give the most XP.', `${r.hp}/${stats.maxHp} HP · Power ${stats.power} · Defense ${stats.defense}`, ...held],
+    // The reward reads as a level-up's (D-128, D-138).
+    const title = `Level ${r.level - r.pendingAugments + 2}! Pick an augment`;
+    drawChoice(el('menu'), title, ['An augment powers your run: slots, healing, gold, resources. It lasts until the run ends. Each level-up brings one; elites give the most XP.', `${r.hp}/${stats.maxHp} HP · ${r.gold} gold`, ...held],
       r.augmentOffer.map((a, i) => ({
         name: a.name,
-        note: [a.direction ?? 'Any', a.direction && !r.invested[a.direction] ? 'New direction' : '', a.text].filter(Boolean).join(' · '),
+        note: `${a.direction ?? 'Any build'} · ${a.text}`,
         onClick: () => betweenFights(() => pickAugment(r, i)),
       })));
   } else if (r?.state === 'loot') {
@@ -777,11 +784,11 @@ function show(): void {
       [
         ...r.growth.potions.map((p) => {
           const sold = !r.stock.includes(p.id);
-          return { name: p.name, note: `${p.modifiers.map(modifierText).join(', ')} · ${sold ? 'sold' : `${p.price} gold`}`, disabled: sold || r.gold < p.price, onClick: () => betweenFights(() => buyPotion(r, p.id)) };
+          return { name: p.name, note: `${p.modifiers.map(modifierText).join(', ')} · ${sold ? 'sold' : `${priceOf(r, p.price)} gold`}`, disabled: sold || r.gold < priceOf(r, p.price), onClick: () => betweenFights(() => buyPotion(r, p.id)) };
         }),
         ...items.map((i) => {
           const worn = r.equipment[i.slot];
-          return { name: `${i.name} (${i.slot})`, note: `${compareText(heroStats(r), statsIfWorn(r, i))}${worn ? ` · replaces ${worn.name}` : ''} · ${i.price} gold`, disabled: r.gold < i.price, onClick: () => betweenFights(() => buyItem(r, i.id)) };
+          return { name: `${i.name} (${i.slot})`, note: `${compareText(heroStats(r), statsIfWorn(r, i))}${worn ? ` · replaces ${worn.name}` : ''} · ${priceOf(r, i.price)} gold`, disabled: r.gold < priceOf(r, i.price), onClick: () => betweenFights(() => buyItem(r, i.id)) };
         }),
       ],
       { name: 'Leave', note: '', onClick: () => betweenFights(() => leaveShop(r)) },
@@ -1015,7 +1022,9 @@ function openMenu(): void {
       lockPicks(c);
       saveCharacters();
       const { stats } = heroFrom(TREE, c, HERO_STATS);
-      run = newRun(ACT_1, GROWTH, Date.now() >>> 0, stats, bringing(c), investment(TREE, c));
+      // Skills left at home: what a Spare Hand augment can bring along (D-138).
+      const home = owned(c).filter((b) => isActive(b) && !bringing(c).includes(b.id)).map((b) => ({ id: b.id, name: b.name }));
+      run = newRun(ACT_1, GROWTH, Date.now() >>> 0, stats, bringing(c), investment(TREE, c), home);
       session = null;
       result = null;
       note = '';
