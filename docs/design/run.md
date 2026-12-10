@@ -77,7 +77,7 @@ How the steps work:
   | 8-10 | 4 | +20 | +40 |
 
   Abandoning a run pays only its rooms. Since depths unlock only by winning, there's no jumping deep just to die for more points per room. Not planned yet: the colour palette for a first clear, bosses with a second phase, elite traits that need new mechanics.
-- **How strong nodes can be:** an empty tree should win about half its runs at depth 1, and a mature one (about 8 major nodes) about half at depth 8. So a major node with the minor ones around it is worth about one depth. The last two are for skill and lucky augments.
+- **How strong nodes can be** (D-155): an empty tree should win about half its runs at depth 1, and **opening about 3 major nodes, with the minor nodes around them, lets a character clear about one more depth.** Use this when pricing and designing directions. The last depths are for skill and lucky augments.
 
 ## Augments
 

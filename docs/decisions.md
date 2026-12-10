@@ -80,7 +80,7 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 - D-087 · 2026-12-08 · Attacks are a skill list; modifiers go by tag · Active (the prototype's weapons and Mines superseded by D-097; every weapon always available superseded by D-127: one free attack, further weapons take a skill slot)
 - D-088 · 2026-12-08 · The brawl becomes the main game · Active
 - D-089 · 2026-12-08 · The player chooses each run's difficulty · Active (how the steps work: D-090; choosing among unlocked depths only: D-102)
-- D-090 · 2026-12-08 · Ten depths; only won runs pay, except at depth 1 · Active (all depths open from the start, and lost runs paying only at depth 1, superseded by D-102; the rule list superseded by D-144)
+- D-090 · 2026-12-08 · Ten depths; only won runs pay, except at depth 1 · Active (all depths open from the start, and lost runs paying only at depth 1, superseded by D-102; the rule list superseded by D-144; a major node per depth superseded by D-155)
 - D-091 · 2026-12-08 · Hosting on Cloudflare Pages from a stable branch · Active
 - D-092 · 2026-12-08 · The brawl is the game; the old combat is gone · Active (powers picked before a run superseded by D-096)
 - D-094 · 2026-12-09 · Results only on request; HP costs behind a learning aid · Active
@@ -143,6 +143,7 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 - D-152 · 2026-12-10 · Depths 5-10 built; depth 6 covers the Duelist's lunge · Active (depths 5, 6 and 8 superseded by D-154)
 - D-153 · 2026-12-10 · Acts 2-3: the plan, and v0.4.0 = depths + acts · Active
 - D-154 · 2026-12-10 · Every depth rule is felt in every run; "Enemies come upgraded" · Active
+- D-155 · 2026-12-10 · Strength guide: about 3 major nodes per depth · Active
 
 ## Superseded and dropped
 

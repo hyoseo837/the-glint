@@ -59,7 +59,7 @@ Placeholders; names and details will change (D-096): **Warrior, Rogue, Archer, M
   - Mage: ranged area damage, high damage, low defense.
   - Engineer: placing things (traps, barricades, turrets, or summons). Whether this stays one direction is undecided.
 - A mature character is a main + sub mix (e.g. Warrior 4 / Cleric 2), like dual Pokémon types. Mixing multiplies variety without adding more classes. Any mix means two separate paths from the trunk; neighbours are only closer on screen.
-- **How strong nodes can be:** a big node with the small ones around it is worth about one depth (`run.md`).
+- **How strong nodes can be** (D-155): about 3 big nodes with the small ones around them are worth about one more depth cleared (`run.md`). Use it when pricing and designing directions.
 
 ## Ideas tried
 
@@ -86,7 +86,11 @@ Placeholders; names and details will change (D-096): **Warrior, Rogue, Archer, M
 
 - Anything picked since the last run can be taken back for free until the next run starts. After that it's permanent.
 - **No paid removal** (D-147): free take-backs until the next run, and starting a new character, are the only ways to change a build; picks stay permanent.
-- *(idea)* A cap on picked nodes (cap-raising nodes must not become a detour everyone takes). Node mastery is decided (below, D-123).
+- Open until the tree has real content and the pace is known (the tree will be very large, so in practice time may be the cap anyway):
+  - *(idea)* A cap on the points a character can spend, so it can't have everything (cap-raising nodes must not become a detour everyone takes).
+  - *(idea)* Endless growth: a build should never feel finished, e.g. small endless growth after the main tree, matched by depths beyond 10.
+  - *(idea)* Mutually exclusive strong nodes far from the root: pick one of a few in a region, for identity without capping the total. Never lock whole routes. Could be tried in one region during the Rogue design.
+- Node mastery is decided (below, D-123).
 
 ## Account identity
 
