@@ -27,6 +27,10 @@ Collected from the design docs. When one is answered, update the relevant design
 
 **1. Difficulty depths** (D-089, D-090, D-102; the rules are drafted in `design/run.md` → Difficulty, not built). *Status 2026-12-10: the planner is drafting the plan; waiting for the user's approval before coding.* **Plan first** with the `planner` subagent and show the user before building: choosing a depth in the lobby, unlocking by winning, one rule per depth, deeper rooms paying more, a first-clear bonus.
 
+**Docs housekeeping** (the user, 2026-12-10; after the depths step or whenever a subagent is free, on the current feature branch):
+- *a. Split `decisions.md`:* it becomes a one-line index (number, date, title, status, file); full entries move verbatim into `docs/decisions/` in files of 50 (`001-050.md`, ...); new decisions go into the latest file plus an index line (update the `record-decision` skill); CLAUDE.md rule: never read decision files whole, find the number in the index or grep.
+- *b. Stale-content pass:* every doc describes only today's game; remove the old windup combat (Haste, windups, swift actions, interrupt keywords, postures, the old `battle.ts`) from all docs, glossary keeps only terms in use. Check `src` for old-combat code the game no longer uses: list it, remove it with a coding subagent; anything still used stays and gets documented as it works today. Report what changed and what was removed.
+
 **2. Acts 2-3** (after depths): more acts from the same map generator, about 30 minutes each (`design/run.md`). Then re-apply the target pace to prices (D-126) and check about 2 augments per act (D-138).
 
 **Waiting on content or a playtest** (not scheduled; each larger one is planned with the `planner` first):
