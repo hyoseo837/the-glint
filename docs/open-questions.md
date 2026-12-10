@@ -36,32 +36,35 @@ Collected from the design docs. When one is answered, update the relevant design
 **4. The Rogue direction** (D-148; after acts 2-3): the first direction designed properly in the content phase. It already has the Dash chain and Momentum, and it answers the fast-character and back-attack questions (below). Plan first.
 
 **Waiting on content or a playtest** (not scheduled; each larger one is planned with the `planner` first):
-- **The meta tree's content.** Open, to ask: the real content per direction, built from small nodes (each of the prototype's powers split into several); the final direction names *(idea: folklore names, D-103)*; whether Engineer and Summoner stay one direction; Unleash's redesign as a Momentum spender; whether the old wide kick comes back as a node *(idea)*; whether the first fight should teach each new skill when it's picked; whether a new character's first runs feel motivating or punishing; character slots (a New character button); a spending cap, endless growth, or mutually exclusive strong nodes far from the root *(ideas, `progression.md` → Changing your mind; decide once the tree has content and the pace is known)*; how a "fast character" is expressed *(idea, for Rogue: occasionally skipping the enemies' turn, acting twice)*.
+- **The meta tree's content.** Open, to ask: the real content per direction, built from small nodes (each of the prototype's powers split into several); the final direction names *(idea: folklore names, D-103)*; whether Engineer and Summoner stay one direction; Unleash's redesign as a Momentum spender; whether the old wide kick comes back as a node *(idea)*; whether the first fight should teach each new skill when it's picked; whether a new character's first runs feel motivating or punishing; character slots (a New character button); a spending cap, endless growth, or mutually exclusive strong nodes far from the root *(ideas, `progression.md` → Changing your mind; decide once the tree has content and the pace is known)*; how a "fast character" is expressed *(four ideas in `progression.md` → Ideas for the directions, prototyped during the Rogue work)*; buff skills like Slay the Spire's Powers *(idea, same place)*.
   - In the code: nodes are data in `src/content/tree.ts` (kind, parents (inward neighbours), direction (none: trunk), cost, modifiers or a build); keyword terms in `src/content/keywords.ts`; positions in `src/content/treeLayout.ts`; what a node does in a fight is a `Build` in `src/content/brawl.ts` (`weapon`, `adds`, `skills` patches with `add` for small steps, `modifies` by tag, `triggers`, `mastery`). Rules in `src/logic/tree.ts`; `treeProblems` checks a tree (a big node must have mastery). Run `npm test` after adding nodes.
 - **Mastery:** a mastery for every other skill node (Dash, Brace, Bow, Pierce, Bow aim, Reaper), drawn small until then; do the goals fill at a good pace?
 - **Augments** (D-138): **revisit the list, especially the direction augments, after each direction's tree is designed:** a direction's augments should help that direction's engine; today's are placeholders that only prove the system. Also open: once-per-run saves *(idea)*.
 - **Equipment** (D-128, D-130): real items, and whether runs got too hard (below).
-- **More enemy kinds** (D-118 to D-122 built, placeholder looks). Open: on a phone held upright the board is small and enemy markers are hard to read; elite traits for depths; when the first real boss comes; a bomber that explodes on death *(idea)*.
+- **More enemy kinds** (D-118 to D-122 built, placeholder looks). Open: on a phone held upright the board is small and enemy markers are hard to read; when the first real boss comes; a bomber that explodes on death *(idea)*.
   - In the code: the `add-content` skill lists every place a new enemy touches (`Kind`, `ENEMIES`, `ENEMY_TEXT` in `src/content/brawl.ts`; `LOOK` in `src/render/brawlView.ts`; `enemyStrike` in `src/render/brawlMotion.ts`; AI flags `flanks`/`closesIn` in `src/logic/ai.ts`). Enemy attacks are `hit` effects with a tile pattern, which is what the danger tiles, badges and enemy hover show. New fights go in `FIGHTS` with a `tier`; check them with the bots (`run-sim`).
 - **Loadout** *(idea)*: nodes that add slots (every build would take them, the same worry as a node cap).
 - Later (the user decides): event rooms (postponed near the end); the rest of the stat design (enemy resistances, `design/stats.md`); more combat rules (frozen and other statuses, obstacles that can be created).
 
 ## Open questions
 
-- Battle UI: should the learning aid (HP costs on every tile) stay off by default? Revisit after more playtests (D-094). Playtest 2026-12-09: with results hidden until asked for, working out the damage yourself is fun, and it's clear why you died. Off stays the default for now.
+Each is tagged: **director, now** (the user can answer today; a recommended answer is given), **when building X** (decided as part of that work), or **playtest** (the user's play decides).
 
-- Combat: friendly fire (e.g. a keyword for hits that hurt everyone)?
-- Combat: can obstacles be created (e.g. an engineer's barricade)? Kegs can already be destroyed.
-- Depths: depth 10 is clearly harder for a casual player (a strong Dash tree wins 7% instead of 33%) but barely for a careful one (87% instead of 93%). Placeholder; the user's playtest decides.
-- Combat: should a status add up when reapplied, instead of refreshing (today: the longest duration and highest potency win)?
-- Tree screen, visual design for later: the faint coloured slice behind each direction stays for now, but the user isn't fond of it (D-111).
-- *(idea, tried and removed, D-105)* Border zones between neighbouring directions; removed because they push everyone to the same blends. May fit once the tree has many more nodes.
-- Run: is HP the right pressure across 10 rooms (hero has 100 HP, heal rooms give 30%)? Other heal sources (after fights, potions)?
-- *(idea)* Ten depths for now; with a large tree there may be more later.
-- Progression: what do extra points do once a character is capped (if there's a cap; see the endless-growth idea in `progression.md`)?
-- Stats: there's no speed stat. When the tree is designed, how is a "fast character" expressed? *(idea)* For Rogue: occasionally skip the enemies' turn (act twice), as the way to express a fast character.
-- Stats: should Healing Bonus also boost heal rooms (today it only boosts the unit's own healing, i.e. Lifesteal)?
-- Stats: back attacks use the action's direction; should wide or sideways patterns judge each tile instead?
-- Stats, for when the tree's content is filled in: crits come from back attacks, dazed targets and targets winding up (`stats.md`). Planned redesign: back attacks become a separate bonus, and crits come only from statuses such as Dazed (or a new Vulnerable). Code unchanged until then.
-- Run: are item sizes right (+4 Power is +40% damage at Power 10, against +15 Max HP)?
-- Run: harder since equipment replaced the level-up stat bonuses (D-128, D-130). Bots, 60 runs, casual / careful: trunk 2% / 18% (was 0% / 33% before D-128), + Dash 3% / 88% (13% / 93%), + Bow 10% / 75% (22% / 85%), + Arcane Bolt 13% / 90% (35% / 97%). Bots fill about 1 of 3 gear slots a run (casual bots under 1). The user said not to balance placeholders yet: their playtest decides (e.g. more gold, cheaper items, or a drop from every elite and the boss path).
+**Director, now:**
+- Stats: should Healing Bonus also boost rests? *Recommended: no.* It stays the unit's own healing (Lifesteal, heal triggers); healing outside fights belongs to augments (D-138) and rests are part of the run's economy, which depth 2 already tunes.
+- Stats: back attacks judge a hit by its direction; radial hits (Unleash, the Sentry) already judge each victim by where it stands. Should cones and arcs judge each victim too? *Recommended: yes,* one rule for every wide pattern, so a sweep that reaches around an enemy's back crits it.
+- Tree screen: the faint coloured slice behind each direction (D-111), which you're not fond of. *Recommended: remove it now* and let each direction's node colour carry it until the tree gets art.
+
+**When building X:**
+- Block (D-157): the hero's placeholder (Brace or a separate skill) and whether a Block depth rule replaces depth 9: from the Block plan.
+- Rogue: crits are back attacks, dazed targets and targets winding up (`stats.md`); planned redesign: back attacks become a separate bonus, crits come only from statuses such as Dazed (or a new Vulnerable). The fast character (`progression.md` → Ideas for the directions).
+- Directions (natures, D-159): should a status add up when reapplied instead of refreshing (today the longest duration and highest potency win), e.g. Bleed from Sharp attacks?
+- Directions (Engineer, explosives): friendly fire, e.g. a keyword for hits that hurt everyone; obstacles that can be created (a barricade). Kegs can already be destroyed.
+- The tree's content and pace: what extra points do once a character is capped, if there's a cap (the spending-cap and endless-growth ideas in `progression.md`).
+- Real items: are item sizes right (+4 Power is +40% damage at Power 10, against +15 Max HP)?
+
+**Playtest:**
+- Depths: after the rule rework (D-154), is depth 10 hard enough for a careful player? (Before it: a strong Dash tree won 87% at depth 10 against 93% at depth 1.)
+- Acts: is HP the right pressure across three acts (100 HP, rests heal 30%, a full heal between acts)?
+- Runs got harder when equipment replaced the level-up stat bonuses (D-128, D-130); bots fill about 1 of 3 gear slots a run. Not balanced yet: more gold, cheaper items, or more drops?
+- The learning aid (HP costs on every tile) stays off by default (D-094); keep watching that working out the damage yourself stays fun.
