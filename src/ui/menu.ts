@@ -26,8 +26,13 @@ export interface MenuState {
   onSkipIntro: () => void;
   /** What the character brings into a run (D-124): its free attack and its skills. Null: nothing to choose. */
   loadout: { view: LoadoutView; note: string } | null;
+  /** The depth picked in the lobby, or the run's (D-144), and its rules, earlier depths' included. */
+  depth: { n: number; rules: string[] };
+  /** The lobby's depth buttons, one per depth: their small text, and whether they're locked. */
+  depths: { note: string; locked: boolean }[];
+  onDepth: (n: number) => void;
   /** Test tools, behind ?dev in the address. */
-  dev: { onReset: () => void; onPoints: () => void; onStress: () => void } | null;
+  dev: { onDepths: () => void; onReset: () => void; onPoints: () => void; onStress: () => void } | null;
 }
 
 export interface Option {
@@ -117,6 +122,9 @@ export function drawMenu(root: HTMLElement, s: MenuState): void {
     return;
   }
 
+  const rules = make('ul');
+  rules.append(...s.depth.rules.map((r) => make('li', r)));
+
   if (s.result) page.append(make('h2', s.result));
   page.append(make('p', s.character));
   if (s.run) {
@@ -126,9 +134,12 @@ export function drawMenu(root: HTMLElement, s: MenuState): void {
       button({ name: 'Abandon the run', note: '', className: 'plain', onClick: s.onAbandon }),
     );
     if (s.loadout) fold(`Loadout: ${s.loadout.note}`, false).append(drawLoadout(s.loadout.view));
+    fold(`Depth ${s.depth.n} rules`, false).append(rules);
   } else {
     if (s.practice) page.append(button({ name: `Back to ${s.practice}`, note: '', className: 'big', onClick: s.onBack }));
     page.append(
+      Object.assign(row(s.depths.map((d, i) => ({ name: `Depth ${i + 1}`, note: d.note, disabled: d.locked, pressed: s.depth.n === i + 1, onClick: () => s.onDepth(i + 1) }))), { className: 'row depths' }),
+      rules,
       button({ name: 'Start a run', note: 'one act: fights, elites, shops and rests, then the boss', className: 'big', onClick: s.onStartRun }),
       row([{ name: 'Tree', note: 'spend points on nodes: your character', onClick: s.onTree }]),
     );
@@ -164,6 +175,7 @@ export function drawMenu(root: HTMLElement, s: MenuState): void {
   if (s.dev) {
     const dev = fold('Test tools', false);
     dev.append(row([
+      { name: 'Open all depths', note: 'every depth can be picked', onClick: s.dev.onDepths },
       { name: 'Reset the character', note: 'a fresh tree with 20 points', onClick: s.dev.onReset },
       { name: '+20 points', note: 'for the current character, keeping its tree', onClick: s.dev.onPoints },
       { name: 'Thousand-node tree', note: 'a made-up tree for the scale check; picks there are not saved', onClick: s.dev.onStress },

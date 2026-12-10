@@ -22,6 +22,8 @@ export interface ActConfig {
   weights: Partial<Record<'fight' | 'elite' | 'heal' | 'shop', number>>;
   /** A heal room restores this share of max HP (rounded up). */
   healFraction: number;
+  /** Items a shop sells besides its potions; 2 if unset (runs saved before depths have none). */
+  shopItems?: number;
   /** Encounter names to draw from for each fight tier. */
   encounters: Record<FightTier, string[]>;
   /** The floors (counted from 1, both ends included) an encounter can be met on; unlisted: any floor (D-106). */
@@ -44,7 +46,10 @@ export interface Room {
 }
 
 export interface Run {
+  /** The act as built at the run's depth, saved whole, so a run keeps its rules. */
   act: ActConfig;
+  /** The depth picked for the run (D-144); its rules are already in `act`. */
+  depth: number;
   growth: GrowthConfig;
   /** Everything random in the run comes from it, so a saved run plays on the same. */
   seed: number;
@@ -148,9 +153,10 @@ function roomType(rng: Rng, act: ActConfig, floor: number): Exclude<RoomType, 'b
   return pickWeighted(rng, act.weights);
 }
 
-export function newRun(act: ActConfig, growth: GrowthConfig, seed: number, heroBase: Stats, powers: string[] = [], invested: Record<string, number> = {}, spare: Run['spare'] = []): Run {
+export function newRun(act: ActConfig, growth: GrowthConfig, seed: number, heroBase: Stats, powers: string[] = [], invested: Record<string, number> = {}, spare: Run['spare'] = [], depth = 1): Run {
   const run: Run = {
     act,
+    depth,
     growth,
     seed,
     powers,
@@ -220,8 +226,8 @@ export function enterRoom(run: Run, id: number): void {
   const maxHp = heroStats(run).maxHp;
   if (room.type === 'heal') run.hp = Math.min(maxHp, run.hp + Math.ceil((maxHp * run.act.healFraction * (100 + perk(run, 'restPercent'))) / 100));
   else if (room.type === 'shop') {
-    // Potions, and 2 random items (D-128), seeded so a reload sells the same.
-    run.stock = [...run.growth.potions.map((p) => p.id), ...rollItems(run, 2000, 2).map((i) => i.id)];
+    // Potions, and 2 random items (D-128; fewer at some depths), seeded so a reload sells the same.
+    run.stock = [...run.growth.potions.map((p) => p.id), ...rollItems(run, 2000, run.act.shopItems ?? 2).map((i) => i.id)];
     run.state = 'shop';
   } else run.state = 'fight';
 }

@@ -2,6 +2,7 @@
 
 import { Application, Container } from 'pixi.js';
 import { ACT_1 } from './content/acts.ts';
+import { DEPTHS, depthAct, depthRules } from './content/depths.ts';
 import { BUILDS, type Build, FIGHTS, type Fight, HERO_ID, HERO_STATS, AUGMENT_BUILDS, ATTACK_TEXT, MASTERY_BUILDS, PUNCH_BUILD, RETIRED_BUILDS, SLOTS, attackLines, brought, createBrawl, defaultLoadout, isActive, masteredId, masteredSkills, patchSkills, placeCard, titleCase, trackerId } from './content/brawl.ts';
 import { GROWTH } from './content/growth.ts';
 import { NODES, TREE } from './content/tree.ts';
@@ -12,7 +13,7 @@ import { xpToNext } from './logic/growth.ts';
 import { type Hex, hexDistance } from './logic/hex.ts';
 import { hexKey } from './logic/path.ts';
 import { type Run, buyItem, priceOf, startMomentum, buyPotion, currentRoom, enterRoom, finishFight, heroStats, leaveShop, newRun, nextPick, nextRooms, pickAugment, statsIfWorn, takeDrop } from './logic/run.ts';
-import { type Character, type Tree, type TreeNode, canPick, canRefund, heroFrom, investment, isPicked, isReachable, lockPicks, makeTree, newCharacter, pick, refund, runPoints } from './logic/tree.ts';
+import { type Character, type Tree, type TreeNode, canPick, canRefund, clearDepth, heroFrom, investment, isPicked, isReachable, lockPicks, makeTree, newCharacter, openDepth, pick, refund, runPoints } from './logic/tree.ts';
 import { MAX_MOMENTUM } from './logic/triggers.ts';
 import { type Choice, type Outcome, choiceTile, enemiesDecide, legalChoices, preview, startChoices } from './logic/turn.ts';
 import { boom, enemyStrike, heroStrike, impact, masteredBurst } from './render/brawlMotion.ts';
@@ -44,10 +45,10 @@ const BOOM_FIRST_MS = 90;
 const SAVE_KEY = 'glint';
 const SEEN_KEY = 'glint-brawl-seen';
 /** Version 5 runs came from the power picker: they get the old basics (Kick, Dash, Brace, Unleash), which everyone had then. */
-const SAVE_VERSION = 10;
+const SAVE_VERSION = 11;
 /** The characters: each one a tree and its points, apart from the run save. */
 const CHARACTERS_KEY = 'glint-characters';
-const CHARACTERS_VERSION = 4;
+const CHARACTERS_VERSION = 5;
 /** Version 1 characters grew on the old trunk (D-096), whose links are gone: every pick is paid back, at its old cost. */
 const V1_COST = (id: string) => (['bow', 'pierce', 'reaper'].includes(id) ? 5 : 2);
 /** Test tools (20 points to start, a reset, the thousand-node tree) when the address has ?dev. */
@@ -221,6 +222,8 @@ function load(): void {
     if (saved?.v === 1 || saved?.v === 2) for (const c of saved.list as Character[]) Object.assign(c, defaultLoadout(owned(c)));
     // Before mastery (D-125): no progress yet.
     if (saved?.v >= 1 && saved.v <= 3) for (const c of saved.list as Character[]) c.mastery = {};
+    // Before depths (D-144): nothing cleared, depth 1.
+    if (saved?.v >= 1 && saved.v <= 4) for (const c of saved.list as Character[]) Object.assign(c, { cleared: 0, depth: 1 });
     if (saved?.v >= 1 && saved.v <= CHARACTERS_VERSION) characters = { ...saved, v: CHARACTERS_VERSION };
   } catch {
     // unreadable: a fresh character
@@ -243,7 +246,9 @@ function load(): void {
     if (data?.v >= 5 && data.v <= 8 && data.run) Object.assign(data.run, { equipment: {}, drop: null });
     // Runs from before augments became the engine and the run (D-138): today's augments and XP curve; augments already picked stay.
     if (data?.v >= 5 && data.v <= 9 && data.run) Object.assign(data.run, { growth: GROWTH, spare: data.run.spare ?? [] });
-    else if (data?.v !== SAVE_VERSION) return;
+    else if (data?.v !== SAVE_VERSION && data?.v !== 10) return;
+    // Runs from before depths (D-144): depth 1, today's game (a saved act without `shopItems` sells 2).
+    if (data.v < SAVE_VERSION && data.run) data.run.depth = 1;
     run = data.run;
     const fight = FIGHTS.find((f) => f.name === data.fight?.name);
     if (!fight) return;
@@ -286,13 +291,14 @@ function startRoomFight(): void {
   startFight(FIGHTS.find((f) => f.name === currentRoom(r)!.encounter)!, buildsOf([...r.powers, ...tracked]), { hp: r.hp, stats: heroStats(r), momentum: startMomentum(r) });
 }
 
-/** A run is over: it pays meta points (D-098, D-103). */
+/** A run is over: it pays meta points (D-098, D-103), and a win opens the next depth (D-144). */
 function payOut(r: Run, abandoned = false): string {
   const points = runPoints(r, abandoned);
   me().points += points;
+  const opened = clearDepth(me(), r) && r.depth < DEPTHS.length;
   // ponytail: the characters are saved before the run is cleared, so closing the page in between could pay twice; one key for both if it matters.
   saveCharacters();
-  return `+${points} point${points === 1 ? '' : 's'}`;
+  return `+${points} point${points === 1 ? '' : 's'}${opened ? `. Depth ${r.depth + 1} is open` : ''}`;
 }
 
 /** XP earned this run so far, across levels. */
@@ -604,7 +610,7 @@ function renderMap(): void {
   const potions = r.potions.map((a) => `${a.potion.name} (${a.fightsLeft})`);
   // The room key goes last: on a narrow screen it's the part that can be cut off.
   const augments = r.augments.length ? [`Augments: ${r.augments.map((a) => a.name).join(', ')}`] : [];
-  el('info').textContent = [note, `Level ${r.level + 1}`, `${r.gold} gold`, ...potions, ...augments, note ? '' : 'Rooms: F fight, E elite, H rest, S shop, B boss'].filter(Boolean).join(' · ');
+  el('info').textContent = [`Depth ${r.depth}`, note, `Level ${r.level + 1}`, `${r.gold} gold`, ...potions, ...augments, note ? '' : 'Rooms: F fight, E elite, H rest, S shop, B boss'].filter(Boolean).join(' · ');
   el('coach').hidden = true;
 }
 
@@ -1003,6 +1009,8 @@ function openMenu(): void {
   closeTree();
   const r = run;
   const c = me();
+  const open = openDepth(c, DEPTHS.length);
+  const depth = r?.depth ?? Math.min(c.depth, open);
   drawMenu(el('menu'), {
     newcomer: !recall(SEEN_KEY) && !r && !session,
     result,
@@ -1010,6 +1018,13 @@ function openMenu(): void {
     practice: !r && session ? session.fight.name : null,
     character: `Character 1 · ${c.points} point${c.points === 1 ? '' : 's'} · ${c.picked.length} node${c.picked.length === 1 ? '' : 's'}`,
     loadout: loadoutMenu(c, !!r),
+    depth: { n: depth, rules: depthRules(depth) },
+    depths: DEPTHS.map((_, i) => ({ note: i < c.cleared ? 'cleared' : i < open ? 'open' : `win depth ${i} first`, locked: i >= open })),
+    onDepth: (n) => {
+      c.depth = n;
+      saveCharacters();
+      openMenu();
+    },
     numbers,
     onNumbers: () => {
       numbers = !numbers;
@@ -1024,7 +1039,7 @@ function openMenu(): void {
       const { stats } = heroFrom(TREE, c, HERO_STATS);
       // Skills left at home: what a Spare Hand augment can bring along (D-138).
       const home = owned(c).filter((b) => isActive(b) && !bringing(c).includes(b.id)).map((b) => ({ id: b.id, name: b.name }));
-      run = newRun(ACT_1, GROWTH, Date.now() >>> 0, stats, bringing(c), investment(TREE, c), home);
+      run = newRun(depthAct(depth), GROWTH, Date.now() >>> 0, stats, bringing(c), investment(TREE, c), home, depth);
       session = null;
       result = null;
       note = '';
@@ -1051,6 +1066,11 @@ function openMenu(): void {
     },
     dev: DEV
       ? {
+          onDepths: () => {
+            c.cleared = Math.max(c.cleared, DEPTHS.length - 1);
+            saveCharacters();
+            openMenu();
+          },
           onReset: () => {
             if (!confirm('Reset the character? Its tree and points are gone.')) return;
             characters.list = characters.list.map((x) => (x.id === c.id ? newCharacter(c.id, 20) : x));

@@ -42,9 +42,23 @@ export interface Character {
   loadout: (string | null)[];
   /** Progress toward each major node's mastery, by node id, across runs (D-125). Mastered at its goal. */
   mastery: Record<string, number>;
+  /** The deepest depth won, 0 = none (D-144). */
+  cleared: number;
+  /** The depth picked last: the lobby's default. */
+  depth: number;
 }
 
-export const newCharacter = (id: string, points = 0): Character => ({ id, points, picked: [], fresh: [], attack: null, loadout: [], mastery: {} });
+export const newCharacter = (id: string, points = 0): Character => ({ id, points, picked: [], fresh: [], attack: null, loadout: [], mastery: {}, cleared: 0, depth: 1 });
+
+/** The deepest depth the character can pick, out of `depths`: one past the deepest won (D-102). */
+export const openDepth = (c: Character, depths: number) => Math.min(c.cleared + 1, depths);
+
+/** A won run clears its depth; the first win at a depth opens the next. True on a first clear. */
+export function clearDepth(c: Character, run: Run): boolean {
+  if (run.state !== 'won' || run.depth <= c.cleared) return false;
+  c.cleared = run.depth;
+  return true;
+}
 
 export function rootOf(tree: Tree): TreeNode {
   for (const n of tree.values()) if (n.kind === 'root') return n;
