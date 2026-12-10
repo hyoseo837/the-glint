@@ -141,7 +141,7 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 - D-150 · 2026-12-10 · Old-combat leftovers removed; the docs describe only today's game · Active
 - D-151 · 2026-12-10 · After a first clear, the lobby picks the new depth; depth 6 reworded · Active (the note on the Duelist's lunge corrected by D-152)
 - D-152 · 2026-12-10 · Depths 5-10 built; depth 6 covers the Duelist's lunge · Active (depths 5, 6 and 8 superseded by D-154)
-- D-153 · 2026-12-10 · Acts 2-3: the plan, and v0.4.0 = depths + acts · Active
+- D-153 · 2026-12-10 · Acts 2-3: the plan, and v0.4.0 = depths + acts · Active (acts 2-3's own content and look superseded by D-169)
 - D-154 · 2026-12-10 · Every depth rule is felt in every run; "Enemies come upgraded" · Active
 - D-155 · 2026-12-10 · Strength guide: about 3 major nodes per depth · Active
 - D-156 · 2026-12-10 · Depth rework details: two spares, depths 3 and 10 kept, the hero never dazed by a push · Active
@@ -157,6 +157,7 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 - D-166 · 2026-12-10 · Block built: how it works · Active
 - D-167 · 2026-12-10 · The systems phase: check that it works, not how it feels · Active
 - D-168 · 2026-12-10 · Token diet: models, fewer re-checks, shorter docs · Active
+- D-169 · 2026-12-10 · Phases; acts 2-3 are systems only · Active
 
 ## Superseded and dropped
 

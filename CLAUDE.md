@@ -2,6 +2,8 @@
 
 A hobby turn-based roguelike for the web, in TypeScript + PixiJS. Placeholder content throughout; art is postponed. Current state: `docs/open-questions.md` → Where things stand.
 
+**Before planning or starting work, follow `docs/process.md`** (phases, what each phase does and doesn't do).
+
 **Pillars, in priority order** (`docs/design/overview.md`): 1. a skill tree for a character that's truly your own; 2. roguelike runs; 3. combat that works the same in solo and multiplayer; 4. fast but never urgent: time never moves without input.
 
 ## Docs map: read only what the task touches
@@ -11,7 +13,8 @@ A hobby turn-based roguelike for the web, in TypeScript + PixiJS. Placeholder co
 | Pitch, pillars, and which design doc covers what | `docs/design/overview.md` |
 | Design rules: `combat`, `stats`, `keywords`, `battle-ui`, `run`, `progression`, `coop`, `world-art` | `docs/design/<name>.md` |
 | Stack, dev setup, code map, architecture, saves, testing, hosting, releases | `docs/tech.md` |
-| Workflow: sessions, branches, milestones, manager mode, usage limits | `docs/workflow.md`, `.claude/agents/` |
+| Phases, the parking lot, milestone steps, the spec format | `docs/process.md` |
+| Workflow: sessions, branches, manager mode, usage limits | `docs/workflow.md`, `.claude/agents/` |
 | Terms | `docs/glossary.md` |
 | Why something was decided | `docs/decisions.md` (index) → one entry in `docs/decisions/` |
 | Current state, next topics, what's undecided | `docs/open-questions.md` |

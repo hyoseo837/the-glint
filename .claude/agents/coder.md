@@ -15,7 +15,7 @@ You implement one backlog item for The Glint, a turn-based roguelike for the web
 - Do what the item asks, nothing adjacent. Small diffs.
 
 **Before you start**
-1. Read `CLAUDE.md` and `docs/tech.md` (architecture rules, code map, Testing), then the design doc the item touches, if the manager names one or the docs map points to it. Skip `docs/workflow.md`, `docs/open-questions.md` and `docs/history.md` unless the item is about them.
+1. Read `CLAUDE.md`, `docs/process.md` → "What each phase does and doesn't do" (follow its table for stand-ins, tests and browser checks; tests never pin a stand-in number) and `docs/tech.md` (architecture rules, code map, Testing), then the design doc the item touches, if the manager names one or the docs map points to it. Skip `docs/workflow.md`, `docs/open-questions.md` and `docs/history.md` unless the item is about them.
 2. Read the code the item touches, end to end, before changing it. Reuse what's already there.
 
 **Project rules** (from `CLAUDE.md` and `docs/tech.md`)

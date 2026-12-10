@@ -1,6 +1,6 @@
 # Workflow
 
-How Claude and the user work. Code map, commands, testing, hosting and releases: `tech.md`.
+How Claude and the user work. Phases and milestones: `process.md`. Code map, commands, testing, hosting and releases: `tech.md`.
 
 ## Sessions
 
@@ -15,20 +15,9 @@ How Claude and the user work. Code map, commands, testing, hosting and releases:
 - Ask the user about design rules before building them (offer a recommended default); record answers in the docs as part of the same change.
 - After a change, tell the user what changed for the player, what to try and what to watch for, plus any call you made on your own that they may want to change.
 
-## The systems phase (D-167)
+## Phases and milestones
 
-- A feature is checked only for whether it works: no bugs, nothing missing, behaves as described. Feel and balance are judged later, once enemies and directions are really designed: no effort on tuning.
-- "What to try" lists are functional checks (e.g. "Block appears, absorbs damage, and expires when it should"), not feel questions.
-
-## Milestones (D-165)
-
-Waterfall-style, one milestone at a time:
-1. **The user settles the milestone's content.**
-2. **Claude plans it** (the `planner` for anything big) and **the user approves once.**
-3. **Claude builds it through without step reports**, in manager mode (one `coder` at a time, bundled tasks, commit and push each finished step on the feature branch). Claude decides placeholder and technical details itself and stops only for questions that change the game's direction; other questions are collected for the end.
-4. **One report at the end** with the preview link: what changed for the player, what to try, the calls Claude made, the collected questions.
-5. **The user playtests and sends feedback as one batch**, which starts the next round.
-- New ideas that come up during a build go to the next milestone, unless the user marks them "urgent".
+`process.md`: the phases, what each does and doesn't do, the parking lot, a milestone's steps and the spec format (D-165, D-167, D-169). Read it before planning or starting work.
 
 ## Manager mode (active since 2026-12-10, D-140, D-141)
 
