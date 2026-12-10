@@ -4,7 +4,7 @@ import { BASE_STATS, type Stats, hitDamage, reduceByPercent, withModifiers } fro
 
 const unit = (s: Partial<Stats> = {}): Stats => ({ ...BASE_STATS, maxHp: 100, ...s });
 
-test('reduceByPercent rounds up: the Haste breakpoints from stats.md', () => {
+test('reduceByPercent rounds up', () => {
   assert.equal(reduceByPercent(3, 33), 3);
   assert.equal(reduceByPercent(3, 34), 2);
   assert.equal(reduceByPercent(4, 24), 4);
@@ -19,11 +19,11 @@ test('modifiers add up; reduction stats cap at 100, others do not', () => {
   const s = withModifiers(unit(), [
     { stat: 'power', add: 5 },
     { stat: 'power', add: 3 },
-    { stat: 'haste', add: 80 },
-    { stat: 'haste', add: 40 },
+    { stat: 'tenacity', add: 80 },
+    { stat: 'tenacity', add: 40 },
     { stat: 'lifesteal', add: 250 },
   ]);
-  assert.deepEqual([s.power, s.haste, s.lifesteal], [18, 100, 250]);
+  assert.deepEqual([s.power, s.tenacity, s.lifesteal], [18, 100, 250]);
 });
 
 test('hit damage: Power %, status %, crit, Defense; rounded; at least 1', () => {

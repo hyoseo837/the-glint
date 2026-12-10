@@ -41,7 +41,6 @@ export const STAT_NAMES: Record<StatId, string> = {
   maxHp: 'Max HP',
   power: 'Power',
   defense: 'Defense',
-  haste: 'Haste',
   cooldownReduction: 'Cooldown Reduction',
   lifesteal: 'Lifesteal',
   tenacity: 'Tenacity',

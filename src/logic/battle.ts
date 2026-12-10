@@ -105,7 +105,7 @@ export interface Unit {
   team: Team;
   pos: Hex;
   hp: number;
-  /** Max HP, Power, Defense, Haste, ... (see stats.ts), with modifiers already applied. */
+  /** Max HP, Power, Defense, ... (see stats.ts), with modifiers already applied. */
   stats: Stats;
   /** Orders enemies within a tick (higher first). The player always resolves first. A fixed property, not a stat. */
   speed: number;
@@ -362,11 +362,6 @@ function startCooldown(battle: Battle, unit: Unit, action: ActionDef): void {
   if (action.cooldown) unit.cooldowns[action.id] = battle.tick + 1 + reduceByPercent(action.cooldown, unit.stats.cooldownReduction);
 }
 
-/** The windup this unit would actually have for `action`, after Haste: never below 1 tick, unless it has none to begin with. */
-export function effectiveWindup(unit: Unit, action: ActionDef): number {
-  return Math.min(action.windup, Math.max(1, reduceByPercent(action.windup, unit.stats.haste)));
-}
-
 /** True if a step from the unit's tile in `dir` is allowed right now. */
 export function canStep(battle: Battle, unit: Unit, dir: Direction): boolean {
   return !hasRule(unit.statuses, 'preventsMoving') && isFree(battle, hexAdd(unit.pos, HEX_DIRECTIONS[dir]!));
@@ -393,8 +388,7 @@ export function startAction(battle: Battle, unitId: string, action: ActionDef, d
     throw new Error(`Invalid move target for ${unitId}`);
   }
   unit.facing = facing;
-  const own = { ...action, windup: effectiveWindup(unit, action) };
-  unit.current = { action: own, elapsed: 0, dir: facing, ...(distance ? { distance } : {}), ...(target ? { target: { ...target } } : {}), tiles: hitTiles(battle, unit.pos, action, facing) };
+  unit.current = { action, elapsed: 0, dir: facing, ...(distance ? { distance } : {}), ...(target ? { target: { ...target } } : {}), tiles: hitTiles(battle, unit.pos, action, facing) };
 }
 
 /** Player first, then enemies by speed (higher first); ties keep unit order. */

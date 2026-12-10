@@ -356,14 +356,6 @@ test('ticksToStrike counts down to the tick the hit lands, then stops', () => {
   assert.equal(ticksToStrike(goblin), null); // not a hit
 });
 
-test('Haste shortens the windup, rounded up, but never below 1 tick; a 0 windup stays 0', () => {
-  for (const [base, haste, windup] of [[3, 0, 3], [3, 33, 3], [3, 34, 2], [3, 100, 1], [1, 100, 1], [0, 0, 0], [0, 100, 0]] as const) {
-    const b = statDuel({}, { stats: { haste } });
-    startAction(b, 'hero', { ...strike, windup: base });
-    assert.equal(getUnit(b, 'hero').current!.action.windup, windup, `windup ${base}, haste ${haste}`);
-  }
-});
-
 test('cooldowns start when the action fires, shortened by Cooldown Reduction', () => {
   const big: ActionDef = { ...jab(1), id: 'big', cooldown: 3 };
   const b = statDuel();

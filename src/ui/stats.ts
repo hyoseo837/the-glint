@@ -21,7 +21,6 @@ function meaning(id: StatId, v: number): string {
     case 'maxHp': return 'The most HP you can have.';
     case 'power': return `Every hit deals its share of this: a 100% hit deals ${v}.`;
     case 'defense': return v > 0 ? `You take ${Math.round(100 - 10000 / (100 + v))}% less damage.` : 'You take full damage.';
-    case 'haste': return `Windups are ${v}% shorter (rounded up).`;
     case 'cooldownReduction': return `Cooldowns are ${v}% shorter (rounded up).`;
     case 'lifesteal': return `You heal ${v}% of the damage you deal.`;
     case 'tenacity': return `Statuses on you wear off ${v}% sooner.`;

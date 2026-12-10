@@ -7,8 +7,6 @@ export interface Stats {
   /** Damage taken × 100 / (100 + Defense). */
   defense: number;
   // The rest are percentages.
-  /** Shortens windups (rounded up, never below 1 tick). Max 100. */
-  haste: number;
   /** Shortens cooldowns (rounded up). Max 100. */
   cooldownReduction: number;
   /** Heals this % of damage dealt. */
@@ -29,7 +27,6 @@ export type StatId = keyof Stats;
 export const BASE_STATS: Omit<Stats, 'maxHp'> = {
   power: 10,
   defense: 0,
-  haste: 0,
   cooldownReduction: 0,
   lifesteal: 0,
   tenacity: 0,
@@ -38,7 +35,7 @@ export const BASE_STATS: Omit<Stats, 'maxHp'> = {
   maxMana: 0,
 };
 
-const CAPPED: StatId[] = ['haste', 'cooldownReduction', 'tenacity'];
+const CAPPED: StatId[] = ['cooldownReduction', 'tenacity'];
 
 /** One change to a stat from any source (level, potion, equipment, node). */
 export interface Modifier {

@@ -126,7 +126,7 @@ const growth: GrowthConfig = {
     { id: 'tough', name: 'Tough', text: '', modifiers: [{ stat: 'maxHp', add: 15 }] },
     { id: 'strong', name: 'Strong', text: '', modifiers: [{ stat: 'power', add: 2 }] },
     { id: 'guarded', name: 'Guarded', text: '', modifiers: [{ stat: 'defense', add: 15 }] },
-    { id: 'quick', name: 'Quick', text: '', modifiers: [{ stat: 'haste', add: 5 }] },
+    { id: 'quick', name: 'Quick', text: '', modifiers: [{ stat: 'cooldownReduction', add: 5 }] },
   ],
 };
 
