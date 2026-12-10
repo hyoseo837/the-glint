@@ -860,7 +860,7 @@ Status: Active (built in D-134)
 - **Replaces:** D-123's "count how many times the node's effect was used", its "skills and their upgrades have mastery, stat nodes don't" and its text popup.
 
 ### D-126 · 2026-12-09 · Node prices follow a target pace
-Status: Active (the target is not set yet)
+Status: Active (target set in D-135)
 - **Decision:**
   - Node picking should feel harder: each node should feel earned. A rough pass now, real tuning later.
   - Only node prices change; how points are earned stays. The trunk's free nodes and Kick at 1 point stay, so a new player still picks something right after the first run.
@@ -937,4 +937,13 @@ Status: Active
   - Placeholders, three kinds: Kick (an event: kicked into something, 20; then the impact deals 30, not 20), Arcane Bolt (an event with a condition: cast over a rock, 15; then 40, not 30), Unleash (a plain count: enemies hit, 40; then 40, not 30). The trigger layer gained a "slam" event and a "past a rock" condition.
   - Claude's call: the other skill nodes (Dash, Brace, Bow, Pierce, Bow aim, Reaper) have no mastery yet, so by D-125's rule they're drawn as small nodes; their price is unchanged. The tree check fails if a big node has no mastery or a small node has one.
 - **Why:** the user's D-125 request, proven on two or three placeholders with different kinds of conditions.
+
+### D-135 · 2026-12-09 · The target pace and the prices that match it
+
+Status: Active
+- **Decision:**
+  - Claude's target for act 1: Kick right after the first run; the trunk done after about 4 runs; a direction's first new skill after about 6; one direction's whole route after about 12-15; a won run (10 points) buys about one big node.
+  - Prices to match: small nodes 4 (was 2); a direction's first skill (Brace, Dash, Arcane Bolt) 6 (was 2); the other skill nodes (Bow, Pierce, Bow aim, Unleash, Reaper) 10 (was 5). The trunk's two free nodes and Kick at 1 stay; the trunk's Mana node becomes an ordinary small node (4, was 1).
+  - The bots (a casual player / a careful one, from an empty tree): the trunk after 5 / 3 runs; the first new skill after 7-9 / 4-5; a whole route after 12 / 5-7. Before: 3 / 2, 4 / 2-3, 4-6 / 2-4. The run-sim gained a `campaign` mode that measures this.
+- **Why:** D-126: each node should feel earned; a rough pass until acts 2-3 and the real tree exist.
 

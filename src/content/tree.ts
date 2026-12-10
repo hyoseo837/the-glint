@@ -15,7 +15,7 @@ import type { Modifier } from '../logic/stats.ts';
 export const DIRECTIONS = ['Warrior', 'Rogue', 'Archer', 'Mage', 'Cleric', 'Engineer'] as const;
 export type Direction = (typeof DIRECTIONS)[number];
 /** Placeholder costs in meta points. The first trunk nodes are free and Kick costs 1, so any first run buys it (D-103). */
-const COST = { free: 0, kick: 1, minor: 2, skill: 2, major: 5 };
+const COST = { free: 0, kick: 1, minor: 4, skill: 6, major: 10 };
 
 /** The shared trunk, in order: what every character picks before the ring opens. */
 export const TRUNK = ['t-hp', 't-power', 'kick', 't-hp2', 't-mana', 't-power2'];
@@ -38,7 +38,7 @@ export const NODES: TreeNode[] = [
   major('kick', ['t-power'], undefined, COST.kick),
   stat('t-hp2', ['kick'], undefined, { stat: 'maxHp', add: 10 }),
   // Mana for everyone (D-116); only directions spend it (Arcane Bolt in Mage), so its bar stays hidden until then.
-  stat('t-mana', ['t-hp2'], undefined, { stat: 'maxMana', add: 3 }, COST.kick),
+  stat('t-mana', ['t-hp2'], undefined, { stat: 'maxMana', add: 3 }),
   stat(HUB, ['t-mana'], undefined, { stat: 'power', add: 2 }),
 
   // Each direction gives its own skills (D-105); mixing means picking from two. Placeholders, all of it.

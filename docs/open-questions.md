@@ -40,7 +40,7 @@ Collected from the design docs. When one is answered, update the relevant design
 
 **5. Node mastery** (D-123, D-125, D-134): built, with placeholders on Kick, Arcane Bolt and Unleash. Next: the user's playtest (do the goals fill at a good pace?), and a mastery for every other skill node (Dash, Brace, Bow, Pierce, Bow aim, Reaper), which are drawn small until then.
 
-**6. Node prices by a target pace** (D-126), after mastery: Claude proposes the target pace, sets prices to match, and reports from the bots the runs to finish the trunk, get a first big node and finish one route. Real economy tuning comes after acts 2-3, depths and real tree content: re-apply the same target pace then.
+**6. Node prices by a target pace** (D-126, D-135): set for act 1 (target and bot counts in `progression.md`). Next: the user's playtest (does each node feel earned?); re-apply the target after acts 2-3, depths and real tree content.
 
 
 
