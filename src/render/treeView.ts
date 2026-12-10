@@ -8,7 +8,9 @@ import type { Spot } from '../content/treeLayout.ts';
 import type { TreeNode } from '../logic/tree.ts';
 
 /** picked; open = can be picked now; near = connected but too expensive (or the tree is locked); locked = not connected. */
-export type NodeLook = 'picked' | 'open' | 'near' | 'locked';
+/** mastered: picked, with a gold ring (D-125). */
+export type NodeLook = 'mastered' | 'picked' | 'open' | 'near' | 'locked';
+const owned = (look: NodeLook | undefined) => look === 'picked' || look === 'mastered';
 
 export interface TreeScene {
   nodes: TreeNode[];
@@ -79,7 +81,8 @@ export function createTreeView(root: Container, renderer: Renderer, screen: () =
     let t = textures.get(key);
     if (!t) {
       const g = new Graphics().circle(0, 0, RADIUS[n.kind]);
-      if (state === 'picked') g.fill(color).stroke({ width: 2, color: 0xffffff, alpha: 0.8 });
+      if (owned(state)) g.fill(color).stroke({ width: 2, color: 0xffffff, alpha: 0.8 });
+      if (state === 'mastered') g.circle(0, 0, RADIUS[n.kind] + 5).stroke({ width: 3, color: 0xffd23c });
       else if (state === 'open') g.fill(BACKGROUND).stroke({ width: 3, color: 0xffffff });
       else if (state === 'near') g.fill(BACKGROUND).stroke({ width: 2, color });
       else g.fill(BACKGROUND).stroke({ width: 2, color, alpha: 0.35 });
@@ -233,8 +236,8 @@ export function createTreeView(root: Container, renderer: Renderer, screen: () =
         sprite.texture = textureFor(n, state);
         const label = names.get(n.id);
         if (label) label.alpha = state === 'locked' ? 0.55 : 1;
-        if (state !== 'picked') continue;
-        for (const p of n.parents ?? []) if (looks.get(p) === 'picked') litBy.set(colorOf(n), [...(litBy.get(colorOf(n)) ?? []), [layout.get(p)!, layout.get(n.id)!]]);
+        if (!owned(state)) continue;
+        for (const p of n.parents ?? []) if (owned(looks.get(p))) litBy.set(colorOf(n), [...(litBy.get(colorOf(n)) ?? []), [layout.get(p)!, layout.get(n.id)!]]);
       }
       lit.clear();
       for (const [color, segments] of litBy) {

@@ -817,7 +817,7 @@ Status: Active
 - **Why:** the user's plan (D-118): elites built around the new enemies, by floor; big fights must stay readable.
 
 ### D-123 · 2026-12-09 · Node mastery: the nodes you use get better
-Status: Active (counting uses, which nodes have mastery and the popup superseded by D-125; not built yet)
+Status: Active (counting uses, which nodes have mastery and the popup superseded by D-125; built in D-134)
 - **Decision:**
   - Mastery only improves numbers; it never adds new effects or nodes (e.g. Dash damage 5 → 7 after 20 uses).
   - One mastery step per node; once reached, the node is mastered.
@@ -845,7 +845,7 @@ Status: Active (slots, the attack and the build order settled by D-127)
 - **Replaces:** "everything picked is always on" (D-096, D-097), for active skills only.
 
 ### D-125 · 2026-12-09 · Mastery conditions, and mastery defines major nodes
-Status: Active (not built yet)
+Status: Active (built in D-134)
 - **Decision:**
   - **A major node is a node with mastery; a minor node has none.** Usually majors are also bigger, cost more and change rules, but mastery is what defines them. The tree draws nodes by this rule (Kick has mastery, so it's major).
   - **Each major node has its own mastery condition, written as data** on the existing trigger layer (event, condition, count), so a new condition is mostly data. Usually it relates to the node's effect, but it doesn't have to. Placeholder examples: "kick enemies into something 20 times", "kill 10 enemies while netted", "cast Arcane Bolt over a rock 15 times".
@@ -927,4 +927,14 @@ Status: Active (not applied yet)
 - **Decision:** counts are always shown as numbers, never as repeated pips: one icon with the number overlapping its bottom-right corner, like Slay the Spire (a shield icon with "2", not two shield pips). Applies to what exists now: shield pips, the Duelist's combo dots (shown as its step, e.g. "2/3"), the Momentum dots over the hero, status stacks and durations, and anything similar. Future enemies, statuses and the real art follow the same rule. Low priority: done after the current backlog.
 - **Why:** the user's UI rule.
 - **Replaces:** the pips and dots of D-118 (shields), D-119 (combo) and D-116 (Mana dots), once applied.
+
+### D-134 · 2026-12-09 · Mastery built: three placeholders, counted per turn
+
+Status: Active
+- **Decision:** node mastery (D-123, D-125) is built.
+  - A major node's condition is data on its build (an event, optional skills, an optional condition, a goal). While the node is brought into a run fight and not yet mastered, the hero carries it as a trigger that counts one step each time it fires. Steps are collected at the end of each turn and saved with the character right away.
+  - Reaching the goal applies the mastered numbers from the next action, plays a gold burst on the hero with "<Node> mastered!" and a gold pulse on the skill's button. Mastered skills' buttons keep a gold border and star; mastered nodes get a gold ring on the tree; the node card shows the condition, the progress and what mastery gives.
+  - Placeholders, three kinds: Kick (an event: kicked into something, 20; then the impact deals 30, not 20), Arcane Bolt (an event with a condition: cast over a rock, 15; then 40, not 30), Unleash (a plain count: enemies hit, 40; then 40, not 30). The trigger layer gained a "slam" event and a "past a rock" condition.
+  - Claude's call: the other skill nodes (Dash, Brace, Bow, Pierce, Bow aim, Reaper) have no mastery yet, so by D-125's rule they're drawn as small nodes; their price is unchanged. The tree check fails if a big node has no mastery or a small node has one.
+- **Why:** the user's D-125 request, proven on two or three placeholders with different kinds of conditions.
 

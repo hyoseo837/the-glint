@@ -330,3 +330,31 @@ button.plain {
   opacity: 0.35;
   cursor: not-allowed;
 }
+
+/* A mastered skill (D-125): a gold star in the corner; the moment it's mastered, a short gold pulse. */
+footer button {
+  position: relative;
+}
+button.mastered {
+  border-color: #ffd23c;
+}
+button.mastered::after {
+  content: '★';
+  position: absolute;
+  top: 2px;
+  right: 6px;
+  color: #ffd23c;
+  font-size: 13px;
+}
+button.celebrate {
+  animation: mastered 1.5s ease-out;
+}
+@keyframes mastered {
+  0% {
+    box-shadow: 0 0 0 0 #ffd23c;
+    background: #6b5a1e;
+  }
+  100% {
+    box-shadow: 0 0 0 18px #ffd23c00;
+  }
+}

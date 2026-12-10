@@ -187,6 +187,8 @@ export interface Battle {
   obstacles: Obstacle[];
   /** Living units. Units are removed when their HP reaches 0. */
   units: Unit[];
+  /** Steps toward node masteries made in this fight, by node id (D-125); the run collects them each turn. */
+  progress?: Record<string, number>;
 }
 
 const arenas = new WeakMap<Hex[], Set<string>>();
@@ -532,6 +534,7 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
       const wall = !other && effect.wallStatuses ? afflict(battle, victim, effect.wallStatuses) : [];
       const at = out.length;
       if (effect.collide) strike(battle, attacker, 'slam', slammed, (v) => hitDamage(effect.collide!, attacker.stats, v.stats, false), [], out);
+      fire(battle, attacker, 'slam', { skill: attacker.current?.action.id, pos: victim.pos }, out);
       // Statuses from hitting something belong to the impact, so they show after the slide.
       const slam = out[at];
       if (slam?.type === 'strike') slam.statuses = wall;

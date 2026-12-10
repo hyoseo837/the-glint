@@ -80,8 +80,13 @@ function popupsFor(event: TickEvent, actorPos: Hex | undefined): Popup[] {
  * scale is the hex size in pixels). `actorPos` places a "miss" over the attacker.
  */
 export function spawnPopups(layer: Container, ticker: Ticker, event: TickEvent, actorPos?: Hex): void {
+  for (const [text, at, kind, stackOn = at] of popupsFor(event, actorPos)) spawnText(layer, ticker, text, at, kind, stackOn);
+}
+
+/** One rising line of text over a tile (e.g. "Kick mastered!"). */
+export function spawnText(layer: Container, ticker: Ticker, text: string, at: Hex, kind: keyof typeof STYLE, stackOn = at): void {
   const size = layer.scale.x;
-  for (const [text, at, kind, stackOn = at] of popupsFor(event, actorPos)) {
+  {
     const key = `${stackOn.q},${stackOn.r}`;
     const stacked = layer.children.filter((c) => c.label === key).length;
     const style = STYLE[kind];

@@ -13,21 +13,22 @@ import { enterRoom, finishFight, newRun, nextRooms, pickAugment } from '../../sr
 import { type TreeNode, canPick, canRefund, heroFrom, lockPicks, makeTree, newCharacter, pick, refund, runPoints, treeProblems } from '../../src/logic/tree.ts';
 
 const buildIds = new Set(BUILDS.map((b) => b.id));
+const masteries = new Set(BUILDS.filter((b) => b.mastery).map((b) => b.id));
 
 test('the tree is sound: one root, real links, no links between directions, everything reachable and placed', () => {
-  assert.deepEqual(treeProblems(NODES, buildIds, LAYOUT), []);
+  assert.deepEqual(treeProblems(NODES, buildIds, LAYOUT, masteries), []);
 });
 
 test('a thousand nodes pass the same checks', () => {
   const { nodes, layout } = stressTree();
   assert.ok(nodes.length >= 1000, `${nodes.length}`);
-  assert.deepEqual(treeProblems(nodes, buildIds, layout), []);
+  assert.deepEqual(treeProblems(nodes, buildIds, layout, masteries), []);
 });
 
 test('the checks catch a broken tree', () => {
   const n = (id: string, parents: string[], direction?: string): TreeNode => ({ id, kind: 'minor', parents, cost: 2, ...(direction ? { direction } : {}) });
   const bad = [{ id: 'r', kind: 'root', cost: 0 } as TreeNode, n('a', ['r'], 'Mage'), n('b', ['a', 'c'], 'Archer'), n('c', ['r'], 'Archer'), n('x', ['y']), n('y', ['x']), n('lost', ['nope'])];
-  const problems = treeProblems(bad, buildIds, new Map([['r', 0]]));
+  const problems = treeProblems(bad, buildIds, new Map([['r', 0]]), masteries);
   for (const p of ['b: linked to a in another direction', 'x: not reachable from the root, or in a loop', 'lost: no parent nope', 'a: no position']) assert.ok(problems.includes(p), p);
 });
 

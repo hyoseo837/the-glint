@@ -37,7 +37,7 @@ export function stressTree(): { nodes: TreeNode[]; layout: Map<string, Spot> } {
         // Now and then a route merges with its neighbour: two paths in, inside one direction.
         if (r > 0 && k % 15 === 7) parents.push(route(direction, r - 1, k - 1));
         const big = k % 8 === 0;
-        add(big ? { id, kind: 'major', parents, direction, cost: 5, build: 'reaper' } : { id, kind: 'minor', parents, direction, cost: 2, modifiers: [{ stat: 'power', add: 1 }] }, polar(deg, out(k), ACROSS[r]));
+        add(big ? { id, kind: 'major', parents, direction, cost: 5, build: 'unleash' } : { id, kind: 'minor', parents, direction, cost: 2, modifiers: [{ stat: 'power', add: 1 }] }, polar(deg, out(k), ACROSS[r]));
         // Twigs sit between two routes and two steps, clear of both.
         if (k % 5 === 2) add({ id: `${id}-twig`, kind: 'minor', parents: [id], direction, cost: 2, modifiers: [{ stat: 'defense', add: 3 }] }, polar(deg, out(k) + STEP / 2, ACROSS[r]! + 15));
       }

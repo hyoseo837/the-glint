@@ -38,7 +38,7 @@ Collected from the design docs. When one is answered, update the relevant design
 
 **4. A limited skill loadout** (D-124, D-127, D-129): built. Choosing it in the lobby as cards dragged into slots, Punch or a weapon as the free attack, elite names on the run map. Next: the user's playtest. *(idea)* Nodes that add slots: every build would take them, the same worry as a node cap.
 
-**5. Node mastery** (D-123, D-125), after the loadout and the in-run growth work (augments vs level-ups, equipment): decided, not built. Each major node gets its own condition as data on the trigger layer; the planner's first plan (counting uses) needs redoing for that. Pick two or three placeholder majors with different kinds of conditions.
+**5. Node mastery** (D-123, D-125, D-134): built, with placeholders on Kick, Arcane Bolt and Unleash. Next: the user's playtest (do the goals fill at a good pace?), and a mastery for every other skill node (Dash, Brace, Bow, Pierce, Bow aim, Reaper), which are drawn small until then.
 
 **6. Node prices by a target pace** (D-126), after mastery: Claude proposes the target pace, sets prices to match, and reports from the bots the runs to finish the trunk, get a first big node and finish one route. Real economy tuning comes after acts 2-3, depths and real tree content: re-apply the same target pace then.
 

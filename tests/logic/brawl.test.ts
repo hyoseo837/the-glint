@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ACT_1 } from '../../src/content/acts.ts';
-import { BUILDS, FIGHTS, HERO_ID, HERO_STATS, PUNCH_BUILD, RETIRED_BUILDS, SLOTS, attackLines, brought, createBrawl, defaultLoadout, placeCard } from '../../src/content/brawl.ts';
+import { BUILDS, FIGHTS, HERO_ID, HERO_STATS, MASTERY_BUILDS, PUNCH_BUILD, RETIRED_BUILDS, SLOTS, attackLines, brought, createBrawl, defaultLoadout, placeCard } from '../../src/content/brawl.ts';
 /** The skills the tree can give, for fights that test them all. */
 const BASICS = ['kick', 'dash', 'brace', 'unleash'];
 import { KEG, ROCK } from '../../src/content/obstacles.ts';
@@ -16,7 +16,7 @@ const at = (q: number, r: number) => ({ q, r });
 const club: ActionDef = { id: 'club', windup: 0, active: 1, recovery: 1, effect: { type: 'hit', powerPercent: 100, pattern: [at(1, 0), at(2, 0)] } };
 
 /** Every build, the retired powers too: their engine features stay tested. */
-const ALL = [PUNCH_BUILD, ...BUILDS, ...RETIRED_BUILDS];
+const ALL = [PUNCH_BUILD, ...BUILDS, ...MASTERY_BUILDS, ...RETIRED_BUILDS];
 const builds = (ids: string[]) => ALL.filter((b) => ids.includes(b.id));
 
 /** The hero (with the trunk's basics) at (5,4) with dummies; no enemy acts unless it's given a skill. */
@@ -538,4 +538,31 @@ test('moving loadout cards (D-127): attacks only in the attack slot, Punch nowhe
   assert.deepEqual(placeCard({ attack: null, loadout: [] }, 'kick', 2, weapon), { attack: null, loadout: [null, null, 'kick'] });
   assert.deepEqual(placeCard({ attack: null, loadout: [null, null, 'kick'] }, 'kick', 3, weapon), { attack: null, loadout: [null, null, null, 'kick'] });
   assert.deepEqual(placeCard({ attack: null, loadout: ['kick', 'dash'] }, 'kick', 'home', weapon), { attack: null, loadout: [null, 'dash'] }, 'leaving a gap');
+});
+
+test('mastery conditions count on the battle (D-125): a slam, a bolt over a rock, and a mastered Kick hits harder', () => {
+  // Kick: only kicks into something count.
+  const kicks = arena([[6, 4], [5, 2]], ['kick?mastery'], [], [rock(7, 4)]);
+  resolveTurn(kicks, [pickChoice(kicks, 'kick', 0)]);
+  assert.deepEqual(kicks.progress, { kick: 1 }, 'into the rock');
+  const free = arena([[6, 4]], ['kick?mastery']);
+  resolveTurn(free, [pickChoice(free, 'kick', 0)]);
+  assert.equal(free.progress?.kick, undefined, 'into nothing: no count');
+
+  // Arcane Bolt: only over a rock.
+  const bolt = (rocks: Obstacle[]) => {
+    const b = arena([[8, 4]], ['arcane', 'arcane?mastery'], [], rocks);
+    hero(b).stats = { ...hero(b).stats, maxMana: 3 };
+    hero(b).mana = 3;
+    resolveTurn(b, [legalChoices(b, hero(b)).find((c) => c.action.id === 'arcane bolt')!]);
+    return b.progress?.arcane ?? 0;
+  };
+  assert.equal(bolt([rock(6, 4)]), 1);
+  assert.equal(bolt([]), 0);
+
+  // Mastered: the patch improves the numbers.
+  const kick = (b: Battle) => hero(b).skills.find((s) => s.id === 'kick')!.effect;
+  const plain = kick(arena([]));
+  const mastered = kick(arena([], ['kick+mastered']));
+  assert.ok(plain?.type === 'hit' && mastered?.type === 'hit' && mastered.collide === plain.collide! + 100);
 });

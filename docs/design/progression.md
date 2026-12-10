@@ -24,7 +24,7 @@
 
 ## Small and big nodes
 
-- **What makes a node major: it has mastery** (D-125, not built yet; below). A minor node has none. Usually majors are also bigger, cost more and change rules, but mastery is what defines them, and the tree draws nodes by this rule (Kick has mastery, so it's major).
+- **What makes a node major: it has mastery** (D-125; below). A minor node has none. Usually majors are also bigger, cost more and change rules, but mastery is what defines them, and the tree draws nodes by this rule (Kick has mastery, so it's major). For now only Kick, Unleash and Arcane Bolt have mastery; the other skill nodes (Dash, Brace, Bow, Pierce, Bow aim, Reaper) keep their big-node price but are drawn small until they get one (D-134).
 - **Power comes from many small nodes, each a small step** (D-097). A small node is either **stats** (through the shared modifiers, `stats.md`) or a **small change to one skill**. A **big node changes a rule** (through the triggered effects, `stats.md` → Effect system).
 - **Nodes never make other nodes useless.** Picks are permanent and passives always on, so every pick only adds.
 - Built placeholders, to prove each kind (`src/content/tree.ts`):
@@ -83,7 +83,7 @@ Placeholders; names and details will change (D-096): **Warrior, Rogue, Archer, M
 ## Account identity
 
 Things that can't simply be copied from someone else's build:
-- **Node mastery** (D-123, D-125; not built yet): the nodes you play with get better, so your character grows from how you play.
+- **Node mastery** (D-123, D-125, D-134; built with placeholders): the nodes you play with get better, so your character grows from how you play.
   - **Every major node has mastery; minor nodes don't** (that's what makes a node major).
   - **Each major node has its own condition, written as data** on the trigger layer (an event, a condition, a count), so a new condition is mostly data. Usually it relates to the node's effect, but it doesn't have to. Placeholder examples: "kick enemies into something 20 times", "kill 10 enemies while netted", "cast Arcane Bolt over a rock 15 times".
   - **Designing conditions:** they fill up naturally while playing the node's build. Never require bad play (e.g. "take 100 damage"), and never be faster to farm by losing or repeating easy fights.
@@ -92,7 +92,11 @@ Things that can't simply be copied from someone else's build:
   - It applies from the very next action, even mid-fight. It isn't a choice, so the tree still only changes between runs (D-084).
   - **The moment it's mastered:** a clear visual effect right away, on the hero and on the skill it affects, not just a text popup: a small celebration that doesn't slow the turn.
   - **Where it shows:** the node card shows the condition, the progress and what mastery gives; a mastered skill's button in battle carries a gold mark (for a mastered passive, the skill it improves is marked); mastered nodes get a gold ring on the tree.
-  - First proven on two or three placeholder major nodes with different kinds of conditions.
+  - **The placeholders** (D-134), three kinds of condition:
+    - **Kick** (an event): kick enemies into something 20 times. Mastered: the impact deals 30 more, not 20.
+    - **Arcane Bolt** (an event with a condition): cast it over a rock 15 times (a hit with a rock on the line between you and the target). Mastered: 40 damage, not 30.
+    - **Unleash** (a plain count): hit 40 enemies with it. Mastered: 40 damage, not 30.
+  - A condition counts while the node is brought into a run fight and not yet mastered; it's counted at the end of each turn and saved with the character right away.
 - **Cosmetic uniqueness:** random account-specific color palettes on top of the defaults. No balance impact, and visible to others in co-op. Gameplay-meaning colors (danger, posture, status) are reserved and never randomized.
 
 ## Open questions

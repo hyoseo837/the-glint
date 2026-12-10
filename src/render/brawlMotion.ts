@@ -108,6 +108,20 @@ export function enemyStrike(layer: Container, ticker: Ticker, unit: Unit, target
   if (unit.kind !== 'archer' && unit.kind !== 'snarer') streak(layer, ticker, chest(unit), chest(target), 0xff4a36, 0.16, 250);
 }
 
+/** A node mastered (D-125): a gold ring and rays burst from the hero. It plays over the turn, never holds it up. */
+export function masteredBurst(layer: Container, ticker: Ticker, at: Hex): void {
+  const c = tileCenter(at);
+  const y = c.y - UNIT_LIFT;
+  animate(layer, ticker, 1100, (g, t) => {
+    const r = 0.35 + 1.5 * t;
+    g.circle(c.x, y, r).stroke({ width: 0.14 * (1 - t) + 0.02, color: 0xffd23c, alpha: 1 - t });
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2 + t;
+      g.moveTo(c.x + Math.cos(a) * r * 0.55, y + Math.sin(a) * r * 0.55).lineTo(c.x + Math.cos(a) * r, y + Math.sin(a) * r).stroke({ width: 0.07, color: 0xfff0a0, alpha: 1 - t });
+    }
+  });
+}
+
 /** An explosion's ring. */
 export function boom(layer: Container, ticker: Ticker, at: Hex): void {
   const c = tileCenter(at);

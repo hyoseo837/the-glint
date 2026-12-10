@@ -2,7 +2,7 @@
 // Data on the unit. See docs/design/stats.md (Effect system).
 
 import { type Battle, type TickEvent, type Unit, breakShield } from './battle.ts';
-import { type Hex, hexDistance } from './hex.ts';
+import { type Hex, hexDistance, hexEquals, hexLine } from './hex.ts';
 import { hitDamage } from './stats.ts';
 
 export const MAX_MOMENTUM = 6;
@@ -11,10 +11,15 @@ const MARK_PERCENT = 200;
 const MAX_MINES = 2;
 
 export interface Trigger {
-  /** hit: per unit its attack hits. kill: per unit it kills, however. hurt: per hit it takes and survives. brace: it braces. move: it leaves a tile. turn: every turn. */
-  on: 'hit' | 'kill' | 'hurt' | 'brace' | 'move' | 'turn';
+  /**
+   * hit: per unit its attack hits. kill: per unit it kills, however. hurt: per hit it takes and survives. brace: it
+   * braces. move: it leaves a tile. turn: every turn. slam: a unit it knocked back hits something (D-125).
+   */
+  on: 'hit' | 'kill' | 'hurt' | 'brace' | 'move' | 'turn' | 'slam';
   /** Only for these actions (by id). */
   skills?: string[];
+  /** Only if this also holds. pastCover: a rock (anything that stops arrows) lies between it and where it happened. */
+  when?: 'pastCover';
   do: TriggerEffect[];
 }
 
@@ -27,7 +32,9 @@ export type TriggerEffect =
   /** Leaves a mine where it happened. */
   | { type: 'mine'; powerPercent: number }
   /** Its damage grows by `percent` (as rage), up to `max` (D-119). */
-  | { type: 'grow'; percent: number; max: number };
+  | { type: 'grow'; percent: number; max: number }
+  /** One step toward a node's mastery (D-125), counted on the battle for the run to collect. */
+  | { type: 'progress'; node: string };
 
 export type StrikeKind = 'blast' | 'mark' | 'strikeBack' | 'slam' | 'turncoat';
 
@@ -94,9 +101,15 @@ export function setOffMarks(battle: Battle, by: Unit, at: Hex[], out: TickEvent[
 }
 
 /** Fires the unit's triggers for `on`. `pos` is where it happened; `other` is who did it. */
+function holds(battle: Battle, when: NonNullable<Trigger['when']>, unit: Unit, pos: Hex): boolean {
+  // pastCover: the only condition so far.
+  const between = hexLine(unit.pos, pos).slice(1, -1);
+  return when === 'pastCover' && battle.obstacles.some((o) => o.blocksProjectiles && between.some((h) => hexEquals(h, o.pos)));
+}
+
 export function fire(battle: Battle, unit: Unit, on: Trigger['on'], at: { skill?: string; pos: Hex; other?: Unit }, out: TickEvent[]): void {
   for (const t of unit.triggers) {
-    if (unit.hp <= 0 || t.on !== on || (t.skills && !t.skills.includes(at.skill ?? ''))) continue;
+    if (unit.hp <= 0 || t.on !== on || (t.skills && !t.skills.includes(at.skill ?? '')) || (t.when && !holds(battle, t.when, unit, at.pos))) continue;
     for (const e of t.do) {
       if (e.type === 'blast') blast(battle, unit, 'blast', at.pos, e.powerPercent, e.radius, out);
       else if (e.type === 'strikeBack') {
@@ -110,7 +123,8 @@ export function fire(battle: Battle, unit: Unit, on: Trigger['on'], at: { skill?
         let rage = unit.statuses.find((s) => s.id === 'rage');
         if (!rage) unit.statuses.push((rage = { id: 'rage', ticks: 999, potency: 0, appliedTick: battle.tick }));
         rage.potency = Math.min(e.max, rage.potency + e.percent);
-      } else if (e.type === 'momentum') unit.momentum = Math.min(MAX_MOMENTUM, unit.momentum + e.amount);
+      } else if (e.type === 'progress') (battle.progress ??= {})[e.node] = (battle.progress[e.node] ?? 0) + 1;
+      else if (e.type === 'momentum') unit.momentum = Math.min(MAX_MOMENTUM, unit.momentum + e.amount);
       else {
         const amount = Math.min(e.amount, unit.stats.maxHp - unit.hp);
         unit.hp += amount;

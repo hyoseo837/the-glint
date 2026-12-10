@@ -1,6 +1,6 @@
 // Short explanations: what the info card says about enemies, kegs and buttons.
 
-import { BUILDS, ENEMY_TEXT, type Kind, powerText } from '../content/brawl.ts';
+import { BUILDS, type Build, ENEMY_TEXT, type Kind, powerText } from '../content/brawl.ts';
 import { type Obstacle, type Unit, critState, ticksToStrike } from '../logic/battle.ts';
 import type { TreeNode } from '../logic/tree.ts';
 import { type Keyword, splitKeywords } from '../content/keywords.ts';
@@ -45,7 +45,8 @@ export function nodeName(n: TreeNode): string {
 }
 
 /** What a tree node does. `picked`: the builds the character already has, so a weapon says what it replaces. */
-export function nodeCard(n: TreeNode, picked: string[]): Card {
+/** A node's card; `progress`: the character's steps toward its mastery, if it's major (D-125). */
+export function nodeCard(n: TreeNode, picked: string[], progress?: number): Card {
   const build = BUILDS.find((b) => b.id === n.build);
   const size = n.kind === 'root' ? 'Where every character starts' : `${n.kind === 'major' ? 'Big node' : 'Small node'} · ${n.direction ?? 'trunk'}`;
   return {
@@ -57,8 +58,14 @@ export function nodeCard(n: TreeNode, picked: string[]): Card {
       ...(build ? (n.modifiers ?? []).map(modifierText) : []),
       ...(build ? [powerText(build, BUILDS.filter((b) => picked.includes(b.id)))] : []),
       ...(build?.placeholder ? ['A placeholder: it will be split into smaller nodes.'] : []),
+      ...(build?.mastery && progress !== undefined ? [masteryLine(build.mastery, progress)] : []),
     ],
   };
+}
+
+/** The mastery line: the condition, the progress, what it gives (D-125). */
+function masteryLine(m: NonNullable<Build['mastery']>, progress: number): string {
+  return progress >= m.goal ? `Mastered: ${m.gives}.` : `Mastery: ${progress}/${m.goal} ${m.counts}, in runs. Then ${m.gives}.`;
 }
 
 /** Everything a node's card says, where its keywords are found. */

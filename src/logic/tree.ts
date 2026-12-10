@@ -6,7 +6,7 @@ import { type Modifier, type Stats, withModifiers } from './stats.ts';
 
 export interface TreeNode {
   id: string;
-  /** root: where every character starts, always picked. minor: a small step (stats, or a small change to one skill). major: changes a rule. */
+  /** root: where every character starts, always picked. major: has mastery (D-125); usually bigger, pricier, a rule change. minor: no mastery. */
   kind: 'root' | 'minor' | 'major';
   /**
    * Its inward neighbours, closer to the root: owning any one of them opens it. Links only point outward, so owning
@@ -40,9 +40,11 @@ export interface Character {
   attack: string | null;
   /** The skills brought into runs, by build id, by slot; null: an empty slot (D-124). */
   loadout: (string | null)[];
+  /** Progress toward each major node's mastery, by node id, across runs (D-125). Mastered at its goal. */
+  mastery: Record<string, number>;
 }
 
-export const newCharacter = (id: string, points = 0): Character => ({ id, points, picked: [], fresh: [], attack: null, loadout: [] });
+export const newCharacter = (id: string, points = 0): Character => ({ id, points, picked: [], fresh: [], attack: null, loadout: [], mastery: {} });
 
 export function rootOf(tree: Tree): TreeNode {
   for (const n of tree.values()) if (n.kind === 'root') return n;
@@ -125,7 +127,7 @@ export function runPoints(run: Run, abandoned = false): number {
  * Everything wrong with a tree, as sentences (empty: fine): one root, unique ids, real parents, no links between
  * directions, every node reachable from the root with no loop of parents, every build known, every node placed.
  */
-export function treeProblems(nodes: TreeNode[], builds: Set<string>, layout: Map<string, unknown>): string[] {
+export function treeProblems(nodes: TreeNode[], builds: Set<string>, layout: Map<string, unknown>, mastery: Set<string>): string[] {
   const problems: string[] = [];
   const tree = makeTree(nodes);
   if (tree.size !== nodes.length) problems.push('duplicate node ids');
@@ -140,6 +142,8 @@ export function treeProblems(nodes: TreeNode[], builds: Set<string>, layout: Map
       else if (parent.direction && parent.direction !== n.direction) problems.push(`${n.id}: linked to ${p} in another direction`);
     }
     if (n.build && !builds.has(n.build)) problems.push(`${n.id}: no build ${n.build}`);
+    // A major node is one with mastery (D-125).
+    if (n.kind !== 'root' && (n.kind === 'major') !== (!!n.build && mastery.has(n.build))) problems.push(`${n.id}: ${n.kind === 'major' ? 'major without mastery' : 'mastery on a minor node'}`);
     if (!layout.has(n.id)) problems.push(`${n.id}: no position`);
   }
   // Take nodes whose parents are all taken, from the root on: whatever is left is cut off or in a loop.

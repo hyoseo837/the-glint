@@ -83,16 +83,22 @@ export interface Build {
   placeholder?: true;
   /** Changes to every attack with this tag. They add up. */
   modifies?: { tag: AttackTag; reach?: number; pierce?: true; anywhere?: true; statuses?: StatusApplication[] };
+  /**
+   * A major node's mastery (D-125): its own condition on the trigger layer, counted to `goal` across runs; then
+   * `skills` patches its numbers for good. Only numbers, never a new effect.
+   */
+  mastery?: { goal: number; when: Omit<Trigger, 'do'>; counts: string; gives: string; skills: NonNullable<Build['skills']> };
 }
 
 export const BUILDS: Build[] = [
   // Skills the tree gives: Kick on the trunk; Dash (Rogue), Brace (Warrior), Unleash (Mage).
   // Keyword terms (src/content/keywords.ts) are written exactly as listed there, so they link nodes.
-  { id: 'kick', name: 'Kick', text: 'Kicks one enemy next to you for 10, with Knockback 2. If it hits something, 20 more. Into a rock, a Keg or the edge: Dazed (a Keg also makes an Explosion). Into another enemy: that one takes 20 too. A kicked Keg slides 2 tiles and explodes where it hits something. Ready every fourth turn.', adds: KICK },
+  // ponytail: placeholder masteries (D-125), three kinds of condition: an event (slam), a condition (past cover), a plain count.
+  { id: 'kick', name: 'Kick', text: 'Kicks one enemy next to you for 10, with Knockback 2. If it hits something, 20 more. Into a rock, a Keg or the edge: Dazed (a Keg also makes an Explosion). Into another enemy: that one takes 20 too. A kicked Keg slides 2 tiles and explodes where it hits something. Ready every fourth turn.', adds: KICK, mastery: { goal: 20, when: { on: 'slam', skills: ['kick'] }, counts: 'enemies kicked into something', gives: 'a kicked enemy that hits something takes 30 more, not 20', skills: { kick: { add: { collide: 100 } } } } },
   { id: 'dash', name: 'Dash', text: 'Spend 2 Momentum: Dash 2 tiles in a straight line, through enemies. Hitting and being hit earn Momentum.', adds: DASH },
   { id: 'brace', name: 'Brace', text: 'Tap yourself: take half damage this turn.', adds: BRACE },
-  { id: 'unleash', name: 'Unleash', text: 'Spend all 6 Momentum: 30 to every enemy within 2 tiles.', adds: UNLEASH },
-  { id: 'arcane', name: 'Arcane Bolt', text: 'A spell. Spend 3 Mana: 30 to any enemy within 3 tiles. Nothing on the way stops it.', placeholder: true, adds: ARCANE_BOLT },
+  { id: 'unleash', name: 'Unleash', text: 'Spend all 6 Momentum: 30 to every enemy within 2 tiles.', adds: UNLEASH, mastery: { goal: 40, when: { on: 'hit', skills: ['unleash'] }, counts: 'enemies hit with Unleash', gives: 'Unleash deals 40, not 30', skills: { unleash: { add: { powerPercent: 100 } } } } },
+  { id: 'arcane', name: 'Arcane Bolt', text: 'A spell. Spend 3 Mana: 30 to any enemy within 3 tiles. Nothing on the way stops it.', placeholder: true, adds: ARCANE_BOLT, mastery: { goal: 15, when: { on: 'hit', skills: ['arcane bolt'], when: 'pastCover' }, counts: 'Arcane Bolts cast over a rock', gives: 'Arcane Bolt deals 40, not 30', skills: { 'arcane bolt': { add: { powerPercent: 100 } } } } },
   // Small steps for one skill: the Dash chain.
   { id: 'dash-cut', name: 'Cutting Dash', text: 'Dash hits every enemy it passes for 10.', skills: { dash: { add: { powerPercent: 100 } } } },
   { id: 'dash-edge', name: 'Sharp Dash', text: 'Dash hits for 10 more.', skills: { dash: { add: { powerPercent: 100 } } } },
@@ -392,9 +398,9 @@ const ADDED = [ARCANE_BOLT, DASH, KICK, UNLEASH, BRACE].map((a) => a.id);
 /**
  * A fresh fight. Enemies haven't decided yet. In a run, the hero comes in with the run's HP and stats.
  */
-export function createBrawl(fight: Fight, builds: Build[], hero: { hp: number; stats: Stats } = { hp: HERO_STATS.maxHp, stats: HERO_STATS }): Battle {
-  const added = builds.flatMap((b) => b.adds ?? []).sort((a, b) => ADDED.indexOf(a.id) - ADDED.indexOf(b.id));
-  const skills = [STEP, ...attacks(builds), ...added].map((a) =>
+/** Skills with the builds' changes applied: `effect` sets fields, `add` adds to number fields. Also for a mastery mid-fight. */
+export function patchSkills(skills: ActionDef[], builds: Build[]): ActionDef[] {
+  return skills.map((a) =>
     builds.reduce((s, b) => {
       const patch = b.skills?.[s.id];
       if (!patch) return s;
@@ -404,6 +410,29 @@ export function createBrawl(fight: Fight, builds: Build[], hero: { hp: number; s
       return { ...s, ...set, effect } as ActionDef;
     }, a),
   );
+}
+
+// --- Mastery (D-125): each major node's condition is counted by a tracker build; once reached, a mastered build. ---
+
+/** The tracker a run fight carries for a node not mastered yet: its condition, counting toward the node. */
+export const trackerId = (id: string) => `${id}?mastery`;
+/** What a mastered node adds: its numbers, improved. */
+export const masteredId = (id: string) => `${id}+mastered`;
+export const MASTERY_BUILDS: Build[] = BUILDS.flatMap((b) =>
+  b.mastery
+    ? [
+        { id: trackerId(b.id), name: b.name, text: '', triggers: [{ ...b.mastery.when, do: [{ type: 'progress', node: b.id }] }] },
+        { id: masteredId(b.id), name: `${b.name} (mastered)`, text: b.mastery.gives, skills: b.mastery.skills },
+      ]
+    : [],
+);
+
+/** The skills a fight's mastered builds improve, to mark their buttons. */
+export const masteredSkills = (builds: Build[]) => new Set(builds.filter((b) => MASTERY_BUILDS.includes(b) && b.id.endsWith('+mastered')).flatMap((b) => Object.keys(b.skills ?? {})));
+
+export function createBrawl(fight: Fight, builds: Build[], hero: { hp: number; stats: Stats } = { hp: HERO_STATS.maxHp, stats: HERO_STATS }): Battle {
+  const added = builds.flatMap((b) => b.adds ?? []).sort((a, b) => ADDED.indexOf(a.id) - ADDED.indexOf(b.id));
+  const skills = patchSkills([STEP, ...attacks(builds), ...added], builds);
   const you: UnitSpec = {
     id: HERO_ID,
     team: 'player',

@@ -2,7 +2,7 @@
 
 import { Application, Container } from 'pixi.js';
 import { ACT_1 } from './content/acts.ts';
-import { BUILDS, type Build, FIGHTS, type Fight, HERO_ID, HERO_STATS, AUGMENT_BUILDS, ATTACK_TEXT, PUNCH_BUILD, RETIRED_BUILDS, SLOTS, attackLines, brought, createBrawl, defaultLoadout, isActive, placeCard, titleCase } from './content/brawl.ts';
+import { BUILDS, type Build, FIGHTS, type Fight, HERO_ID, HERO_STATS, AUGMENT_BUILDS, ATTACK_TEXT, MASTERY_BUILDS, PUNCH_BUILD, RETIRED_BUILDS, SLOTS, attackLines, brought, createBrawl, defaultLoadout, isActive, masteredId, masteredSkills, patchSkills, placeCard, titleCase, trackerId } from './content/brawl.ts';
 import { GROWTH } from './content/growth.ts';
 import { NODES, TREE } from './content/tree.ts';
 import { ANGLE, HOME, LAYOUT, type Spot } from './content/treeLayout.ts';
@@ -15,13 +15,13 @@ import { type Run, buyItem, buyPotion, currentRoom, enterRoom, finishFight, hero
 import { type Character, type Tree, type TreeNode, canPick, canRefund, heroFrom, investment, isPicked, isReachable, lockPicks, makeTree, newCharacter, pick, refund, runPoints } from './logic/tree.ts';
 import { MAX_MOMENTUM } from './logic/triggers.ts';
 import { type Choice, type Outcome, choiceTile, enemiesDecide, legalChoices, preview, startChoices } from './logic/turn.ts';
-import { boom, enemyStrike, heroStrike, impact } from './render/brawlMotion.ts';
+import { boom, enemyStrike, heroStrike, impact, masteredBurst } from './render/brawlMotion.ts';
 import { type BrawlHandles, type Tap, drawBrawl } from './render/brawlView.ts';
 import { tileCenter } from './render/board.ts';
 import { hoverableElement } from './render/hover.ts';
 import { drawMap } from './render/mapView.ts';
 import { type NodeLook, createTreeView } from './render/treeView.ts';
-import { spawnPopups } from './render/popups.ts';
+import { spawnPopups, spawnText } from './render/popups.ts';
 import { BUTTON_CARDS, type Card, cardFor, keywordText, nodeCard, nodeName, nodeText } from './ui/cards.ts';
 import { type Keyword, keywordsIn } from './content/keywords.ts';
 import { currentLesson, learn } from './ui/coach.ts';
@@ -44,7 +44,7 @@ const SEEN_KEY = 'glint-brawl-seen';
 const SAVE_VERSION = 9;
 /** The characters: each one a tree and its points, apart from the run save. */
 const CHARACTERS_KEY = 'glint-characters';
-const CHARACTERS_VERSION = 3;
+const CHARACTERS_VERSION = 4;
 /** Version 1 characters grew on the old trunk (D-096), whose links are gone: every pick is paid back, at its old cost. */
 const V1_COST = (id: string) => (['bow', 'pierce', 'reaper'].includes(id) ? 5 : 2);
 /** Test tools (20 points to start, a reset, the thousand-node tree) when the address has ?dev. */
@@ -152,12 +152,57 @@ function save(battle = session?.battle): void {
 const saveCharacters = () => remember(CHARACTERS_KEY, JSON.stringify(characters));
 
 /** Builds by id. Runs started before the tree may still carry retired powers: they play on until the run ends. */
-const buildsOf = (ids: string[]) => [PUNCH_BUILD, ...BUILDS, ...AUGMENT_BUILDS, ...RETIRED_BUILDS].filter((b) => ids.includes(b.id));
+const buildsOf = (ids: string[]) => [PUNCH_BUILD, ...BUILDS, ...AUGMENT_BUILDS, ...MASTERY_BUILDS, ...RETIRED_BUILDS].filter((b) => ids.includes(b.id));
 
 /** The builds a character's tree owns, in the order they were bought. */
 const owned = (c: Character) => heroFrom(TREE, c, HERO_STATS).builds.flatMap((id) => BUILDS.find((b) => b.id === id) ?? []);
-/** What a character brings into a fight: passives, its attack and its loadout (D-124). */
-const bringing = (c: Character) => brought(owned(c), c.attack, c.loadout);
+/** A major node's mastery, if it has one (D-125). */
+const masteryOf = (id: string) => BUILDS.find((b) => b.id === id)?.mastery;
+const isMastered = (c: Character, id: string) => (c.mastery[id] ?? 0) >= (masteryOf(id)?.goal ?? Infinity);
+/** What a character brings into a fight: passives, its attack and its loadout (D-124), each mastered one improved (D-125). */
+const bringing = (c: Character) => {
+  const ids = brought(owned(c), c.attack, c.loadout);
+  return [...ids, ...ids.filter((id) => isMastered(c, id)).map(masteredId)];
+};
+
+/**
+ * Collects a run turn's steps toward mastery (D-125): what `done` counted that `before` hadn't, for nodes not mastered
+ * yet. Returns the nodes just mastered, already applied to the run, the saved fight and `done`'s hero.
+ * ponytail: the character is saved a moment before the fight; a page closed in between counts that turn twice.
+ */
+function collectMastery(before: Battle, done: Battle): string[] {
+  const c = me();
+  const now: string[] = [];
+  for (const [id, n] of Object.entries(done.progress ?? {})) {
+    const goal = masteryOf(id)?.goal;
+    const gained = n - (before.progress?.[id] ?? 0);
+    if (!goal || gained <= 0 || isMastered(c, id)) continue;
+    c.mastery[id] = Math.min(goal, (c.mastery[id] ?? 0) + gained);
+    if (c.mastery[id] < goal) continue;
+    now.push(id);
+    const b = MASTERY_BUILDS.find((x) => x.id === masteredId(id))!;
+    run!.powers.push(b.id);
+    session!.builds.push(b);
+    const hero = done.units.find((u) => u.id === HERO_ID);
+    if (hero) hero.skills = patchSkills(hero.skills, [b]);
+  }
+  saveCharacters();
+  return now;
+}
+
+/** The moment a node is mastered: a burst on the hero and on the skill's button, and its name. It never holds up the turn. */
+function celebrate(id: string): void {
+  const { hero } = session!;
+  const b = MASTERY_BUILDS.find((x) => x.id === masteredId(id))!;
+  hero.skills = patchSkills(hero.skills, [b]);
+  masteredBurst(fxLayer, app.ticker, hero.pos);
+  spawnText(popupLayer, app.ticker, `${BUILDS.find((x) => x.id === id)!.name} mastered!`, hero.pos, 'triumph');
+  for (const skill of Object.keys(b.skills ?? {})) {
+    const button = document.getElementById(skill);
+    button?.classList.add('celebrate');
+    window.setTimeout(() => button?.classList.remove('celebrate'), 1600);
+  }
+}
 
 function load(): void {
   numbers = recall(NUMBERS_KEY) === '1';
@@ -171,7 +216,9 @@ function load(): void {
       }
     // Before loadouts (D-124): the first weapon as the attack, then skills in the order bought, up to the slots.
     if (saved?.v === 1 || saved?.v === 2) for (const c of saved.list as Character[]) Object.assign(c, defaultLoadout(owned(c)));
-    if (saved?.v === 1 || saved?.v === 2 || saved?.v === CHARACTERS_VERSION) characters = { ...saved, v: CHARACTERS_VERSION };
+    // Before mastery (D-125): no progress yet.
+    if (saved?.v >= 1 && saved.v <= 3) for (const c of saved.list as Character[]) c.mastery = {};
+    if (saved?.v >= 1 && saved.v <= CHARACTERS_VERSION) characters = { ...saved, v: CHARACTERS_VERSION };
   } catch {
     // unreadable: a fresh character
   }
@@ -229,7 +276,9 @@ function practice(fight: Fight): void {
 /** The fight in the run's current room, with the run's HP and stats. */
 function startRoomFight(): void {
   const r = run!;
-  startFight(FIGHTS.find((f) => f.name === currentRoom(r)!.encounter)!, buildsOf(r.powers), { hp: r.hp, stats: heroStats(r) });
+  // Each brought major node not mastered yet carries its condition, counting toward mastery (D-125).
+  const tracked = r.powers.filter((id) => masteryOf(id) && !isMastered(me(), id)).map(trackerId);
+  startFight(FIGHTS.find((f) => f.name === currentRoom(r)!.encounter)!, buildsOf([...r.powers, ...tracked]), { hp: r.hp, stats: heroStats(r) });
 }
 
 /** A run is over: it pays meta points (D-098, D-103). */
@@ -277,6 +326,8 @@ async function take(choice: Choice): Promise<void> {
   startChoices(done, [choice]);
   const turn = { player: [...teamSteps(done, 'player')], enemy: [...teamSteps(done, 'enemy')] };
   for (const _ of endTick(done));
+  // Mastery counts only in a run's fights (D-125); it applies from the next action.
+  const mastered = run?.state === 'fight' ? collectMastery(battle, done) : [];
   if (session.lessons) session.lessons = learn(session.lessons, choice, [...turn.player, ...turn.enemy].flat());
   if (!battleResult(done)) enemiesDecide(done);
   save(done);
@@ -292,6 +343,7 @@ async function take(choice: Choice): Promise<void> {
   acting = null;
   shown = [...endTick(battle)];
   feedback(shown);
+  mastered.forEach(celebrate);
   render();
   const over = battleResult(battle);
   if (over) {
@@ -514,6 +566,9 @@ function render(): void {
   el('xp').style.display = !treeOpen && !session && run?.state === 'map' ? '' : 'none';
   el('attacks').hidden = !fight;
   for (const id of ['kick', 'unleash', 'brace']) el(id).hidden = !has(id);
+  // A mastered skill's button carries a gold mark (D-125).
+  const gold = fight ? masteredSkills(fight.builds) : new Set<string>();
+  for (const b of [...el('attacks').children, el('kick'), el('unleash'), el('brace')]) b.classList.toggle('mastered', gold.has(b.id));
   if (treeOpen) renderTree();
   else if (session) renderFight();
   else if (run?.state === 'map') renderMap();
@@ -713,6 +768,8 @@ function betweenFights(act: () => void): void {
 const shownTree = () => stress ?? { tree: TREE, nodes: NODES, layout: LAYOUT, character: me() };
 /** The builds the shown tree gives, so a weapon's card can say what it replaces. */
 const shownBuilds = () => heroFrom(shownTree().tree, shownTree().character, HERO_STATS).builds;
+/** The character's steps toward a node's mastery (none on the test tree). */
+const progressOf = (id: string) => (stress ? undefined : (me().mastery[shownTree().tree.get(id)?.build ?? ''] ?? 0));
 /** Set once a node has been tapped: the tree screen's hint is needed no more. */
 const HINT_SEEN = 'glint-tree-hint';
 
@@ -725,7 +782,7 @@ const treeView = createTreeView(treeLayer, app.renderer, () => app.screen, {
     hovered = id;
     markTree();
     // Hovering only previews a node; its card is pinned by tapping it.
-    showCard(id ? nodeCard(shownTree().tree.get(id)!, shownBuilds()) : null, true);
+    showCard(id ? nodeCard(shownTree().tree.get(id)!, shownBuilds(), progressOf(id)) : null, true);
   },
   select: (id) => {
     selected = id;
@@ -746,7 +803,7 @@ function termsOf(nodes: TreeNode[]): Map<string, string[]> {
 
 function look(id: string): NodeLook {
   const { tree, character: c } = shownTree();
-  if (isPicked(tree, c, id)) return 'picked';
+  if (isPicked(tree, c, id)) return !stress && isMastered(c, tree.get(id)?.build ?? '') ? 'mastered' : 'picked';
   if (!isReachable(tree, c, id)) return 'locked';
   return !treeLocked() && canPick(tree, c, id) ? 'open' : 'near';
 }
@@ -800,7 +857,7 @@ function drawTreePanel(): void {
   };
   const parts: HTMLElement[] = [];
   if (n) {
-    const card = nodeCard(n, shownBuilds());
+    const card = nodeCard(n, shownBuilds(), progressOf(n.id));
     const light = (k: Keyword | null) => {
       lit = k;
       markTree();

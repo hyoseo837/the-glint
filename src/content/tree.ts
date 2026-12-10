@@ -3,6 +3,7 @@
 // its keywords, src/content/keywords.ts) comes from its stats or its build's text.
 
 import { type TreeNode, makeTree } from '../logic/tree.ts';
+import { BUILDS } from './brawl.ts';
 import type { Modifier } from '../logic/stats.ts';
 
 /**
@@ -22,7 +23,8 @@ export const TRUNK = ['t-hp', 't-power', 'kick', 't-hp2', 't-mana', 't-power2'];
 const HUB = 't-power2';
 
 /** A big node: a new skill or a rule. */
-const major = (id: string, parents: string[], direction: Direction | undefined, cost = COST.major): TreeNode => ({ id, kind: 'major', parents, ...(direction && { direction }), cost, build: id });
+/** A skill or rule node. It's major only if its build has mastery (D-125); the others are drawn small until they get one. */
+const major = (id: string, parents: string[], direction: Direction | undefined, cost = COST.major): TreeNode => ({ id, kind: BUILDS.find((b) => b.id === id)?.mastery ? 'major' : 'minor', parents, ...(direction && { direction }), cost, build: id });
 /** A small step: stats... */
 const stat = (id: string, parents: string[], direction: Direction | undefined, modifier: Modifier, cost = COST.minor): TreeNode => ({ id, kind: 'minor', parents, ...(direction && { direction }), cost, modifiers: [modifier] });
 /** ...or a small change to one skill. */
