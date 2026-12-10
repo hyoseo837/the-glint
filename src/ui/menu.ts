@@ -26,7 +26,7 @@ export interface MenuState {
   /** What the character brings into a run (D-124): its free attack and its skills. Null: nothing to choose. */
   loadout: { attacks: (Option & { pressed: boolean })[]; skills: (Option & { pressed: boolean })[]; note: string } | null;
   /** Test tools, behind ?dev in the address. */
-  dev: { onReset: () => void; onStress: () => void } | null;
+  dev: { onReset: () => void; onPoints: () => void; onStress: () => void } | null;
 }
 
 export interface Option {
@@ -157,6 +157,7 @@ export function drawMenu(root: HTMLElement, s: MenuState): void {
     const dev = fold('Test tools', false);
     dev.append(row([
       { name: 'Reset the character', note: 'a fresh tree with 20 points', onClick: s.dev.onReset },
+      { name: '+20 points', note: 'for the current character, keeping its tree', onClick: s.dev.onPoints },
       { name: 'Thousand-node tree', note: 'a made-up tree for the scale check; picks there are not saved', onClick: s.dev.onStress },
     ]));
   }

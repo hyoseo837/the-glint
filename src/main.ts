@@ -915,6 +915,11 @@ function openMenu(): void {
             saveCharacters();
             openMenu();
           },
+          onPoints: () => {
+            c.points += 20;
+            saveCharacters();
+            openMenu();
+          },
           onStress: () => {
             const { nodes, layout } = stressTree();
             stress = { tree: makeTree(nodes), nodes, layout, character: newCharacter('test', 10000) };

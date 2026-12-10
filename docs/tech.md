@@ -55,7 +55,7 @@
   - `glint-tree-hint`: a tree node was tapped once, so the tree screen's hint no longer shows.
 - For browser checks, a test can rewrite `glint-characters` to give points or picks, and `glint` to jump anywhere: drop every enemy from the saved battle to win it, empty the hero to lose, set `run.path` to stand before the boss, or set `run.state` to `'shop'` with gold.
 - Browser storage can be wiped, which is fatal for a long-term meta tree. Cloud save will be needed eventually.
-- **Test tools:** with `?dev` in the address (e.g. a preview's `/?dev`), a new character starts with 20 points and the lobby has Test tools: reset the character with 20 points, and the thousand-node tree (its picks are never saved).
+- **Test tools:** with `?dev` in the address (e.g. a preview's `/?dev`), a new character starts with 20 points and the lobby has Test tools: reset the character with 20 points, +20 points for the current character (keeping its tree), and the thousand-node tree (its picks are never saved).
 
 ## Hosting
 
