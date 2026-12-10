@@ -47,7 +47,7 @@ Skills grow only through the tree and augments: there is no upgrade room (D-128)
 Approved (D-144), built in steps on `feature/depths`. **Built:** depths 1-4, the lobby picker, unlocking, the depth in the run, saves, points by depth (the lobby says what the chosen depth pays). **Not built yet:** depths 5-10, enemy hover cards naming a depth rule. **The player chooses the depth of each run, among the depths unlocked.** Enemies never scale with the character. A stronger character goes deeper; a weaker one may try something hard on purpose.
 
 How the steps work:
-- **Ten depths** *(idea: more later; more depths are just more entries in the list)*. **Depth 1 is open; each next depth unlocks by winning the one before it** (D-102). Progress is saved per character: the deepest depth cleared, and the depth last played, which the lobby picks by default.
+- **Ten depths** *(idea: more later; more depths are just more entries in the list)*. **Depth 1 is open; each next depth unlocks by winning the one before it** (D-102). Progress is saved per character: the deepest depth cleared, and the depth last played, which the lobby picks by default; after a first clear, the lobby picks the newly opened depth instead (D-151).
 - **Lobby:** a row of depth buttons above "Start a run", each marked open, cleared, or "win depth N first". Picking one shows everything it adds (all earlier rules included) and what it pays.
 - **In the run:** the map's top line starts with "Depth N"; the run menu has a fold, "Depth N rules", with the full list. An enemy's hover card names any depth rule that changed it.
 - **Each depth keeps the ones before it and adds one rule** that changes decisions, not just numbers. Placeholder rules:
@@ -56,7 +56,7 @@ How the steps work:
   3. Shops sell 1 item instead of 2.
   4. More elites on the map.
   5. Shieldbearers carry 3 shields.
-  6. In elite fights, the big hits (Brute stomp, Glutton bite, Duelist lunge) can't be kicked out.
+  6. In elite fights, big wound-up hits (the Brute's stomp, the Glutton's bite) can't be interrupted.
   7. A Sentry stands in every normal fight from floor 4.
   8. Goblins hit 10% harder each turn they live (up to +50%).
   9. Enemies hit 20% harder.

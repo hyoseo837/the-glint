@@ -4,7 +4,7 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 
 **How to use**
 - **Don't read the decision files whole.** Find the number here (or grep `docs/decisions/`) and open only the entry you need. The current rules live in the design docs; the decision files are history.
-- This file is the index: one line per decision (number, date, title, status), in two sections, each in number order: **Active** first (including those partly superseded), then **Superseded and dropped**. Keep the superseded and dropped ones: they stop anyone from re-proposing an idea that was already tried and dropped. Full entries live in `docs/decisions/`, 50 per file, and the file follows from the number: D-001 to D-050 are in `001-050.md`, D-051 to D-100 in `051-100.md`, D-101 to D-150 in `101-150.md`, and so on.
+- This file is the index: one line per decision (number, date, title, status), in two sections, each in number order: **Active** first (including those partly superseded), then **Superseded and dropped**. Keep the superseded and dropped ones: they stop anyone from re-proposing an idea that was already tried and dropped. Full entries live in `docs/decisions/`, 50 per file, and the file follows from the number: D-001 to D-050 are in `001-050.md`, D-051 to D-100 in `051-100.md`, D-101 to D-150 in `101-150.md`, D-151 to D-200 in `151-200.md`, and so on.
 - A new decision: add its entry at the bottom of the latest file (start the next file after each 50th) with the next number, and add its line at the bottom of the Active section.
 - Never delete or rewrite an old entry. When a decision changes, add a new entry and mark the old one `Superseded by D-0xx` on its Status line and on its index line; a wholly superseded or dropped one moves to its place (by number) in the second section.
 - Keep entries short. Skip minor, easily reversible details.
@@ -139,6 +139,7 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 - D-148 · 2026-12-10 · The content phase starts with Rogue · Active
 - D-149 · 2026-12-10 · Each act has its own theme and enemies · Active
 - D-150 · 2026-12-10 · Old-combat leftovers removed; the docs describe only today's game · Active
+- D-151 · 2026-12-10 · After a first clear, the lobby picks the new depth; depth 6 reworded · Active
 
 ## Superseded and dropped
 
