@@ -27,13 +27,17 @@ Collected from the design docs. When one is answered, update the relevant design
 
 **1. Difficulty depths** (D-089, D-090, D-102; the rules are drafted in `design/run.md` → Difficulty, not built). *Status 2026-12-10: plan approved (D-144, `design/run.md` → Difficulty); coding starts after the old-combat code removal.* **Plan first** with the `planner` subagent and show the user before building: choosing a depth in the lobby, unlocking by winning, one rule per depth, deeper rooms paying more, a first-clear bonus.
 
+**1b. No two heal or elite rooms in a row** (D-145; after depths step 1): a small map-generator change, `design/run.md` → Run map.
+
 **Docs housekeeping** (the user, 2026-12-10; after the depths step or whenever a subagent is free, on the current feature branch):
 - *Stale-content pass:* every doc describes only today's game; remove the old windup combat (Haste, windups, swift actions, interrupt keywords, postures, the old `battle.ts`) from all docs, glossary keeps only terms in use. Check `src` for old-combat code the game no longer uses: list it, remove it with a coding subagent; anything still used stays and gets documented as it works today. Report what changed and what was removed.
 
 **2. Acts 2-3** (after depths): more acts from the same map generator, about 30 minutes each (`design/run.md`). Then re-apply the target pace to prices (D-126) and check about 2 augments per act (D-138).
 
+**3. The Rogue direction** (D-148; after acts 2-3): the first direction designed properly in the content phase. It already has the Dash chain and Momentum, and it answers the fast-character and back-attack questions (below). Plan first.
+
 **Waiting on content or a playtest** (not scheduled; each larger one is planned with the `planner` first):
-- **The meta tree's content.** Open, to ask: the real content per direction, built from small nodes (each of the prototype's powers split into several); the final direction names *(idea: folklore names, D-103)*; whether Engineer and Summoner stay one direction; Unleash's redesign as a Momentum spender; whether the old wide kick comes back as a node *(idea)*; whether the first fight should teach each new skill when it's picked; whether a new character's first runs feel motivating or punishing; character slots (a New character button); paid removal and a node cap *(ideas)*; how a "fast character" is expressed now that Haste does nothing *(idea, for Rogue: occasionally skipping the enemies' turn, acting twice)*.
+- **The meta tree's content.** Open, to ask: the real content per direction, built from small nodes (each of the prototype's powers split into several); the final direction names *(idea: folklore names, D-103)*; whether Engineer and Summoner stay one direction; Unleash's redesign as a Momentum spender; whether the old wide kick comes back as a node *(idea)*; whether the first fight should teach each new skill when it's picked; whether a new character's first runs feel motivating or punishing; character slots (a New character button); a node cap *(idea)*; how a "fast character" is expressed now that Haste does nothing *(idea, for Rogue: occasionally skipping the enemies' turn, acting twice)*.
   - In the code: nodes are data in `src/content/tree.ts` (kind, parents (inward neighbours), direction (none: trunk), cost, modifiers or a build); keyword terms in `src/content/keywords.ts`; positions in `src/content/treeLayout.ts`; what a node does in a fight is a `Build` in `src/content/brawl.ts` (`weapon`, `adds`, `skills` patches with `add` for small steps, `modifies` by tag, `triggers`, `mastery`). Rules in `src/logic/tree.ts`; `treeProblems` checks a tree (a big node must have mastery). Run `npm test` after adding nodes.
 - **Mastery:** a mastery for every other skill node (Dash, Brace, Bow, Pierce, Bow aim, Reaper), drawn small until then; do the goals fill at a good pace?
 - **Augments** (D-138): **revisit the list, especially the direction augments, after each direction's tree is designed:** a direction's augments should help that direction's engine; today's are placeholders that only prove the system. Also open: once-per-run saves *(idea)*.
@@ -55,15 +59,12 @@ Collected from the design docs. When one is answered, update the relevant design
 - Tree screen, visual design for later: the faint coloured slice behind each direction stays for now, but the user isn't fond of it (D-111).
 - *(idea, tried and removed, D-105)* Border zones between neighbouring directions; removed because they push everyone to the same blends. May fit once the tree has many more nodes.
 - Run: is HP the right pressure across 10 rooms (hero has 100 HP, heal rooms give 30%)? Other heal sources (after fights, potions)?
-- Run: forbid two heal or two elite rooms in a row on a route (Slay the Spire does)?
 - *(idea)* Ten depths for now; with a large tree there may be more later.
 - Progression: what do extra points do once a character is capped?
-- Progression: besides free take-backs until the next run and starting a new character, should there be paid removal *(idea)*?
 - Stats: swift actions need a rule change, since every action currently requires at least 1 active tick. What should the rule become?
 - Stats: Haste and other speed stats do almost nothing in the brawl, so they're out of the rewards. When the tree is designed, how is a "fast character" expressed? *(idea)* For Rogue: occasionally skip the enemies' turn (act twice), as the way to express a fast character.
 - Stats: should Healing Bonus also boost heal rooms (today it only boosts the unit's own healing, i.e. Lifesteal)?
 - Stats: back attacks use the action's direction; should wide or sideways patterns judge each tile instead?
 - Stats, for when the tree's content is filled in: crits still use the old rules (back attacks and hits during a windup crit). Planned redesign: back attacks become a separate bonus, and crits come from a status such as Vulnerable or Dazed. Code unchanged until then.
-- Run: should potions stack (two Strengths = +6 Power) instead of refreshing?
 - Run: are item sizes right (+4 Power is +40% damage at Power 10, against +15 Max HP)?
 - Run: harder since equipment replaced the level-up stat bonuses (D-128, D-130). Bots, 60 runs, casual / careful: trunk 2% / 18% (was 0% / 33% before D-128), + Dash 3% / 88% (13% / 93%), + Bow 10% / 75% (22% / 85%), + Arcane Bolt 13% / 90% (35% / 97%). Bots fill about 1 of 3 gear slots a run (casual bots under 1). The user said not to balance placeholders yet: their playtest decides (e.g. more gold, cheaper items, or a drop from every elite and the boss path).

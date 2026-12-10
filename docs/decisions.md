@@ -156,3 +156,7 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 - D-142 · 2026-12-10 · The `coder` subagent does all coding in manager mode · Active
 - D-143 · 2026-12-10 · The decision log is an index plus files of 50 · Active
 - D-144 · 2026-12-10 · Depths: the plan, ten placeholder rules, payouts · Active
+- D-145 · 2026-12-10 · Never two heal or two elite rooms in a row on a route · Active
+- D-146 · 2026-12-10 · Potions don't stack · Active
+- D-147 · 2026-12-10 · No paid node removal · Active
+- D-148 · 2026-12-10 · The content phase starts with Rogue · Active

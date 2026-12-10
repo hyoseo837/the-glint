@@ -85,7 +85,8 @@ Placeholders; names and details will change (D-096): **Warrior, Rogue, Archer, M
 ## Changing your mind
 
 - Anything picked since the last run can be taken back for free until the next run starts. After that it's permanent.
-- *(ideas)* Paid removal (for any node whose removal keeps the rest connected); a cap on picked nodes (cap-raising nodes must not become a detour everyone takes). Node mastery is decided (below, D-123).
+- **No paid removal** (D-147): free take-backs until the next run, and starting a new character, are the only ways to change a build; picks stay permanent.
+- *(idea)* A cap on picked nodes (cap-raising nodes must not become a detour everyone takes). Node mastery is decided (below, D-123).
 
 ## Account identity
 
@@ -108,5 +109,5 @@ Things that can't simply be copied from someone else's build:
 
 ## Open questions
 
-- What extra points do once a character is capped (e.g. pay for node removal / re-allocation).
+- What extra points do once a character is capped (not node removal: D-147).
 - How a "fast character" is expressed, now that Haste does almost nothing in the brawl (`open-questions.md`).

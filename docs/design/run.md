@@ -29,6 +29,7 @@ Skills grow only through the tree and augments: there is no upgrade room (D-128)
 - **Generation:** 4 routes climb from random columns of a 5-wide grid, each floor moving to the same column or a neighbor, never crossing another route. Routes that land on the same room merge. At least two starting rooms. Seeded, so a map can be reproduced.
 - **Room types so far:** fight, elite, heal, shop, boss.
   - Floors 1–2: fights only. Last floor before the boss: heal. In between: fight 6 : elite 2 : heal 2 : shop 2.
+  - **Never two heal rooms or two elite rooms in a row on a route** (D-145, like Slay the Spire). Not built yet: queued after depths step 1.
   - Fight rooms draw normal fights, elite rooms elite ones, the boss room a boss fight (each fight is tagged with its tier; list in `battle-ui.md` → Fights). Each pool is shuffled once per map and dealt out by position, so a route rarely meets the same fight twice in a row.
   - **Normal fights ramp up by floor** (D-106): each has a range of floors it can be met on. Floors 1–3: three enemies; floors 3–6: five; then four with a brute, six, and seven or eight near the boss. The curve follows the level-ups (about floors 2, 5 and 9). The same for every run and character; enemies never scale with the character (D-089). **Elites ramp by floor too** (D-109): five or six tough enemies (Brutes, Flail gang) on floors 3–6, the ten-enemy elites (Horde, Surrounded) from floors 6 and 7. Picking an elite route early stays a real risk. The boss is unchanged. **Elite rooms show which elite they hold** (D-124): its name under the room on the map, and a one-line hint on hover (touch: hold), so equipment and augment picks can be planned around it. Normal fights stay unlabelled.
 - **HP carries over** between fights. A heal room restores 30% of max HP (rounded up).
@@ -115,7 +116,7 @@ Boons that last only for the current run, like Slay the Spire's energy and HP re
 - **Built:** shop rooms sell potions and 2 items. Gold comes from fights (about 160 in a full run).
   - **Strength** +5 Power, **Iron skin** +50 Defense, 40 gold each. Each lasts 3 fights.
   - Potions are stat modifiers. Only fight, elite and boss rooms count down a potion; heal and shop rooms don't. A lost fight still counts.
-  - Each potion is sold once per shop visit. Drinking one that's still active refreshes it to full duration (no stacking).
+  - Each potion is sold once per shop visit. Drinking one that's still active refreshes it to full duration; potions never stack (D-146).
   - Shop screen: tap a potion (greyed out when sold or too expensive), then Leave.
 
 ## Open questions
