@@ -4,6 +4,7 @@ How fights are played and shown. Rules live in `combat.md`; the menu and map are
 
 ## Standing rules
 
+- **One place and one colour per marker** (D-122): each kind of marker always sits in the same spot on a unit (over the head, on the body, at the feet, on the floor) and colours are never shared between meanings (gold = crits and Momentum, blue = shields and Mana, purple = sentries, pink = calls, red = danger). New markers follow it; details under What's on screen.
 - **Counts are numbers, never repeated pips** (D-133): one icon with the number overlapping its bottom-right corner, like Slay the Spire (a shield icon with "2", not two shield pips). It covers shield pips, the Duelist's combo (its step, e.g. "2/3"), the Momentum and Mana dots over the hero, status stacks and durations, and anything similar. Future enemies, statuses and the real art follow it. Applied: shields, the Duelist's combo, Momentum and Mana (on the hero and in the top bar). No status shows a stack or duration yet; when one does, it follows this.
 
 ## Controls

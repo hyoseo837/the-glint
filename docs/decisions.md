@@ -977,3 +977,12 @@ Status: Active
 - **Decision:** v0.3.0 is released from `feature/meta-tree` (the meta tree, the lobby and loadout, equipment, mastery, prices by a target pace, the stat panel, augments as the run's engine): tagged `v0.3.0`, with `stable` (https://glint.hyoseo.dev) on the tagged commit. `main`, stuck at the November state, is fast-forwarded to the same commit. From now on `main` always matches the latest stable release: it moves only with a release.
 - **Why:** the user's playtest: "this version feels good"; and `main` had fallen far behind what was released.
 
+### D-140 · 2026-12-09 · Working rules: commit each step, short sims; manager mode planned
+
+Status: Active (manager mode: planned, starts when the user says "start manager mode")
+- **Decision:**
+  - On feature branches, Claude commits and pushes after each finished step without asking. `main` and `stable` move only with a release the user asks for (D-139).
+  - Simulations for placeholder tuning stay short (a few minutes at most, small samples, rough numbers); long runs only for real balance work.
+  - **Manager mode** (planned, `tech.md` → Workflow): Claude manages and doesn't write code. It keeps the backlog in `open-questions.md` and hands one item at a time to a single background coding subagent, which changes only code and tests. Claude owns the docs and decisions; checks, commits, pushes and reports after each item; starts the next unless it needs the user; stays available for messages. Anything big still goes through the planner and the user's approval.
+- **Why:** the user's working preferences (2026-12-09); manager mode is to be tried from the next session.
+

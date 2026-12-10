@@ -1,6 +1,6 @@
 # Stats & effects
 
-The one place for unit stats, damage, crits, cooldowns and how sources change stats. **Built** (`src/logic/stats.ts`, rules in `battle.ts`): every stat below, modifiers, Power/Defense damage, crits, Haste, cooldowns with committed, Tenacity, Lifesteal. **Not built yet:** attack tags, triggered effects, swift actions, enemy resistances.
+The one place for unit stats, damage, crits, cooldowns and how sources change stats. **Built** (`src/logic/stats.ts`, rules in `battle.ts`): every stat below, modifiers, Power/Defense damage, crits, Haste, cooldowns with committed, Tenacity, Lifesteal; attack tags and triggered effects (`src/logic/triggers.ts`). **Not built yet:** swift actions, enemy resistances.
 
 ## Built numbers and rounding
 

@@ -9,7 +9,7 @@ A turn-based roguelike for the web. Placeholder setting: fantasy dungeon crawl, 
 In priority order:
 
 1. **A skill tree for a character that's truly my own.** A large, complex meta tree with no class lock (`progression.md`).
-2. **Roguelike runs.** Each run differs through augments, the route, encounters, skill upgrades, the shop and events (`run.md`).
+2. **Roguelike runs.** Each run differs through augments, the route, encounters, equipment, the shop and *(later)* events (`run.md`).
 3. **Combat that works the same in solo and multiplayer.** In co-op, players choose at the same time, then everything resolves together (`coop.md`).
 4. **Fast but never urgent.** Playable in a library or during a class.
 

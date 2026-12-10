@@ -135,3 +135,12 @@ uv run --no-project --with playwright==1.65.3 python my_test.py
 - Every commit that changes a rule or the state of the game updates the docs in the same commit (`CLAUDE.md` → Keeping docs current), including `open-questions.md` → Where things stand.
 - Ask the user about design rules before building them (offer a recommended default); record answers in the docs as part of the same change.
 - After a change, tell the user what changed for the player, what to try and what to watch for, plus any call you made on your own that they may want to change.
+
+### Manager mode (planned, not active: it starts when the user says "start manager mode", D-140)
+
+- Claude acts as the manager and **doesn't write code itself**.
+- Claude keeps the backlog in `open-questions.md` → Next topics, and hands **one item at a time** to **a single coding subagent** running in the background (never two at once).
+- The subagent only changes code and tests. Claude owns the docs and `decisions.md`.
+- When the subagent finishes, Claude checks it (tests, typecheck, build, a browser check), commits and pushes the feature branch, reports to the user in the usual way (what changed for the player, what to try, what to watch for), and starts the next item unless it needs the user's answer.
+- Claude stays available for the user's messages the whole time.
+- Anything big still goes through the `planner` subagent and the user's approval before it's handed out.
