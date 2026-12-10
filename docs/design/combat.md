@@ -82,7 +82,7 @@ Each recovers for a turn after attacking. Enemies have no crits.
   | Sentry (60) | 3 (2) | 3 (2) | 2 (2) | Power 30, or 20 with a crit |
 - **Enemies attack kegs near you:** an enemy also attacks when its attack would set off a keg whose blast catches you (D-113), so standing next to a keg isn't safe from an archer that can't see you.
 
-- **AI:** no randomness. Each enemy attacks if it can; otherwise it walks one tile along the shortest path around obstacles, spreading out around the hero. Goblins and flailers step in first if they can, so one step back isn't enough to dodge them.
+- **AI:** no randomness. Each enemy attacks if it can; otherwise it walks one tile along the shortest path around obstacles **toward a tile where its own attack would land on the hero** (D-132), spreading out around the hero. An archer or a snarer next to you steps back to its range, on a clear straight line; one already in position waits for its attack. **A cornered one** (no step gets it closer to a shooting tile) **holds still** rather than shuffling against you: cornering a shooter is a reward. Melee enemies that close in (goblins, flailers, shieldbearers, duelists, gluttons) walk up to the hero itself, and step in first if they can, so one step back isn't enough to dodge them.
 - The chief is a placeholder until the real bosses (Korean folklore monsters, D-065).
 
 ## Board

@@ -915,3 +915,10 @@ Status: Active
 - **Decision:** a card goes into exactly the slot it's dropped on (or tapped onto, on touch). Dropped on Skill 3 while Skill 1 is empty, it stays in Skill 3; empty slots in between are fine. Taking a card out leaves its slot empty; nothing shifts.
 - **Why:** the user's fix: the lobby should do exactly what the drop says.
 
+### D-132 · 2026-12-09 · Enemies move toward where their attack works
+Status: Active
+- **Decision:** enemies move toward a tile where their own attack would land, not simply toward the hero. Archers and snarers walk to a tile at their range on a clear straight line, stepping back when the hero is too close; one already in position waits for its attack (on cooldown) instead of walking in. Melee enemies that close in keep walking up to the hero. Still deterministic; intent badges unchanged.
+  - Claude's call: **a cornered shooter** (no step gets it closer to a tile it can shoot from) **holds still**: it doesn't attack and doesn't shuffle against you. Cornering one is the player's reward.
+  - Checked against every enemy: the summoner's poke and the brute's, flailer's and chief's attacks already land from where they walk to; the sentry never moves.
+- **Why:** the user's report: an archer next to the hero couldn't shoot, kept walking in and rubbed against the hero.
+

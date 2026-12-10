@@ -1,8 +1,8 @@
 // Enemy decision-making. Deterministic, so enemies stay readable.
 
-import { type ActionDef, type Battle, type Unit, blastArea, canStep, cooldownLeft, hitTiles, isFreeToAct } from './battle.ts';
-import { type Direction, HEX_DIRECTIONS, hexAdd, hexDistance, hexEquals, hexToward } from './hex.ts';
-import { hexKey, walkDistances } from './path.ts';
+import { type ActionDef, type Battle, type Unit, blastArea, canStep, cooldownLeft, hitTiles, isFree, isFreeToAct } from './battle.ts';
+import { type Direction, type Hex, HEX_DIRECTIONS, hexAdd, hexDistance, hexEquals, hexToward } from './hex.ts';
+import { hexKey, walkDistances, walkDistancesTo } from './path.ts';
 
 const DIRECTIONS: Direction[] = [0, 1, 2, 3, 4, 5];
 
@@ -14,7 +14,10 @@ export interface Choice {
 /**
  * What an idle unit does next:
  * 1. a hit skill off cooldown that would land on the nearest foe from here (skills in listed order, facing first),
- * 2. otherwise a step along the shortest walking path to that foe (around obstacles),
+ * 2. otherwise a step along the shortest walking path (around obstacles) to a tile where its own attack would land
+ *    on that foe (D-132): an archer backs off to its range and a clear straight line; melee units that close in walk
+ *    up to the foe itself. Already on such a tile (its attack on cooldown), or no step gets it closer: it holds still,
+ *    so a cornered archer never shuffles up against you,
  * 3. otherwise nothing (wait a tick).
  */
 export function chooseAction(battle: Battle, unit: Unit): Choice | null {
@@ -47,9 +50,11 @@ export function chooseAction(battle: Battle, unit: Unit): Choice | null {
 
   const step = unit.skills.find((a) => a.effect?.type === 'move' && cooldownLeft(battle, unit, a) === 0);
   if (!step) return null;
+  const spots = unit.closesIn ? null : firingTiles(battle, unit, foe.pos);
+  if (spots?.some((h) => hexEquals(h, unit.pos))) return null; // in position: wait for the attack to be ready
   // No walking path at all (walled off): fall back to straight-line distance.
-  const paths = walkDistances(battle, foe.pos);
-  const distance = (h: typeof unit.pos) => paths.get(hexKey(h)) ?? hexDistance(h, foe.pos) + paths.size;
+  const paths = spots?.length ? walkDistancesTo(battle, spots) : walkDistances(battle, foe.pos);
+  const distance = (h: typeof unit.pos) => paths.get(hexKey(h)) ?? (spots?.length ? Infinity : hexDistance(h, foe.pos) + paths.size);
   let best: Direction | null = null;
   let bestDist = distance(unit.pos);
   for (const dir of dirs) {
@@ -60,4 +65,17 @@ export function chooseAction(battle: Battle, unit: Unit): Choice | null {
   if (best === null && unit.flanks) best = dirs.find((dir) => canStep(battle, unit, dir) && distance(hexAdd(unit.pos, HEX_DIRECTIONS[dir]!)) === bestDist) ?? null;
   // Every closer tile taken (e.g. an ally ahead in a corridor): wait for it to clear.
   return best === null ? null : { action: step, dir: best };
+}
+
+/** Free tiles (or its own) from which one of its attacks (a combo's next step only) would land on `target`. */
+function firingTiles(battle: Battle, unit: Unit, target: Hex): Hex[] {
+  const attacks = unit.skills.filter((a) => a.effect?.type === 'hit' && (!a.combo || a.combo[0] === (unit.combo ?? 0)));
+  if (!attacks.length) return [];
+  // ponytail: every tile near the target, every attack, every facing; fine on a ~90-tile board.
+  return battle.tiles.filter(
+    (t) =>
+      hexDistance(t, target) <= 6 &&
+      (hexEquals(t, unit.pos) || isFree(battle, t)) &&
+      attacks.some((a) => DIRECTIONS.some((d) => hitTiles(battle, t, a, d).some((h) => hexEquals(h, target)))),
+  );
 }
