@@ -11,7 +11,7 @@ import { type Battle, type Obstacle, type Team, type TickEvent, type Unit, battl
 import { xpToNext } from './logic/growth.ts';
 import { type Hex, hexDistance } from './logic/hex.ts';
 import { hexKey } from './logic/path.ts';
-import { type Run, buyPotion, currentRoom, enterRoom, finishFight, heroStats, leaveShop, newRun, nextRooms, pickAugment, pickLevelUp } from './logic/run.ts';
+import { type Run, buyPotion, currentRoom, enterRoom, finishFight, heroStats, leaveShop, newRun, nextPick, nextRooms, pickAugment } from './logic/run.ts';
 import { type Character, type Tree, type TreeNode, canPick, canRefund, heroFrom, investment, isPicked, isReachable, lockPicks, makeTree, newCharacter, pick, refund, runPoints } from './logic/tree.ts';
 import { MAX_MOMENTUM } from './logic/triggers.ts';
 import { type Choice, type Outcome, choiceTile, enemiesDecide, legalChoices, preview, startChoices } from './logic/turn.ts';
@@ -25,7 +25,7 @@ import { spawnPopups } from './render/popups.ts';
 import { BUTTON_CARDS, type Card, cardFor, keywordText, nodeCard, nodeName, nodeText } from './ui/cards.ts';
 import { type Keyword, keywordsIn } from './content/keywords.ts';
 import { currentLesson, learn } from './ui/coach.ts';
-import { type MenuState, drawChoice, drawMenu, modifierNote, modifierText } from './ui/menu.ts';
+import { type MenuState, drawChoice, drawMenu, modifierText } from './ui/menu.ts';
 import { type Beat, type Before, MAX_MS, advance, isBoom, lookBefore, plan } from './ui/playback.ts';
 
 /** How long the player's own action is shown, at least. */
@@ -41,7 +41,7 @@ const BOOM_FIRST_MS = 90;
 const SAVE_KEY = 'glint';
 const SEEN_KEY = 'glint-brawl-seen';
 /** Version 5 runs came from the power picker: they get the old basics (Kick, Dash, Brace, Unleash), which everyone had then. */
-const SAVE_VERSION = 7;
+const SAVE_VERSION = 8;
 /** The characters: each one a tree and its points, apart from the run save. */
 const CHARACTERS_KEY = 'glint-characters';
 const CHARACTERS_VERSION = 3;
@@ -179,8 +179,16 @@ function load(): void {
     const data = JSON.parse(recall(SAVE_KEY) ?? 'null');
     if (data?.v === 5 && data.run) data.run.powers = ['kick', 'dash', 'brace', 'unleash', ...data.run.powers];
     // Runs from before augments (D-117) carry on, offered them from the next elite.
-    if ((data?.v === 5 || data?.v === 6) && data.run) Object.assign(data.run, { augments: [], pendingAugments: 0, augmentOffer: [], invested: {}, growth: GROWTH, act: { ...data.run.act, augmentAfter: ACT_1.augmentAfter } });
-    else if (data?.v !== SAVE_VERSION) return;
+    if ((data?.v === 5 || data?.v === 6) && data.run) Object.assign(data.run, { augments: [], pendingAugments: 0, augmentOffer: [], invested: {} });
+    // Runs from before augments came from level-ups (D-128): unpicked level-ups become augments; bonuses already picked stay.
+    if (data?.v >= 5 && data.v <= 7 && data.run) {
+      const r = data.run;
+      Object.assign(r, { growth: GROWTH, act: { ...r.act, rewards: ACT_1.rewards }, pendingAugments: r.pendingAugments + (r.pendingLevels ?? 0) });
+      delete r.pendingLevels;
+      delete r.offer;
+      delete r.act.augmentAfter;
+      if (r.state === 'levelUp') nextPick(r);
+    } else if (data?.v !== SAVE_VERSION) return;
     run = data.run;
     const fight = FIGHTS.find((f) => f.name === data.fight?.name);
     if (!fight) return;
@@ -240,7 +248,7 @@ function endFight(): void {
     const reward = run.act.rewards[currentRoom(run)!.type as 'fight'];
     finishFight(run, won ? hero.hp : 0);
     const state = run.state as Run['state']; // changed by finishFight
-    note = won ? `Won ${fight.name}: +${reward.gold} gold, +${reward.xp} XP${run.level > level ? ', level up!' : ''}` : '';
+    note = won ? `Won ${fight.name}: +${reward.gold} gold, +${reward.xp} XP${run.level > level ? ', level up: a new augment!' : ''}` : '';
     if (state === 'lost') result = `Run over on floor ${currentRoom(run)!.floor + 1}: ${fight.name} beat you. ${payOut(run)}. ${blame}`;
     if (state === 'won') result = `Run cleared! The boss fell with ${run.hp} HP left in you. ${payOut(run)}.`;
     if (state === 'lost' || state === 'won') run = null;
@@ -500,6 +508,7 @@ function render(): void {
   const has = (id: string) => !!fight && fight.hero.skills.some((a) => a.id === id);
   el('momentum').style.visibility = fight && fight.hero.skills.some((a) => a.cost) ? '' : 'hidden';
   el('mana').style.display = fight && fight.hero.skills.some((a) => a.mana) ? '' : 'none';
+  el('xp').style.display = !treeOpen && !session && run?.state === 'map' ? '' : 'none';
   el('attacks').hidden = !fight;
   for (const id of ['kick', 'unleash', 'brace']) el(id).hidden = !has(id);
   if (treeOpen) renderTree();
@@ -517,10 +526,13 @@ function renderMap(): void {
   const stats = heroStats(r);
   drawMap(mapLayer, r, app.screen.width, app.screen.height, (id) => (showCard(null), pickRoom(id)), (room) => showCard(room && { title: `Elite: ${room.encounter}`, lines: [FIGHTS.find((f) => f.name === room.encounter)?.note ?? ''] }));
   meter(r.hp, stats.maxHp);
+  const need = xpToNext(r.growth, r.level);
+  el('xp').querySelector('div')!.style.width = `${(r.xp / need) * 100}%`;
+  el('xp').querySelector('span')!.textContent = `Next augment: ${r.xp}/${need} XP`;
   const potions = r.potions.map((a) => `${a.potion.name} (${a.fightsLeft})`);
   // The room key goes last: on a narrow screen it's the part that can be cut off.
   const augments = r.augments.length ? [`Augments: ${r.augments.map((a) => a.name).join(', ')}`] : [];
-  el('info').textContent = [note, `Level ${r.level + 1} (${r.xp}/${xpToNext(r.growth, r.level)} XP)`, `${r.gold} gold`, ...potions, ...augments, note ? '' : 'Rooms: F fight, E elite, H rest, S shop, B boss'].filter(Boolean).join(' · ');
+  el('info').textContent = [note, `Level ${r.level + 1}`, `${r.gold} gold`, ...potions, ...augments, note ? '' : 'Rooms: F fight, E elite, H rest, S shop, B boss'].filter(Boolean).join(' · ');
   el('coach').hidden = true;
 }
 
@@ -647,16 +659,14 @@ function show(): void {
   if (r?.state === 'augment') {
     const stats = heroStats(r);
     const held = r.augments.length ? [`You have: ${r.augments.map((a) => a.name).join(', ')}.`] : [];
-    drawChoice(el('menu'), 'Pick an augment', [`${r.hp}/${stats.maxHp} HP · Power ${stats.power} · Defense ${stats.defense}`, 'It lasts until the run ends.', ...held],
+    // The reward reads as one: the run's first, or a level-up's (D-128).
+    const title = r.path.length === 0 ? 'A new run: pick an augment' : `Level ${r.level - r.pendingAugments + 2}! Pick an augment`;
+    drawChoice(el('menu'), title, ['An augment is a boon for the rest of this run. Each level-up brings another: elites give the most XP.', `${r.hp}/${stats.maxHp} HP · Power ${stats.power} · Defense ${stats.defense}`, ...held],
       r.augmentOffer.map((a, i) => ({
         name: a.name,
         note: [a.direction ?? 'Any', a.direction && !r.invested[a.direction] ? 'New direction' : '', a.text].filter(Boolean).join(' · '),
         onClick: () => betweenFights(() => pickAugment(r, i)),
       })));
-  } else if (r?.state === 'levelUp') {
-    const stats = heroStats(r);
-    drawChoice(el('menu'), `Level ${r.level - r.pendingLevels + 2}! Pick one`, [`${r.hp}/${stats.maxHp} HP · Power ${stats.power} · Defense ${stats.defense} · Lifesteal ${stats.lifesteal}%`],
-      r.offer.map((m, i) => ({ name: modifierText(m), note: modifierNote(m), onClick: () => betweenFights(() => pickLevelUp(r, i)) })));
   } else if (r?.state === 'shop') {
     drawChoice(el('menu'), `Shop · ${r.gold} gold`, ['Potions are drunk at once and last 3 fights.'],
       r.growth.potions.map((p) => {

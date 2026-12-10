@@ -1,4 +1,4 @@
-// In-run growth: XP and levels, level-up stat offers, potions. Pure helpers; run.ts holds the state.
+// In-run growth: XP and levels (each level-up is an augment pick, D-128), augments, potions. Pure helpers; run.ts holds the state.
 
 import { type Rng, randInt, shuffled } from './random.ts';
 import type { Modifier } from './stats.ts';
@@ -23,10 +23,6 @@ export interface GrowthConfig {
   /** XP from level 0 to 1; each later level needs `xpStep` more than the one before. */
   xpBase: number;
   xpStep: number;
-  /** How many stat bonuses a level-up offers (pick one). */
-  levelChoices: number;
-  /** Stat bonuses a level-up can offer. */
-  levelPool: Modifier[];
   /** What a shop sells. */
   potions: PotionDef[];
   /** Augments a run can offer (D-117). None: no augment offers. */
@@ -84,14 +80,6 @@ export function addXp(growth: GrowthConfig, level: number, xp: number, gained: n
   let next = level;
   while (total >= xpToNext(growth, next)) total -= xpToNext(growth, next++);
   return { level: next, xp: total, levels: next - level };
-}
-
-/** `n` different bonuses from the pool, in random order. */
-export function rollLevelChoices(rng: Rng, growth: GrowthConfig): Modifier[] {
-  const pool = [...growth.levelPool];
-  const out: Modifier[] = [];
-  while (out.length < growth.levelChoices && pool.length > 0) out.push(pool.splice(randInt(rng, pool.length), 1)[0]!);
-  return out;
 }
 
 /** Drinks a potion: starts it, or refreshes it to full duration if already active (no stacking). */

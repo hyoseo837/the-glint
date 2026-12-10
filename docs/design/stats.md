@@ -60,7 +60,7 @@ Start with few stats; add a new one only when two or more sources need it. Speed
 - The cooldown starts when the action fires (its first active tick) and counts tick ends after that tick: cooldown 3 fired on tick 2 is ready again on tick 6. Skill buttons show the ticks left.
 - Built: **Kick** has cooldown 3.
 - Cancelled or interrupted actions don't trigger the cooldown, unless the skill has the **committed** keyword: its cooldown starts when the action fires or, if it never gets that far, when it is interrupted or cancelled.
-- Other timing changes come from upgrade rooms (per-skill windup/recovery numbers).
+- Other timing changes come from tree nodes and augments (there's no upgrade room, D-128).
 
 ## Interrupt keywords (not stats)
 
@@ -80,10 +80,10 @@ Interrupts are decided by keywords, not stats: **chip** (hit never interrupts), 
 
 ## Effect system
 
-How anything changes stats. Three layers, shared by meta nodes, equipment and potions (and level-up bonuses, while they exist):
+How anything changes stats. Three layers, shared by meta nodes, augments, equipment and potions:
 
 1. **Stats:** the list above, plus numeric effects reused by two or more sources.
-2. **Modifiers:** one shared way for any source to change stats. Built: `{ stat, add }`, summed onto the unit's stats, reduction stats capped at 100; used by level-up bonuses and potions.
+2. **Modifiers:** one shared way for any source to change stats. Built: `{ stat, add }`, summed onto the unit's stats, reduction stats capped at 100; used by augments and potions.
 3. **Triggered effects:** event → condition → effect (e.g. onInterrupt, onHit, onWindupStart, onKill, onCounter). A first version runs the tree's big nodes (`src/logic/triggers.ts`); the status rule hooks (`keywords.md`, `src/logic/statuses.ts`) are an early form of it.
 
 - Rule: a number used by two or more sources becomes a stat; anything one-off or conditional is a triggered effect.

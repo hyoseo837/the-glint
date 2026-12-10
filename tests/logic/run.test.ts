@@ -14,7 +14,6 @@ import {
   leaveShop,
   newRun,
   nextRooms,
-  pickLevelUp,
   pickAugment,
 } from '../../src/logic/run.ts';
 import { BASE_STATS } from '../../src/logic/stats.ts';
@@ -31,7 +30,7 @@ const act: ActConfig = {
   rewards: { fight: { xp: 10, gold: 15 }, elite: { xp: 25, gold: 35 }, boss: { xp: 0, gold: 0 } },
 };
 /** Never levels up, so the map tests can walk straight through. */
-const noLevels: GrowthConfig = { xpBase: 1e9, xpStep: 0, levelChoices: 3, levelPool: [], potions: [] };
+const noLevels: GrowthConfig = { xpBase: 1e9, xpStep: 0, potions: [] };
 const hero = { ...BASE_STATS, maxHp: 10 };
 const SEEDS = Array.from({ length: 200 }, (_, i) => i + 1);
 
@@ -113,56 +112,50 @@ test('a run is lost when the hero falls', () => {
 const growth: GrowthConfig = {
   xpBase: 20,
   xpStep: 10,
-  levelChoices: 3,
-  levelPool: [
-    { stat: 'maxHp', add: 15 },
-    { stat: 'power', add: 2 },
-    { stat: 'defense', add: 15 },
-    { stat: 'haste', add: 5 },
-  ],
   potions: [
     { id: 'strength', name: 'Strength', price: 40, fights: 3, modifiers: [{ stat: 'power', add: 3 }] },
     { id: 'iron skin', name: 'Iron skin', price: 40, fights: 2, modifiers: [{ stat: 'defense', add: 50 }] },
   ],
+  augments: [
+    { id: 'tough', name: 'Tough', text: '', modifiers: [{ stat: 'maxHp', add: 15 }] },
+    { id: 'strong', name: 'Strong', text: '', modifiers: [{ stat: 'power', add: 2 }] },
+    { id: 'guarded', name: 'Guarded', text: '', modifiers: [{ stat: 'defense', add: 15 }] },
+    { id: 'quick', name: 'Quick', text: '', modifiers: [{ stat: 'haste', add: 5 }] },
+  ],
 };
 
-/** A run whose first room is `type`, entered (fights wait for finishFight). */
+/** A run whose first room is `type`, entered (fights wait for finishFight); the starting augment is picked. */
 function runInto(type: Run['rooms'][number]['type'], hp = 100): Run {
   const run = newRun(act, growth, 5, { ...BASE_STATS, maxHp: 100 });
+  pickAugment(run, run.augmentOffer.findIndex((a) => a.id === 'quick'));
   run.hp = hp;
   run.rooms.find((r) => r.floor === 0)!.type = type; // ponytail: test-only override of the map
   enterRoom(run, nextRooms(run).find((r) => r.type === type)!.id);
   return run;
 }
 
-test('winning fights pays XP and gold; level-ups wait for a pick of distinct bonuses', () => {
+test('winning fights pays XP and gold; each level-up is an augment to pick (D-128)', () => {
   const run = runInto('elite', 50);
-  finishFight(run, 50); // 25 XP: level 1 (needs 20), 5 toward level 2
-  assert.deepEqual([run.level, run.xp, run.gold, run.state], [1, 5, 35, 'levelUp']);
-  assert.equal(run.offer.length, 3);
-  assert.equal(new Set(run.offer.map((m) => m.stat)).size, 3);
+  finishFight(run, 50); // 25 XP here: level 1 (needs 20), 5 toward level 2
+  assert.deepEqual([run.level, run.xp, run.gold, run.state], [1, 5, 35, 'augment']);
+  assert.equal(run.augmentOffer.length, 3);
   assert.deepEqual(nextRooms(run), []); // no moving on before picking
-
-  const hpBonus = run.offer.findIndex((m) => m.stat === 'maxHp');
-  const pick = hpBonus >= 0 ? hpBonus : 0;
-  const chosen = run.offer[pick]!;
-  const before = heroStats(run)[chosen.stat];
-  pickLevelUp(run, pick);
+  const tough = run.augmentOffer.findIndex((a) => a.id === 'tough');
+  pickAugment(run, tough >= 0 ? tough : 0);
   assert.equal(run.state, 'map');
-  assert.equal(heroStats(run)[chosen.stat], before + chosen.add);
-  if (chosen.stat === 'maxHp') assert.equal(run.hp, 65); // Max HP bonuses heal too
+  if (tough >= 0) assert.deepEqual([heroStats(run).maxHp, run.hp], [115, 65]); // Max HP heals too
 });
 
 test('several level-ups at once are picked one by one', () => {
   const run = runInto('fight');
   run.xp = 45; // + 10 = 55: level 1 (20), level 2 (30), 5 left
   finishFight(run, 100);
-  assert.deepEqual([run.level, run.pendingLevels], [2, 2]);
-  pickLevelUp(run, 0);
-  assert.equal(run.state, 'levelUp');
-  pickLevelUp(run, 0);
-  assert.deepEqual([run.state, run.bonuses.length], ['map', 2]);
-  assert.throws(() => pickLevelUp(run, 0), /No level-up/);
+  assert.deepEqual([run.level, run.pendingAugments, run.state], [2, 2, 'augment']);
+  pickAugment(run, 0);
+  assert.equal(run.state, 'augment');
+  pickAugment(run, 0);
+  assert.deepEqual([run.state, run.augments.length], ['map', 3]);
+  assert.throws(() => pickAugment(run, 0), /No augment/);
 });
 
 test('shop: potions cost gold, sell once per visit, and buff stats for their fights', () => {
@@ -182,7 +175,8 @@ test('shop: potions cost gold, sell once per visit, and buff stats for their fig
   const fight = () => {
     run.state = 'fight';
     finishFight(run, 100);
-    run.pendingLevels = 0;
+    run.pendingAugments = 0;
+    run.state = 'map';
   };
   fight();
   fight();
@@ -202,15 +196,16 @@ test('a lost fight pays nothing; the boss ends the run', () => {
 });
 
 test('a run survives saving: the same offers after a reload', () => {
-  const growth: GrowthConfig = { xpBase: 5, xpStep: 0, levelChoices: 2, levelPool: [{ stat: 'power', add: 4 }, { stat: 'maxHp', add: 15 }, { stat: 'defense', add: 15 }], potions: [] };
-  const run = newRun(act, growth, 9, hero, ['sword']);
+  const few: GrowthConfig = { ...growth, xpBase: 5, xpStep: 0 };
+  const run = newRun(act, few, 9, hero, ['sword']);
+  pickAugment(run, 0);
   enterRoom(run, nextRooms(run)[0]!.id);
   finishFight(run, 5);
   const saved = JSON.parse(JSON.stringify(run)) as Run;
   assert.deepEqual(saved, run);
-  pickLevelUp(run, 0);
-  pickLevelUp(saved, 0);
-  assert.deepEqual(saved.offer, run.offer);
+  pickAugment(run, 0);
+  pickAugment(saved, 0);
+  assert.deepEqual(saved.augmentOffer, run.augmentOffer);
   assert.deepEqual(saved, run);
 });
 
@@ -242,7 +237,7 @@ test('the act has a normal fight for every floor, and an elite for every floor e
   }
 });
 
-test('augments: one to start, one after each elite; offers lean to your directions and never reroll', () => {
+test('augments: one to start, one per level-up; offers lean to your directions and never reroll', () => {
   const pool: Augment[] = [
     { id: 'any', name: 'Any', text: '', modifiers: [{ stat: 'maxHp', add: 5 }] },
     { id: 'w', name: 'W', direction: 'Warrior', text: '', modifiers: [{ stat: 'defense', add: 5 }] },
@@ -250,8 +245,8 @@ test('augments: one to start, one after each elite; offers lean to your directio
     { id: 'm', name: 'M', direction: 'Mage', text: '' },
     { id: 'dash', name: 'D', direction: 'Rogue', text: '', needs: 'dash' },
   ];
-  const growth: GrowthConfig = { xpBase: 999, xpStep: 0, levelChoices: 3, levelPool: [], potions: [], augments: pool };
-  const act = { ...ACT_1, augmentAfter: ['elite' as const] };
+  const growth: GrowthConfig = { xpBase: 30, xpStep: 0, potions: [], augments: pool };
+  const act = ACT_1;
   const run = newRun(act, growth, 4, { ...BASE_STATS, maxHp: 100 }, [], { Warrior: 10 });
   assert.equal(run.state, 'augment');
   assert.deepEqual(newRun(act, growth, 4, { ...BASE_STATS, maxHp: 100 }, [], { Warrior: 10 }).augmentOffer, run.augmentOffer, 'same seed, same offer');
@@ -267,7 +262,7 @@ test('augments: one to start, one after each elite; offers lean to your directio
     assert.ok(r.augmentOffer.filter((a) => a.direction && a.direction !== 'Warrior').length <= 1);
     assert.equal(new Set(r.augmentOffer.map((a) => a.id)).size, r.augmentOffer.length, 'no duplicates');
   }
-  // An elite win offers another; a normal fight doesn't.
+  // A fight without a level-up offers nothing; an elite's XP (40) levels up and offers another.
   const fightRoom = (type: string) => {
     const room = run.rooms.find((x) => x.type === type)!;
     run.state = 'fight';

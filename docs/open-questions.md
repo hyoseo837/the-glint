@@ -5,12 +5,12 @@ Collected from the design docs. When one is answered, update the relevant design
 ## Next topics
 
 **Where things stand (2026-12-09):**
-- **Released:** v0.2.0 on https://glint.hyoseo.dev (`stable` = tag `v0.2.0`). **In progress:** `feature/meta-tree`, branched from `main`: the meta tree's structure, the lobby and characters (D-096 to D-127). Not merged, no version bump.
+- **Released:** v0.2.0 on https://glint.hyoseo.dev (`stable` = tag `v0.2.0`). **In progress:** `feature/meta-tree`, branched from `main`: the meta tree's structure, the lobby and characters (D-096 to D-128). Not merged, no version bump.
 - **The game is the Momentum brawl** (D-092): one tap per turn against a crowd. Step and Punch for everyone; Kick (a one-enemy push, played as kick, slide, impact: D-107) from the tree's trunk; Dash (Rogue), Brace (Warrior) and Unleash (Mage); Momentum once the tree uses it; combos (daze, kegs that hurt everyone and slide when kicked, marks); intent badges and danger tiles; one-at-a-time playback that a tap skips. Details: `design/combat.md`, `design/battle-ui.md`.
 - **The meta tree (first slice):** the lobby (start a run, the loadout: a free attack and 4 skill slots (D-127), the tree, practice), a tree screen that pans and zooms, picking connected nodes with meta points, free take-backs until the next run, one character saved apart from the run. The tree is six directions drawn around a ring, the trunk in the middle; each direction gives its own skills, nothing links two directions, links only point outward (D-103, D-105). Placeholder content only: a short trunk (two free stat nodes, Kick for 1 point, two stat nodes), stat stubs, Dash and the Dash chain (Rogue), Brace (Warrior), Unleash and Reaper (Mage), Bow, Long Shot, Free Aim and Piercing (Archer), the trunk's Mana node, Arcane Bolt and +1 Max Mana (Mage). Runs pay 1 point per room fought in, the one you fall in too, and 10 for a win (depth 1's numbers). No easing (D-104); instead every run's normal fights and elites ramp up by floor (D-106, D-109). Details: `design/progression.md`.
 - **Results only on request** (D-094): hover an enemy for its attack tiles and damage; hover (touch: hold) a tile for what that tap would do. HP costs on every tile are behind the lobby's learning aid, off by default.
 - **Run:** one act, 9 floors + boss, normal fights growing by floor, on a generated map (fight, elite, rest, shop, boss), HP carried over, a death ends the run, XP and level-ups, gold, two potions. Saved every turn and every room (`tech.md` → Persistence). Details: `design/run.md`.
-- **Not built:** the tree's real content and augments' (placeholders only), character slots, difficulty depths, upgrade and event rooms, equipment, real bosses.
+- **Not built:** the tree's real content and augments' (placeholders only), character slots, difficulty depths, equipment, real bosses; event rooms are postponed near the end *(idea)*; there's no upgrade room (D-128).
 - **Design direction:** reset on 2026-12-08 (D-078). The pillars, in order: the skill tree, roguelike runs, combat that's the same in solo and multiplayer, fast but never urgent (`design/overview.md`). Main references: Hades, Slay the Spire, Path of Exile (D-095). Main target: a desktop browser on Windows with a mouse; touch must keep working, without polish (D-094). Bosses will be Korean folklore monsters (D-065). Art is postponed (D-066).
 
 **What playtests showed** (keep these in mind when designing):
@@ -28,7 +28,9 @@ Collected from the design docs. When one is answered, update the relevant design
 - Open, to ask: the real content per direction, built from small nodes (each of the prototype's powers split into several); the final direction names *(idea: folklore names, D-103)*; whether Engineer and Summoner stay one direction; Unleash's redesign as a Momentum spender; whether the old wide kick comes back as a node *(idea)*; whether the first fight should teach each new skill when it's picked; whether a new character's first runs (about halfway through the act, a few % wins, D-106) feel motivating or punishing; node costs and how stingy points are; character slots (a New character button); paid removal and a node cap *(ideas)*; how a "fast character" is expressed now that Haste does nothing.
 - In the code: nodes are data in `src/content/tree.ts` (kind, parents (inward neighbours), direction (none: trunk), cost, modifiers or a build); keyword terms and their definitions in `src/content/keywords.ts` (a node's keywords are the terms its description uses); positions in `src/content/treeLayout.ts`; what a node does in a fight is a `Build` in `src/content/brawl.ts` (`weapon`, `adds`, `skills` patches with `add` for small steps, `modifies` by tag, `triggers`). Rules in `src/logic/tree.ts`; `treeProblems` checks a tree. Run `npm test` after adding nodes.
 
-**2. Augments.** Built as a system with placeholder content (D-117). Open: the real augment list per direction (with the directions' content); whether level-ups stay once augments are tried.
+**2. Augments.** Built with placeholder content (D-117); since D-128 one comes at the start and one per level-up (3–4 a typical run). Open: the real augment list per direction (with the directions' content).
+
+**2b. Equipment** (D-128), next: plan it with the `planner` subagent and show the user before building. Then the loadout's drag-and-drop lobby (the user's request: slots on top, owned skills as cards below, drag in and out like Civilization VI's policy cards; touch: tap a card, then a slot).
 
 **3. More enemy kinds.** In progress (D-118), in this order: Shieldbearer and Snarer (built); Duelist and Glutton (built, D-119); Sentry (built, D-120); Summoner (built, D-121); the elites Shield wall, Gatehouse and Feast (built, D-122). All placeholder looks. The plan's details are in D-118.
 - Open: on a phone held upright the board is small, and enemy markers are hard to read (true before these enemies too); elite traits for depths; when the first real boss comes; whether a bomber (explodes on death) comes later *(idea)*.
@@ -42,7 +44,7 @@ Collected from the design docs. When one is answered, update the relevant design
 
 
 
-After those (the user decides): difficulty depths (D-089, D-090, D-102); upgrade and event rooms; equipment in the shop; the rest of the stat design (swift actions, enemy resistances, `design/stats.md`); more combat rules (frozen and other statuses, obstacles that can be created).
+After those (the user decides): difficulty depths (D-089, D-090, D-102); event rooms (postponed near the end); the rest of the stat design (swift actions, enemy resistances, `design/stats.md`); more combat rules (frozen and other statuses, obstacles that can be created).
 
 ## Open questions
 
@@ -55,9 +57,7 @@ After those (the user decides): difficulty depths (D-089, D-090, D-102); upgrade
 - *(idea, tried and removed, D-105)* Border zones between neighbouring directions; removed because they push everyone to the same blends. May fit once the tree has many more nodes.
 - Run: is HP the right pressure across 10 rooms (hero has 100 HP, heal rooms give 30%)? Other heal sources (after fights, potions)?
 - Run: forbid two heal or two elite rooms in a row on a route (Slay the Spire does)?
-- Run: level-ups and augments both stay for now (D-117). After playtesting: keep both, or do augments replace level-ups?
 - *(idea)* Ten depths for now; with a large tree there may be more later.
-- Run: is equipment run-only or kept on the account?
 - Progression: what do extra points do once a character is capped?
 - Progression: besides free take-backs until the next run and starting a new character, should there be paid removal *(idea)*?
 - Stats: swift actions need a rule change, since every action currently requires at least 1 active tick. What should the rule become?
@@ -66,4 +66,4 @@ After those (the user decides): difficulty depths (D-089, D-090, D-102); upgrade
 - Stats: back attacks use the action's direction; should wide or sideways patterns judge each tile instead?
 - Stats, for when the tree's content is filled in: crits still use the old rules (back attacks and hits during a windup crit). Planned redesign: back attacks become a separate bonus, and crits come from a status such as Vulnerable or Dazed. Code unchanged until then.
 - Run: should potions stack (two Strengths = +6 Power) instead of refreshing?
-- Run: are level-up bonus sizes right (+4 Power is +40% damage at Power 10, against +15 Max HP)?
+- Run: are the stat augments' sizes right (Strong's +4 Power is +40% damage at Power 10, against Tough's +15 Max HP)? Equipment will take these over (D-128).

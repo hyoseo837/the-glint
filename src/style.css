@@ -50,6 +50,14 @@ footer {
   background: #4fae5c;
   transition: width 0.15s;
 }
+/* XP toward the next augment (D-128): only on the run map. */
+#xp {
+  width: 210px;
+  background: #2a2440;
+}
+#xp div {
+  background: #8a63d2;
+}
 .meter span {
   position: absolute;
   inset: 0;

@@ -23,7 +23,7 @@ Use these terms consistently in code, docs and conversation.
 - **Stat**: a number on a unit that sources can change (Max HP, Power, Defense, Haste, ...). See `design/stats.md`.
 - **Loadout**: the active skills a character brings into a run, chosen in the lobby from those its tree owns; passive nodes need no slot.
 - **Mastery**: a major node's one improvement in numbers, earned by meeting its own condition (e.g. "kick enemies into something 20 times"); progress carries across runs, per character. A node that reached it is **mastered**.
-- **Modifier**: the one shared way any source (node, equipment, potion, level-up bonus) changes a stat.
+- **Modifier**: the one shared way any source (node, equipment, potion, augment) changes a stat.
 - **Triggered effect**: event → condition → effect (e.g. on interrupt, heal). For one-off or conditional effects.
 - **Punch**: the classless basic attack every character starts with, until a weapon replaces it.
 - **Weapon**: a node that removes Punch and adds its own attack as a skill.
@@ -43,8 +43,8 @@ Use these terms consistently in code, docs and conversation.
 - **Projectile**: a hit that flies to its target and is stopped by rocks; a keg in its way is hit and explodes. Along the six straight lines unless Free Aim lets it aim anywhere in reach. Other hits ignore obstacles.
 - **Keyword**: a tag on an action with a rule attached (e.g. unflinching, chip, breaker). See `design/keywords.md`.
 - **Feint**: an action whose pose looks identical to another's but punishes the expected response.
-- **Augment**: a bonus that lasts only for the current run and amplifies the tree. Smaller than a node.
-- **Level-up bonus**: the stat bonus picked (1 of 3) at each level-up. Lasts the run.
+- **Augment**: a bonus that lasts only for the current run and amplifies the tree. Smaller than a node. Picked 1 of 3 at the start of a run and at each level-up.
+- **Equipment**: run-only items in a few slots (e.g. head, body, trinket) that change stats only.
 - **Potion**: a stat buff bought in a shop, drunk at once, lasting a few fights.
 - **Run**: one attempt from act 1 to the end (or death).
 - **Practice**: a single fight outside a run, from the lobby, with the character's tree.

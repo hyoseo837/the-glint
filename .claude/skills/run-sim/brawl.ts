@@ -10,7 +10,7 @@ import { ACT_1 } from '../../../src/content/acts.ts';
 import { TREE, TRUNK } from '../../../src/content/tree.ts';
 import { heroFrom, investment } from '../../../src/logic/tree.ts';
 import { GROWTH } from '../../../src/content/growth.ts';
-import { buyPotion, currentRoom, enterRoom, finishFight, heroStats, leaveShop, newRun, nextRooms, pickAugment, pickLevelUp } from '../../../src/logic/run.ts';
+import { buyPotion, currentRoom, enterRoom, finishFight, heroStats, leaveShop, newRun, nextRooms, pickAugment } from '../../../src/logic/run.ts';
 import { hexDistance } from '../../../src/logic/hex.ts';
 import { type Rng, createRng, pick } from '../../../src/logic/random.ts';
 import { type Choice, enemiesDecide, legalChoices, resolveTurn } from '../../../src/logic/turn.ts';
@@ -111,7 +111,7 @@ function runs(n: number, tree: string, bots: string[]): void {
   const picks = ALL.filter((b) => hero.builds.includes(b.id));
   const act = ACT_1;
   for (const name of bots) {
-    let [won, turns, levels] = [0, 0, 0];
+    let [won, turns, levels, augments, wonAugments] = [0, 0, 0, 0, 0];
     const reached: number[] = [];
     const died: Record<string, number> = {};
     for (let seed = 0; seed < n; seed++) {
@@ -119,7 +119,6 @@ function runs(n: number, tree: string, bots: string[]): void {
       const run = newRun(act, GROWTH, seed + 1, hero.stats, picks.map((b) => b.id), hero.invested);
       while (run.state !== 'won' && run.state !== 'lost') {
         if (run.state === 'augment') pickAugment(run, Math.floor(rng() * run.augmentOffer.length));
-        else if (run.state === 'levelUp') pickLevelUp(run, Math.floor(rng() * run.offer.length));
         else if (run.state === 'shop') {
           for (const p of run.growth.potions) if (run.gold >= p.price) buyPotion(run, p.id);
           leaveShop(run);
@@ -137,11 +136,12 @@ function runs(n: number, tree: string, bots: string[]): void {
           finishFight(run, won ? heroOf(b)!.hp : 0);
         }
       }
-      if (run.state === 'won') won++;
+      augments += run.augments.length;
+      if (run.state === 'won') (won++, (wonAugments += run.augments.length));
       levels += run.level;
       reached.push(run.path.length);
     }
-    console.log(`${tree}, ${name.padEnd(8)} won ${Math.round((won / n) * 100)}% of runs · ${Math.round(turns / n)} turns a run · level ${(levels / n).toFixed(1)} · usually reaches room ${reached.sort((a, b) => a - b)[Math.floor(n / 2)]} of 10 · lost to ${JSON.stringify(died)}`);
+    console.log(`${tree}, ${name.padEnd(8)} won ${Math.round((won / n) * 100)}% of runs · ${Math.round(turns / n)} turns a run · level ${(levels / n).toFixed(1)} · ${(augments / n).toFixed(1)} augments a run${won ? ` (${(wonAugments / won).toFixed(1)} in won runs)` : ''} · usually reaches room ${reached.sort((a, b) => a - b)[Math.floor(n / 2)]} of 10 · lost to ${JSON.stringify(died)}`);
   }
 }
 

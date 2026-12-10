@@ -1,6 +1,6 @@
 // A run: the map of rooms and the hero's way through it. Plain data, no rendering.
 
-import { type ActivePotion, type Augment, type GrowthConfig, addXp, drinkPotion, rollAugments, rollLevelChoices, tickPotions } from './growth.ts';
+import { type ActivePotion, type Augment, type GrowthConfig, addXp, drinkPotion, rollAugments, tickPotions } from './growth.ts';
 import { type Rng, createRng, pickWeighted, randInt, shuffled } from './random.ts';
 import { type Modifier, type Stats, withModifiers } from './stats.ts';
 
@@ -28,8 +28,6 @@ export interface ActConfig {
   encounterFloors?: Record<string, [number, number]>;
   /** XP and gold for winning a fight of each tier. */
   rewards: Record<FightTier, { xp: number; gold: number }>;
-  /** Winning these also offers an augment, on top of the one at the start (D-117). A boss ends the act, so it's for acts before the last. */
-  augmentAfter?: FightTier[];
 }
 
 export interface Room {
@@ -57,10 +55,10 @@ export interface Run {
   path: number[];
   /** The hero's stats before any run growth. Use heroStats() for the real numbers. */
   heroBase: Stats;
-  /** Bonuses picked at level-ups; they last the whole run. */
+  /** Stat bonuses from level-ups in runs started before augments came from level-ups (D-128); empty in new runs. */
   bonuses: Modifier[];
   potions: ActivePotion[];
-  /** Augments picked this run (D-117), and the ones waiting: `pendingAugments` still to pick, `augmentOffer` the current 3. */
+  /** Augments picked this run (D-117), and the ones waiting: `pendingAugments` still to pick (one at the start, one per level-up, D-128), `augmentOffer` the current 3. */
   augments: Augment[];
   pendingAugments: number;
   augmentOffer: Augment[];
@@ -71,16 +69,13 @@ export interface Run {
   /** XP toward the next level. */
   xp: number;
   gold: number;
-  /** Level-ups won but not picked yet; `offer` is the current pick. */
-  pendingLevels: number;
-  offer: Modifier[];
   /** Potion ids still for sale in the current shop. */
   stock: string[];
   /**
-   * map = choosing the next room, fight = in the current room's fight, augment = picking an augment, levelUp = picking
-   * a bonus, shop = in a shop, won/lost = run over.
+   * map = choosing the next room, fight = in the current room's fight, augment = picking an augment (the start, or a
+   * level-up), shop = in a shop, won/lost = run over.
    */
-  state: 'map' | 'fight' | 'augment' | 'levelUp' | 'shop' | 'won' | 'lost';
+  state: 'map' | 'fight' | 'augment' | 'shop' | 'won' | 'lost';
 }
 
 /**
@@ -166,8 +161,6 @@ export function newRun(act: ActConfig, growth: GrowthConfig, seed: number, heroB
     level: 0,
     xp: 0,
     gold: 0,
-    pendingLevels: 0,
-    offer: [],
     stock: [],
     state: 'map',
   };
@@ -207,7 +200,7 @@ export function enterRoom(run: Run, id: number): void {
 
 /**
  * Ends the current room's fight with the hero's remaining HP (0 or less = the run is lost).
- * Potions count down either way. A win pays XP and gold; level-ups wait to be picked.
+ * Potions count down either way. A win pays XP and gold; each level-up is an augment to pick (D-128).
  */
 export function finishFight(run: Run, hpLeft: number): void {
   if (run.state !== 'fight') throw new Error('No fight in progress');
@@ -228,13 +221,12 @@ export function finishFight(run: Run, hpLeft: number): void {
   const grown = addXp(run.growth, run.level, run.xp, reward.xp);
   run.level = grown.level;
   run.xp = grown.xp;
-  run.pendingLevels += grown.levels;
-  if (run.act.augmentAfter?.includes(type)) run.pendingAugments++;
+  run.pendingAugments += grown.levels;
   nextPick(run);
 }
 
-/** Offers the next pending pick: augments first, then level-ups; or returns to the map. */
-function nextPick(run: Run): void {
+/** Offers the next pending augment, or returns to the map. */
+export function nextPick(run: Run): void {
   while (run.pendingAugments > 0) {
     // Its own stream per pick, apart from level-ups': reloading the page can't reroll an offer.
     run.augmentOffer = rollAugments(createRng(run.seed + 1000 + run.augments.length), run.growth.augments ?? [], run.invested, run.augments.map((a) => a.id), run.powers);
@@ -244,24 +236,7 @@ function nextPick(run: Run): void {
     }
     run.pendingAugments = 0; // nothing left to offer
   }
-  if (run.pendingLevels > 0) {
-    // A fresh stream per pick: reloading the page can't reroll an offer.
-    run.offer = rollLevelChoices(createRng(run.seed + 1 + run.bonuses.length), run.growth);
-    run.state = 'levelUp';
-  } else {
-    run.offer = [];
-    run.state = 'map';
-  }
-}
-
-/** Takes one of the offered level-up bonuses. Max HP bonuses also heal by the same amount. */
-export function pickLevelUp(run: Run, index: number): void {
-  const bonus = run.offer[index];
-  if (run.state !== 'levelUp' || !bonus) throw new Error(`No level-up choice ${index}`);
-  run.bonuses.push(bonus);
-  if (bonus.stat === 'maxHp') run.hp += bonus.add;
-  run.pendingLevels--;
-  nextPick(run);
+  run.state = 'map';
 }
 
 /** Takes one of the offered augments: for the rest of the run. Max HP also heals by as much. */

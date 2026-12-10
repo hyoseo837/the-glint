@@ -763,7 +763,7 @@ Status: Active
 - **Why:** the user's call: Mana must feel different from Momentum. Momentum asks "keep hitting"; Mana asks "pick your moment".
 
 ### D-117 · 2026-12-09 · Augments: the system, with placeholders
-Status: Active
+Status: Active (where augments come from superseded by D-128)
 - **Decision:**
   - Built to D-085/D-086: pick 1 of 3 at the start of a run and after each elite (and after each act's boss but the last, once there's more than one act). They last the run and are smaller than tree nodes.
   - "Invested" = meta points spent per direction; offers weight directions by it, generic augments by the average. About 1 offer in 3 holds one from a direction with no points; with no points at all, offers are random.
@@ -879,3 +879,14 @@ Status: Active
   - Claude's calls: upgrades of a skill left at home do nothing that run; practice fights use the loadout; the first fight still lends Kick outside the slots; existing characters get their first weapon as the attack and their skills in the order bought, up to 4; the loadout sits in the lobby under Start a run, shown but not changeable during a run.
 - **Why:** the user's choices of Claude's proposed defaults. A fight without an attack doesn't work, so the basic attack never costs a slot; several weapons stay possible (D-087's spellblade), at the price of a slot.
 - **Replaces:** D-087's "a second weapon adds a second attack, and both stay available" (now: in a slot); D-124's open slot count, attack slot and its "after the current work".
+
+### D-128 · 2026-12-09 · Augments come from level-ups; equipment takes over stats; no upgrade room
+Status: Active (equipment not built yet)
+- **Decision:**
+  - **Each level-up is a pick 1 of 3 augments**, instead of the stat bonus pick. The pick at the start of each run stays. No augment offers after elites; elites give more XP instead (40, was 25), so the next augment comes sooner. In-run levels stay, as the source of augments.
+  - The XP bar shows how close the next augment is, and the pick screen reads as an augment reward.
+  - **Equipment takes over the stat bonuses:** stats only, run-only, about three slots (e.g. head, body, trinket), no weapon slot. The shop sells it, and each elite win drops one random item; the player only chooses whether to swap it in, with a clear comparison. Placeholder items, no balance work. Planned before it's built.
+  - **No upgrade room:** skills grow only through the tree and augments. **Event rooms are postponed** to near the end *(idea)*.
+  - Claude's calls: the old level-up bonuses (+15 Max HP, +4 Power, +15 Defense, +8% Lifesteal) become generic augments until equipment carries stats; runs saved mid-level-up turn their waiting level-ups into augment picks, and keep the bonuses already picked.
+- **Why:** the user's call: one source of build picks during a run, with stats moving to equipment.
+- **Replaces:** D-117's augments after elites and its open "keep both, or do augments replace level-ups?"; the level-up stat bonuses; the upgrade room; the open questions on keeping in-run levels and on equipment being run-only.
