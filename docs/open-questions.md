@@ -64,7 +64,7 @@ Each is tagged: **director, now** (the user can answer today; a recommended answ
 - Real items: are item sizes right (+4 Power is +40% damage at Power 10, against +15 Max HP)?
 
 **Playtest:**
-- Depths: after the rule rework (D-154), is depth 10 hard enough for a careful player? (Before it: a strong Dash tree won 87% at depth 10 against 93% at depth 1.)
+- Depths: after the rule rework (D-154), how do depths 5-10 feel? Bots: a careful player's strong Dash tree wins 33% at depth 10 (93% at depth 1); casual bots die by room 3 from depth 5.
 - Acts: is HP the right pressure across three acts (100 HP, rests heal 30%, a full heal between acts)?
 - Runs got harder when equipment replaced the level-up stat bonuses (D-128, D-130); bots fill about 1 of 3 gear slots a run. Not balanced yet: more gold, cheaper items, or more drops?
 - The learning aid (HP costs on every tile) stays off by default (D-094); keep watching that working out the damage yourself stays fun.

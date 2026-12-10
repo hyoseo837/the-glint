@@ -393,7 +393,7 @@ const ADDED = [ARCANE_BOLT, DASH, KICK, UNLEASH, BRACE].map((a) => a.id);
  * A fresh fight. Enemies haven't decided yet. In a run, the hero comes in with the run's HP and stats.
  */
 /** Skills with the builds' changes applied: `effect` sets fields, `add` adds to number fields. Also for a mastery mid-fight. */
-export function patchSkills(skills: ActionDef[], builds: Build[]): ActionDef[] {
+export function patchSkills(skills: ActionDef[], builds: { skills?: Record<string, { effect?: object; add?: Record<string, number> }> }[]): ActionDef[] {
   return skills.map((a) =>
     builds.reduce((s, b) => {
       const patch = b.skills?.[s.id];
@@ -438,7 +438,7 @@ export const foeFits = (r: FoeRule, u: { id: string; kind?: string; skills: Acti
 function hardened<T extends Foe>(foe: T, rules: FoeRule[]): T {
   const mine = rules.filter((r) => !r.add && (!r.kinds || r.kinds.includes(foe.kind!)));
   const flinch = !mine.some((r) => r.unflinching);
-  const skills = foe.skills?.map((a): ActionDef => {
+  const skills = foe.skills && patchSkills(foe.skills, mine).map((a): ActionDef => {
     if (a.effect?.type === 'summon') return { ...a, effect: { ...a.effect, unit: hardened(a.effect.unit, rules) } };
     return flinch || !woundUp(a) || a.keywords?.includes('unflinching') ? a : { ...a, keywords: [...(a.keywords ?? []), 'unflinching'] };
   });
@@ -446,6 +446,7 @@ function hardened<T extends Foe>(foe: T, rules: FoeRule[]): T {
   return {
     ...foe,
     skills,
+    hp: mine.reduce((h, r) => r.hp ?? h, foe.hp),
     shield: mine.reduce((s, r) => r.shield ?? s, foe.shield),
     triggers: [...(foe.triggers ?? []), ...mine.flatMap((r) => r.triggers ?? [])],
     stats: { ...foe.stats, ...(power && { power: Math.round(((foe.stats?.power ?? BASE_STATS.power) * (100 + power)) / 100) }) },

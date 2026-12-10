@@ -45,8 +45,12 @@ export interface FoeRule {
   kinds?: string[];
   /** Only from this floor up (counted from 1). */
   fromFloor?: number;
+  /** Its HP, instead of its own. */
+  hp?: number;
   /** Its shields, instead of its own. */
   shield?: number;
+  /** Changes to its skills by id, as a build's (`patchSkills`): `effect` sets fields, `add` adds to number fields, the rest set the action's own (e.g. `recovery`). */
+  skills?: Record<string, { recovery?: number; effect?: object; add?: Record<string, number> }>;
   /** Power, in percent added. */
   power?: number;
   triggers?: Trigger[];

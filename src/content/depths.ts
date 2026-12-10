@@ -15,26 +15,48 @@ export interface Depth {
   points: DepthPoints;
 }
 
-/** A rule for the enemies, added to the act's. */
-const foes = (rule: FoeRule) => (act: ActConfig): ActConfig => ({ ...act, foes: [...(act.foes ?? []), rule] });
+/** Rules for the enemies, added to the act's. */
+const foes = (...rules: FoeRule[]) => (act: ActConfig): ActConfig => ({ ...act, foes: [...(act.foes ?? []), ...rules] });
+
+const UNSTOPPABLE = "can't be interrupted; only a kick into something stops it.";
+/**
+ * Depth 5 (D-154): every enemy kind gets one upgrade of its own, named on its card. Called goblins are goblins too.
+ * ponytail: no archer upgrade yet (its arrows already pass its allies); one more line here when it's chosen.
+ */
+const UPGRADES: FoeRule[] = [
+  { text: 'Depth 5: 80 HP instead of 60.', kinds: ['goblin'], hp: 80 },
+  { text: 'Depth 5: its flail pushes you 1 tile away. Pushed into something, you take 20 more.', kinds: ['flailer'], skills: { flail: { effect: { knockback: 1, collide: 200, radial: true } } } },
+  { text: `Depth 5: its stomp ${UNSTOPPABLE}`, kinds: ['brute'], unflinching: true },
+  { text: 'Depth 5: carries 3 shields.', kinds: ['shieldbearer'], shield: 3 },
+  { text: 'Depth 5: its nets hold you 2 turns.', kinds: ['snarer'], skills: { net: { effect: { statuses: [{ id: 'rooted', ticks: 2 }] } } } },
+  { text: `Depth 5: its lunge ${UNSTOPPABLE}`, kinds: ['duelist'], unflinching: true },
+  { text: `Depth 5: its bite ${UNSTOPPABLE}`, kinds: ['glutton'], unflinching: true },
+  { text: 'Depth 5: guards every turn, with no rest.', kinds: ['sentry'], skills: { guard: { recovery: 0 } } },
+  { text: 'Depth 5: keeps up to 3 goblins.', kinds: ['summoner'], skills: { call: { effect: { max: 3 } } } },
+  { text: 'Depth 5: 250 HP instead of 200.', kinds: ['chief'], hp: 250 },
+];
+
+/** Every fight's floors 2 sooner, never below 1; a range reaching the last floor keeps reaching it, so no floor runs out of fights. */
+const sooner = (act: ActConfig): ActConfig => ({
+  ...act,
+  encounterFloors: Object.fromEntries(Object.entries(act.encounterFloors ?? {}).map(([name, [from, to]]) => [name, [Math.max(1, from - 2), to >= act.floors ? to : Math.max(1, to - 2)]])),
+});
+
+/** Fights pay a third less gold. */
+const lessGold = (act: ActConfig): ActConfig => ({
+  ...act,
+  rewards: Object.fromEntries(Object.entries(act.rewards).map(([tier, r]) => [tier, { ...r, gold: Math.round((r.gold * 2) / 3) }])) as ActConfig['rewards'],
+});
 
 export const DEPTHS: Depth[] = [
   { points: { room: 1, win: 5, first: 10 } },
   { adds: 'Rests heal 20% instead of 30%.', apply: (act) => ({ ...act, healFraction: 0.2 }), points: { room: 2, win: 10, first: 20 } },
   { adds: 'Shops sell 1 item instead of 2.', apply: (act) => ({ ...act, shopItems: 1 }), points: { room: 2, win: 10, first: 20 } },
   { adds: 'More elites on the map.', apply: (act) => ({ ...act, weights: { ...act.weights, elite: 3, fight: 5 } }), points: { room: 2, win: 10, first: 20 } },
-  { adds: 'Shieldbearers carry 3 shields.', apply: foes({ text: 'Depth 5: carries 3 shields.', kinds: ['shieldbearer'], shield: 3 }), points: { room: 3, win: 15, first: 30 } },
-  {
-    adds: "In elite fights, big wound-up hits can't be interrupted.",
-    apply: foes({ text: "Depth 6: its big hit can't be interrupted; only a kick into something stops it.", tiers: ['elite'], unflinching: true }),
-    points: { room: 3, win: 15, first: 30 },
-  },
+  { adds: 'Enemies come upgraded: each kind has its own upgrade, named on its card.', apply: foes(...UPGRADES), points: { room: 3, win: 15, first: 30 } },
+  { adds: 'Harder fights come 2 floors sooner.', apply: sooner, points: { room: 3, win: 15, first: 30 } },
   { adds: 'A Sentry stands in every normal fight from floor 4.', apply: foes({ text: 'Depth 7: stands in every normal fight from floor 4.', tiers: ['fight'], fromFloor: 4, add: 'sentry', near: 3 }), points: { room: 3, win: 15, first: 30 } },
-  {
-    adds: 'Goblins hit 10% harder every turn they live, up to +50%.',
-    apply: foes({ text: 'Depth 8: hits 10% harder every turn it lives, up to +50%.', kinds: ['goblin'], triggers: [{ on: 'turn', do: [{ type: 'grow', percent: 10, max: 50 }] }] }),
-    points: { room: 4, win: 20, first: 40 },
-  },
+  { adds: 'Fights pay a third less gold.', apply: lessGold, points: { room: 4, win: 20, first: 40 } },
   { adds: 'Enemies hit 20% harder.', apply: foes({ text: 'Depth 9: hits 20% harder.', power: 20 }), points: { room: 4, win: 20, first: 40 } },
   { adds: 'The boss brings a Summoner.', apply: foes({ text: 'Depth 10: came with the boss.', tiers: ['boss'], add: 'summoner', near: 6 }), points: { room: 4, win: 20, first: 40 } },
 ];

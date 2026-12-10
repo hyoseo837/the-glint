@@ -12,6 +12,7 @@ The Momentum brawl (D-088): you against a crowd, one tap per turn. Its goals are
   - **Enemies don't only attack:** several kinds get a short, visible, deterministic pattern of intents over their turns: gaining Block, giving an ally Block, buffing or setting up, alongside attacks. The intent badge shows it ahead (e.g. "Block 12").
   - **The hero's defences won't only be reductions:** some skills will give Block. The real ones come with the directions; one placeholder proves it first (Brace giving Block, or a separate small skill: the user decides from the plan).
 - **End Turn** (D-158; planned, not built): a button that ends the turn without acting, so you can always pass (e.g. netted with nothing in reach). Every other action still ends the turn on its own, so ordinary play gets no extra click.
+- **The hero pushed into something** (a rock, a keg, the edge, a unit) takes the collision damage, 200% of the pusher's Power, but is never dazed (D-156). Each attack hits a unit at most once, even if a push moves it onto another of its tiles.
 - A fight is won when no enemies are left, lost when the hero falls. In a run the hero comes in with the run's HP and stats (`run.md`).
 
 ## The hero (100 HP)

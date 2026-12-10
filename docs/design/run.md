@@ -57,17 +57,17 @@ How the steps work:
   2. Rests heal 20% instead of 30%.
   3. Shops sell 1 item instead of 2.
   4. More elites on the map.
-  5. **Enemies come upgraded:** every kind gets one upgrade of its own, named on its hover card. Placeholders: goblins 80 HP (instead of 60); the flailer's flail pushes you 1 tile (pushed into something, you take the collision damage but are never dazed: losing a whole turn feels unfair, D-156); archers shoot through enemies; the Brute's stomp, the Duelist's lunge and the Glutton's bite can't be interrupted (a kick into something still stops them); Shieldbearers carry 3 shields; nets hold 2 turns; Sentries guard every turn, with no rest; a Summoner keeps up to 3 goblins; the chief has 250 HP.
-  6. Harder fights come 2 floors sooner.
+  5. **Enemies come upgraded:** every kind gets one upgrade of its own, named on its hover card. Placeholders: goblins 80 HP instead of 60 (called goblins too); the flailer's flail pushes you 1 tile straight away from it, and pushed into something you take 200% of its Power (never dazed: losing a whole turn feels unfair, D-156); the Brute's stomp, the Duelist's lunge and the Glutton's bite can't be interrupted (a kick into something still stops them); Shieldbearers carry 3 shields; nets hold 2 turns; Sentries guard every turn, with no rest, and attack on their own turn every turn; a Summoner keeps up to 3 goblins; the chief has 250 HP. The archer's upgrade is still to pick (enemy arrows already pass through allies).
+  6. Harder fights come 2 floors sooner (each normal and elite floor range moves down 2, never below floor 1; a range reaching the last floor keeps reaching it).
   7. A Sentry stands in every normal fight from floor 4, about 3 tiles from the hero toward the enemies.
-  8. Fights pay a third less gold.
+  8. Fights pay a third less gold (normal fights 15 → 10, elites 35 → 23).
   9. Enemies hit 20% harder (Power +20%, summoned units too).
   10. The boss brings a Summoner, placed near the chief.
-  - *Being built (2026-12-10):* the list above replaces the first version (3-shield Shieldbearers at 5, unflinching elite hits at 6, growing goblins at 8); runs saved before keep their own rules.
+  - Built (2026-12-10); runs saved with the first version of the list keep their own rules.
   - Spares: elites bring a Brute; enemies have 20% more HP (left out on purpose: it only makes fights longer).
   - *(idea, once Block exists, D-157)* "Every enemy gains a little Block at the start of each of its turns" in place of depth 9, the one rule that's just a bigger number; and "enemies gain more Block whenever they gain it". Both are felt in every run.
   - Practice fights never get depth rules. Enemy rules are saved with the run's act, so a run keeps its rules.
-  - **Bots, 2026-12-10** (15 runs each, win rate and the usual room reached of 10): trunk + Dash chain, careful 93% / 10 at depth 1 and 87% / 10 at depth 10; casual 33% / 6 and 7% / 4. Trunk + Arcane Bolt at depth 10: careful 33% / 10, casual 0% / 4. No tuning yet.
+  - **Bots, 2026-12-10, after the rework** (15 runs each, win rate / usual room reached of 10; no tuning): Dash chain, casual: 33% / 6 at depth 1, 0% / 3 at depth 5, 0% / 3 at depth 10; careful: 93% / 10, 100% / 10, 33% / 7. Arcane Bolt at depth 10: casual 0% / 3, careful 33% / 8. Depth 1 is unchanged.
 - **Rewards:** each room cleared pays meta points, **win or lose, at every depth**, so hitting a wall never stops growth. Placeholders:
 
   | Depth | Per room | Win bonus | First clear (once) |

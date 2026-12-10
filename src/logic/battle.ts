@@ -505,11 +505,14 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
   if (effect.knockback && victim.combo) victim.combo = 0; // pushed: its combo starts over (D-119)
   let pushed = 0;
   while (pushed < (effect.knockback ?? 0)) {
-    const next = hexAdd(victim.pos, HEX_DIRECTIONS[dir]!);
+    // A radial hit (the upgraded flail) pushes away from the attacker; any other, along its own direction.
+    const next = hexAdd(victim.pos, HEX_DIRECTIONS[from]!);
     if (!isFree(battle, next)) {
       const other = unitAt(battle, next);
       const slammed = other?.team === victim.team ? [victim, other] : [victim];
-      const wall = !other && effect.wallStatuses ? afflict(battle, victim, effect.wallStatuses) : [];
+      // The hero is never dazed by a push: losing a whole turn feels unfair (D-154).
+      const onWall = (effect.wallStatuses ?? []).filter((a) => victim.team !== 'player' || a.id !== 'dazed');
+      const wall = !other && onWall.length ? afflict(battle, victim, onWall) : [];
       const at = out.length;
       if (effect.collide) strike(battle, attacker, 'slam', slammed, (v) => hitDamage(effect.collide!, attacker.stats, v.stats, false), [], out);
       fire(battle, attacker, 'slam', { skill: attacker.current?.action.id, pos: victim.pos }, out);
@@ -551,7 +554,8 @@ function guardReact(battle: Battle, unit: Unit, from: Hex, out: TickEvent[]): vo
     const result = hit(battle, s, unit, { ...(action.effect as HitEffect), statuses: [] }, dir, out);
     out.push({ type: 'hit', unitId: s.id, actionId: 'guard', tiles: [{ ...result.pos }], hits: [result], healed: 0 });
     if (!result.killed) fire(battle, unit, 'hurt', { pos: result.pos, other: s }, out);
-    s.current = { action: { ...action, recovery: 2 }, elapsed: action.windup + action.active, dir, tiles: [] };
+    // Its recovery, then a turn's rest; an upgraded sentry with no recovery rests only the turn it reacted in.
+    s.current = { action: { ...action, recovery: action.recovery + 1 }, elapsed: action.windup + action.active, dir, tiles: [] };
   }
 }
 
@@ -649,7 +653,8 @@ function resolveHit(battle: Battle, unit: Unit, effect: HitEffect, tiles: Hex[])
   for (const tile of tiles) {
     const victim = unitAt(battle, tile);
     // ponytail: hits only the opposing team; friendly fire is a later keyword if wanted.
-    if (victim && victim.team !== unit.team) {
+    // Once each: a unit pushed onto another of the hit's tiles isn't hit again.
+    if (victim && victim.team !== unit.team && !hits.some((h) => h.unitId === victim.id)) {
       if (takeMark(victim)) lit.push({ ...victim.pos });
       hits.push(hit(battle, unit, victim, effect, run.dir, after));
     }
@@ -708,7 +713,8 @@ function resolveEffect(battle: Battle, unit: Unit): TickEvent[] {
     out.push(...resolveHit(battle, unit, effect, run.tiles));
     // Anyone's attack sets off a keg it reaches; one that pushes slides it instead (D-108).
     for (const t of run.tiles) {
-      const keg = effect.knockback ? kegAt(battle, t) : undefined;
+      // A radial push (the upgraded flail) is aimed at units: kegs in its reach go off as before.
+      const keg = effect.knockback && !effect.radial ? kegAt(battle, t) : undefined;
       if (keg) shoveKeg(battle, unit, keg, run.dir, effect.knockback!, out);
       else explodeAt(battle, unit, t, out, true);
     }
