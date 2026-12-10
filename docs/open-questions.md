@@ -8,27 +8,27 @@ When one is answered, update the relevant design doc, record it in the decision 
 - **Released:** v0.3.0 on https://glint.hyoseo.dev (`stable` = `main` = tag `v0.3.0`, D-139). **On `feature/acts`** (branched from `feature/depths`): all ten depths (D-144, D-154, D-160), End Turn (D-158), attack natures (D-159), Block (D-163, D-166) and three acts (D-170) built and pushed; nothing in progress. Depths and acts are released together as v0.4.0 (D-153).
 - **The game:** the Momentum brawl (D-092) inside a three-act run (`design/run.md`), with the meta tree, the loadout, node mastery, equipment and augments as the run's engine (`design/progression.md`, D-138). Results only on request (D-094). Placeholder content throughout.
 - **Not built:** acts 2-3's own content, the tree's real content, real augments and items, character slots, real bosses; event rooms are postponed near the end *(idea)*; no upgrade room (D-128).
-- **How we work:** phases and milestones (`process.md`; now the systems phase), in manager mode (`workflow.md`) (D-165, D-167 to D-169).
+- **How we work:** one spec at a time, one session, prove and build milestones ordered by risk (`process.md`, `workflow.md`, D-171).
 - **Direction:** the pillars in `design/overview.md`; references Hades, Slay the Spire, Path of Exile (D-095); desktop browser with a mouse, touch kept working (D-094); folklore bosses (D-065); art postponed (D-066).
 
 **Next:** the user playtests `feature/acts`; if it holds up, depths and acts are released together as v0.4.0.
 
-**After v0.4.0: the Rogue direction** (D-148), the content slice (`process.md`). Plan first.
+**Next milestone:** Rogue direction, prove (includes back attacks as their own bonus; crits only from statuses, `stats.md`): spec comes from the design chat.
 
 ## Later
 
-The parking lot (`process.md`): one line each; the user goes through a phase's list when it starts.
+The parking lot (`process.md`): one line each.
 
-### Systems (this phase, not in the current milestone)
+### When content needs it
 - Character slots.
-- Back attacks as their own bonus; crits only from statuses such as Dazed or a new Vulnerable (`stats.md`).
-- Statuses and obstacles a direction will need (created obstacles, e.g. a barricade; friendly fire for Engineer).
+- A Vulnerable status.
+- Created obstacles (e.g. a barricade) and other statuses or obstacles a direction needs; friendly fire for Engineer.
 - Natures (D-159): should a reapplied status add up instead of refreshing, e.g. Bleed from Sharp?
-- Enemy resistances, if kept (`design/stats.md`).
+- Enemy resistances (`design/stats.md`).
 - Event rooms, or the user drops them.
 
 ### Content
-- The Rogue direction first (D-148): Dash chain, Momentum, the fast character, buff skills *(ideas, `progression.md` → Ideas for the directions)*.
+- Rogue direction (D-148): Dash chain, Momentum, the fast character, buff skills *(ideas, `progression.md` → Ideas for the directions)*.
 - Real content per direction, built from small nodes; direction names *(idea: folklore, D-103)*; Engineer and Summoner as one direction or two.
 - Unleash as a Momentum spender; the old wide kick as a node *(idea)*; teaching each new skill in the first fight.
 - Mastery for the other skill nodes (Dash, Brace, Bow, Pierce, Bow aim, Reaper).

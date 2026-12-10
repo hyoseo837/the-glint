@@ -128,9 +128,7 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 - D-137 · 2026-12-09 · The stat panel · Active
 - D-138 · 2026-12-09 · Augments are the engine and the run · Active
 - D-139 · 2026-12-09 · Release v0.3.0; main matches the latest stable release · Active
-- D-140 · 2026-12-09 · Working rules: commit each step, short sims; manager mode planned · Active (manager mode: started 2026-12-10, D-141)
-- D-141 · 2026-12-10 · Manager mode is on · Active
-- D-142 · 2026-12-10 · The `coder` subagent does all coding in manager mode · Active
+- D-140 · 2026-12-09 · Working rules: commit each step, short sims; manager mode planned · Active (manager mode superseded by D-171)
 - D-143 · 2026-12-10 · The decision log is an index plus files of 50 · Active
 - D-144 · 2026-12-10 · Depths: the plan, ten placeholder rules, payouts · Active (depths 5, 6 and 8 superseded by D-154)
 - D-145 · 2026-12-10 · Never two heal or two elite rooms in a row on a route · Active
@@ -150,14 +148,16 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 - D-159 · 2026-12-10 · Damage natures as tags · Active
 - D-160 · 2026-12-10 · The depth rework built: how the upgrades work · Active
 - D-161 · 2026-12-10 · Placeholder details are Claude's call · Active
-- D-162 · 2026-12-10 · Keeping manager mode's usage down · Active (models superseded by D-168)
+- D-162 · 2026-12-10 · Keeping manager mode's usage down · Active (manager mode and models superseded by D-168, D-171)
 - D-163 · 2026-12-10 · Block plan approved · Active
 - D-164 · 2026-12-10 · Healing Bonus, wide hits, the tree's slices · Active
-- D-165 · 2026-12-10 · Milestones, waterfall-style · Active (from the next session)
+- D-165 · 2026-12-10 · Milestones, waterfall-style · Active (manager mode superseded by D-171)
 - D-166 · 2026-12-10 · Block built: how it works · Active
-- D-167 · 2026-12-10 · The systems phase: check that it works, not how it feels · Active
-- D-168 · 2026-12-10 · Token diet: models, fewer re-checks, shorter docs · Active
-- D-169 · 2026-12-10 · Phases; acts 2-3 are systems only · Active
+- D-167 · 2026-12-10 · The systems phase: check that it works, not how it feels · Active (build milestones only, D-171)
+- D-168 · 2026-12-10 · Token diet: models, fewer re-checks, shorter docs · Active (manager and coder parts superseded by D-171)
+- D-169 · 2026-12-10 · Phases; acts 2-3 are systems only · Active (phases and the phase list superseded by D-171)
+- D-170 · 2026-12-10 · Three acts built: how they work · Active
+- D-171 · 2026-12-10 · One session, prove and build milestones, docs once · Active
 
 ## Superseded and dropped
 
@@ -186,4 +186,5 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 - D-086 · 2026-12-08 · Where augments come from · Superseded by D-138
 - D-093 · 2026-12-08 · Previews don't say who dies · Superseded by D-094
 - D-100 · 2026-12-09 · First runs: a tutorial, then a ramp per trunk node · Superseded by D-104
-- D-170 · 2026-12-10 · Three acts built: how they work · Active
+- D-141 · 2026-12-10 · Manager mode is on · Superseded by D-171
+- D-142 · 2026-12-10 · The `coder` subagent does all coding in manager mode · Superseded by D-171

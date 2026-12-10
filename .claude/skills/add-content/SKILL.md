@@ -26,7 +26,7 @@ Content is data. If it can't be expressed with the existing data fields, it need
 2. Missing numbers: choose sensible ones near the existing content and list them in the summary as guesses to tune. Ask only if the idea itself is unclear.
 3. Add the data.
 4. Add a `node:test` test for what's distinctive (the hit tiles, the interrupt, the status effect, that the fight sets up), in `tests/`, which mirrors `src/`: e.g. `tests/logic/brawl.test.ts`, `tests/logic/statuses.test.ts`. Don't test that numbers equal themselves.
-5. Update the docs that list content: fights in `docs/design/battle-ui.md`, nodes in `progression.md`, builds and enemies in `combat.md`, statuses in `keywords.md` and `docs/glossary.md`. A new design rule or direction also needs the `record-decision` steps.
+5. Update the docs that list content (inside a milestone: in its one docs pass at the end, `docs/workflow.md`): fights in `docs/design/battle-ui.md`, nodes in `progression.md`, builds and enemies in `combat.md`, statuses in `keywords.md` and `docs/glossary.md`. A new design rule or direction also needs the `record-decision` steps.
 6. Run `npm test`, `npm run typecheck` and `npm run build`. For a new fight or enemy, also run the bots on it (`node .claude/skills/run-sim/brawl.ts 8 none naive,trader <fight name>`) to catch crashes.
 
 Finish with what the player will notice and what to try in the game, and say that visuals weren't checked in a browser. Don't commit unless asked.

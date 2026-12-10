@@ -1,6 +1,6 @@
 # Tech
 
-Stack, code map, testing, hosting and releases. How the work is run (branches, milestones, manager mode): `workflow.md`.
+Stack, code map, testing, hosting and releases. How the work is run (branches, milestones, checks): `workflow.md`.
 
 ## Platform
 
@@ -88,7 +88,7 @@ Cloudflare Pages builds the GitHub repo. The user sets it up and owns the dashbo
 - Unit tests for game logic (`node:test`) live in a top-level `tests/` folder that mirrors `src/`: the tests for `src/logic/battle.ts` are in `tests/logic/battle.test.ts`. `npm test` (`node --test`) finds every `*.test.ts`; `tsconfig.json` includes `tests`, so `npm run typecheck` checks them too. The game build never imports them.
 - Tree checks: `treeProblems` in `src/logic/tree.ts` finds a broken tree (one root, real parents, no links between directions, everything reachable with no loop of parents, known builds, every node placed); tests run it on the real tree and on the thousand-node one.
 - Simulations in Node to catch crashes and get rough balance numbers. Judge balance by HP lost per fight as well as win rate, since HP carries over between rooms. `.claude/skills/run-sim/brawl.ts` (the `run-sim` skill) plays single fights or whole runs with bots: a careless one, careful ones that look ahead, and a casual mix.
-  - **Keep them short:** a few minutes at most, smaller samples (10–20 runs, one or two trees), summary lines only. During the systems phase they're crash and sanity checks only (`workflow.md`). Long runs (60+ runs, every tree, `campaign`) only for real balance work. The user's rule.
+  - **Keep them short:** a few minutes at most, smaller samples (10–20 runs, one or two trees), summary lines only. They're crash checks only, unless the milestone is about balance (`workflow.md`). Long runs (60+ runs, every tree, `campaign`) only for real balance work. The user's rule.
 - **Browser checks** (headless Chromium via Playwright, below): start `npm run dev -- --port 5199 --strictPort` in the background, run a Python script with `uv run --no-project --with playwright==1.65.3 python <script>`, then stop the server with `fuser -k 5199/tcp`. Keep scripts in the session scratchpad, not the repo. Read the screenshots to judge layout.
   - Mouse: `page.mouse.move` hovers; enemy and tile positions aren't in the DOM, so either rig the save so things stand where you know, or sweep a coarse grid (30 px) and watch `#card` / `#info` change (slow: a minute or so).
   - Touch: `new_context(has_touch=True)`, then a hold is `Input.dispatchTouchEvent` through a CDP session (`touchStart`, wait 600 ms, `touchEnd`); `locator.tap()` is a short tap. Buttons with `aria-disabled` need `force=True` to be clicked.
@@ -104,8 +104,7 @@ Claude Code setup, in this project's `.claude/` only. Ours are committed; third-
 | `record-decision` | Recording a design decision in the docs | medium | ours |
 | `add-content` | Adding an enemy, attack or power, status, obstacle or fight as data | medium | ours |
 | `run-sim` | Bots playing single fights or whole runs: balance and crash checks | low | ours |
-| `planner` (subagent) | Planning a larger feature before any code is written (Opus) | high | ours |
-| `coder` (subagent) | Building one backlog item in manager mode: code and tests only | medium | ours |
+| `planner` (subagent) | Planning a build milestone that touches several systems (Opus) | high | ours |
 | `pixijs` | PixiJS v8 reference: read before writing rendering code | session | third-party |
 | `webapp-testing` | Playing the game in a headless browser: clicks, keys, screenshots, errors | session | third-party |
 
