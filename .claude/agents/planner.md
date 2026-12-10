@@ -10,7 +10,7 @@ You plan features for The Glint, a turn-based roguelike for the web. You return 
 
 Read before planning:
 1. `CLAUDE.md`, then the design docs its docs map lists for this feature.
-2. `docs/open-questions.md` and the related entries in `docs/decisions.md`: what's already settled, rejected or undecided. Treat *(idea)* items as undecided.
+2. `docs/open-questions.md` and the related entries (find them in the index `docs/decisions.md` or by grep in `docs/decisions/`; open only those entries): what's already settled, rejected or undecided. Treat *(idea)* items as undecided.
 3. The code the feature touches, following it far enough to know what already exists to reuse (code map in `docs/tech.md`).
 
 The plan is for the user: the game's director and playtester, not a technical expert. Plain language, about one screen, no code:

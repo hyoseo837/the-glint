@@ -27,8 +27,10 @@ Dev environment: WSL + nvm (`nvm use`), project on the WSL filesystem, dev serve
 | Stack, architecture rules, testing | `docs/tech.md` |
 | Workflow and manager mode: the `planner` and `coder` subagents | `docs/tech.md` → Workflow, `.claude/agents/` |
 | Term definitions | `docs/glossary.md` |
-| Why something was decided, or what was rejected | `docs/decisions.md` |
+| Why something was decided, or what was rejected | `docs/decisions.md` (index) → one entry in `docs/decisions/` |
 | What's still undecided | `docs/open-questions.md` |
+
+**Decisions:** never read the decision files whole. Find the number in the index `docs/decisions.md` (or grep `docs/decisions/`) and open only the entry you need. The current rules live in the design docs; the decision files are history.
 
 ## Resuming work
 
@@ -61,7 +63,7 @@ Dev environment: WSL + nvm (`nvm use`), project on the WSL filesystem, dev serve
 
 Stale docs act as wrong instructions, so whenever a decision is made or changed, in conversation or through work:
 1. Update the affected design doc so it describes the **current** state only.
-2. Add an entry to `docs/decisions.md`. Mark any replaced entry `Superseded by D-0xx`; never delete history.
+2. Add an entry at the bottom of the latest file in `docs/decisions/` and its line to the index `docs/decisions.md`. Mark any replaced entry `Superseded by D-0xx` (in its file and its index line); never delete history.
 3. Remove answered items from `docs/open-questions.md`; add new ones.
 4. Keep each doc short and focused on one topic. Split a doc when it grows too long.
 
