@@ -9,3 +9,4 @@ coverage/
 # Third-party skills (reinstall commands: docs/tech.md)
 .claude/skills/pixijs/
 .claude/skills/webapp-testing/
+.claude/settings.local.json

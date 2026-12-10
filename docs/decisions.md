@@ -150,12 +150,13 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 - D-159 · 2026-12-10 · Damage natures as tags · Active
 - D-160 · 2026-12-10 · The depth rework built: how the upgrades work · Active
 - D-161 · 2026-12-10 · Placeholder details are Claude's call · Active
-- D-162 · 2026-12-10 · Keeping manager mode's usage down · Active
+- D-162 · 2026-12-10 · Keeping manager mode's usage down · Active (models superseded by D-168)
 - D-163 · 2026-12-10 · Block plan approved · Active
 - D-164 · 2026-12-10 · Healing Bonus, wide hits, the tree's slices · Active
 - D-165 · 2026-12-10 · Milestones, waterfall-style · Active (from the next session)
 - D-166 · 2026-12-10 · Block built: how it works · Active
 - D-167 · 2026-12-10 · The systems phase: check that it works, not how it feels · Active
+- D-168 · 2026-12-10 · Token diet: models, fewer re-checks, shorter docs · Active
 
 ## Superseded and dropped
 

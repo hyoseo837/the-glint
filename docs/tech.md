@@ -1,5 +1,7 @@
 # Tech
 
+Stack, code map, testing, hosting and releases. How the work is run (branches, milestones, manager mode): `workflow.md`.
+
 ## Platform
 
 - **Web**, so anyone can play without installing.
@@ -24,7 +26,7 @@
 - **Vite** for the dev server and build. **TypeScript** (`tsc`) for type checking only; it emits nothing.
 - **Tests:** Node's built-in `node:test`, run with `npm test`. Node runs `.ts` directly, so only erasable TS syntax is allowed (no enums or namespaces) and relative imports use the `.ts` extension.
 - Scripts: `npm run dev` (open the printed localhost URL in the Windows browser), `npm test`, `npm run typecheck`, `npm run build`, `npm run preview`.
-- Before calling work done: `npm test`, `npm run typecheck` and `npm run build` must pass. Check visual changes in a headless browser (Skills below) before handing them over; how it feels is the user's call.
+- Before calling work done: `npm test`, `npm run typecheck` and `npm run build` must pass. Check visual changes in a headless browser (Testing below; limits in `workflow.md` → Keeping usage down).
 - TypeScript 7 doesn't load `@types/*` automatically, so `tsconfig.json` lists `"types": ["node"]` (needed for `node:test` in tests).
 
 ## Architecture rules
@@ -86,7 +88,7 @@ Cloudflare Pages builds the GitHub repo. The user sets it up and owns the dashbo
 - Unit tests for game logic (`node:test`) live in a top-level `tests/` folder that mirrors `src/`: the tests for `src/logic/battle.ts` are in `tests/logic/battle.test.ts`. `npm test` (`node --test`) finds every `*.test.ts`; `tsconfig.json` includes `tests`, so `npm run typecheck` checks them too. The game build never imports them.
 - Tree checks: `treeProblems` in `src/logic/tree.ts` finds a broken tree (one root, real parents, no links between directions, everything reachable with no loop of parents, known builds, every node placed); tests run it on the real tree and on the thousand-node one.
 - Simulations in Node to catch crashes and get rough balance numbers. Judge balance by HP lost per fight as well as win rate, since HP carries over between rooms. `.claude/skills/run-sim/brawl.ts` (the `run-sim` skill) plays single fights or whole runs with bots: a careless one, careful ones that look ahead, and a casual mix.
-  - **Keep them short for placeholder tuning:** a few minutes at most, smaller samples (10–20 runs, one or two trees), rough numbers. Long runs (60+ runs, every tree, `campaign`) only for real balance work. The user's rule.
+  - **Keep them short:** a few minutes at most, smaller samples (10–20 runs, one or two trees), summary lines only. During the systems phase they're crash and sanity checks only (`workflow.md`). Long runs (60+ runs, every tree, `campaign`) only for real balance work. The user's rule.
 - **Browser checks** (headless Chromium via Playwright, below): start `npm run dev -- --port 5199 --strictPort` in the background, run a Python script with `uv run --no-project --with playwright==1.65.3 python <script>`, then stop the server with `fuser -k 5199/tcp`. Keep scripts in the session scratchpad, not the repo. Read the screenshots to judge layout.
   - Mouse: `page.mouse.move` hovers; enemy and tile positions aren't in the DOM, so either rig the save so things stand where you know, or sweep a coarse grid (30 px) and watch `#card` / `#info` change (slow: a minute or so).
   - Touch: `new_context(has_touch=True)`, then a hold is `Input.dispatchTouchEvent` through a CDP session (`touchStart`, wait 600 ms, `touchEnd`); `locator.tap()` is a short tap. Buttons with `aria-disabled` need `force=True` to be clicked.
@@ -102,8 +104,8 @@ Claude Code setup, in this project's `.claude/` only. Ours are committed; third-
 | `record-decision` | Recording a design decision in the docs | medium | ours |
 | `add-content` | Adding an enemy, attack or power, status, obstacle or fight as data | medium | ours |
 | `run-sim` | Bots playing single fights or whole runs: balance and crash checks | low | ours |
-| `planner` (subagent) | Planning a larger feature before any code is written | high | ours |
-| `coder` (subagent) | Building one backlog item in manager mode: code and tests only | high | ours |
+| `planner` (subagent) | Planning a larger feature before any code is written (Opus) | high | ours |
+| `coder` (subagent) | Building one backlog item in manager mode: code and tests only | medium | ours |
 | `pixijs` | PixiJS v8 reference: read before writing rendering code | session | third-party |
 | `webapp-testing` | Playing the game in a headless browser: clicks, keys, screenshots, errors | session | third-party |
 
@@ -128,39 +130,3 @@ PLAYWRIGHT_SKIP_BROWSER_GC=1 uv run --no-project --with playwright==1.65.3 playw
 # Run a test script while `npm run dev` is running
 uv run --no-project --with playwright==1.65.3 python my_test.py
 ```
-
-## Workflow
-
-- One feature branch per step (`feature/<name>`), branched from `main`. **On feature branches, commit and push after each finished step without asking** (the user's standing rule, 2026-12-09). `main` matches the latest stable release (D-139): it's fast-forwarded with each release, not merged into between releases.
-- The usual loop: build a step, check it (tests, typecheck, build, a browser check), then commit and push the branch so the user can play its preview (Hosting above). They play, send notes, and the next round starts. `main` and `stable` move only through a release the user asks for (Versioning above).
-- Every commit that changes a rule or the state of the game updates the docs in the same commit (`CLAUDE.md` → Keeping docs current), including `open-questions.md` → Where things stand.
-- Ask the user about design rules before building them (offer a recommended default); record answers in the docs as part of the same change.
-- After a change, tell the user what changed for the player, what to try and what to watch for, plus any call you made on your own that they may want to change.
-
-### The systems phase (D-167)
-
-- A feature is checked only for whether it works: no bugs, nothing missing, behaves as described. Feel and balance are judged later, once enemies and directions are really designed: no effort on tuning, and bot runs only as crash and sanity checks.
-- "What to try" lists are functional checks (e.g. "Block appears, absorbs damage, and expires when it should"), not feel questions.
-
-### Milestones (from the next session, D-165; replaces step-by-step reporting)
-
-Waterfall-style, one milestone at a time:
-1. **The user settles the milestone's content.**
-2. **Claude plans it** (the `planner` for anything big) and **the user approves once.**
-3. **Claude builds it through without step reports**, still in manager mode (one `coder` at a time, bundled tasks, commit and push each finished step on the feature branch). Claude decides placeholder and technical details itself and stops only for questions that change the game's direction; other questions are collected for the end.
-4. **One report at the end** with the preview link: what changed for the player, what to try, the calls Claude made, the collected questions.
-5. **The user playtests and sends feedback as one batch**, which starts the next round.
-- New ideas that come up during a build go to the next milestone, unless the user marks them "urgent".
-
-### Manager mode (active since 2026-12-10, D-140, D-141)
-
-- Claude acts as the manager and **doesn't write code itself**.
-- Claude keeps the backlog in `open-questions.md` → Next topics, and hands **one item at a time** to **a single coding subagent** running in the background (never two at once).
-- The coding subagent is always **`coder`** (`.claude/agents/coder.md`, D-142). It changes only code, tests and content data; never the docs, never git. It runs `npm test`, `npm run typecheck`, `npm run build` (and a browser check for visual changes) before reporting, returns design questions with a recommended default instead of deciding them, and ends with a short report: what changed for the player, files touched, decisions to record, anything left undone. No new libraries: Claude asks the user.
-- Claude owns the docs and `decisions.md`.
-- When the subagent finishes, Claude checks it (tests, typecheck, build, a browser check), commits and pushes the feature branch, reports to the user in the usual way (what changed for the player, what to try, what to watch for), and starts the next item unless it needs the user's answer.
-- Claude stays available for the user's messages the whole time.
-- Anything big still goes through the `planner` subagent and the user's approval before it's handed out.
-- **Keeping usage down** (D-162): the `coder` runs on Sonnet (the manager and the `planner` stay on the main model). Bundle related small items into one coder task. Don't re-run checks the coder reported as passing; browser checks and bot runs only when visuals or balance changed, and keep bot runs short. Reports to the user stay short: what changed for the player, what to try, decisions made; no process details.
-- **Plans waiting to be built** live in `docs/plans/` (one file per feature, deleted once built), so a new session can pick them up.
-- **Placeholder details are Claude's call** (D-161): enemies, enemy upgrades and depth rules stay placeholders until the real themes and enemies are designed; Claude (or the coder) picks the recommended option and lists it in the report. Only questions that change the game's direction or how it feels to play go to the user.
