@@ -2,6 +2,10 @@
 
 How fights are played and shown. Rules live in `combat.md`; the menu and map are in `run.md`. All visuals are placeholders until sprites exist.
 
+## Standing rules
+
+- **Counts are numbers, never repeated pips** (D-133): one icon with the number overlapping its bottom-right corner, like Slay the Spire (a shield icon with "2", not two shield pips). It covers shield pips, the Duelist's combo (its step, e.g. "2/3"), the Momentum and Mana dots over the hero, status stacks and durations, and anything similar. Future enemies, statuses and the real art follow it. Not applied yet: today's pips and dots are still drawn as repeats (backlog).
+
 ## Controls
 
 - Tap a tile: **blue** steps, **orange** attacks (or kicks, after the Kick button); once the loadout brings them, **green** dashes and tapping yourself braces.

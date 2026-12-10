@@ -5,7 +5,7 @@ Collected from the design docs. When one is answered, update the relevant design
 ## Next topics
 
 **Where things stand (2026-12-09):**
-- **Released:** v0.2.0 on https://glint.hyoseo.dev (`stable` = tag `v0.2.0`). **In progress:** `feature/meta-tree`, branched from `main`: the meta tree's structure, the lobby and characters (D-096 to D-132). Not merged, no version bump.
+- **Released:** v0.2.0 on https://glint.hyoseo.dev (`stable` = tag `v0.2.0`). **In progress:** `feature/meta-tree`, branched from `main`: the meta tree's structure, the lobby and characters (D-096 to D-133). Not merged, no version bump.
 - **The game is the Momentum brawl** (D-092): one tap per turn against a crowd. Step and Punch for everyone; Kick (a one-enemy push, played as kick, slide, impact: D-107) from the tree's trunk; Dash (Rogue), Brace (Warrior) and Unleash (Mage); Momentum once the tree uses it; combos (daze, kegs that hurt everyone and slide when kicked, marks); intent badges and danger tiles; one-at-a-time playback that a tap skips. Details: `design/combat.md`, `design/battle-ui.md`.
 - **The meta tree (first slice):** the lobby (start a run, the loadout: a free attack and 4 skill slots (D-127), the tree, practice), a tree screen that pans and zooms, picking connected nodes with meta points, free take-backs until the next run, one character saved apart from the run. The tree is six directions drawn around a ring, the trunk in the middle; each direction gives its own skills, nothing links two directions, links only point outward (D-103, D-105). Placeholder content only: a short trunk (two free stat nodes, Kick for 1 point, two stat nodes), stat stubs, Dash and the Dash chain (Rogue), Brace (Warrior), Unleash and Reaper (Mage), Bow, Long Shot, Free Aim and Piercing (Archer), the trunk's Mana node, Arcane Bolt and +1 Max Mana (Mage). Runs pay 1 point per room fought in, the one you fall in too, and 10 for a win (depth 1's numbers). No easing (D-104); instead every run's normal fights and elites ramp up by floor (D-106, D-109). Details: `design/progression.md`.
 - **Results only on request** (D-094): hover an enemy for its attack tiles and damage; hover (touch: hold) a tile for what that tap would do. HP costs on every tile are behind the lobby's learning aid, off by default.
@@ -43,6 +43,11 @@ Collected from the design docs. When one is answered, update the relevant design
 **6. Node prices by a target pace** (D-126), after mastery: Claude proposes the target pace, sets prices to match, and reports from the bots the runs to finish the trunk, get a first big node and finish one route. Real economy tuning comes after acts 2-3, depths and real tree content: re-apply the same target pace then.
 
 
+
+**7. UI backlog** (the user's requests, in this order after mastery and prices):
+- **Equipment as slots:** Head, Body and Trinket shown as slots with the worn item in each, like the loadout's slots and cards, wherever gear is shown (map, drop screen, shop). Empty slots look empty.
+- **A stat panel** on the side of the game screen (battle and map), always showing every stat (Max HP, Power, Defense, Lifesteal, Crit Damage, Max Mana, the rest). Hovering a stat explains where each part comes from (base, tree, augments, gear, potions), e.g. "Defense 30 = base 0 + tree 10 + Iron Helm 20", and for stats with a formula what it means in play ("you take 23% less damage"). Compact, so the board stays the focus; mouse first, touch hold-to-inspect.
+- **Counts as numbers** (D-133): replace today's repeated pips and dots (shields, combo, Momentum and Mana over the hero, status stacks and durations) with one icon and a number.
 
 After those (the user decides): difficulty depths (D-089, D-090, D-102); event rooms (postponed near the end); the rest of the stat design (swift actions, enemy resistances, `design/stats.md`); more combat rules (frozen and other statuses, obstacles that can be created).
 
