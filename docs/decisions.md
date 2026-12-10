@@ -149,6 +149,7 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 - D-158 · 2026-12-10 · An End Turn button · Active
 - D-159 · 2026-12-10 · Damage natures as tags · Active
 - D-160 · 2026-12-10 · The depth rework built: how the upgrades work · Active
+- D-161 · 2026-12-10 · Placeholder details are Claude's call · Active
 
 ## Superseded and dropped
 

@@ -146,3 +146,4 @@ uv run --no-project --with playwright==1.65.3 python my_test.py
 - When the subagent finishes, Claude checks it (tests, typecheck, build, a browser check), commits and pushes the feature branch, reports to the user in the usual way (what changed for the player, what to try, what to watch for), and starts the next item unless it needs the user's answer.
 - Claude stays available for the user's messages the whole time.
 - Anything big still goes through the `planner` subagent and the user's approval before it's handed out.
+- **Placeholder details are Claude's call** (D-161): enemies, enemy upgrades and depth rules stay placeholders until the real themes and enemies are designed; Claude (or the coder) picks the recommended option and lists it in the report. Only questions that change the game's direction or how it feels to play go to the user.
