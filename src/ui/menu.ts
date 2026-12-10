@@ -1,5 +1,6 @@
 // The screens over the board: the lobby (runs, the tree, practice, how to play), level-ups and the shop.
 
+import { type LoadoutView, drawLoadout } from './loadout.ts';
 import { FIGHTS, type Fight } from '../content/brawl.ts';
 import type { Modifier, StatId } from '../logic/stats.ts';
 
@@ -24,7 +25,7 @@ export interface MenuState {
   onAbandon: () => void;
   onSkipIntro: () => void;
   /** What the character brings into a run (D-124): its free attack and its skills. Null: nothing to choose. */
-  loadout: { attacks: (Option & { pressed: boolean })[]; skills: (Option & { pressed: boolean })[]; note: string } | null;
+  loadout: { view: LoadoutView; note: string } | null;
   /** Test tools, behind ?dev in the address. */
   dev: { onReset: () => void; onPoints: () => void; onStress: () => void } | null;
 }
@@ -117,7 +118,7 @@ export function drawMenu(root: HTMLElement, s: MenuState): void {
       row([{ name: 'Tree', note: "look only: it can't change until the run is over", onClick: s.onTree }]),
       button({ name: 'Abandon the run', note: '', className: 'plain', onClick: s.onAbandon }),
     );
-    if (s.loadout) page.append(make('p', s.loadout.note));
+    if (s.loadout) fold(`Loadout: ${s.loadout.note}`, false).append(drawLoadout(s.loadout.view));
   } else {
     if (s.practice) page.append(button({ name: `Back to ${s.practice}`, note: '', className: 'big', onClick: s.onBack }));
     page.append(
@@ -126,7 +127,7 @@ export function drawMenu(root: HTMLElement, s: MenuState): void {
     );
     if (s.loadout) {
       const bring = fold(`Loadout: ${s.loadout.note}`, true);
-      bring.append(make('p', 'Attack (free):'), row(s.loadout.attacks), make('p', 'Skills you bring, in the run and in practice. Passive nodes are always on.'), row(s.loadout.skills));
+      bring.append(make('p', 'What you bring, in runs and in practice. Passive nodes are always on.'), drawLoadout(s.loadout.view));
     }
     const practice = fold('Practice', false);
     practice.append(make('p', 'Single fights, outside a run, with your tree.'));

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ACT_1 } from '../../src/content/acts.ts';
-import { BUILDS, FIGHTS, HERO_ID, HERO_STATS, PUNCH_BUILD, RETIRED_BUILDS, SLOTS, attackLines, brought, createBrawl, defaultLoadout } from '../../src/content/brawl.ts';
+import { BUILDS, FIGHTS, HERO_ID, HERO_STATS, PUNCH_BUILD, RETIRED_BUILDS, SLOTS, attackLines, brought, createBrawl, defaultLoadout, placeCard } from '../../src/content/brawl.ts';
 /** The skills the tree can give, for fights that test them all. */
 const BASICS = ['kick', 'dash', 'brace', 'unleash'];
 import { KEG, ROCK } from '../../src/content/obstacles.ts';
@@ -517,4 +517,21 @@ test('the loadout (D-124): skills left at home are gone, their upgrades idle; Pu
 
 test('every elite says what it holds, for its name on the run map (D-124)', () => {
   for (const f of FIGHTS.filter((x) => x.tier === 'elite')) assert.ok(f.note.length > 10, f.name);
+});
+
+test('moving loadout cards (D-127): attacks only in the attack slot, Punch nowhere else, full slots swap', () => {
+  const weapon = (id: string) => id === 'bow' || id === 'sword';
+  const s = { attack: null, loadout: ['kick', 'dash'] };
+  assert.equal(placeCard(s, 'kick', 'attack', weapon), null, 'a skill is no attack');
+  assert.equal(placeCard(s, 'punch', 0, weapon), null, 'Punch takes no skill slot');
+  assert.deepEqual(placeCard(s, 'bow', 'attack', weapon), { attack: 'bow', loadout: ['kick', 'dash'] });
+  assert.deepEqual(placeCard(s, 'bow', 2, weapon), { attack: null, loadout: ['kick', 'dash', 'bow'] }, 'a second attack in a slot');
+  assert.deepEqual(placeCard(s, 'brace', 0, weapon), { attack: null, loadout: ['brace', 'dash'] }, 'onto a full slot: Kick goes home');
+  assert.deepEqual(placeCard(s, 'dash', 0, weapon), { attack: null, loadout: ['dash', 'kick'] }, 'slot to slot swaps');
+  assert.deepEqual(placeCard(s, 'kick', 'home', weapon), { attack: null, loadout: ['dash'] });
+  const armed = { attack: 'bow', loadout: ['kick', 'sword'] };
+  assert.deepEqual(placeCard(armed, 'bow', 'home', weapon), { attack: null, loadout: ['kick', 'sword'] }, 'Punch comes back');
+  assert.deepEqual(placeCard(armed, 'sword', 'attack', weapon), { attack: 'sword', loadout: ['kick'] });
+  assert.deepEqual(placeCard(armed, 'bow', 1, weapon), { attack: 'sword', loadout: ['kick', 'bow'] }, 'attack and slot weapons swap');
+  assert.equal(placeCard({ attack: null, loadout: ['kick', 'dash', 'brace', 'unleash'] }, 'arcane', 4, weapon), null, 'only 4 slots');
 });

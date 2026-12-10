@@ -258,3 +258,75 @@ button.plain {
   width: 100%;
   text-align: center;
 }
+
+/* The loadout (D-127): slots on top, cards below. */
+.loadout .lslots {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+  gap: 8px;
+}
+.lslot,
+.lpool {
+  min-height: 96px;
+  padding: 6px;
+  border: 2px dashed #3c3c50;
+  border-radius: 8px;
+}
+.lslot.attack {
+  border-color: #6b5a2a;
+}
+.lpool {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 8px;
+  margin-top: 10px;
+  min-height: 60px;
+}
+.loadout .label {
+  display: block;
+  width: 100%;
+  font-size: 12px;
+  opacity: 0.7;
+}
+.lcard {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 128px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: #262634;
+  border: 1px solid #4a4a60;
+  cursor: grab;
+  user-select: none;
+}
+.lslot .lcard {
+  width: auto;
+  margin-top: 4px;
+  border-color: #ffc94a;
+}
+.lcard small {
+  font-size: 11px;
+  opacity: 0.7;
+}
+.lcard span {
+  font-size: 12px;
+  line-height: 1.3;
+}
+.lcard.held {
+  outline: 2px solid #ffc94a;
+  opacity: 0.8;
+}
+/* While a card is held: where it fits glows, where it doesn't is plainly shut. */
+.holding .ok {
+  border-style: solid;
+  border-color: #5ad17a;
+  background: #5ad17a14;
+  cursor: pointer;
+}
+.holding .no {
+  border-color: #e05a47;
+  opacity: 0.35;
+  cursor: not-allowed;
+}

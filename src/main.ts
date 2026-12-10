@@ -2,7 +2,7 @@
 
 import { Application, Container } from 'pixi.js';
 import { ACT_1 } from './content/acts.ts';
-import { BUILDS, type Build, FIGHTS, type Fight, HERO_ID, HERO_STATS, AUGMENT_BUILDS, PUNCH_BUILD, RETIRED_BUILDS, SLOTS, attackLines, brought, createBrawl, defaultLoadout, isActive, titleCase } from './content/brawl.ts';
+import { BUILDS, type Build, FIGHTS, type Fight, HERO_ID, HERO_STATS, AUGMENT_BUILDS, ATTACK_TEXT, PUNCH_BUILD, RETIRED_BUILDS, SLOTS, attackLines, brought, createBrawl, defaultLoadout, isActive, placeCard, titleCase } from './content/brawl.ts';
 import { GROWTH } from './content/growth.ts';
 import { NODES, TREE } from './content/tree.ts';
 import { ANGLE, HOME, LAYOUT, type Spot } from './content/treeLayout.ts';
@@ -833,38 +833,42 @@ function closeMenu(): void {
   show();
 }
 
-/** The lobby's loadout: the free attack, then the skills in slots. During a run it's only shown. */
+/** The lobby's loadout, as cards and slots (D-127). During a run it's only shown. */
 function loadoutMenu(c: Character, locked: boolean): MenuState['loadout'] {
   const mine = owned(c).filter(isActive);
   if (!mine.length) return null;
   const names = [c.attack ? titleCase(BUILDS.find((b) => b.id === c.attack)!.weapon!.id) : 'Punch', ...c.loadout.map((id) => BUILDS.find((b) => b.id === id)!.name)];
-  const note = `${names.join(', ')} (${c.loadout.length} of ${SLOTS} slots)`;
-  if (locked) return { attacks: [], skills: [], note: `Loadout: ${note}` };
-  const change = (act: () => void) => () => {
-    act();
-    saveCharacters();
-    openMenu();
-  };
   const upgrades = (b: Build) => owned(c).filter((x) => x.skills?.[b.adds?.id ?? b.weapon!.id] || (b.weapon && x.modifies && b.weapon.tags?.includes(x.modifies.tag))).length;
   const extra = (b: Build) => (upgrades(b) ? ` · ${upgrades(b)} upgrade${upgrades(b) === 1 ? '' : 's'}` : '');
-  const weapons = mine.filter((b) => b.weapon);
-  const attacks = [
-    { name: 'Punch', note: 'free: 20 to an enemy next to you', pressed: !c.attack, onClick: change(() => (c.attack = null)) },
-    ...weapons.map((b) => ({ name: titleCase(b.weapon!.id), note: `free${extra(b)}`, pressed: c.attack === b.id, onClick: change(() => ((c.attack = b.id), (c.loadout = c.loadout.filter((id) => id !== b.id)))) })),
+  // The card's line: the first sentence, or two if the first says too little ("A spell.").
+  const first = (text: string) => {
+    const [a = '', b = ''] = text.split(/(?<=\.) /);
+    return a.length < 20 && b ? `${a} ${b}` : a;
+  };
+  const cards = [
+    { id: 'punch', name: 'Punch', kind: 'Attack', text: ATTACK_TEXT.punch!, full: `Punch: ${ATTACK_TEXT.punch}` },
+    ...mine.map((b) => {
+      const name = b.weapon ? titleCase(b.weapon.id) : b.name;
+      const full = b.weapon ? ATTACK_TEXT[b.weapon.id]! : b.text;
+      return { id: b.id, name, kind: `${b.weapon ? 'Attack or skill' : 'Skill'}${extra(b)}`, text: first(full), full: `${name}: ${full}` };
+    }),
   ];
-  const skills = mine
-    .filter((b) => b.id !== c.attack)
-    .map((b) => {
-      const on = c.loadout.includes(b.id);
-      return {
-        name: b.adds ? b.name : `${titleCase(b.weapon!.id)} (a second attack)`,
-        note: `${on ? 'brought' : 'left at home'}${extra(b)}`,
-        pressed: on,
-        disabled: !on && c.loadout.length >= SLOTS,
-        onClick: change(() => (c.loadout = on ? c.loadout.filter((id) => id !== b.id) : [...c.loadout, b.id])),
-      };
-    });
-  return { attacks, skills, note };
+  const weapon = (id: string) => !!BUILDS.find((b) => b.id === id)?.weapon;
+  return {
+    note: `${names.join(', ')} (${c.loadout.length} of ${SLOTS} slots)`,
+    view: {
+      cards,
+      state: { attack: c.attack, loadout: c.loadout },
+      slots: SLOTS,
+      locked,
+      fits: (id, to) => placeCard({ attack: c.attack, loadout: c.loadout }, id, to, weapon),
+      onChange: (next) => {
+        Object.assign(c, next);
+        saveCharacters();
+        openMenu();
+      },
+    },
+  };
 }
 
 function openMenu(): void {

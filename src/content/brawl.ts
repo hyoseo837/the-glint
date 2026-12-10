@@ -41,7 +41,7 @@ const SWORD_SLASH = lineAttack('sword slash', 'melee', { powerPercent: 400, rang
 const ARROW_SHOT = lineAttack('arrow shot', 'projectile', { powerPercent: 200, range: 2 });
 const FIRE_BLAST = lineAttack('fire blast', 'spell', { powerPercent: 200, range: 2, burstPercent: 100 });
 const ATTACK_IDS = [PUNCH, SWORD_SLASH, ARROW_SHOT, FIRE_BLAST].map((a) => a.id);
-const ATTACK_TEXT: Record<string, string> = {
+export const ATTACK_TEXT: Record<string, string> = {
   punch: '20 to an enemy next to you.',
   'sword slash': '40 to an enemy next to you.',
   'arrow shot': '20 to the first enemy within 2 tiles, in a straight line. A Keg in the way explodes; a rock stops it.',
@@ -163,6 +163,38 @@ export function brought(owned: Build[], attack: string | null, loadout: string[]
 export function defaultLoadout(owned: Build[]): { attack: string | null; loadout: string[] } {
   const attack = owned.find((b) => b.weapon)?.id ?? null;
   return { attack, loadout: owned.filter((b) => isActive(b) && b.id !== attack).slice(0, SLOTS).map((b) => b.id) };
+}
+
+export interface Loadout {
+  /** The free attack's build id; null: Punch. */
+  attack: string | null;
+  /** Skills in slots, in slot order. */
+  loadout: string[];
+}
+
+/**
+ * Moves a card in the lobby's loadout (D-127, shown like policy cards): to the attack slot, to skill slot `i`, or home.
+ * Only attacks (Punch, weapons) fit the attack slot; Punch fits nowhere else. A card dropped on a full slot swaps with
+ * it. Null: it doesn't fit there.
+ */
+export function placeCard(s: Loadout, id: string, to: 'attack' | 'home' | number, isWeapon: (id: string) => boolean): Loadout | null {
+  const loadout = s.loadout.filter((x) => x !== id);
+  if (to === 'home') return { attack: s.attack === id ? null : s.attack, loadout };
+  if (to === 'attack') return id === 'punch' ? { attack: null, loadout: s.loadout } : isWeapon(id) ? { attack: id, loadout } : null;
+  if (id === 'punch' || to < 0 || to >= SLOTS) return null;
+  const from = s.attack === id ? 'attack' : s.loadout.indexOf(id);
+  const out = [...s.loadout];
+  const there = out[to];
+  if (typeof from === 'number' && from >= 0) {
+    if (there === undefined) return { attack: s.attack, loadout: [...loadout, id] };
+    [out[from], out[to]] = [there, id];
+    return { attack: s.attack, loadout: out };
+  }
+  // From the attack slot or from home: whatever was there goes home, or back to the attack slot if it's a weapon taken out of it.
+  const attack = from === 'attack' ? (there && isWeapon(there) ? there : null) : s.attack;
+  if (there === undefined) return out.length < SLOTS ? { attack, loadout: [...out, id] } : null;
+  out[to] = id;
+  return { attack, loadout: out };
 }
 
 /** The hero's attacks: every weapon's, each with the modifiers for its tag. */
