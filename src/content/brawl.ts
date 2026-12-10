@@ -250,7 +250,7 @@ export const ENEMY_TEXT: Record<Kind, string> = {
   archer: "Shoots in straight lines: 10. Can't shoot you up close. Rocks stop its arrows; a Keg in the way explodes.",
   brute: 'Takes a turn to wind up, then stomps everything within 2 tiles: 25. Kick it to stop it.',
   chief: 'The boss. Takes a turn to wind up, then stomps everything within 2 tiles: 25. A kick won\'t stop it, unless it hits a rock.',
-  shieldbearer: 'Jabs a spear 2 tiles straight ahead: 20. Each shield pip blocks one whole hit, crash or blast, then breaks for good. Kick it into something: the kick and the crash break two.',
+  shieldbearer: 'Jabs a spear 2 tiles straight ahead: 20. Each shield blocks one whole hit, crash or blast, then breaks for good. Kick it into something: the kick and the crash break two.',
   snarer: "Throws a net in straight lines, 2 to 4 tiles: 5, and you can't step next turn. Dash and Kick still work. Rocks stop it; a Keg in the way explodes.",
   duelist: 'A combo of three: a jab at the tile in front (10), a sweep at the three in front (10), then a turn\'s warning and a lunge 2 tiles ahead (25). Step out of each. Kick it: the combo starts over.',
   summoner: "Every fourth turn it takes a turn to call a goblin onto the outlined tile next to it (2 of its own at most). Kick it while it's calling: the call is lost. Pokes the tile in front: 10.",

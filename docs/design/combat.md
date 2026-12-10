@@ -56,7 +56,7 @@ Attacks resolve in one fixed order: damage (setting off marks) → kegs explode 
 | Archer | 50 | straight lines 2-5 tiles away, 10; a keg in the way explodes | get next to it, stand behind a rock |
 | Brute | 80 | a turn's warning, then everything within 2, 25 | kick it to interrupt |
 | Chief (stand-in boss) | 200 | the brute's stomp, but a kick won't interrupt it | kick it into a rock to daze it |
-| Shieldbearer (D-118) | 50 + 2 shield pips | runs up, then jabs 2 tiles straight ahead, 20. Each pip blocks one whole hit, collision or blast, then breaks for good | many small hits; kick it into something (the kick and the crash break both pips, and it's dazed); kegs |
+| Shieldbearer (D-118) | 50 + 2 shields | runs up, then jabs 2 tiles straight ahead, 20. Each shield blocks one whole hit, collision or blast, then breaks for good | many small hits; kick it into something (the kick and the crash break both shields, and it's dazed); kegs |
 | Duelist (D-119) | 60 | a combo of three, one step a turn: a jab at the tile in front (10), a sweep at the three in front (10), then a turn's warning and a lunge 2 tiles ahead (25), then a rest | read the chain and step out of each; a kick (any push) sends it back to the first step |
 | Summoner (D-121) | 50 | every fourth turn, a turn's warning, then calls a goblin onto a free tile next to it (at most 2 of its own alive); pokes the tile in front for 10 | rush it; kick it while it's calling (the call is lost) |
 | Sentry (D-120) | 60 | never moves. While ready (its eye open), it hits whatever comes next to it, at once: a step, a dash or a push, you or its allies, 20. Then it rests through the next turn. On its own turn it hits you if you stand next to it | take one hit on purpose (Brace halves it), then punch it while it rests; shoot it; kick enemies into its reach |
@@ -74,7 +74,7 @@ Each recovers for a turn after attacking. Enemies have no crits.
   | Archer (50) | 3 (2) | 2 (2) | 2 (2) | Power 25, or 17 with a crit |
   | Brute (80) | 4 (3) | 4 (3) | 3 (2) | — |
   | Chief (200) | 10 (7) | 8 (6) | 7 (5) | — |
-  | Shieldbearer (50 + 2 pips) | 5 (4) | 4 (4) | 4 (4) | never: the pips come first |
+  | Shieldbearer (50 + 2 shields) | 5 (4) | 4 (4) | 4 (4) | never: the shields come first |
   | Snarer (50) | 3 (2) | 2 (2) | 2 (2) | Power 25, or 17 with a crit |
   | Duelist (60) | 3 (2) | 3 (2) | 2 (2) | Power 30, or 20 with a crit |
   | Glutton (70) | 4 (3) | 3 (2) | 3 (2) | Power 35, or 24 with a crit |

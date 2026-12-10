@@ -252,6 +252,19 @@ export function drawBrawl(root: Container, battle: Battle, width: number, height
   return handles;
 }
 
+/** A count (D-133): one icon, its number over the icon's bottom-right corner. Never a row of pips. */
+function counted(icon: Graphics, n: string, size: number, x: number, y: number): Container {
+  const c = new Container();
+  const t = new Text({ text: n, style: { fontFamily: 'system-ui, sans-serif', fontSize: 30, fontWeight: '800', fill: 0xffffff, stroke: { color: 0x0c0c12, width: 7 } } });
+  t.anchor.set(0, 0.5);
+  t.scale.set(0.011 * size);
+  t.position.set(0.05 * size, 0.13 * size);
+  c.addChild(icon, t);
+  c.position.set(x, y);
+  return c;
+}
+const diamond = (size: number, color: number) => new Graphics().poly([0, -0.19 * size, 0.15 * size, 0, 0, 0.19 * size, -0.15 * size, 0]).fill(color).stroke({ width: 0.03 * size, color: 0x0c0c12 });
+
 function boldText(text: string, fill: number, scale: number, size: number, x: number, y: number): Text {
   const t = new Text({ text, style: { fill, fontSize: Math.max(13, size * scale), fontFamily: 'system-ui, sans-serif', fontWeight: '800', stroke: { color: 0x0c0c12, width: size * 0.1 } } });
   t.anchor.set(0.5);
@@ -523,30 +536,16 @@ function drawUnit(unit: Unit, battle: Battle, size: number, show: BrawlShow, her
   const marked = new Graphics();
   // A notch per 20 HP: a Punch's worth.
   for (let n = 20; n < unit.stats.maxHp; n += 20) bar.rect(-w / 2 + (w * n) / unit.stats.maxHp, top, 1.5, h).fill(0x0c0c12);
-  // Momentum dots only once the tree gives something that spends it, like the bar and buttons.
-  if (unit.team === 'player' && unit.skills.some((a) => a.cost)) {
-    for (let i = 0; i < MAX_MOMENTUM; i++) bar.circle((i - (MAX_MOMENTUM - 1) / 2) * 0.2 * size, top - 0.17 * size, 0.08 * size).fill(i < unit.momentum ? 0xffc94a : 0x3a3a48);
-  }
-  // Mana under the HP bar, the same way: only once something spends it (D-116).
-  if (unit.team === 'player' && unit.skills.some((a) => a.mana)) {
-    const max = unit.stats.maxMana;
-    for (let i = 0; i < max; i++) bar.circle((i - (max - 1) / 2) * 0.2 * size, top + h + 0.13 * size, 0.07 * size).fill(i < unit.mana ? MANA : 0x3a3a48);
-  }
+  // Momentum left of the HP bar, Mana right of it, each an icon with its number (D-133); only once something spends it.
+  if (unit.team === 'player' && unit.skills.some((a) => a.cost)) bar.addChild(counted(diamond(size, unit.momentum >= MAX_MOMENTUM ? 0xffc94a : 0xb08a30), String(unit.momentum), size, -w / 2 - 0.4 * size, top + h / 2));
+  if (unit.team === 'player' && unit.skills.some((a) => a.mana)) bar.addChild(counted(new Graphics().circle(0, 0, 0.14 * size).fill(MANA).stroke({ width: 0.03 * size, color: 0x0c0c12 }), String(unit.mana), size, w / 2 + 0.2 * size, top + h / 2));
   bar.visible = unit.team === 'player' || hp < unit.stats.maxHp;
   // Lasting states sit just left of the intent badge, level with it, so the two never cover each other.
   const BADGE_Y = -(UNIT_LIFT + look.radius + 0.5) * size;
   const SIDE_MARK = -0.62 * size;
-  // Its combo: a dot per step, the next one gold (D-119).
+  // Its combo: the next step of how many, e.g. 2/3 (D-119, D-133).
   const steps = unit.skills.find((a) => a.combo)?.combo?.[1];
-  if (steps) {
-    const dots = new Graphics();
-    for (let i = 0; i < steps; i++) {
-      dots.circle(SIDE_MARK - (steps - 1 - i) * 0.22 * size, BADGE_Y, 0.09 * size);
-      if (i === (unit.combo ?? 0)) dots.fill(CRIT).stroke({ width: 0.03 * size, color: 0x6b5200 });
-      else dots.fill(i < (unit.combo ?? 0) ? 0x8a8a96 : 0x2c2c3a).stroke({ width: 0.03 * size, color: 0x0c0c12 });
-    }
-    view.addChild(dots);
-  }
+  if (steps) view.addChild(counted(diamond(size, CRIT), `${(unit.combo ?? 0) + 1}/${steps}`, size, SIDE_MARK - 0.35 * size, BADGE_Y));
   // Growth: how many times it has grown, on its body (D-119).
   const rage = unit.statuses.find((s) => s.id === 'rage');
   if (rage?.potency) {
@@ -556,12 +555,10 @@ function drawUnit(unit: Unit, battle: Battle, size: number, show: BrawlShow, her
     n.position.set(0, -up + 0.05 * size);
     body.addChild(n);
   }
-  // Shield pips left, over the HP bar, always shown (D-118).
+  // Shields left of the badge, always shown: a shield with the hits it still blocks (D-118, D-133).
   if (unit.shield) {
-    const pips = new Graphics();
-    for (let i = 0; i < unit.shield; i++) pips.roundRect(SIDE_MARK - i * 0.3 * size - 0.12 * size, BADGE_Y - 0.15 * size, 0.24 * size, 0.3 * size, 0.08 * size);
-    pips.fill(SHIELD).stroke({ width: 0.03 * size, color: 0x1f3550 });
-    view.addChild(pips);
+    const s = new Graphics().poly([-0.17 * size, -0.19 * size, 0.17 * size, -0.19 * size, 0.17 * size, 0.03 * size, 0, 0.21 * size, -0.17 * size, 0.03 * size]).fill(SHIELD).stroke({ width: 0.03 * size, color: 0x1f3550 });
+    view.addChild(counted(s, String(unit.shield), size, SIDE_MARK - 0.15 * size, BADGE_Y));
   }
   bar.addChild(marked);
   view.addChild(bar);

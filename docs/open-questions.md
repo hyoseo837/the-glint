@@ -44,8 +44,7 @@ Collected from the design docs. When one is answered, update the relevant design
 
 
 
-**7. UI backlog** (the user's requests; equipment as slots and the stat panel are done, D-136, D-137):
-- **Counts as numbers** (D-133): replace today's repeated pips and dots (shields, combo, Momentum and Mana over the hero, status stacks and durations) with one icon and a number.
+**7. UI backlog**: done (equipment as slots D-136, the stat panel D-137, counts as numbers D-133).
 
 After those (the user decides): difficulty depths (D-089, D-090, D-102); event rooms (postponed near the end); the rest of the stat design (swift actions, enemy resistances, `design/stats.md`); more combat rules (frozen and other statuses, obstacles that can be created).
 

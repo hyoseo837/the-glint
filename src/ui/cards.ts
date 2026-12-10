@@ -26,7 +26,7 @@ export function cardFor(thing: Unit | Obstacle): Card {
     title: `${kind[0]!.toUpperCase()}${kind.slice(1)} · ${thing.hp}/${thing.stats.maxHp} HP`,
     lines: [
       ENEMY_TEXT[kind],
-      ...(thing.shield ? [`Shield: ${thing.shield} ${thing.shield > 1 ? 'pips' : 'pip'} left, each blocking one whole hit.`] : []),
+      ...(thing.shield ? [`Shields: ${thing.shield} left, each blocking one whole hit.`] : []),
       ...(thing.skills.some((a) => a.combo) ? [`Next in its combo: ${thing.skills.find((a) => a.combo?.[0] === (thing.combo ?? 0))?.id ?? ''}. The gold dot.`] : []),
       ...(thing.statuses.some((s) => s.id === 'rage') ? [`Grown: its bite deals ${thing.statuses.find((s) => s.id === 'rage')!.potency / 10} more now, and it keeps growing.`] : []),
       ...(has('dazed') ? ["Dazed: can't act."] : []),

@@ -753,7 +753,7 @@ Status: Active
 - **Why:** the user's call: make it obvious when a hit will crit under the current rules.
 
 ### D-116 · 2026-12-09 · Mana: the patient resource
-Status: Active
+Status: Active (Mana dots superseded by D-133)
 - **Decision:**
   - A trunk node (+3 Max Mana, 1 point, before the ring opens) unlocks Mana for everyone. Nodes in Mana-using directions raise Max Mana and similar (placeholder: +1 Max Mana in Mage).
   - Every fight starts with Mana full; it refills 1 at the end of every turn, whatever you do, up to the max. Never gained from hits.
@@ -773,7 +773,7 @@ Status: Active (where augments come from superseded by D-128)
 - **Why:** the user's call, with the four recommended defaults.
 
 ### D-118 · 2026-12-09 · Enemies with personality, step 1: the Shieldbearer and the Snarer
-Status: Active
+Status: Active (shield pips superseded by D-133)
 - **Decision:**
   - The plan: new enemies each ask for a different answer, not bigger numbers; they arrive one at a time by floor; their intent and lasting state show on the board. Order: Shieldbearer and Snarer; Duelist and Glutton; Sentry; Summoner; then three elites (Shield wall, Gatehouse, Feast).
   - **Shieldbearer:** 50 HP and 2 shield pips. Each pip blocks one whole hit, collision or blast (statuses and knockback still land), then breaks for good. Jabs 2 tiles straight ahead for 20.
@@ -782,7 +782,7 @@ Status: Active
 - **Why:** the user's calls: "can't step for a turn" for the Snarer; broken shields never come back; new kinds one at a time by floor.
 
 ### D-119 · 2026-12-09 · Enemies with personality, step 2: the Duelist and the Glutton
-Status: Active
+Status: Active (combo dots superseded by D-133)
 - **Decision:**
   - **Duelist:** 60 HP, a combo of three steps, one a turn: jab (the tile in front, 10), sweep (the three in front, 10), then a turn's warning and a lunge 2 tiles ahead (25), then a rest. Only its next step can start. Any push (a kick) or interruption sends it back to the first step.
   - **Glutton:** 70 HP; a turn's warning, then a bite at the three tiles in front: 10, +5 every turn it lives, up to 40.
@@ -923,7 +923,7 @@ Status: Active
 - **Why:** the user's report: an archer next to the hero couldn't shoot, kept walking in and rubbed against the hero.
 
 ### D-133 · 2026-12-09 · Counts are numbers on an icon, never repeated pips
-Status: Active (not applied yet)
+Status: Active (applied)
 - **Decision:** counts are always shown as numbers, never as repeated pips: one icon with the number overlapping its bottom-right corner, like Slay the Spire (a shield icon with "2", not two shield pips). Applies to what exists now: shield pips, the Duelist's combo dots (shown as its step, e.g. "2/3"), the Momentum dots over the hero, status stacks and durations, and anything similar. Future enemies, statuses and the real art follow the same rule. Low priority: done after the current backlog.
 - **Why:** the user's UI rule.
 - **Replaces:** the pips and dots of D-118 (shields), D-119 (combo) and D-116 (Mana dots), once applied.

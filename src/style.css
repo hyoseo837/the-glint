@@ -66,23 +66,41 @@ footer {
   font-weight: 600;
 }
 
+/* Momentum and Mana: one icon each, the count over its bottom-right corner (D-133). */
 #momentum,
 #mana {
+  position: relative;
   display: flex;
-  gap: 5px;
+  align-items: center;
+  height: 30px;
+  padding-right: 22px;
 }
 #momentum i,
 #mana i {
-  width: 16px;
-  height: 26px;
-  border-radius: 4px;
-  background: #2c2c3a;
+  width: 22px;
+  height: 22px;
+}
+#momentum i {
+  margin: 0 3px;
+  transform: rotate(45deg) scale(0.85);
+  border-radius: 3px;
+  background: #b08a30;
 }
 #momentum i.on {
   background: #ffc94a;
+  box-shadow: 0 0 8px #ffc94a;
 }
-#mana i.on {
+#mana i {
+  border-radius: 50%;
   background: #5aa8ff;
+}
+#momentum b,
+#mana b {
+  position: absolute;
+  left: 16px;
+  bottom: -2px;
+  font-size: 13px;
+  text-shadow: 0 0 3px #000, 0 0 3px #000;
 }
 
 #attacks {
