@@ -27,10 +27,6 @@ In priority order:
 - **Save and resume anywhere,** including mid-fight.
 - **Mouse or touch alone is enough,** and so is playing without sound.
 
-## Options we tried
-
-- **Reading poses and long commitments:** every action spans several ticks (windup → active → recovery), enemy intent is read from postures, and attacks lock you in. One combat idea, not a pillar; useful parts stay. Playtests: poses, the shake, last-moment dodges and shoving enemies felt good; free dodging was too strong, and long lock-ins felt like luck.
-
 ## Design map
 
 | Topic | File |

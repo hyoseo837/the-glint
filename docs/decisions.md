@@ -4,74 +4,59 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 
 **How to use**
 - **Don't read the decision files whole.** Find the number here (or grep `docs/decisions/`) and open only the entry you need. The current rules live in the design docs; the decision files are history.
-- This file is the index: one line per decision (number, date, title, status). Full entries live in `docs/decisions/`, 50 per file, and the file follows from the number: D-001 to D-050 are in `001-050.md`, D-051 to D-100 in `051-100.md`, D-101 to D-150 in `101-150.md`, and so on.
-- A new decision: add its entry at the bottom of the latest file (start the next file after each 50th) with the next number, and add its line at the bottom of this index.
-- Never delete or rewrite an old entry. When a decision changes, add a new entry and mark the old one `Superseded by D-0xx`, on its Status line and on its index line.
+- This file is the index: one line per decision (number, date, title, status), in two sections, each in number order: **Active** first (including those partly superseded), then **Superseded and dropped**. Keep the superseded and dropped ones: they stop anyone from re-proposing an idea that was already tried and dropped. Full entries live in `docs/decisions/`, 50 per file, and the file follows from the number: D-001 to D-050 are in `001-050.md`, D-051 to D-100 in `051-100.md`, D-101 to D-150 in `101-150.md`, and so on.
+- A new decision: add its entry at the bottom of the latest file (start the next file after each 50th) with the next number, and add its line at the bottom of the Active section.
+- Never delete or rewrite an old entry. When a decision changes, add a new entry and mark the old one `Superseded by D-0xx` on its Status line and on its index line; a wholly superseded or dropped one moves to its place (by number) in the second section.
 - Keep entries short. Skip minor, easily reversible details.
 - Statuses: `Active`, `Superseded by D-0xx`, `Dropped` (with a short note in brackets when only part of it changed).
 
 ---
 
-- D-001 · 2026-11-15 · Core hypothesis: multi-turn actions for both sides · Active (demoted from core hypothesis per D-078; intent read only from postures superseded by D-080)
+## Active
+
 - D-002 · 2026-11-15 · Hex-grid arena · Active
-- D-003 · 2026-11-15 · Meta progression via predefined "engines" · Superseded by D-004
 - D-004 · 2026-11-15 · One large free-roaming tree; emergent playstyles · Active
-- D-005 · 2026-11-15 · Augments amplify builds rather than change them · Superseded by D-063
 - D-006 · 2026-11-15 · Account identity · Active (usage-based evolution made concrete by D-123)
 - D-007 · 2026-11-15 · Game language: English · Active
 - D-008 · 2026-11-15 · v0.1 web prototype dropped · Active
 - D-009 · 2026-11-15 · Run map: Slay the Spire-style room map, fully visible · Active
 - D-010 · 2026-11-15 · Terminology: rooms vs nodes · Active
-- D-011 · 2026-11-15 · In-run levels; augments only from level-ups · Active (augments superseded by D-063; whether levels stay is open)
 - D-012 · 2026-11-15 · Shop: stat-only equipment + instant potions · Active (potion duration counts fights only, per D-061)
-- D-013 · 2026-11-15 · Skill upgrades: numbers only · Active
-- D-014 · 2026-11-15 · Run length: 3 acts × ~1 hour · Superseded by D-015
 - D-015 · 2026-11-15 · Run length: 3 acts × ~30 minutes · Active
-- D-016 · 2026-11-15 · Meta points: generous · Superseded by D-017
 - D-017 · 2026-11-15 · Meta points: stingy · Active (which runs pay, and how much per room, superseded by D-090)
 - D-018 · 2026-11-15 · Co-op postponed · Active (building it is still postponed; "don't design around it" superseded by D-078)
 - D-019 · 2026-11-15 · Placeholder world: fantasy dungeon, goblins; pixel art idea · Active (bosses superseded by D-065, art by D-066)
 - D-020 · 2026-11-15 · Tech: web, TypeScript + PixiJS · Active
 - D-021 · 2026-11-15 · Documentation restructured · Active
-- D-022 · 2026-11-15 · Project name: Tellers (working title) · Superseded by D-023
 - D-023 · 2026-11-15 · Project name: The Glint: A Turn-Based Roguelike (working title) · Active
 - D-024 · 2026-11-15 · Tooling: npm, Vite, tsc, node:test · Active
 - D-025 · 2026-11-15 · Dev environment: WSL + nvm · Active
 - D-026 · 2026-11-15 · Versioning: SemVer 2.0.0, adapted for a game · Active
 - D-027 · 2026-11-15 · Battle clock and hex arena model · Active (arena shape superseded by D-028)
-- D-028 · 2026-11-15 · Arena 4×4×6 board; quarter-view camera at ~60° · Superseded by D-029
 - D-029 · 2026-11-15 · Camera at 45°; board stretched bottom-left to top-right · Active (board size superseded by D-048)
 - D-030 · 2026-11-15 · Starting positions: player bottom-left, enemies top-right · Active
 - D-031 · 2026-11-15 · Movement is a one-tile step action · Active ("movement speed becomes a time stat" superseded by D-056)
-- D-032 · 2026-11-15 · Keyboard: hexagon of keys around K · Superseded by D-033
-- D-033 · 2026-11-15 · Keyboard: arrow keys with Up/Down as diagonal modifiers · Active
 - D-034 · 2026-11-15 · Resolution order: player first, then enemies by speed · Active
-- D-035 · 2026-11-15 · Interrupts decided by keywords on both sides · Active
+- D-035 · 2026-11-15 · Interrupts decided by keywords on both sides · Active (breaker superseded by D-150)
 - D-036 · 2026-11-15 · Facing: direction of the last action; front = 180° · Active
-- D-037 · 2026-11-15 · Hits: tile-locked, land once, resolve at tick end · Active (tile-lock under knockback superseded by D-074)
+- D-037 · 2026-11-15 · Hits: tile-locked, land once, resolve at tick end · Active (tile-lock under knockback superseded by D-074; chip and breaker together superseded by D-150)
 - D-038 · 2026-11-15 · Basic enemy AI: attack if it lands, else approach · Active
 - D-039 · 2026-11-15 · Some rooms have obstacles · Active
-- D-040 · 2026-11-15 · Ticks play back one action at a time · Active
-- D-041 · 2026-11-15 · Popups outlive ticks; playtest fights with restart · Active (next fight key N superseded by D-051)
-- D-042 · 2026-11-15 · Status system with rule hooks; knockback as a hit parameter · Active (vulnerable's effect superseded by D-054)
-- D-043 · 2026-11-15 · Mid-run save between rooms, not mid-battle · Superseded by D-078 (save anywhere built in D-092)
+- D-041 · 2026-11-15 · Popups outlive ticks; playtest fights with restart · Active (the three playtest fights and the R and N keys superseded by D-092)
+- D-042 · 2026-11-15 · Status system with rule hooks; knockback as a hit parameter · Active (bleed, weak, vulnerable and stun superseded by D-150)
 - D-044 · 2026-11-15 · No fog of war · Active
 - D-045 · 2026-11-15 · Obstacles: data flags for movement and projectiles; BFS pathfinding · Active
 - D-046 · 2026-11-15 · Docs: battle UI split out; resume notes · Active
 - D-047 · 2026-11-15 · Public repo under the MIT license · Active
-- D-048 · 2026-11-16 · Bigger arena: 6×4×6 board (69 tiles) · Active
-- D-049 · 2026-11-16 · Shorter playback pause for steps · Active
-- D-050 · 2026-11-16 · Postures and the glint wait for the art · Superseded by D-070
 - D-051 · 2026-11-16 · Run map, first slice · Active
-- D-052 · 2026-11-16 · Stat list and effect system · Active (augment parts superseded by D-063)
-- D-053 · 2026-11-16 · Haste: stepwise windup reduction · Active (the 1-tick minimum, dropped by D-058, restored by D-069)
-- D-054 · 2026-11-16 · One damage type; crits only from conditions · Active (resistances confirmed as enemy specs by D-058)
-- D-055 · 2026-11-16 · Cooldowns · Active (augment parts superseded by D-063)
-- D-056 · 2026-11-16 · No Move stat; Swift actions · Active (swift limited by charges, name final, per D-058)
+- D-052 · 2026-11-16 · Stat list and effect system · Active (augment parts superseded by D-063; Haste superseded by D-150)
+- D-054 · 2026-11-16 · One damage type; crits only from conditions · Active (resistances confirmed as enemy specs by D-058; crits on vulnerable targets superseded by D-150)
+- D-055 · 2026-11-16 · Cooldowns · Active (augment parts superseded by D-063; upgrade rooms superseded by D-128)
+- D-056 · 2026-11-16 · No Move stat; Swift actions · Active (swift actions superseded by D-150)
 - D-057 · 2026-11-16 · Stats before growth; augments postponed · Active (augments superseded by D-063)
-- D-058 · 2026-11-16 · Stat details: percentages, caps, crit 120%, swift · Active (Haste reaching 0 windup superseded by D-069)
-- D-059 · 2026-11-16 · Rounding, committed keyword, bleed flat, weak percentage · Active
-- D-060 · 2026-11-16 · Stat system built: Power %, ×10 rescale, bash cooldown · Active
+- D-058 · 2026-11-16 · Stat details: percentages, caps, crit 120%, swift · Active (Haste and swift actions superseded by D-150)
+- D-059 · 2026-11-16 · Rounding, committed keyword, bleed flat, weak percentage · Active (committed, bleed and weak superseded by D-150)
+- D-060 · 2026-11-16 · Stat system built: Power %, ×10 rescale, bash cooldown · Active (Haste, committed, weak and bleed superseded by D-150)
 - D-061 · 2026-11-16 · In-run growth: XP, level-up picks, gold, shop with potions · Active (augment parts superseded by D-063; bonus pool and potions superseded by D-092)
 - D-062 · 2026-11-16 · Next: lobby and meta tree · Active (augment parts superseded by D-063; the combat prototype comes first per D-078)
 - D-063 · 2026-12-08 · Augments removed · Active (no augments superseded by D-085)
@@ -80,15 +65,10 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 - D-066 · 2026-12-08 · Art approach: postponed, then AI pixel art as working art · Active
 - D-067 · 2026-12-08 · Working agreement: user directs, Claude decides the technical side · Active (choosing libraries without asking superseded by D-069)
 - D-068 · 2026-12-08 · Claude Code skills and planner subagent · Active
-- D-069 · 2026-12-08 · Conflict answers: Haste floor, committed, swift, resistances, libraries · Active
-- D-070 · 2026-12-08 · Postures and the glint now, with placeholder shapes · Superseded by D-080
+- D-069 · 2026-12-08 · Conflict answers: Haste floor, committed, swift, resistances, libraries · Active (Haste, committed and swift superseded by D-150)
 - D-071 · 2026-12-08 · "Make it fun" is the goal of every feature · Active
 - D-072 · 2026-12-08 · Third-party skills (pixijs, webapp-testing) and Playwright for browser checks · Active
-- D-073 · 2026-12-08 · Goblin smash: windup 2, recovery 3 · Active
 - D-074 · 2026-12-08 · Knockback moves the attack with the unit · Active
-- D-075 · 2026-12-08 · Harder through decisions: attacks are commitments · Superseded by D-078 (first step built, never merged)
-- D-076 · 2026-12-08 · Interrupted units are staggered for a tick · Dropped (built with D-075, never merged)
-- D-077 · 2026-12-08 · Combat principles: fair hits, safety costs time · Superseded by D-078 (measuring by average HP lost stays)
 - D-078 · 2026-12-08 · Direction reset: new pillars, hits are trades, fast but never urgent · Active
 - D-079 · 2026-12-08 · Combat prototype: the Momentum brawl · Active (the movement toggle superseded by D-080)
 - D-080 · 2026-12-08 · The brawl is the combat direction; walking, intents, Kick · Active (the basic attack's name superseded by D-083; modifiers stacking on one attack superseded by D-087)
@@ -97,21 +77,18 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 - D-083 · 2026-12-08 · Punch is the basic attack, Kick the basic knockback · Active (one attack named after its first replacement superseded by D-087; Kick's place in the tree and everyone having it superseded by D-097)
 - D-084 · 2026-12-08 · The meta tree only changes between runs · Active
 - D-085 · 2026-12-08 · Augments return, amplifying the tree for one run · Active (role and size superseded by D-138: augments are the engine and the run, stronger than a small node)
-- D-086 · 2026-12-08 · Where augments come from · Superseded by D-138
 - D-087 · 2026-12-08 · Attacks are a skill list; modifiers go by tag · Active (the prototype's weapons and Mines superseded by D-097; every weapon always available superseded by D-127: one free attack, further weapons take a skill slot)
 - D-088 · 2026-12-08 · The brawl becomes the main game · Active
 - D-089 · 2026-12-08 · The player chooses each run's difficulty · Active (how the steps work: D-090; choosing among unlocked depths only: D-102)
 - D-090 · 2026-12-08 · Ten depths; only won runs pay, except at depth 1 · Active (all depths open from the start, and lost runs paying only at depth 1, superseded by D-102; the rule list superseded by D-144)
 - D-091 · 2026-12-08 · Hosting on Cloudflare Pages from a stable branch · Active
 - D-092 · 2026-12-08 · The brawl is the game; the old combat is gone · Active (powers picked before a run superseded by D-096)
-- D-093 · 2026-12-08 · Previews don't say who dies · Superseded by D-094
 - D-094 · 2026-12-09 · Results only on request; HP costs behind a learning aid · Active
 - D-095 · 2026-12-09 · Main reference games: Hades, Slay the Spire, Path of Exile · Active
 - D-096 · 2026-12-09 · The meta tree's structure, and characters · Active (everything picked always on superseded for active skills by D-124; keywords as tags on nodes and the hover glow superseded by D-101; no links between directions, loops only inside one direction, and the trunk-and-spokes layout superseded by D-103)
 - D-097 · 2026-12-09 · Small steps, the trunk and the first runs · Active (picks always on superseded for active skills by D-124; the easing superseded by D-100, then D-104; the trunk's content, order and costs superseded by D-103)
 - D-098 · 2026-12-09 · Meta points for now · Active (only won runs paying at deeper depths superseded by D-102; trunk costs superseded by D-103; the room you fall in paying superseded by D-104)
 - D-099 · 2026-12-09 · Tests live in a top-level tests/ folder · Active
-- D-100 · 2026-12-09 · First runs: a tutorial, then a ramp per trunk node · Superseded by D-104
 - D-101 · 2026-12-09 · Keywords live in node descriptions · Active
 - D-102 · 2026-12-09 · Losses pay at every depth; each depth unlocks by winning the one before · Active
 - D-103 · 2026-12-09 · The tree is a ring with border zones; a short trunk · Active (border zones, links between neighbouring directions, where Dash, Brace and Unleash sit, and the layout superseded by D-105)
@@ -161,3 +138,32 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 - D-147 · 2026-12-10 · No paid node removal · Active
 - D-148 · 2026-12-10 · The content phase starts with Rogue · Active
 - D-149 · 2026-12-10 · Each act has its own theme and enemies · Active
+- D-150 · 2026-12-10 · Old-combat leftovers removed; the docs describe only today's game · Active
+
+## Superseded and dropped
+
+- D-001 · 2026-11-15 · Core hypothesis: multi-turn actions for both sides · Superseded by D-092
+- D-003 · 2026-11-15 · Meta progression via predefined "engines" · Superseded by D-004
+- D-005 · 2026-11-15 · Augments amplify builds rather than change them · Superseded by D-063
+- D-011 · 2026-11-15 · In-run levels; augments only from level-ups · Superseded by D-128
+- D-013 · 2026-11-15 · Skill upgrades: numbers only · Superseded by D-128
+- D-014 · 2026-11-15 · Run length: 3 acts × ~1 hour · Superseded by D-015
+- D-016 · 2026-11-15 · Meta points: generous · Superseded by D-017
+- D-022 · 2026-11-15 · Project name: Tellers (working title) · Superseded by D-023
+- D-028 · 2026-11-15 · Arena 4×4×6 board; quarter-view camera at ~60° · Superseded by D-029
+- D-032 · 2026-11-15 · Keyboard: hexagon of keys around K · Superseded by D-033
+- D-033 · 2026-11-15 · Keyboard: arrow keys with Up/Down as diagonal modifiers · Superseded by D-092
+- D-040 · 2026-11-15 · Ticks play back one action at a time · Superseded by D-081
+- D-043 · 2026-11-15 · Mid-run save between rooms, not mid-battle · Superseded by D-078 (save anywhere built in D-092)
+- D-048 · 2026-11-16 · Bigger arena: 6×4×6 board (69 tiles) · Superseded by D-092
+- D-049 · 2026-11-16 · Shorter playback pause for steps · Superseded by D-081
+- D-050 · 2026-11-16 · Postures and the glint wait for the art · Superseded by D-070
+- D-053 · 2026-11-16 · Haste: stepwise windup reduction · Superseded by D-150
+- D-070 · 2026-12-08 · Postures and the glint now, with placeholder shapes · Superseded by D-080
+- D-073 · 2026-12-08 · Goblin smash: windup 2, recovery 3 · Superseded by D-092
+- D-075 · 2026-12-08 · Harder through decisions: attacks are commitments · Superseded by D-078 (first step built, never merged)
+- D-076 · 2026-12-08 · Interrupted units are staggered for a tick · Dropped (built with D-075, never merged)
+- D-077 · 2026-12-08 · Combat principles: fair hits, safety costs time · Superseded by D-078 (measuring by average HP lost stays)
+- D-086 · 2026-12-08 · Where augments come from · Superseded by D-138
+- D-093 · 2026-12-08 · Previews don't say who dies · Superseded by D-094
+- D-100 · 2026-12-09 · First runs: a tutorial, then a ramp per trunk node · Superseded by D-104

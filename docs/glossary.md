@@ -15,16 +15,16 @@ Use these terms consistently in code, docs and conversation.
 - **Character**: one saved tree and its meta points. Trying a different build means a new character.
 - **Meta points**: earned by runs, spent on nodes.
 - **Direction**: one of the six broad regions of the meta tree (sometimes called "classes"), around a ring. Not a class lock. Placeholders, in ring order: Warrior, Rogue, Archer, Mage, Cleric, Engineer.
-- **Pose**: how an enemy looks while it's about to hit (leaning in, shaking, a pale outline).
-- **Windup / active / recovery**: the three phases of every action, counted in ticks.
-- **Tick**: one step of the shared combat clock: one turn.
+- **Pose**: how the goblin is drawn in each part of its attack (rest, ready with a glint on the weapon, strike, spent). Placeholder shapes.
+- **Windup / active / recovery**: the three parts of an action, counted in turns. The hero's actions land at once; a few big enemy attacks are telegraphed one turn ahead (windup), and most enemies recover for a turn after attacking.
+- **Tick**: one step of the combat clock in the code: one turn.
 - **Facing**: the hex direction a unit points, set by its last action. **Front** = facing ± one direction (180°); the rest is the back.
-- **Speed**: fixed unit property that orders enemy resolution within a tick (the player always resolves first). There is no Speed stat.
-- **Stat**: a number on a unit that sources can change (Max HP, Power, Defense, Haste, ...). See `design/stats.md`.
+- **Speed**: fixed unit property that orders the enemies within a turn (the player always acts first). There is no Speed stat.
+- **Stat**: a number on a unit that sources can change (Max HP, Power, Defense, ...). See `design/stats.md`.
 - **Loadout**: the active skills a character brings into a run, chosen in the lobby from those its tree owns; passive nodes need no slot.
 - **Mastery**: a major node's one improvement in numbers, earned by meeting its own condition (e.g. "kick enemies into something 20 times"); progress carries across runs, per character. A node that reached it is **mastered**.
 - **Modifier**: the one shared way any source (node, equipment, potion, augment) changes a stat.
-- **Triggered effect**: event → condition → effect (e.g. on interrupt, heal). For one-off or conditional effects.
+- **Triggered effect**: event → condition → effect (e.g. on a kill, gain Momentum). For one-off or conditional effects.
 - **Punch**: the classless basic attack every character starts with, until a weapon replaces it.
 - **Weapon**: a node that removes Punch and adds its own attack as a skill.
 - **Attack tag**: what kind of attack it is (melee, projectile, spell). Modifier nodes go by it.
@@ -34,15 +34,13 @@ Use these terms consistently in code, docs and conversation.
 - **Mana**: the second resource: starts each fight full, refills 1 a turn, spent by direction skills (Arcane Bolt).
 - **Intent**: what an enemy will do next, shown above its head.
 - **Learning aid**: a menu switch, off by default, that shows the HP every tap would cost you.
-- **Dazed**: can't act and takes 150%. **Marked**: explodes the next time it's hurt. **Keg**: an obstacle that anything hitting it sets off (attacks, arrows, kicks, explosions), hurting everyone next to it, the hero too; kicked, it slides and explodes where it hits something.
-- **Crit**: a hit that deals Crit Damage % of its damage (base 120%). Never random: only from conditions (vulnerable target, back attack, mid-windup target) or skills that say so.
-- **Swift action**: a player action with the swift keyword: no windup or recovery, doesn't advance time, limited by charges.
-- **Interrupt**: a hit during windup that cancels the action. Keywords decide whether it happens.
-- **Status**: a lasting condition on a unit with a duration in ticks (bleed, weak, vulnerable, stun, rooted). See `design/keywords.md`.
+- **Dazed**: can't act, and every hit on it crits. **Rage**: deals more damage; the Glutton's grows each turn. **Marked**: explodes the next time it's hurt. **Keg**: an obstacle that anything hitting it sets off (attacks, arrows, kicks, explosions), hurting everyone next to it, the hero too; kicked, it slides and explodes where it hits something.
+- **Crit**: a hit that deals Crit Damage % of its damage (base 120%). Never random: only from conditions (a dazed target, a back attack, a target winding up). Only the hero crits.
+- **Interrupt**: a hit on an enemy winding up a telegraphed attack, which cancels it. Keywords decide whether it happens.
+- **Status**: a lasting condition on a unit with a duration in ticks (rooted, dazed, marked, rage). See `design/keywords.md`.
 - **Obstacle**: terrain on a tile that blocks movement and/or projectiles (rocks and kegs block both).
 - **Projectile**: a hit that flies to its target and is stopped by rocks; a keg in its way is hit and explodes. Along the six straight lines unless Free Aim lets it aim anywhere in reach. Other hits ignore obstacles.
-- **Keyword**: a tag on an action with a rule attached (e.g. unflinching, chip, breaker). See `design/keywords.md`.
-- **Feint**: an action whose pose looks identical to another's but punishes the expected response.
+- **Keyword**: a tag on an action with a rule attached (unflinching, chip). See `design/keywords.md`.
 - **Augment**: a boon that lasts only for the current run: the engine and the run (loadout slots, healing between fights, gold, XP, prices, resources at a fight's start), never stats or skills. Picked 1 of 3 at each level-up.
 - **Equipment**: run-only items in a few slots (e.g. head, body, trinket) that change stats only.
 - **Potion**: a stat buff bought in a shop, drunk at once, lasting a few fights.

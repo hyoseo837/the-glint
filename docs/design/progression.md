@@ -54,7 +54,7 @@ Placeholders; names and details will change (D-096): **Warrior, Rogue, Archer, M
 - Each direction should eventually have about 3-4 routes with clearly different playstyles. *(ideas)*
   - Warrior: strong single-tile hits; melee area; defense and thorns; melee crowd control.
   - Archer: sniper (one big shot); poison arrows; more piercing.
-  - Rogue: weak but many melee hits; bleed; high mobility.
+  - Rogue: weak but many melee hits; high mobility.
   - Cleric: debuffs and healing.
   - Mage: ranged area damage, high damage, low defense.
   - Engineer: placing things (traps, barricades, turrets, or summons). Whether this stays one direction is undecided.
@@ -105,9 +105,9 @@ Things that can't simply be copied from someone else's build:
     - **Arcane Bolt** (an event with a condition): cast it over a rock 15 times (a hit with a rock on the line between you and the target). Mastered: 40 damage, not 30.
     - **Unleash** (a plain count): hit 40 enemies with it. Mastered: 40 damage, not 30.
   - A condition counts while the node is brought into a run fight and not yet mastered; it's counted at the end of each turn and saved with the character right away.
-- **Cosmetic uniqueness:** random account-specific color palettes on top of the defaults. No balance impact, and visible to others in co-op. Gameplay-meaning colors (danger, posture, status) are reserved and never randomized.
+- **Cosmetic uniqueness:** random account-specific color palettes on top of the defaults. No balance impact, and visible to others in co-op. Gameplay-meaning colors (danger, status) are reserved and never randomized.
 
 ## Open questions
 
 - What extra points do once a character is capped (not node removal: D-147).
-- How a "fast character" is expressed, now that Haste does almost nothing in the brawl (`open-questions.md`).
+- How a "fast character" is expressed; there's no speed stat (`open-questions.md`).

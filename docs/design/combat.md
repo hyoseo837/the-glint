@@ -92,4 +92,4 @@ Each recovers for a turn after attacking. Enemies have no crits.
 
 ## Engine underneath
 
-The rules engine (`src/logic/battle.ts`) still has more than the brawl uses: actions with windup, active and recovery ticks; interrupt keywords (`keywords.md`); statuses; facing; tile patterns rotated to the action's direction; the stats in `stats.md`. Player actions are 0/1/0 ticks, enemy attacks have a windup of 0 or 1 tick.
+The rules engine (`src/logic/battle.ts`) runs the brawl on a clock of ticks, one tick per turn. Each action has windup, active and recovery ticks: the hero's are 0/1/0, enemy attacks 0/1/1, and the telegraphed ones 1/1/1. Hits use tile patterns rotated to the action's direction; units face the way of their last action (back attacks crit). Interrupts and statuses: `keywords.md`; stats, crits and cooldowns: `stats.md`.

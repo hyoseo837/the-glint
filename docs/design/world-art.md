@@ -10,12 +10,12 @@
 
 ### Boss concepts *(all ideas)*
 
-Built on the windup system:
+Built on telegraphed attacks and interrupts:
 - *(idea)* **Bulgasari:** grows when hit by melee/weapon-tagged attacks. Only finished by fire: push or lure it into fire tiles or braziers.
-- *(idea)* **Eodukshini:** grows every tick the player doesn't attack.
-- *(idea)* **Gumiho:** illusion clones with identical poses (feint boss).
+- *(idea)* **Eodukshini:** grows every turn the player doesn't attack.
+- *(idea)* **Gumiho:** illusion clones that look identical, only one of them real.
 - *(idea)* **Jangsanbeom:** mimics the player's previous action.
-- *(idea)* **Imugi:** a very long "ascension" windup; if not interrupted, it becomes a dragon (phase 2).
+- *(idea)* **Imugi:** a long telegraphed "ascension"; if not interrupted, it becomes a dragon (phase 2).
 
 ## Art
 

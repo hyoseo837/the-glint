@@ -8,7 +8,6 @@ A hobby turn-based roguelike for the web. Stage: **v0.3.0, the Momentum brawl in
 3. Combat that works the same in solo and multiplayer.
 4. Fast but never urgent: playable in a library or during a class. Time never moves without input.
 
-Reading poses and long commitments is one combat option we tried, not a pillar.
 Stack: TypeScript + PixiJS (see `docs/tech.md`).
 Dev environment: WSL + nvm (`nvm use`), project on the WSL filesystem, dev server opened from the Windows browser via localhost (see `docs/tech.md`).
 

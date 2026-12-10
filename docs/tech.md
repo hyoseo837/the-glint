@@ -39,7 +39,7 @@
   - `index.html` + `src/style.css`: the page. `src/main.ts` wires logic, views and input; switches between lobby, tree, map, rooms and fights; saves; holds the playback loop.
 - **Game logic is plain TypeScript** with no PixiJS or DOM imports. It must run and be tested in Node.
 - Rendering (PixiJS) only reads game state and sends player input; it never owns rules.
-- **Turns yield events:** `teamSteps` resolves a team's part of a turn one unit at a time and yields its `TickEvent`s (move, hit, strike, status) after each, with state updated up to that point. The view plays them in order; animations hook in there. `resolveTurn` runs it all at once (tests, simulations).
+- **Turns yield events:** `teamSteps` resolves a team's part of a turn one unit at a time and yields its `TickEvent`s (move, hit, summon, strike, heal, shove) after each, with state updated up to that point. The view plays them in order; animations hook in there. `resolveTurn` runs it all at once (tests, simulations).
 - **Randomness is seeded** (`random.ts`), never `Math.random`, so maps and rewards can be reproduced from a seed (tests, saves).
 - **Data-driven:** skills, units, nodes, rooms and encounters are plain data. Add content as data, not as special-case code.
 
