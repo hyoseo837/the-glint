@@ -25,6 +25,7 @@ Dev environment: WSL + nvm (`nvm use`), project on the WSL filesystem, dev serve
 | Meta tree, points, account identity | `docs/design/progression.md` |
 | Co-op / world & art | `docs/design/coop.md`, `docs/design/world-art.md` |
 | Stack, architecture rules, testing | `docs/tech.md` |
+| Workflow and manager mode: the `planner` and `coder` subagents | `docs/tech.md` → Workflow, `.claude/agents/` |
 | Term definitions | `docs/glossary.md` |
 | Why something was decided, or what was rejected | `docs/decisions.md` |
 | What's still undecided | `docs/open-questions.md` |

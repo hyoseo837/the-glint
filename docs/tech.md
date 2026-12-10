@@ -103,6 +103,7 @@ Claude Code setup, in this project's `.claude/` only. Ours are committed; third-
 | `add-content` | Adding an enemy, attack or power, status, obstacle or fight as data | medium | ours |
 | `run-sim` | Bots playing single fights or whole runs: balance and crash checks | low | ours |
 | `planner` (subagent) | Planning a larger feature before any code is written | high | ours |
+| `coder` (subagent) | Building one backlog item in manager mode: code and tests only | high | ours |
 | `pixijs` | PixiJS v8 reference: read before writing rendering code | session | third-party |
 | `webapp-testing` | Playing the game in a headless browser: clicks, keys, screenshots, errors | session | third-party |
 
@@ -140,7 +141,8 @@ uv run --no-project --with playwright==1.65.3 python my_test.py
 
 - Claude acts as the manager and **doesn't write code itself**.
 - Claude keeps the backlog in `open-questions.md` → Next topics, and hands **one item at a time** to **a single coding subagent** running in the background (never two at once).
-- The subagent only changes code and tests. Claude owns the docs and `decisions.md`.
+- The coding subagent is always **`coder`** (`.claude/agents/coder.md`, D-142). It changes only code, tests and content data; never the docs, never git. It runs `npm test`, `npm run typecheck`, `npm run build` (and a browser check for visual changes) before reporting, returns design questions with a recommended default instead of deciding them, and ends with a short report: what changed for the player, files touched, decisions to record, anything left undone. No new libraries: Claude asks the user.
+- Claude owns the docs and `decisions.md`.
 - When the subagent finishes, Claude checks it (tests, typecheck, build, a browser check), commits and pushes the feature branch, reports to the user in the usual way (what changed for the player, what to try, what to watch for), and starts the next item unless it needs the user's answer.
 - Claude stays available for the user's messages the whole time.
 - Anything big still goes through the `planner` subagent and the user's approval before it's handed out.
