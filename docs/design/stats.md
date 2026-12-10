@@ -32,6 +32,7 @@ Start with few stats; add a new one only when two or more sources need it. Speed
 
 - One damage type; no physical/magic split.
 - Attacks carry **tags** (melee, projectile, spell, fire, ...). Tags are used only for synergies (e.g. nodes) and enemy mechanics.
+- **Natures** (D-159; not built yet): every attack also carries one damage nature, such as **Sharp**, **Blunt** or **Explosive**, as a tag and a keyword. Like the other tags, a nature does nothing by itself and never changes damage; only nodes and enemies react to it (e.g. *(idea)* "Sharp attacks apply Bleed", a shield that breaks on Blunt hits). Enemy reactions follow the resistance rule below: visible, never a hard counter to a whole build.
 - Enemy **resistances** are enemy specs (properties of specific enemies), not stats. They are conditional or temporary (e.g. resists spells only while its shield is up), clearly visible, rare, and shown on the run map for elites. No hard counters to a whole build.
 
 ## Crits

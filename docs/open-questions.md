@@ -27,7 +27,9 @@ Collected from the design docs. When one is answered, update the relevant design
 
 **1. Difficulty depths** (D-089, D-090, D-102; the rules are drafted in `design/run.md` → Difficulty, not built). *Status 2026-12-10: built (D-144, D-151, D-152); the user likes them. Being reworked: every rule felt in every run, enemy upgrades combined into one rule (D-154). Released together with acts as v0.4.0 once both are played.* **Plan first** with the `planner` subagent and show the user before building: choosing a depth in the lobby, unlocking by winning, one rule per depth, deeper rooms paying more, a first-clear bonus.
 
-**2. Block** (the user, 2026-12-10: after the depth-rule rework, before acts). *Waiting: the user's message describing it didn't arrive.* Block-based depth rules come with it.
+**2. Block** (D-157; plan with the `planner` first, the user decides the hero's placeholder and the depth 9 swap): a rule for both sides, enemy intent patterns beyond attacking, one hero placeholder.
+
+**2b. End Turn and natures** (small, before acts): the End Turn button (D-158); a nature tag (Sharp, Blunt, Explosive) on every existing attack, as keywords (D-159).
 
 **3. Acts 2-3** (approved, D-153; `design/run.md` → Run map → Three acts): on `feature/acts`, branched from `feature/depths`; three steps. Each act holds its own enemies and look as data (D-149). Then re-apply the target pace to prices (D-126) and check about 2 augments per act (D-138).
 

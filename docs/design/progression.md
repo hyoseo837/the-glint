@@ -43,7 +43,7 @@
 
 - Everyone starts with the same classless **Punch**.
 - **Weapon nodes** add their own attack as a skill (e.g. "Replaces Punch with Arrow Shot"). One attack is the free one in the loadout (Punch or one weapon); every further weapon can be brought as another attack in a skill slot, and the brought ones all stay available (D-127).
-- **Modifier nodes** apply to every attack with a matching tag (melee, projectile, spell): e.g. Piercing to projectiles. An attack's tooltip lists the modifiers on it.
+- **Modifier nodes** apply to every attack with a matching tag (melee, projectile, spell, or a nature: Sharp, Blunt, Explosive, D-159): e.g. Piercing to projectiles. An attack's tooltip lists the modifiers on it.
 - **Kick** is on the trunk, before any direction: it pushes one enemy (`combat.md`). *(idea)* The old wide kick may come back as a node.
 
 ## Directions
@@ -60,6 +60,15 @@ Placeholders; names and details will change (D-096): **Warrior, Rogue, Archer, M
   - Engineer: placing things (traps, barricades, turrets, or summons). Whether this stays one direction is undecided.
 - A mature character is a main + sub mix (e.g. Warrior 4 / Cleric 2), like dual Pokémon types. Mixing multiplies variety without adding more classes. Any mix means two separate paths from the trunk; neighbours are only closer on screen.
 - **How strong nodes can be** (D-155): about 3 big nodes with the small ones around them are worth about one more depth cleared (`run.md`). Use it when pricing and designing directions.
+
+## Ideas for the directions
+
+- *(idea)* **Buff skills**, like Slay the Spire's Powers: used once per fight, spending your turn, the effect lasts the rest of the fight. They take a loadout slot, so they can be strong; tree passives stay always on without a slot. Whether 4 slots are enough gets judged after playing with some. Decide when designing directions.
+- **A fast character** (open, prototyped during the Rogue work and chosen by playtest; "skipping the enemies' turn" is dropped, since it tangles with multiplayer):
+  - *(idea)* **Multi-step skills:** one skill does several things in a turn, e.g. "move up to 3 tiles, then one melee hit" or "hit the same target 3 times"; nodes can grow them. One consistent input for all: pick the tile, then the target, cancel any time before the last click, the final result previewed.
+  - *(idea)* **Conditional chains** as major nodes, e.g. "the turn you Dash, one attack doesn't end your turn".
+  - *(idea)* **Spending Momentum** so an action doesn't end the turn.
+  - *(idea)* **Swift N:** a skill that can be used N times per turn without ending it.
 
 ## Ideas tried
 
@@ -114,4 +123,4 @@ Things that can't simply be copied from someone else's build:
 ## Open questions
 
 - What extra points do once a character is capped (not node removal: D-147).
-- How a "fast character" is expressed; there's no speed stat (`open-questions.md`).
+- How a "fast character" is expressed: four ideas above (Ideas for the directions), chosen by playtest during the Rogue work.

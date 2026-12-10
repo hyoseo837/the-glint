@@ -144,6 +144,10 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 - D-153 · 2026-12-10 · Acts 2-3: the plan, and v0.4.0 = depths + acts · Active
 - D-154 · 2026-12-10 · Every depth rule is felt in every run; "Enemies come upgraded" · Active
 - D-155 · 2026-12-10 · Strength guide: about 3 major nodes per depth · Active
+- D-156 · 2026-12-10 · Depth rework details: two spares, depths 3 and 10 kept, the hero never dazed by a push · Active
+- D-157 · 2026-12-10 · Block, for both sides; enemies with more than attacks · Active
+- D-158 · 2026-12-10 · An End Turn button · Active
+- D-159 · 2026-12-10 · Damage natures as tags · Active
 
 ## Superseded and dropped
 
