@@ -36,7 +36,7 @@ Skills grow only through the tree and augments: there is no upgrade room (D-128)
 - **HP carries over** between fights. A heal room restores 30% of max HP (rounded up).
 - **A death ends the run.** It's won when the boss is beaten. Either way, back to the lobby.
 - **Before a run:** spend meta points on the character's tree in the lobby, and choose the loadout: the free attack and up to 4 skills (`progression.md`, D-127). The tree stays as it is until the run is over. A run can be abandoned from the lobby; it pays for the rooms you got through.
-- **Meta points:** when a run ends, it pays 1 point per room fought in, win or lose, the one you fell in too; a won run pays 10; abandoning pays only the rooms you got through (depth 1's numbers, D-098, D-102, D-104). Shown in the run's last line.
+- **Meta points:** when a run ends, every room fought in pays the depth's room value, win or lose, the one you fell in too; a win adds the depth's win bonus, and the first win at a depth its first-clear bonus; abandoning pays only the rooms you got through (table in Difficulty → Rewards; D-098, D-102, D-104, D-144). The run's last line shows the total and its parts.
 - **No easing:** a character's first run has the same fights as any other (D-104). Losses pay, so every run grows the tree.
 - After a won fight: straight to the map (or a level-up), with one line saying what it paid.
 - **Map screen:** drawn bottom to top; rooms are letters in circles (F, E, H, S, B). The top bar shows HP, level, XP, gold and active potions. Rooms you can enter are outlined white and numbered: tap one or press its number. The route taken is drawn in blue; skipped rooms fade.
@@ -44,7 +44,7 @@ Skills grow only through the tree and augments: there is no upgrade room (D-128)
 
 ## Difficulty
 
-Approved (D-144), built in steps on `feature/depths`. **Built:** depths 1-4, the lobby picker, unlocking, the depth in the run, saves. **Not built yet:** points by depth (today every depth pays depth 1's points), depths 5-10, enemy hover cards naming a depth rule. **The player chooses the depth of each run, among the depths unlocked.** Enemies never scale with the character. A stronger character goes deeper; a weaker one may try something hard on purpose.
+Approved (D-144), built in steps on `feature/depths`. **Built:** depths 1-4, the lobby picker, unlocking, the depth in the run, saves, points by depth (the lobby says what the chosen depth pays). **Not built yet:** depths 5-10, enemy hover cards naming a depth rule. **The player chooses the depth of each run, among the depths unlocked.** Enemies never scale with the character. A stronger character goes deeper; a weaker one may try something hard on purpose.
 
 How the steps work:
 - **Ten depths** *(idea: more later; more depths are just more entries in the list)*. **Depth 1 is open; each next depth unlocks by winning the one before it** (D-102). Progress is saved per character: the deepest depth cleared, and the depth last played, which the lobby picks by default.

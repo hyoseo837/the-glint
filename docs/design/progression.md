@@ -74,11 +74,11 @@ Placeholders; names and details will change (D-096): **Warrior, Rogue, Archer, M
 ## Meta points
 
 - **Rooms pay, win or lose, at every depth;** a win and each depth's first clear pay bonuses (D-102, `run.md` → Difficulty). Losses keep feeding the tree, so a wall never stops growth.
-- **Built (stand-in, depth 1 only):** every room fought in pays 1 point, the one you fall in too, all at once when the run ends, so even a run lost on floor 1 buys Kick; a won run pays 10; abandoning pays only the rooms you got through (D-098, D-104).
+- **Built:** every room fought in pays points (1 at depth 1, more at deeper depths), the one you fall in too, all at once when the run ends, so even a run lost on floor 1 buys Kick; a win adds a bonus, and the first win at each depth a bigger one; abandoning pays only the rooms you got through (D-098, D-104, D-144; table in `run.md` → Difficulty → Rewards).
 - Costs (placeholders, D-135): small nodes 4; a direction's first skill (Brace, Dash, Arcane Bolt) 6; other skill nodes (Bow, Pierce, Bow aim, Unleash, Reaper) 10; on the trunk, the first two are free and Kick costs 1. New characters start with 0 points.
 - Lean **stingy**: the time invested in growing your own tree is what builds attachment. Each node should feel earned.
 - **Prices follow a target pace** (D-126, D-135): prices are set to match a target, checked with the bots, not picked one by one. Only prices change; how points are earned stays.
-  - **The target (act 1, a rough pass):** Kick right after the first run; the trunk done after about 4 runs; a direction's first new skill after about 6; one direction's whole route after about 12-15; a won run (10 points) buys about one big node.
+  - **The target (act 1, a rough pass):** Kick right after the first run; the trunk done after about 4 runs; a direction's first new skill after about 6; one direction's whole route after about 12-15; a won run buys about one big node (the target was set when a depth-1 win paid 10; it pays 15 now, 25 the first time, D-144).
   - **What the bots take** (a casual player / a careful one, from an empty tree, buying the trunk then one route in order): the trunk after 5 / 3 runs; the first new skill after 7-9 / 4-5; a whole route after 12 / 5-7 (Warrior's short stub: 8 / 5). Before, it was 3 / 2, 4 / 2-3 and 4-6 / 2-4.
   - Re-apply the same target once acts 2-3, depths and the real tree content exist.
 

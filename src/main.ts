@@ -13,7 +13,7 @@ import { xpToNext } from './logic/growth.ts';
 import { type Hex, hexDistance } from './logic/hex.ts';
 import { hexKey } from './logic/path.ts';
 import { type Run, buyItem, priceOf, startMomentum, buyPotion, currentRoom, enterRoom, finishFight, heroStats, leaveShop, newRun, nextPick, nextRooms, pickAugment, statsIfWorn, takeDrop } from './logic/run.ts';
-import { type Character, type Tree, type TreeNode, canPick, canRefund, clearDepth, heroFrom, investment, isPicked, isReachable, lockPicks, makeTree, newCharacter, openDepth, pick, refund, runPoints } from './logic/tree.ts';
+import { type Character, type Tree, type TreeNode, canPick, canRefund, clearDepth, heroFrom, investment, isPicked, isReachable, lockPicks, makeTree, newCharacter, openDepth, pick, refund, runPay } from './logic/tree.ts';
 import { MAX_MOMENTUM } from './logic/triggers.ts';
 import { type Choice, type Outcome, choiceTile, enemiesDecide, legalChoices, preview, startChoices } from './logic/turn.ts';
 import { boom, enemyStrike, heroStrike, impact, masteredBurst } from './render/brawlMotion.ts';
@@ -291,14 +291,16 @@ function startRoomFight(): void {
   startFight(FIGHTS.find((f) => f.name === currentRoom(r)!.encounter)!, buildsOf([...r.powers, ...tracked]), { hp: r.hp, stats: heroStats(r), momentum: startMomentum(r) });
 }
 
-/** A run is over: it pays meta points (D-098, D-103), and a win opens the next depth (D-144). */
+/** A run is over: it pays meta points by its depth (D-098, D-103, D-144), and a win opens the next depth. */
 function payOut(r: Run, abandoned = false): string {
-  const points = runPoints(r, abandoned);
-  me().points += points;
-  const opened = clearDepth(me(), r) && r.depth < DEPTHS.length;
+  const first = clearDepth(me(), r);
+  const pay = runPay(r, DEPTHS[r.depth - 1]!.points, first, abandoned);
+  const total = pay.rooms + pay.win + pay.first;
+  me().points += total;
   // ponytail: the characters are saved before the run is cleared, so closing the page in between could pay twice; one key for both if it matters.
   saveCharacters();
-  return `+${points} point${points === 1 ? '' : 's'}${opened ? `. Depth ${r.depth + 1} is open` : ''}`;
+  const parts = pay.win ? `: +${pay.rooms} for rooms, +${pay.win} for the win${pay.first ? `, +${pay.first} first clear` : ''}` : '';
+  return `+${total} point${total === 1 ? '' : 's'}${parts}${first && r.depth < DEPTHS.length ? `. Depth ${r.depth + 1} is open` : ''}`;
 }
 
 /** XP earned this run so far, across levels. */
@@ -318,7 +320,7 @@ function endFight(): void {
     const healed = run.hp - hero.hp;
     note = won ? `Won ${fight.name}: +${run.gold - gold} gold, +${totalXp(run) - xp} XP${healed > 0 ? `, healed ${healed}` : ''}${run.level > level ? ', level up: a new augment!' : ''}` : '';
     if (state === 'lost') result = `Run over on floor ${currentRoom(run)!.floor + 1}: ${fight.name} beat you. ${payOut(run)}. ${blame}`;
-    if (state === 'won') result = `Run cleared! The boss fell with ${run.hp} HP left in you. ${payOut(run)}.`;
+    if (state === 'won') result = `Run cleared at depth ${run.depth}! The boss fell with ${run.hp} HP left in you. ${payOut(run)}.`;
     if (state === 'lost' || state === 'won') run = null;
   } else result = won ? `You won ${fight.name} in ${battle.tick} turns, with ${hero.hp} HP left` : `${fight.name} beat you on turn ${battle.tick}. ${blame}`;
   save();
@@ -1003,6 +1005,12 @@ function loadoutMenu(c: Character, locked: boolean): MenuState['loadout'] {
   };
 }
 
+/** The lobby's line on what a depth pays; the first-clear bonus only until it's won there. */
+function depthPays(n: number, c: Character): string {
+  const p = DEPTHS[n - 1]!.points;
+  return `Pays ${p.room} point${p.room === 1 ? '' : 's'} a room, +${p.win} for a win${n > c.cleared ? `, +${p.first} the first time you clear it` : ''}.`;
+}
+
 function openMenu(): void {
   if (playing) return;
   showCard(null);
@@ -1018,7 +1026,7 @@ function openMenu(): void {
     practice: !r && session ? session.fight.name : null,
     character: `Character 1 · ${c.points} point${c.points === 1 ? '' : 's'} · ${c.picked.length} node${c.picked.length === 1 ? '' : 's'}`,
     loadout: loadoutMenu(c, !!r),
-    depth: { n: depth, rules: depthRules(depth) },
+    depth: { n: depth, rules: depthRules(depth), pays: depthPays(depth, c) },
     depths: DEPTHS.map((_, i) => ({ note: i < c.cleared ? 'cleared' : i < open ? 'open' : `win depth ${i} first`, locked: i >= open })),
     onDepth: (n) => {
       c.depth = n;

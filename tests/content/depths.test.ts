@@ -6,7 +6,7 @@ import { GROWTH } from '../../src/content/growth.ts';
 import { createRng } from '../../src/logic/random.ts';
 import { enterRoom, generateMap, newRun } from '../../src/logic/run.ts';
 import { BASE_STATS } from '../../src/logic/stats.ts';
-import { clearDepth, newCharacter, openDepth } from '../../src/logic/tree.ts';
+import { clearDepth, newCharacter, openDepth, runPay } from '../../src/logic/tree.ts';
 
 const SEEDS = Array.from({ length: 100 }, (_, i) => i + 1);
 
@@ -81,4 +81,17 @@ test('winning at the deepest open depth opens the next; a lower win or a loss ne
   assert.equal(openDepth(c, 4), 3);
   c.cleared = 4;
   assert.equal(openDepth(c, 4), 4, 'never past the last depth');
+});
+
+test('a run pays its rooms at its depth\'s value; a win adds the win bonus, a first clear its bonus too (D-144)', () => {
+  const c = newCharacter('c');
+  const at = (depth: number, state: 'won' | 'lost' | 'fight', rooms: number) => ({ ...newRun(depthAct(depth), GROWTH, 1, { ...BASE_STATS, maxHp: 100 }, [], {}, [], depth), state, path: Array.from({ length: rooms }, (_, i) => i) });
+  const pays = (run: ReturnType<typeof at>, abandoned = false) => runPay(run, DEPTHS[run.depth - 1]!.points, clearDepth(c, run), abandoned);
+  assert.deepEqual(pays(at(1, 'lost', 4)), { rooms: 4, win: 0, first: 0 }, 'a loss pays rooms only');
+  assert.deepEqual(pays(at(1, 'won', 10)), { rooms: 10, win: 5, first: 10 }, 'a first depth-1 win: 25');
+  assert.deepEqual(pays(at(1, 'won', 10)), { rooms: 10, win: 5, first: 0 }, 'a second clear: no first-clear bonus');
+  assert.deepEqual(pays(at(2, 'lost', 3)), { rooms: 6, win: 0, first: 0 }, '2 a room at depth 2');
+  assert.deepEqual(pays(at(2, 'fight', 3), true), { rooms: 4, win: 0, first: 0 }, 'abandoned mid-fight: the rooms got through');
+  assert.deepEqual(pays(at(2, 'won', 10)), { rooms: 20, win: 10, first: 20 });
+  for (const d of DEPTHS) assert.ok(d.points.room > 0 && d.points.win > 0 && d.points.first > 0);
 });

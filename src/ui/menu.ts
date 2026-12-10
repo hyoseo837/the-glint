@@ -26,8 +26,8 @@ export interface MenuState {
   onSkipIntro: () => void;
   /** What the character brings into a run (D-124): its free attack and its skills. Null: nothing to choose. */
   loadout: { view: LoadoutView; note: string } | null;
-  /** The depth picked in the lobby, or the run's (D-144), and its rules, earlier depths' included. */
-  depth: { n: number; rules: string[] };
+  /** The depth picked in the lobby, or the run's (D-144), its rules, earlier depths' included, and what it pays. */
+  depth: { n: number; rules: string[]; pays: string };
   /** The lobby's depth buttons, one per depth: their small text, and whether they're locked. */
   depths: { note: string; locked: boolean }[];
   onDepth: (n: number) => void;
@@ -140,6 +140,7 @@ export function drawMenu(root: HTMLElement, s: MenuState): void {
     page.append(
       Object.assign(row(s.depths.map((d, i) => ({ name: `Depth ${i + 1}`, note: d.note, disabled: d.locked, pressed: s.depth.n === i + 1, onClick: () => s.onDepth(i + 1) }))), { className: 'row depths' }),
       rules,
+      make('p', s.depth.pays),
       button({ name: 'Start a run', note: 'one act: fights, elites, shops and rests, then the boss', className: 'big', onClick: s.onStartRun }),
       row([{ name: 'Tree', note: 'spend points on nodes: your character', onClick: s.onTree }]),
     );

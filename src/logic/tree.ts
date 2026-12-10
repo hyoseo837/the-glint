@@ -130,11 +130,24 @@ export function investment(tree: Tree, c: Character): Record<string, number> {
 }
 
 /**
- * Meta points a run pays when it ends (depth 1, D-098, D-102): 1 per room fought in, win or lose, the room you fell in
- * too, so any first run buys Kick (D-104). A won run of 10 rooms pays 10. Abandoning pays only the rooms left alive.
+ * The rooms a run pays for when it ends (D-098, D-102): every room fought in, win or lose, the room you fell in too, so
+ * any first run buys Kick (D-104). Abandoning pays only the rooms left alive. `runPay` prices them by depth.
  */
 export function runPoints(run: Run, abandoned = false): number {
   return Math.max(0, run.path.length - (abandoned && run.state === 'fight' ? 1 : 0));
+}
+
+/** What a depth pays (D-144): points per room, win or lose, a bonus for a win, and one more for the first win there. */
+export interface DepthPoints {
+  room: number;
+  win: number;
+  first: number;
+}
+
+/** What a run pays at its end, by part: its rooms at the depth's value; a won run adds the win bonus, a first clear its bonus too. */
+export function runPay(run: Run, points: DepthPoints, firstClear: boolean, abandoned = false) {
+  const won = run.state === 'won';
+  return { rooms: runPoints(run, abandoned) * points.room, win: won ? points.win : 0, first: won && firstClear ? points.first : 0 };
 }
 
 /**

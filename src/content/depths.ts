@@ -3,6 +3,7 @@
 // ponytail: placeholder rules; balance comes with playtesting.
 
 import type { ActConfig } from '../logic/run.ts';
+import type { DepthPoints } from '../logic/tree.ts';
 import { ACT_1 } from './acts.ts';
 
 export interface Depth {
@@ -10,13 +11,15 @@ export interface Depth {
   adds?: string;
   /** What the rule changes in the act; never mutates its input. */
   apply?: (act: ActConfig) => ActConfig;
+  /** What a run at this depth pays in meta points. */
+  points: DepthPoints;
 }
 
 export const DEPTHS: Depth[] = [
-  {},
-  { adds: 'Rests heal 20% instead of 30%.', apply: (act) => ({ ...act, healFraction: 0.2 }) },
-  { adds: 'Shops sell 1 item instead of 2.', apply: (act) => ({ ...act, shopItems: 1 }) },
-  { adds: 'More elites on the map.', apply: (act) => ({ ...act, weights: { ...act.weights, elite: 3, fight: 5 } }) },
+  { points: { room: 1, win: 5, first: 10 } },
+  { adds: 'Rests heal 20% instead of 30%.', apply: (act) => ({ ...act, healFraction: 0.2 }), points: { room: 2, win: 10, first: 20 } },
+  { adds: 'Shops sell 1 item instead of 2.', apply: (act) => ({ ...act, shopItems: 1 }), points: { room: 2, win: 10, first: 20 } },
+  { adds: 'More elites on the map.', apply: (act) => ({ ...act, weights: { ...act.weights, elite: 3, fight: 5 } }), points: { room: 2, win: 10, first: 20 } },
 ];
 
 /** The act at depth `n` (1-based): every rule up to it, applied in order. */
