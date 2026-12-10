@@ -98,7 +98,7 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 - D-107 · 2026-12-09 · Knockback plays as a chain · Active
 - D-108 · 2026-12-09 · Kegs hurt everyone, anyone sets them off, and a kick slides them · Active (arrows stopping at kegs superseded by D-113)
 - D-109 · 2026-12-09 · Elites ramp up by floor · Active
-- D-110 · 2026-12-09 · The tree screen: the trunk curls at the centre, directions get slices and names · Active (the curl, the direction names and the node spacing superseded by D-111)
+- D-110 · 2026-12-09 · The tree screen: the trunk curls at the centre, directions get slices and names · Active (the curl, the direction names and the node spacing superseded by D-111; the slices superseded by D-164)
 - D-111 · 2026-12-09 · The tree screen: a straight trunk, no direction names, denser · Active
 - D-112 · 2026-12-09 · The player's Bow: 2 tiles on the straight lines, nodes to reach further and aim anywhere · Active
 - D-113 · 2026-12-09 · Anything that hits a keg sets it off; rocks are the cover · Active
@@ -151,6 +151,8 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 - D-160 · 2026-12-10 · The depth rework built: how the upgrades work · Active
 - D-161 · 2026-12-10 · Placeholder details are Claude's call · Active
 - D-162 · 2026-12-10 · Keeping manager mode's usage down · Active
+- D-163 · 2026-12-10 · Block plan approved · Active
+- D-164 · 2026-12-10 · Healing Bonus, wide hits, the tree's slices · Active
 
 ## Superseded and dropped
 

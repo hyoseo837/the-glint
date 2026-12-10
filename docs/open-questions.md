@@ -25,7 +25,7 @@ Collected from the design docs. When one is answered, update the relevant design
 
 **Next, in this order (the user's call, 2026-12-10):**
 
-**1. Block** (D-157). Planned: `plans/block.md`. *Waiting for the user's approval and four answers* (the hero's Block: Brace becomes 20 Block, recommended; depth 9 becomes 5 Block per enemy per turn, recommended; the "more Block" rule stays a spare; a silver plate icon). Then build in four steps on `feature/depths`.
+**1. Block** (D-157, approved D-163; `plans/block.md`): being built on `feature/depths`, bundled with two small items (wide hits judge back attacks per victim; the tree screen loses its coloured slices, D-164).
 
 **2. Acts 2-3** (approved, D-153; `design/run.md` → Run map → Three acts; implementer notes in `plans/acts.md`): on `feature/acts`, branched from `feature/depths`; three steps. Each act holds its own enemies and look as data (D-149). Then re-apply the target pace to prices (D-126) and check about 2 augments per act (D-138).
 
@@ -46,13 +46,9 @@ Collected from the design docs. When one is answered, update the relevant design
 
 Each is tagged: **director, now** (the user can answer today; a recommended answer is given), **when building X** (decided as part of that work), or **playtest** (the user's play decides).
 
-**Director, now:**
-- Stats: should Healing Bonus also boost rests? *Recommended: no.* It stays the unit's own healing (Lifesteal, heal triggers); healing outside fights belongs to augments (D-138) and rests are part of the run's economy, which depth 2 already tunes.
-- Stats: back attacks judge a hit by its direction; radial hits (Unleash, the Sentry) already judge each victim by where it stands. Should cones and arcs judge each victim too? *Recommended: yes,* one rule for every wide pattern, so a sweep that reaches around an enemy's back crits it.
-- Tree screen: the faint coloured slice behind each direction (D-111), which you're not fond of. *Recommended: remove it now* and let each direction's node colour carry it until the tree gets art.
+**Director, now:** none open.
 
 **When building X:**
-- Block (D-157): the hero's placeholder (Brace or a separate skill) and whether a Block depth rule replaces depth 9: from the Block plan.
 - Rogue: crits are back attacks, dazed targets and targets winding up (`stats.md`); planned redesign: back attacks become a separate bonus, crits come only from statuses such as Dazed (or a new Vulnerable). The fast character (`progression.md` → Ideas for the directions).
 - Directions (natures, D-159): should a status add up when reapplied instead of refreshing (today the longest duration and highest potency win), e.g. Bleed from Sharp attacks?
 - Directions (Engineer, explosives): friendly fire, e.g. a keyword for hits that hurt everyone; obstacles that can be created (a barricade). Kegs can already be destroyed.

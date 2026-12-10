@@ -61,11 +61,11 @@ How the steps work:
   6. Harder fights come 2 floors sooner (each normal and elite floor range moves down 2, never below floor 1; a range reaching the last floor keeps reaching it).
   7. A Sentry stands in every normal fight from floor 4, about 3 tiles from the hero toward the enemies.
   8. Fights pay a third less gold (normal fights 15 → 10, elites 35 → 23).
-  9. Enemies hit 20% harder (Power +20%, summoned units too).
+  9. Enemies hit 20% harder (Power +20%, summoned units too). *Becoming, with Block (D-163):* every enemy starts each of your turns with 5 Block.
   10. The boss brings a Summoner, placed near the chief.
   - Built (2026-12-10); runs saved with the first version of the list keep their own rules.
   - Spares: elites bring a Brute; enemies have 20% more HP (left out on purpose: it only makes fights longer).
-  - *(idea, once Block exists, D-157)* "Every enemy gains a little Block at the start of each of its turns" in place of depth 9, the one rule that's just a bigger number; and "enemies gain more Block whenever they gain it". Both are felt in every run.
+  - Spare, once Block exists: "enemies gain more Block whenever they gain it".
   - Practice fights never get depth rules. Enemy rules are saved with the run's act, so a run keeps its rules.
   - **Bots, 2026-12-10, after the rework** (15 runs each, win rate / usual room reached of 10; no tuning): Dash chain, casual: 33% / 6 at depth 1, 0% / 3 at depth 5, 0% / 3 at depth 10; careful: 93% / 10, 100% / 10, 33% / 7. Arcane Bolt at depth 10: casual 0% / 3, careful 33% / 8. Depth 1 is unchanged.
 - **Rewards:** each room cleared pays meta points, **win or lose, at every depth**, so hitting a wall never stops growth. Placeholders:
