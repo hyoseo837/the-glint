@@ -979,10 +979,15 @@ Status: Active
 
 ### D-140 · 2026-12-09 · Working rules: commit each step, short sims; manager mode planned
 
-Status: Active (manager mode: planned, starts when the user says "start manager mode")
+Status: Active (manager mode: started 2026-12-10, D-141)
 - **Decision:**
   - On feature branches, Claude commits and pushes after each finished step without asking. `main` and `stable` move only with a release the user asks for (D-139).
   - Simulations for placeholder tuning stay short (a few minutes at most, small samples, rough numbers); long runs only for real balance work.
   - **Manager mode** (planned, `tech.md` → Workflow): Claude manages and doesn't write code. It keeps the backlog in `open-questions.md` and hands one item at a time to a single background coding subagent, which changes only code and tests. Claude owns the docs and decisions; checks, commits, pushes and reports after each item; starts the next unless it needs the user; stays available for messages. Anything big still goes through the planner and the user's approval.
 - **Why:** the user's working preferences (2026-12-09); manager mode is to be tried from the next session.
 
+### D-141 · 2026-12-10 · Manager mode is on
+
+Status: Active
+- **Decision:** manager mode (D-140, `tech.md` → Workflow) is active from 2026-12-10. Claude manages and doesn't write code; one background coding subagent at a time; Claude owns the docs and decisions and keeps the backlog in `open-questions.md` → Next topics. Backlog: 1. difficulty depths on `feature/depths` (planner first, the user approves before coding starts; structure first, rules per depth are placeholders), 2. acts 2-3 (planner first too).
+- **Why:** the user said "start manager mode" (2026-12-10).

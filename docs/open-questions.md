@@ -11,7 +11,7 @@ Collected from the design docs. When one is answered, update the relevant design
 - **Run:** one act, 9 floors + boss, normal fights growing by floor, on a generated map (fight, elite with its name shown, rest, shop, boss), HP carried over, a death ends the run. XP and level-ups, each level-up an augment (about 2 an act); **augments are the run's engine** (slots, healing between fights, economy, resources at a fight's start, D-138); **equipment** gives stats in Head, Body and Trinket slots, dropped by elites and sold in shops (D-128, D-130, D-136); potions. A **stat panel** beside the board explains every stat's sources (D-137). Saved every turn and every room (`tech.md` → Persistence). Details: `design/run.md`.
 - **Results only on request** (D-094): hover an enemy for its attack tiles and damage; hover (touch: hold) a tile for what that tap would do. HP costs on every tile are behind the lobby's learning aid, off by default.
 - **Not built:** difficulty depths, acts 2-3, the tree's real content, real augments and items (placeholders only), character slots, real bosses; event rooms are postponed near the end *(idea)*; there's no upgrade room (D-128).
-- **Working rules** (`tech.md` → Workflow, D-140): commit and push each finished step on feature branches; `main` moves only with a release; short sims for placeholder tuning. *Manager mode* is written down as planned, not active until the user says "start manager mode".
+- **Working rules** (`tech.md` → Workflow, D-140): commit and push each finished step on feature branches; `main` moves only with a release; short sims for placeholder tuning. **Manager mode is on** (D-141): Claude manages, one background coding subagent at a time, Claude owns the docs; the backlog is the numbered list below.
 - **Design direction:** reset on 2026-12-08 (D-078). The pillars, in order: the skill tree, roguelike runs, combat that's the same in solo and multiplayer, fast but never urgent (`design/overview.md`). Main references: Hades, Slay the Spire, Path of Exile (D-095). Main target: a desktop browser on Windows with a mouse; touch must keep working, without polish (D-094). Bosses will be Korean folklore monsters (D-065). Art is postponed (D-066).
 
 **What playtests showed** (keep these in mind when designing):
@@ -25,7 +25,7 @@ Collected from the design docs. When one is answered, update the relevant design
 
 **Next, in this order (the user's call, 2026-12-09):**
 
-**1. Difficulty depths** (D-089, D-090, D-102; the rules are drafted in `design/run.md` → Difficulty, not built). **Plan first** with the `planner` subagent and show the user before building: choosing a depth in the lobby, unlocking by winning, one rule per depth, deeper rooms paying more, a first-clear bonus.
+**1. Difficulty depths** (D-089, D-090, D-102; the rules are drafted in `design/run.md` → Difficulty, not built). *Status 2026-12-10: the planner is drafting the plan; waiting for the user's approval before coding.* **Plan first** with the `planner` subagent and show the user before building: choosing a depth in the lobby, unlocking by winning, one rule per depth, deeper rooms paying more, a first-clear bonus.
 
 **2. Acts 2-3** (after depths): more acts from the same map generator, about 30 minutes each (`design/run.md`). Then re-apply the target pace to prices (D-126) and check about 2 augments per act (D-138).
 

@@ -136,7 +136,7 @@ uv run --no-project --with playwright==1.65.3 python my_test.py
 - Ask the user about design rules before building them (offer a recommended default); record answers in the docs as part of the same change.
 - After a change, tell the user what changed for the player, what to try and what to watch for, plus any call you made on your own that they may want to change.
 
-### Manager mode (planned, not active: it starts when the user says "start manager mode", D-140)
+### Manager mode (active since 2026-12-10, D-140, D-141)
 
 - Claude acts as the manager and **doesn't write code itself**.
 - Claude keeps the backlog in `open-questions.md` → Next topics, and hands **one item at a time** to **a single coding subagent** running in the background (never two at once).
