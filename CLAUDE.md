@@ -1,6 +1,6 @@
 # The Glint: A Turn-Based Roguelike (working title)
 
-A hobby turn-based roguelike for the web. Stage: **v0.2.0, the Momentum brawl inside a one-act run** (one-tap turns against a crowd, a branching map with fight/elite/rest/shop/boss rooms, XP/levels/gold/potions, saving mid-fight, results shown only on request), plus the meta tree's structure and the lobby on `feature/meta-tree` (placeholder nodes, meta points, one character). Next: the tree's content, augments, more enemy kinds. Art is postponed.
+A hobby turn-based roguelike for the web. Stage: **v0.3.0, the Momentum brawl inside a one-act run, with the meta tree** (one-tap turns against a crowd, a branching map with fight/elite/rest/shop/boss rooms, a lobby with the tree and a loadout of skill cards, equipment, node mastery, augments as the run's engine, saving mid-fight, results shown only on request). Placeholder content throughout. Next: difficulty depths, then the tree's content and more enemy kinds. Art is postponed.
 
 **Pillars, in priority order** (details: `docs/design/overview.md`):
 1. A skill tree complex enough to build a character that's truly your own.

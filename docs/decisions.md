@@ -971,3 +971,9 @@ Status: Active
 - **Why:** the user's call: each layer gives its own thing, so augments shape the run without competing with the tree.
 - **Replaces:** D-086; D-085's "amplify the tree, smaller than a node, a taste of an untouched direction"; D-128's start-of-run pick; the D-117 placeholders.
 
+### D-139 · 2026-12-09 · Release v0.3.0; main matches the latest stable release
+
+Status: Active
+- **Decision:** v0.3.0 is released from `feature/meta-tree` (the meta tree, the lobby and loadout, equipment, mastery, prices by a target pace, the stat panel, augments as the run's engine): tagged `v0.3.0`, with `stable` (https://glint.hyoseo.dev) on the tagged commit. `main`, stuck at the November state, is fast-forwarded to the same commit. From now on `main` always matches the latest stable release: it moves only with a release.
+- **Why:** the user's playtest: "this version feels good"; and `main` had fallen far behind what was released.
+
