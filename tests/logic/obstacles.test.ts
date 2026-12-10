@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { chooseAction } from '../../src/logic/ai.ts';
-import { type ActionDef, type Obstacle, createBattle, getUnit, hitTiles, moveTargets, startAction, tick } from '../../src/logic/battle.ts';
+import { type ActionDef, type Obstacle, canStep, createBattle, getUnit, hitTiles, startAction, tick } from '../../src/logic/battle.ts';
 import { type Hex, hexBoard, hexDistance } from '../../src/logic/hex.ts';
 import { walkDistances } from '../../src/logic/path.ts';
 
@@ -30,7 +30,7 @@ test('rocks and ponds block steps', () => {
     rock({ q: 4, r: 3 }),
     pond({ q: 2, r: 3 }),
   ]);
-  assert.equal(moveTargets(b, 'hero').length, 4);
+  assert.equal(([0, 1, 2, 3, 4, 5] as const).filter((d) => canStep(b, getUnit(b, 'hero'), d)).length, 4);
   assert.throws(() => startAction(b, 'hero', step, 0), /move target/);
 });
 

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HEX_DIRECTIONS, hexBoard, hexDirection, hexDistance, hexLine, hexNeighbors, hexRotate } from '../../src/logic/hex.ts';
+import { HEX_DIRECTIONS, hexBoard, hexDistance, hexLine, hexNeighbors, hexRotate } from '../../src/logic/hex.ts';
 
 test('hexBoard has the requested side lengths', () => {
   for (const [a, b, c] of [[1, 1, 1], [4, 4, 4], [4, 6, 4], [2, 5, 3]] as const) {
@@ -38,12 +38,6 @@ test('hexRotate turns direction i into direction i + steps', () => {
       assert.deepEqual(hexRotate(HEX_DIRECTIONS[i]!, steps), HEX_DIRECTIONS[(((i + steps) % 6) + 6) % 6]);
     }
   }
-});
-
-test('hexDirection finds the neighbor direction, null otherwise', () => {
-  const h = { q: 2, r: 2 };
-  HEX_DIRECTIONS.forEach((d, i) => assert.equal(hexDirection(h, { q: 2 + d.q, r: 2 + d.r }), i));
-  assert.equal(hexDirection(h, { q: 4, r: 2 }), null);
 });
 
 test('hexLine: straight lines, adjacent steps, both ends', () => {

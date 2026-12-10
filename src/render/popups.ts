@@ -31,10 +31,6 @@ type Popup = [text: string, at: Hex, kind: keyof typeof STYLE, stackOn?: Hex];
 
 /** Text shown when a hit applies a status. */
 const STATUS_TEXT: Record<StatusId, string> = {
-  bleed: 'bleeding',
-  weak: 'weakened',
-  vulnerable: 'vulnerable',
-  stun: 'stunned!',
   rooted: 'netted!',
   dazed: 'dazed!',
   marked: 'marked',
@@ -55,11 +51,6 @@ function popupsFor(event: TickEvent, actorPos: Hex | undefined): Popup[] {
       ...(h.killed ? [['KO', h.pos, 'status'] as Popup] : []),
       ...(i === 0 && !h.killed ? (event.statuses ?? []).map((s): Popup => [STATUS_TEXT[s], h.pos, 'status']) : []),
     ]);
-  }
-  if (event.type === 'status') {
-    const out: Popup[] = [[`-${event.damage} ${event.status}`, event.pos, 'damage']];
-    if (event.killed) out.push(['KO', event.pos, 'status']);
-    return out;
   }
   if (event.hits.length === 0) return actorPos ? [['miss', actorPos, 'quiet']] : [];
   const lifesteal: Popup[] = event.healed > 0 && actorPos ? [[`+${event.healed}`, actorPos, 'heal']] : [];

@@ -26,7 +26,7 @@ test('modifiers add up; reduction stats cap at 100, others do not', () => {
   assert.deepEqual([s.power, s.haste, s.lifesteal], [18, 100, 250]);
 });
 
-test('hit damage: Power %, weak, crit, Defense; rounded; at least 1', () => {
+test('hit damage: Power %, status %, crit, Defense; rounded; at least 1', () => {
   assert.equal(hitDamage(200, unit(), unit(), false), 20);
   assert.equal(hitDamage(200, unit(), unit(), true), 24);
   assert.equal(hitDamage(200, unit({ critDamage: 150 }), unit(), true), 30);

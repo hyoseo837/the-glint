@@ -34,12 +34,6 @@ export function hexRotate(h: Hex, steps: number): Hex {
   return { q, r };
 }
 
-/** Direction from a tile to an adjacent tile, or null if they aren't neighbors. */
-export function hexDirection(from: Hex, to: Hex): Direction | null {
-  const i = HEX_DIRECTIONS.findIndex((d) => from.q + d.q === to.q && from.r + d.r === to.r);
-  return i < 0 ? null : (i as Direction);
-}
-
 export function hexDistance(a: Hex, b: Hex): number {
   const dq = a.q - b.q;
   const dr = a.r - b.r;

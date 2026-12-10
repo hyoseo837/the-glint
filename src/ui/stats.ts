@@ -25,7 +25,7 @@ function meaning(id: StatId, v: number): string {
     case 'cooldownReduction': return `Cooldowns are ${v}% shorter (rounded up).`;
     case 'lifesteal': return `You heal ${v}% of the damage you deal.`;
     case 'tenacity': return `Statuses on you wear off ${v}% sooner.`;
-    case 'critDamage': return `A crit deals ${v}% of the hit. Crits come only from sure things (e.g. a Vulnerable target), never chance.`;
+    case 'critDamage': return `A crit deals ${v}% of the hit. Crits come only from sure things (e.g. a Dazed target), never chance.`;
     case 'healingBonus': return `Healing you do is ${v}% stronger.`;
     case 'maxMana': return v > 0 ? 'Mana you can hold: every fight starts full, refills 1 a turn.' : 'No Mana: a tree node gives it.';
   }

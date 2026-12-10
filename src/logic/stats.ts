@@ -61,7 +61,7 @@ export function reduceByPercent(n: number, pct: number): number {
 }
 
 /**
- * Damage a hit deals: the skill's % of the attacker's Power, then weak (`dealtPct`), crit, and the
+ * Damage a hit deals: the skill's % of the attacker's Power, then statuses (`dealtPct`, e.g. rage), crit, and the
  * victim's Defense. Rounded once at the end; a hit that deals anything deals at least 1.
  */
 export function hitDamage(skillPct: number, attacker: Stats, victim: Stats, crit: boolean, dealtPct = 100): number {

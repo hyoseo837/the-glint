@@ -13,39 +13,28 @@ type Pose = readonly [number, number, number, number, number, number, number, nu
 interface Look {
   /** Not attacking. */
   rest: Pose;
-  /** First windup tick: a big, obvious change from rest. Later ticks move on towards `apex`. */
-  raise: Pose;
-  /** Last windup tick. */
-  apex: Pose;
   /** The hit lands this tick (the glint is on the weapon's head). */
   ready: Pose;
   /** The hit landing. */
   strike: Pose;
   /** Recovering: the opening. */
   spent: Pose;
-  /** Just interrupted. */
-  stagger: Pose;
 }
 type PoseName = keyof Look;
 
 /** Keyed by the attack's id. Enemies whose attack isn't here have no posture yet. */
 const LOOKS: Record<string, Look> = {
-  // Goblin: the club goes back over the shoulder, then straight overhead, then down on the front tile.
-  smash: {
+  // Goblin: the club goes straight overhead, then down on the front tile.
+  'swing wide': {
     rest: [0, 0.55, 0.15, 0.4, 0.35, 0.75, 0.55, 0.15],
-    raise: [-0.15, 0.55, -0.2, 0.35, 0.85, -0.85, 0.5, 1.2],
-    apex: [-0.1, 0.65, -0.1, 0, 1.0, -0.4, 0, 1.7],
     ready: [0.12, 0.72, 0.12, 0, 1.05, 0.3, 0, 1.75],
     strike: [0.4, 0.45, 0.65, 0, 0.45, 1.6, 0, 0.1],
     spent: [0.25, 0.38, 0.6, 0, 0.35, 1.35, 0, 0.02],
-    stagger: [-0.45, 0.5, -0.3, 0.45, 0.4, -1.0, 0.8, 0.5],
   },
 };
 
-const POSE_MS: Partial<Record<PoseName, number>> = { strike: 110, stagger: 110 };
+const POSE_MS: Partial<Record<PoseName, number>> = { strike: 110 };
 const DEFAULT_POSE_MS = 220;
-/** How far the goblin trembles while the club is up, in hex sizes. It freezes for the glint. */
-const TREMBLE = 0.025;
 
 const SKIN = 0x7fb04f;
 const SKIN_DARK = 0x4f7a2e;
@@ -59,9 +48,6 @@ export function lookOf(unit: Unit): Look | undefined {
   return unit.skills.map((a) => LOOKS[a.id]).find((l) => l);
 }
 
-// The brawl prototype's goblin swings the same club.
-LOOKS['swing wide'] = LOOKS.smash!;
-
 /** Animation that has to survive redraws. Units are new objects in every fight, so it starts fresh. */
 interface Memory {
   pose: Tween;
@@ -71,14 +57,9 @@ interface Memory {
 const memories = new WeakMap<Unit, Memory>();
 
 function poseName(unit: Unit, battle: Battle, event: TickEvent | undefined, memory: Memory): PoseName {
-  if (event?.type === 'hit') {
-    if (event.unitId === unit.id) return 'strike';
-    if (event.hits.some((h) => h.unitId === unit.id && h.interrupted)) return 'stagger';
-  }
+  if (event?.type === 'hit' && event.unitId === unit.id) return 'strike';
   if (memory.struckTick === battle.tick) return 'spent';
-  const ticks = ticksToStrike(unit);
-  if (ticks === 0) return 'ready';
-  if (ticks !== null) return 'raise';
+  if (ticksToStrike(unit) === 0) return 'ready';
   return phaseOf(unit) && unit.current?.action.effect?.type === 'hit' ? 'spent' : 'rest';
 }
 
@@ -103,17 +84,8 @@ export function drawPosture(
   const name = poseName(unit, battle, event, memory);
   if (name === 'strike') memory.struckTick = battle.tick;
 
-  let target = look[name];
-  let trembling = 0;
-  if (name === 'raise') {
-    // From the first windup tick (raise) to the last (apex).
-    const { elapsed, action } = unit.current!;
-    const k = action.windup > 1 ? elapsed / (action.windup - 1) : 1;
-    target = look.raise.map((v, i) => v + (look.apex[i]! - v) * k) as unknown as Pose;
-    trembling = k;
-  }
   const tween = memory.pose;
-  retarget(tween, target, POSE_MS[name] ?? DEFAULT_POSE_MS);
+  retarget(tween, look[name], POSE_MS[name] ?? DEFAULT_POSE_MS);
 
   const glinting = name === 'ready';
   const club = drawClub(size, glinting ? GLINT_EDGE : WOOD_DARK);
@@ -126,15 +98,14 @@ export function drawPosture(
   const place = () => {
     const now = performance.now();
     const p = tweenNow(tween, now);
-    const wobble = trembling * TREMBLE * Math.sin(now / 18) * size;
     const breath = name === 'spent' ? 0.05 * Math.sin(now / 170) : name === 'rest' ? 0.02 * Math.sin(now / 420) : 0;
     const at = (along: number, side: number, up: number) => project(along, side, up).map((v) => v * size) as [number, number];
     const [bx, by] = at(p[0]!, 0, p[1]!);
-    body.position.set(bx + wobble, by);
+    body.position.set(bx, by);
     body.scale.set(1 - breath, 1 + breath);
     const [gx, gy] = at(p[2]!, p[3]!, p[4]!);
     const [hx, hy] = at(p[5]!, p[6]!, p[7]!);
-    club.position.set(gx + wobble, gy);
+    club.position.set(gx, gy);
     club.rotation = Math.atan2(hy - gy, hx - gx);
     club.scale.x = Math.hypot(hx - gx, hy - gy) / size;
     return [hx, hy] as const;

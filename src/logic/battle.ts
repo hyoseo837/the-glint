@@ -1,7 +1,7 @@
 // Battle state and the shared tick clock. Plain data, no rendering.
 
 import { type Direction, type Hex, HEX_DIRECTIONS, hexAdd, hexDistance, hexEquals, hexLine, hexNeighbors, hexRotate, hexToward } from './hex.ts';
-import { type Keyword, interrupts, validateKeywords } from './keywords.ts';
+import { type Keyword, interrupts } from './keywords.ts';
 import { BASE_STATS, type Stats, healing, hitDamage, reduceByPercent } from './stats.ts';
 import {
   STATUS_RULES,
@@ -46,8 +46,6 @@ export type Effect =
       type: 'hit';
       /** Damage as a % of the user's Power (200 = twice Power). See stats.ts hitDamage. */
       powerPercent: number;
-      /** Always a crit (on top of the usual crit conditions). */
-      crit?: boolean;
       /** Tiles hit, as offsets from the attacker facing direction 0 (right); rotated to the action's direction. */
       pattern: Hex[];
       /** Statuses put on each unit hit (that survives). */
@@ -115,7 +113,7 @@ export interface Unit {
   facing: Direction;
   /** Actions this unit can use (AI picks from these; a 'move' skill is how it walks). */
   skills: ActionDef[];
-  /** Lasting effects (bleed, stun, ...). See statuses.ts. */
+  /** Lasting effects (dazed, rooted, ...). See statuses.ts. */
   statuses: Status[];
   /** null = idle, free to start an action. */
   current: RunningAction | null;
@@ -283,7 +281,7 @@ export function ticksToStrike(unit: Unit): number | null {
   return left >= 0 ? left : null;
 }
 
-/** Idle and not prevented by a status (e.g. stun) from starting an action. */
+/** Idle and not prevented by a status (e.g. dazed) from starting an action. */
 export function isFreeToAct(unit: Unit): boolean {
   return !unit.current && !hasRule(unit.statuses, 'preventsActions');
 }
@@ -294,13 +292,6 @@ function removeUnit(battle: Battle, unit: Unit): void {
 
 export function isFree(battle: Battle, h: Hex): boolean {
   return isPassable(battle, h) && !unitAt(battle, h);
-}
-
-/** Tiles the unit can step to right now: adjacent, on the board, unoccupied. None while rooted. */
-export function moveTargets(battle: Battle, unitId: string): Hex[] {
-  const unit = getUnit(battle, unitId);
-  if (hasRule(unit.statuses, 'preventsMoving')) return [];
-  return hexNeighbors(unit.pos).filter((h) => isFree(battle, h));
 }
 
 /** 'won' when no enemies are left, 'lost' when no player is left, otherwise null. */
@@ -393,7 +384,6 @@ export function startAction(battle: Battle, unitId: string, action: ActionDef, d
   if (!phases.every((n) => Number.isInteger(n) && n >= 0) || action.active < 1) {
     throw new Error(`Invalid timing for action ${action.id}`);
   }
-  validateKeywords(action.keywords);
   if (cooldownLeft(battle, unit, action) > 0) throw new Error(`${action.id} is on cooldown`);
   if ((action.cost ?? 0) > unit.momentum) throw new Error(`Not enough Momentum for ${action.id}`);
   if ((action.mana ?? 0) > (unit.mana ?? 0)) throw new Error(`Not enough Mana for ${action.id}`);
@@ -438,8 +428,6 @@ export type TickEvent =
   | { type: 'hit'; unitId: string; actionId: string; tiles: Hex[]; hits: HitResult[]; healed: number }
   /** `unitId` called `newId` onto `pos` (D-121). */
   | { type: 'summon'; unitId: string; newId: string; pos: Hex }
-  /** A status doing something at tick end (e.g. bleed damage). */
-  | { type: 'status'; unitId: string; status: StatusId; pos: Hex; damage: number; killed: boolean }
   /** Damage from something other than the hit itself (a blast, a collision, ...), by `unitId`. `pos`: where it exploded. `statuses`: what a slam put on the unit pushed (shown at the impact). */
   | { type: 'strike'; unitId: string; kind: StrikeKind; tiles: Hex[]; hits: Struck[]; pos?: Hex; statuses?: StatusId[]; everyone?: boolean }
   /** HP a trigger gave `unitId`. */
@@ -459,25 +447,21 @@ function isBackAttack(victim: Unit, dir: Direction): boolean {
 }
 
 /** Why a hit crits. Crits come only from conditions, never chance. */
-export type CritReason = 'crit skill' | 'dazed' | 'vulnerable' | 'winding up' | 'from behind';
+export type CritReason = 'dazed' | 'winding up' | 'from behind';
 
 /** Why any hit on this unit crits right now, wherever it comes from (a status, or mid-windup); null if none does. */
 export function critState(victim: Unit): CritReason | null {
-  const s = victim.statuses.find((x) => STATUS_RULES[x.id].critsAgainst);
-  if (s) return s.id === 'dazed' ? 'dazed' : 'vulnerable';
+  if (hasRule(victim.statuses, 'critsAgainst')) return 'dazed'; // the only status that makes hits crit
   return phaseOf(victim) === 'windup' ? 'winding up' : null;
 }
 
-/** Why this hit crits: crit skills, a status or windup on the victim, or hitting it from behind. Null: no crit. */
-function critReason(victim: Unit, effect: HitEffect, dir: Direction): CritReason | null {
-  if (effect.crit) return 'crit skill';
+/** Why this hit crits: a status or windup on the victim, or hitting it from behind. Null: no crit. */
+function critReason(victim: Unit, dir: Direction): CritReason | null {
   return critState(victim) ?? (isBackAttack(victim, dir) ? 'from behind' : null);
 }
 
-/** Cancels the victim's action; a committed skill still goes on cooldown. */
-function cancelAction(battle: Battle, unit: Unit): void {
-  const action = unit.current!.action;
-  if (action.keywords?.includes('committed')) startCooldown(battle, unit, action);
+/** Cancels the victim's action (it goes on no cooldown). */
+function cancelAction(unit: Unit): void {
   if (unit.combo) unit.combo = 0; // an interrupted combo starts over
   unit.current = null; // idle from the next tick
 }
@@ -487,14 +471,14 @@ function afflict(battle: Battle, victim: Unit, apps: StatusApplication[]): Statu
   for (const app of apps) {
     // ponytail: every status today is a debuff, so Tenacity shortens all of them; mark debuffs once buffs exist.
     applyStatus(victim.statuses, { ...app, ticks: reduceByPercent(app.ticks, victim.stats.tenacity) }, battle.tick);
-    if (STATUS_RULES[app.id].preventsActions && victim.current) cancelAction(battle, victim); // e.g. stun cancels any action, unflinching or not
+    if (STATUS_RULES[app.id].preventsActions && victim.current) cancelAction(victim); // e.g. dazed cancels any action, unflinching or not
   }
   return apps.map((a) => a.id);
 }
 
 function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, dir: Direction, out: TickEvent[]): HitResult {
   const from = effect.radial ? hexToward(attacker.pos, victim.pos) : dir;
-  const why = attacker.stats.critDamage > 100 ? critReason(victim, effect, from) : null;
+  const why = attacker.stats.critDamage > 100 ? critReason(victim, from) : null;
   const crit = !!why;
   const full = hitDamage(effect.powerPercent, attacker.stats, victim.stats, crit, dealtPercent(attacker.statuses));
   const braced = victim.current?.action.effect?.type === 'brace';
@@ -518,7 +502,7 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
     return result;
   }
   if (phaseOf(victim) === 'windup' && interrupts(attacker.current?.action.keywords, victim.current?.action.keywords)) {
-    cancelAction(battle, victim);
+    cancelAction(victim);
     result.interrupted = true;
   }
   const wasActing = !!victim.current;
@@ -744,27 +728,16 @@ function resolveEffect(battle: Battle, unit: Unit): TickEvent[] {
   return out;
 }
 
-/** Tick end for one unit's statuses: tick damage, then count down (skipping the tick they were applied in). */
-function* tickStatuses(battle: Battle, unit: Unit): Generator<TickEvent, void, void> {
-  for (const s of unit.statuses) {
-    if (s.appliedTick >= battle.tick) continue;
-    const damage = STATUS_RULES[s.id].tickDamage?.(s) ?? 0;
-    if (damage > 0) {
-      unit.hp = Math.max(0, unit.hp - damage);
-      const killed = unit.hp === 0;
-      if (killed) removeUnit(battle, unit);
-      yield { type: 'status', unitId: unit.id, status: s.id, pos: { ...unit.pos }, damage, killed };
-      if (killed) return;
-    }
-    s.ticks--;
-  }
+/** Tick end for one unit's statuses: count down (skipping the tick they were applied in). */
+function tickStatuses(battle: Battle, unit: Unit): void {
+  for (const s of unit.statuses) if (s.appliedTick < battle.tick) s.ticks--;
   unit.statuses = unit.statuses.filter((s) => s.ticks > 0);
 }
 
 /**
  * Resolves and ends the current tick, one step at a time. Units go in resolution order; an
  * action's effect happens on its first active tick, and each effect is yielded as an event
- * with the battle already updated up to that point. Then statuses tick (bleed, durations), and
+ * with the battle already updated up to that point. Then statuses count down, and
  * every action advances one tick. The tick only completes when the generator is run to the end.
  */
 export function* tickSteps(battle: Battle): Generator<TickEvent, void, void> {
@@ -786,7 +759,7 @@ export function* teamSteps(battle: Battle, team: Team): Generator<TickEvent[], v
 /** The last part of a tick: statuses, then time moves on. */
 export function* endTick(battle: Battle): Generator<TickEvent, void, void> {
   for (const unit of resolutionOrder(battle)) {
-    yield* tickStatuses(battle, unit);
+    tickStatuses(battle, unit);
     const out: TickEvent[] = [];
     fire(battle, unit, 'turn', { pos: unit.pos }, out);
     if (unit.stats.maxMana) unit.mana = Math.min(unit.stats.maxMana, (unit.mana ?? 0) + 1);
