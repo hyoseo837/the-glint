@@ -137,6 +137,11 @@ uv run --no-project --with playwright==1.65.3 python my_test.py
 - Ask the user about design rules before building them (offer a recommended default); record answers in the docs as part of the same change.
 - After a change, tell the user what changed for the player, what to try and what to watch for, plus any call you made on your own that they may want to change.
 
+### The systems phase (D-167)
+
+- A feature is checked only for whether it works: no bugs, nothing missing, behaves as described. Feel and balance are judged later, once enemies and directions are really designed: no effort on tuning, and bot runs only as crash and sanity checks.
+- "What to try" lists are functional checks (e.g. "Block appears, absorbs damage, and expires when it should"), not feel questions.
+
 ### Milestones (from the next session, D-165; replaces step-by-step reporting)
 
 Waterfall-style, one milestone at a time:

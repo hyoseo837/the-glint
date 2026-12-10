@@ -49,7 +49,7 @@ Dev environment: WSL + nvm (`nvm use`), project on the WSL filesystem, dev serve
 
 - Treat "make it fun" as the real goal of every feature, not just "make it work". Use your game design knowledge: you may adjust numbers, add feedback, or propose changes beyond the request if they make the game more fun, as long as they fit the pillars (`docs/design/overview.md`).
 - Fun in this game means: builds that feel like your own and combat that shows them off; spending HP on good trades, not avoiding every hit; short, snappy fights where each input does a lot.
-- You can't playtest feel, so for every change say what should feel fun, what to try, and what to watch for. The user judges the feel and gives feedback.
+- You can't playtest feel, so for every change say what should feel fun, what to try, and what to watch for. The user judges the feel and gives feedback. **During the systems phase (D-167)** "what to try" is functional checks only, with no tuning; feel and balance wait for the real enemies and directions.
 - Big deviations from the request still go through a short plan first.
 
 ## The design is a living draft

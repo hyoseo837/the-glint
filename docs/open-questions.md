@@ -46,7 +46,7 @@ Collected from the design docs. When one is answered, update the relevant design
 
 ## Open questions
 
-Each is tagged: **director, now** (the user can answer today; a recommended answer is given), **when building X** (decided as part of that work), or **playtest** (the user's play decides).
+Feel and balance questions wait for the real enemies and directions (the systems phase, D-167). Each is tagged: **director, now** (the user can answer today; a recommended answer is given), **when building X** (decided as part of that work), or **playtest** (the user's play decides).
 
 **Director, now:** none open.
 
