@@ -44,8 +44,7 @@ Collected from the design docs. When one is answered, update the relevant design
 
 
 
-**7. UI backlog** (the user's requests, in this order; equipment as slots is done, D-136):
-- **A stat panel** on the side of the game screen (battle and map), always showing every stat (Max HP, Power, Defense, Lifesteal, Crit Damage, Max Mana, the rest). Hovering a stat explains where each part comes from (base, tree, augments, gear, potions), e.g. "Defense 30 = base 0 + tree 10 + Iron Helm 20", and for stats with a formula what it means in play ("you take 23% less damage"). Compact, so the board stays the focus; mouse first, touch hold-to-inspect.
+**7. UI backlog** (the user's requests; equipment as slots and the stat panel are done, D-136, D-137):
 - **Counts as numbers** (D-133): replace today's repeated pips and dots (shields, combo, Momentum and Mana over the hero, status stacks and durations) with one icon and a number.
 
 After those (the user decides): difficulty depths (D-089, D-090, D-102); event rooms (postponed near the end); the rest of the stat design (swift actions, enemy resistances, `design/stats.md`); more combat rules (frozen and other statuses, obstacles that can be created).

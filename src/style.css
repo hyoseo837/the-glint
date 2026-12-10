@@ -407,3 +407,41 @@ button.celebrate {
     margin: 0;
   }
 }
+
+/* The stat panel: every stat as a small cell, two to a row beside the board, five across the top when narrow. */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 4px;
+}
+.stats div {
+  display: flex;
+  flex-direction: column;
+  padding: 3px 7px;
+  border-radius: 5px;
+  background: #1d1d28;
+  cursor: help;
+  user-select: none;
+}
+.stats small {
+  font-size: 10px;
+  opacity: 0.65;
+  white-space: nowrap;
+}
+.stats b {
+  font-size: 14px;
+}
+@media (max-width: 760px) {
+  .stats {
+    grid-template-columns: repeat(5, 1fr);
+    margin-top: 6px;
+  }
+  .stats div {
+    padding: 2px 4px;
+  }
+  .stats small {
+    font-size: 9px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}

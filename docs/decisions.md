@@ -953,3 +953,9 @@ Status: Active
 - **Decision:** worn gear is shown as three slots, Head, Body and Trinket, each with its item as a card (name and stats), like the loadout's slots; an empty slot is a dashed, empty box. The map shows them as a column on the left (a row across the top on a narrow screen, with the map below it); the elite's drop screen shows the dropped item's card, the slots, and the slot it goes into marked gold; the shop shows the slots above its wares. The map's top line no longer lists gear.
 - **Why:** the user's request: gear should read like the loadout, at a glance.
 
+### D-137 · 2026-12-09 · The stat panel
+
+Status: Active
+- **Decision:** every stat is always shown as a small cell (short name, value) in a panel on the left of the battle and the map, below the gear slots on the map; on a narrow screen it's a block of five across the top and the board sits below it. The board moves aside so nothing covers it. Hovering a stat (holding on touch) shows its sources, e.g. "Defense 30 = base 0 + tree 10 + Iron Helm 20" (tree, old level-ups, each augment, item and potion by name), and what it means in play: the % less damage for Defense, what a 100% hit deals for Power, and so on.
+- **Why:** the user's request: see your whole build's numbers and where they come from.
+

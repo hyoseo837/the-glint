@@ -37,7 +37,7 @@ export interface Option {
   onClick: () => void;
 }
 
-const STAT_NAMES: Record<StatId, string> = {
+export const STAT_NAMES: Record<StatId, string> = {
   maxHp: 'Max HP',
   power: 'Power',
   defense: 'Defense',
@@ -49,7 +49,7 @@ const STAT_NAMES: Record<StatId, string> = {
   healingBonus: 'Healing Bonus',
   maxMana: 'Max Mana',
 };
-const FLAT: StatId[] = ['maxHp', 'power', 'defense', 'maxMana'];
+export const FLAT: StatId[] = ['maxHp', 'power', 'defense', 'maxMana'];
 /** What a bonus does in the fights, in plain words. */
 const STAT_NOTES: Partial<Record<StatId, string>> = {
   maxHp: 'and heals as much',

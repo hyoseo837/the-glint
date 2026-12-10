@@ -43,7 +43,8 @@ Results show only when asked for, so working out incoming damage is part of the 
 - **Netted** (D-118): a net at your feet, and "Netted: you can't step this turn" in the top bar; the step tiles are gone. If nothing else is possible, your own tile lights up: tap it to Wait.
 - **Crit-able enemies** (D-115): an enemy that any hit would crit right now (dazed, vulnerable, or winding up) gets a gold ring at its feet, and its card says so. Back attacks depend on where you hit from, so they show only in the hover preview.
 - Top bar: HP, Momentum and Mana (each once the hero has a skill that spends it), and the floor, fight and turn. Mana also shows as blue dots under the hero's HP bar; a Mana skill's button says its cost and greys out while Mana is short.
-- Kick, Unleash and Brace buttons show only when the loadout brings them (D-124).
+- Kick, Unleash and Brace buttons show only when the loadout brings them (D-124). A mastered skill's button has a gold border and star (D-134).
+- **The stat panel** (D-137): every stat, always shown, as small cells on the left of the battle and the map (two per row; on a narrow screen five across the top, the board below). Hovering a stat (holding it, on touch) shows where each part comes from and what it means in play, e.g. "Defense 30 = base 0 + tree 10 + Iron Helm 20 · You take 23% less damage". On the map, the gear slots sit above it.
 
 ## An easy way in
 

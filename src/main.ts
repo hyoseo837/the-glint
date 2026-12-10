@@ -27,6 +27,8 @@ import { type Keyword, keywordsIn } from './content/keywords.ts';
 import { currentLesson, learn } from './ui/coach.ts';
 import { type MenuState, compareText, drawChoice, drawMenu, modifierText } from './ui/menu.ts';
 import { drawGear, itemCard } from './ui/gear.ts';
+import { type StatSource, drawStats } from './ui/stats.ts';
+import type { StatId } from './logic/stats.ts';
 import { type Beat, type Before, MAX_MS, advance, isBoom, lookBefore, plan } from './ui/playback.ts';
 
 /** How long the player's own action is shown, at least. */
@@ -565,7 +567,7 @@ function render(): void {
   el('momentum').style.visibility = fight && fight.hero.skills.some((a) => a.cost) ? '' : 'hidden';
   el('mana').style.display = fight && fight.hero.skills.some((a) => a.mana) ? '' : 'none';
   el('xp').style.display = !treeOpen && !session && run?.state === 'map' ? '' : 'none';
-  el('side').hidden = treeOpen || !!session || run?.state !== 'map';
+  el('side').hidden = treeOpen || !(fight || (run?.state === 'map' && !session));
   el('attacks').hidden = !fight;
   for (const id of ['kick', 'unleash', 'brace']) el(id).hidden = !has(id);
   // A mastered skill's button carries a gold mark (D-125).
@@ -584,11 +586,10 @@ function meter(hp: number, max: number): void {
 function renderMap(): void {
   const r = run!;
   const stats = heroStats(r);
-  el('side').replaceChildren(drawGear(r.equipment));
-  // On a narrow screen the gear is a row across the top: the map starts below it.
-  const inset = app.screen.width < 760 ? el('side').offsetHeight + 8 : 0;
-  mapLayer.y = inset;
-  drawMap(mapLayer, r, app.screen.width, app.screen.height - inset, (id) => (showCard(null), pickRoom(id)), (room) => showCard(room && { title: `Elite: ${room.encounter}`, lines: [FIGHTS.find((f) => f.name === room.encounter)?.note ?? ''] }));
+  el('side').replaceChildren(drawGear(r.equipment), statPanel());
+  const inset = sideInset();
+  mapLayer.position.set(inset.x, inset.y);
+  drawMap(mapLayer, r, app.screen.width - inset.x, app.screen.height - inset.y, (id) => (showCard(null), pickRoom(id)), (room) => showCard(room && { title: `Elite: ${room.encounter}`, lines: [FIGHTS.find((f) => f.name === room.encounter)?.note ?? ''] }));
   meter(r.hp, stats.maxHp);
   const need = xpToNext(r.growth, r.level);
   el('xp').querySelector('div')!.style.width = `${(r.xp / need) * 100}%`;
@@ -600,11 +601,33 @@ function renderMap(): void {
   el('coach').hidden = true;
 }
 
+/** Where every stat comes from: the tree, then (in a run) old level-ups, augments, gear and potions. */
+function statPanel(): HTMLElement {
+  const base = run ? run.heroBase : heroFrom(TREE, me(), HERO_STATS).stats;
+  const tree = (Object.keys(HERO_STATS) as StatId[]).flatMap((stat) => (base[stat] !== HERO_STATS[stat] ? [{ stat, add: base[stat] - HERO_STATS[stat] }] : []));
+  const sources: StatSource[] = [{ label: 'tree', modifiers: tree }];
+  if (base === run?.heroBase) {
+    sources.push({ label: 'level-ups', modifiers: run.bonuses }, ...run.augments.map((a) => ({ label: a.name, modifiers: a.modifiers ?? [] })));
+    sources.push(...Object.values(run.equipment).map((i) => ({ label: i.name, modifiers: i.modifiers })), ...run.potions.map((p) => ({ label: p.potion.name, modifiers: p.potion.modifiers })));
+  }
+  return drawStats(HERO_STATS, sources, (card) => showCard(card));
+}
+
+/** The room the side panel takes: on the left, or (narrow screens) across the top. */
+function sideInset(): { x: number; y: number } {
+  const side = el('side');
+  if (side.hidden) return { x: 0, y: 0 };
+  return app.screen.width < 760 ? { x: 0, y: side.offsetHeight + 8 } : { x: side.offsetWidth + 20, y: 0 };
+}
+
 function renderFight(): void {
   const { battle, hero } = session!;
+  el('side').replaceChildren(statPanel());
+  const inset = sideInset();
   const free = !playing && !battleResult(battle);
   const choices = free ? legalChoices(battle, hero) : [];
-  handles = drawBrawl(arena, staged ? { ...battle, units: staged.units, obstacles: staged.obstacles } : battle, app.screen.width, app.screen.height, { taps: free ? taps(choices) : [], events: shown, waiting: free, hp: staged?.hp ?? null, acting, acted, blamed, onInspect: inspect });
+  handles = drawBrawl(arena, staged ? { ...battle, units: staged.units, obstacles: staged.obstacles } : battle, app.screen.width - inset.x, app.screen.height - inset.y, { taps: free ? taps(choices) : [], events: shown, waiting: free, hp: staged?.hp ?? null, acting, acted, blamed, onInspect: inspect });
+  arena.position.set(arena.x + inset.x, arena.y + inset.y);
   for (const layer of [popupLayer, fxLayer]) {
     layer.position.copyFrom(arena.position);
     layer.scale.copyFrom(arena.scale);
