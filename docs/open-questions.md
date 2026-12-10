@@ -27,8 +27,6 @@ Collected from the design docs. When one is answered, update the relevant design
 
 **1. Difficulty depths** (D-089, D-090, D-102; the rules are drafted in `design/run.md` → Difficulty, not built). *Status 2026-12-10: step 1 built (depths 1-4, picker, unlocking, saves); next step 2 (points by depth), then step 3 (depths 5-10, bot check).* **Plan first** with the `planner` subagent and show the user before building: choosing a depth in the lobby, unlocking by winning, one rule per depth, deeper rooms paying more, a first-clear bonus.
 
-**1b. No two heal or elite rooms in a row** (D-145; after depths step 1): a small map-generator change, `design/run.md` → Run map.
-
 **2. Acts 2-3** (after depths): more acts from the same map generator, about 30 minutes each (`design/run.md`). Each act has its own theme and enemies (D-149): plan acts so an act holds its own enemies and look as data. Then re-apply the target pace to prices (D-126) and check about 2 augments per act (D-138).
 
 **3. The Rogue direction** (D-148; after acts 2-3): the first direction designed properly in the content phase. It already has the Dash chain and Momentum, and it answers the fast-character and back-attack questions (below). Plan first.

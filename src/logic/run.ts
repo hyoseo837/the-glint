@@ -130,9 +130,15 @@ export function generateMap(rng: Rng, act: ActConfig): Room[] {
   const cells = [...used].sort((a, b) => a - b);
   const idOf = new Map(cells.map((c, i) => [c, i]));
   const bossId = cells.length;
+  const typeAt = new Map<number, RoomType>();
   const rooms: Room[] = cells.map((c, id) => {
     const floor = Math.floor(c / cols);
-    const type = roomType(rng, act, floor);
+    // Never two heals or two elites in a row on a route (D-145): no type a room below leads in from, and no heal right below the boss's heal floor.
+    const below = [...links].filter(([, to]) => to.has(c)).map(([from]) => typeAt.get(from));
+    const banned = new Set<RoomType>(below.filter((t) => t === 'heal' || t === 'elite') as RoomType[]);
+    if (floor === floors - 2) banned.add('heal');
+    const type = roomType(rng, act, floor, banned);
+    typeAt.set(c, type);
     return {
       id,
       floor,
@@ -146,11 +152,12 @@ export function generateMap(rng: Rng, act: ActConfig): Room[] {
   return rooms;
 }
 
-/** First floor: fights. Floor before the boss: heal. In between: weighted, specials from `specialFrom`. */
-function roomType(rng: Rng, act: ActConfig, floor: number): Exclude<RoomType, 'boss'> {
+/** First floor: fights. Floor before the boss: heal. In between: weighted without the `banned` types, specials from `specialFrom`. */
+function roomType(rng: Rng, act: ActConfig, floor: number, banned: Set<RoomType>): Exclude<RoomType, 'boss'> {
   if (floor === act.floors - 1) return 'heal';
   if (floor < act.specialFrom) return 'fight';
-  return pickWeighted(rng, act.weights);
+  const allowed = Object.fromEntries(Object.entries(act.weights).filter(([type, w]) => w && !banned.has(type as RoomType)));
+  return Object.keys(allowed).length ? pickWeighted(rng, allowed as ActConfig['weights']) : 'fight';
 }
 
 export function newRun(act: ActConfig, growth: GrowthConfig, seed: number, heroBase: Stats, powers: string[] = [], invested: Record<string, number> = {}, spare: Run['spare'] = [], depth = 1): Run {
