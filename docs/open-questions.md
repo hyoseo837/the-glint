@@ -32,7 +32,7 @@ Collected from the design docs. When one is answered, update the relevant design
 **Docs housekeeping** (the user, 2026-12-10; after the depths step or whenever a subagent is free, on the current feature branch):
 - *Stale-content pass:* every doc describes only today's game; remove the old windup combat (Haste, windups, swift actions, interrupt keywords, postures, the old `battle.ts`) from all docs, glossary keeps only terms in use. Check `src` for old-combat code the game no longer uses: list it, remove it with a coding subagent; anything still used stays and gets documented as it works today. Report what changed and what was removed.
 
-**2. Acts 2-3** (after depths): more acts from the same map generator, about 30 minutes each (`design/run.md`). Then re-apply the target pace to prices (D-126) and check about 2 augments per act (D-138).
+**2. Acts 2-3** (after depths): more acts from the same map generator, about 30 minutes each (`design/run.md`). Each act has its own theme and enemies (D-149): plan acts so an act holds its own enemies and look as data. Then re-apply the target pace to prices (D-126) and check about 2 augments per act (D-138).
 
 **3. The Rogue direction** (D-148; after acts 2-3): the first direction designed properly in the content phase. It already has the Dash chain and Momentum, and it answers the fast-character and back-attack questions (below). Plan first.
 

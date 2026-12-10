@@ -160,3 +160,4 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 - D-146 · 2026-12-10 · Potions don't stack · Active
 - D-147 · 2026-12-10 · No paid node removal · Active
 - D-148 · 2026-12-10 · The content phase starts with Rogue · Active
+- D-149 · 2026-12-10 · Each act has its own theme and enemies · Active

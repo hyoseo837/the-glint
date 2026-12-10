@@ -26,6 +26,7 @@ Skills grow only through the tree and augments: there is no upgrade room (D-128)
 ## Run map (built: first slice)
 
 - **One act** for now: 9 floors + the boss, so a route visits 10 rooms. More acts later reuse the same generator.
+- **Each act has its own theme and its own enemies** (D-149, like Slay the Spire): an act holds its own enemy pool and look as data. Details later; not built (today the one act uses every enemy).
 - **Generation:** 4 routes climb from random columns of a 5-wide grid, each floor moving to the same column or a neighbor, never crossing another route. Routes that land on the same room merge. At least two starting rooms. Seeded, so a map can be reproduced.
 - **Room types so far:** fight, elite, heal, shop, boss.
   - Floors 1–2: fights only. Last floor before the boss: heal. In between: fight 6 : elite 2 : heal 2 : shop 2.
