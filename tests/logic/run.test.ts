@@ -6,6 +6,7 @@ import {
   type ActConfig,
   type FightTier,
   type Run,
+  buyItem,
   buyPotion,
   enterRoom,
   finishFight,
@@ -15,6 +16,8 @@ import {
   newRun,
   nextRooms,
   pickAugment,
+  statsIfWorn,
+  takeDrop,
 } from '../../src/logic/run.ts';
 import { BASE_STATS } from '../../src/logic/stats.ts';
 import { ACT_1 } from '../../src/content/acts.ts';
@@ -275,4 +278,47 @@ test('augments: one to start, one per level-up; offers lean to your directions a
   finishFight(run, 50);
   assert.equal(run.state, 'augment');
   assert.ok(run.augmentOffer.every((a) => !run.augments.some((b) => b.id === a.id)), 'nothing you already have');
+});
+
+test('equipment (D-128): an elite drops an item to wear or not, shops sell 2, Max HP heals and clamps, reloads change nothing', () => {
+  const items: GrowthConfig['items'] = [
+    { id: 'cap', name: 'Cap', slot: 'head', price: 60, modifiers: [{ stat: 'maxHp', add: 20 }] },
+    { id: 'helm', name: 'Helm', slot: 'head', price: 60, modifiers: [{ stat: 'defense', add: 10 }] },
+    { id: 'ring', name: 'Ring', slot: 'trinket', price: 60, modifiers: [{ stat: 'power', add: 3 }] },
+  ];
+  const geared: GrowthConfig = { ...growth, xpBase: 1e9, items };
+  const into = (type: Run['rooms'][number]['type']) => {
+    const run = newRun(act, geared, 5, { ...BASE_STATS, maxHp: 100 });
+    pickAugment(run, run.augmentOffer.findIndex((a) => a.id === 'quick'));
+    run.rooms.find((r) => r.floor === 0)!.type = type; // ponytail: test-only override of the map
+    enterRoom(run, nextRooms(run).find((r) => r.type === type)!.id);
+    return run;
+  };
+  const fought = into('fight');
+  finishFight(fought, 100);
+  assert.equal(fought.state, 'map', 'a normal fight drops nothing');
+
+  const run = into('elite');
+  finishFight(run, 60);
+  assert.equal(run.state, 'loot');
+  const saved = JSON.parse(JSON.stringify(run)) as Run;
+  assert.deepEqual(saved.drop, run.drop, 'the same drop after a reload');
+  const drop = run.drop!;
+  takeDrop(run, true);
+  assert.deepEqual([run.state, run.equipment[drop.slot]?.id], ['map', drop.id]);
+  takeDrop(saved, false);
+  assert.deepEqual(saved.equipment, {}, 'kept what was worn: nothing');
+
+  // Max HP gear heals as much when put on, and taking it off clamps HP, never below 1.
+  const shop = into('shop');
+  assert.equal(shop.stock.filter((id) => items.some((i) => i.id === id)).length, 2);
+  shop.gold = 500;
+  shop.stock.push('cap', 'helm');
+  shop.hp = 90;
+  buyItem(shop, 'cap');
+  assert.deepEqual([heroStats(shop).maxHp, shop.hp], [120, 110]);
+  assert.equal(statsIfWorn(shop, items[1]!).maxHp, 100, 'the comparison');
+  buyItem(shop, 'helm');
+  assert.deepEqual([heroStats(shop).maxHp, shop.hp, heroStats(shop).defense, shop.equipment.head?.id], [100, 100, 10, 'helm']);
+  assert.throws(() => buyItem(shop, 'helm'), /isn't for sale/);
 });

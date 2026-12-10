@@ -1,6 +1,6 @@
 // A run: the map of rooms and the hero's way through it. Plain data, no rendering.
 
-import { type ActivePotion, type Augment, type GrowthConfig, addXp, drinkPotion, rollAugments, tickPotions } from './growth.ts';
+import { type ActivePotion, type Augment, type GearSlot, type GrowthConfig, type ItemDef, addXp, drinkPotion, rollAugments, tickPotions } from './growth.ts';
 import { type Rng, createRng, pickWeighted, randInt, shuffled } from './random.ts';
 import { type Modifier, type Stats, withModifiers } from './stats.ts';
 
@@ -58,6 +58,10 @@ export interface Run {
   /** Stat bonuses from level-ups in runs started before augments came from level-ups (D-128); empty in new runs. */
   bonuses: Modifier[];
   potions: ActivePotion[];
+  /** Equipment worn (D-128), whole, so content changes don't break saves. */
+  equipment: Partial<Record<GearSlot, ItemDef>>;
+  /** What the last elite dropped, waiting for Wear it / Keep yours. */
+  drop: ItemDef | null;
   /** Augments picked this run (D-117), and the ones waiting: `pendingAugments` still to pick (one at the start, one per level-up, D-128), `augmentOffer` the current 3. */
   augments: Augment[];
   pendingAugments: number;
@@ -69,13 +73,13 @@ export interface Run {
   /** XP toward the next level. */
   xp: number;
   gold: number;
-  /** Potion ids still for sale in the current shop. */
+  /** Potion and item ids still for sale in the current shop. */
   stock: string[];
   /**
-   * map = choosing the next room, fight = in the current room's fight, augment = picking an augment (the start, or a
-   * level-up), shop = in a shop, won/lost = run over.
+   * map = choosing the next room, fight = in the current room's fight, loot = an elite's drop to wear or not, augment =
+   * picking an augment (the start, or a level-up), shop = in a shop, won/lost = run over.
    */
-  state: 'map' | 'fight' | 'augment' | 'shop' | 'won' | 'lost';
+  state: 'map' | 'fight' | 'loot' | 'augment' | 'shop' | 'won' | 'lost';
 }
 
 /**
@@ -153,6 +157,8 @@ export function newRun(act: ActConfig, growth: GrowthConfig, seed: number, heroB
     heroBase,
     bonuses: [],
     potions: [],
+    equipment: {},
+    drop: null,
     augments: [],
     pendingAugments: 1, // one to start the run with
     augmentOffer: [],
@@ -168,9 +174,28 @@ export function newRun(act: ActConfig, growth: GrowthConfig, seed: number, heroB
   return run;
 }
 
-/** The hero's stats right now: base + level-up bonuses + augments + active potions. */
+/** The hero's stats right now: base + old level-up bonuses + augments + equipment + active potions. */
 export function heroStats(run: Run): Stats {
-  return withModifiers(run.heroBase, [...run.bonuses, ...run.augments.flatMap((a) => a.modifiers ?? []), ...run.potions.flatMap((a) => a.potion.modifiers)]);
+  const gear = Object.values(run.equipment).flatMap((i) => i.modifiers);
+  return withModifiers(run.heroBase, [...run.bonuses, ...run.augments.flatMap((a) => a.modifiers ?? []), ...gear, ...run.potions.flatMap((a) => a.potion.modifiers)]);
+}
+
+/** The hero's stats with `item` worn instead of what's in its slot: for the comparison. */
+export const statsIfWorn = (run: Run, item: ItemDef): Stats => heroStats({ ...run, equipment: { ...run.equipment, [item.slot]: item } });
+
+/** Puts an item on, replacing its slot's. More Max HP heals as much; less lowers HP to the new max, never below 1. */
+function wear(run: Run, item: ItemDef): void {
+  const before = heroStats(run).maxHp;
+  run.equipment[item.slot] = item;
+  const after = heroStats(run).maxHp;
+  if (after > before) run.hp += after - before;
+  run.hp = Math.max(1, Math.min(run.hp, after));
+}
+
+/** `n` different items, seeded, none of them already worn. */
+function rollItems(run: Run, salt: number, n: number): ItemDef[] {
+  const worn = Object.values(run.equipment).map((i) => i.id);
+  return shuffled(createRng(run.seed + salt + run.path.length), (run.growth.items ?? []).filter((i) => !worn.includes(i.id))).slice(0, n);
 }
 
 export function currentRoom(run: Run): Room | undefined {
@@ -193,7 +218,8 @@ export function enterRoom(run: Run, id: number): void {
   const maxHp = heroStats(run).maxHp;
   if (room.type === 'heal') run.hp = Math.min(maxHp, run.hp + Math.ceil(maxHp * run.act.healFraction));
   else if (room.type === 'shop') {
-    run.stock = run.growth.potions.map((p) => p.id);
+    // Potions, and 2 random items (D-128), seeded so a reload sells the same.
+    run.stock = [...run.growth.potions.map((p) => p.id), ...rollItems(run, 2000, 2).map((i) => i.id)];
     run.state = 'shop';
   } else run.state = 'fight';
 }
@@ -222,6 +248,19 @@ export function finishFight(run: Run, hpLeft: number): void {
   run.level = grown.level;
   run.xp = grown.xp;
   run.pendingAugments += grown.levels;
+  // An elite drops an item first, then the level-up's augment (D-128).
+  const [drop] = type === 'elite' ? rollItems(run, 3000, 1) : [];
+  if (drop) {
+    run.drop = drop;
+    run.state = 'loot';
+  } else nextPick(run);
+}
+
+/** Wears the elite's drop, or keeps what's worn; the drop is gone either way. */
+export function takeDrop(run: Run, wearIt: boolean): void {
+  if (run.state !== 'loot' || !run.drop) throw new Error('No drop to take');
+  if (wearIt) wear(run, run.drop);
+  run.drop = null;
   nextPick(run);
 }
 
@@ -259,6 +298,16 @@ export function buyPotion(run: Run, id: string): void {
   run.gold -= potion.price;
   run.stock = run.stock.filter((s) => s !== id);
   drinkPotion(run.potions, potion);
+}
+
+/** Buys an item from the current shop and wears it at once, replacing its slot's. */
+export function buyItem(run: Run, id: string): void {
+  const item = run.growth.items?.find((i) => i.id === id);
+  if (run.state !== 'shop' || !item || !run.stock.includes(id)) throw new Error(`${id} isn't for sale here`);
+  if (run.gold < item.price) throw new Error(`Not enough gold for ${id}`);
+  run.gold -= item.price;
+  run.stock = run.stock.filter((s) => s !== id);
+  wear(run, item);
 }
 
 export function leaveShop(run: Run): void {

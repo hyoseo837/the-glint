@@ -75,7 +75,7 @@ Bonuses that last only for the current run, so each run can push your character 
   - No augment you already hold, and none for a skill you don't have (e.g. no Dash augment without Dash).
   - The map's top line lists the ones you hold; the pick screen too.
   - Seeded on their own stream, so reloading can't reroll an offer.
-  - Placeholders (`src/content/growth.ts`): Tough (+15 Max HP), Strong (+4 Power), Guarded (+15 Defense), Leech (+8% Lifesteal) (the old level-up bonuses, generic), Hardy (+5 Max HP), Heavy Boot (Kick +5; needs Kick), Thick Hide (Warrior, +5 Defense), Steady Guard (Warrior, Brace gives 1 Momentum), Keen Edge (Rogue, +10 Crit Damage), Light Dash (Rogue, Dash +5), Steady Aim (Archer, Arrow Shot +5), Overflow (Mage, kills give 1 Momentum), Deep Well (Mage, +1 Max Mana; needs Arcane Bolt).
+  - Placeholders (`src/content/growth.ts`): Hardy (+5 Max HP), Heavy Boot (Kick +5; needs Kick), Thick Hide (Warrior, +5 Defense), Steady Guard (Warrior, Brace gives 1 Momentum), Keen Edge (Rogue, +10 Crit Damage), Light Dash (Rogue, Dash +5), Steady Aim (Archer, Arrow Shot +5), Overflow (Mage, kills give 1 Momentum), Deep Well (Mage, +1 Max Mana; needs Arcane Bolt).
 
 ## Levels
 
@@ -88,9 +88,14 @@ Bonuses that last only for the current run, so each run can push your character 
 
 ## Shop
 
-- **Equipment** (D-128, not built yet; plan first) takes over the stat bonuses: stats only (modifiers, `stats.md`), never mechanics, and **run-only**. About three slots (e.g. head, body, trinket), no weapon slot. The shop sells it, and **each elite win drops one random item**: you only choose whether to swap it in, with a clear comparison. Placeholder items first. Meta nodes can still play with slots (e.g. "Two Heads!" → wear two helmets).
+- **Equipment** (D-128, D-130) takes over the stat bonuses: stats only (modifiers, `stats.md`), never mechanics, and **run-only**. Three slots: **Head, Body, Trinket**; no weapon slot. Meta nodes can still play with slots later (e.g. "Two Heads!" → wear two helmets).
+  - **Each elite win drops one random item** (never one you wear), before the level-up's augment. The screen ("The elite dropped: Iron Helm") compares it with what you wear in that slot ("Max HP 105 → 115, Defense 10 → 0"): **Wear it** or **Keep yours**; the other is gone. An empty slot still gets the screen, with one **Put it on** button.
+  - **Shops sell 2 random items** next to the potions, the same quality all act, each with the same comparison, what it replaces, and its price (60 gold). Bought items are worn at once.
+  - Gear adding Max HP heals as much when put on; taking it off lowers HP to the new max, never below 1. Worn gear is listed on the map's top line ("Gear: ...").
+  - Placeholders (`src/content/growth.ts`), the size of the old level-up bonuses: Iron Helm (+15 Defense), Leather Cap (+15 Max HP), Hunter's Hood (+4 Power); Chain Mail (+15 Defense), Padded Coat (+15 Max HP), Vampire Cloak (+8% Lifesteal); Ring of Power (+4 Power), Amber Charm (+10 Max HP, +5 Defense), Blood Stone (+8% Lifesteal).
+  - Seeded on their own streams, so a reload never changes a drop or a shop. Not built: selling or carrying spares, tiers or rarity.
 - **Potions** are drunk immediately on purchase (no inventory) and give a temporary buff for the next few fights. No permanent upgrades from potions. Meta nodes can extend potion duration.
-- **Built:** shop rooms sell potions only (equipment comes later). Gold comes from fights.
+- **Built:** shop rooms sell potions and 2 items. Gold comes from fights (about 160 in a full run).
   - **Strength** +5 Power, **Iron skin** +50 Defense, 40 gold each. Each lasts 3 fights.
   - Potions are stat modifiers. Only fight, elite and boss rooms count down a potion; heal and shop rooms don't. A lost fight still counts.
   - Each potion is sold once per shop visit. Drinking one that's still active refreshes it to full duration (no stacking).

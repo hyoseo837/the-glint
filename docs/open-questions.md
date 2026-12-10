@@ -5,7 +5,7 @@ Collected from the design docs. When one is answered, update the relevant design
 ## Next topics
 
 **Where things stand (2026-12-09):**
-- **Released:** v0.2.0 on https://glint.hyoseo.dev (`stable` = tag `v0.2.0`). **In progress:** `feature/meta-tree`, branched from `main`: the meta tree's structure, the lobby and characters (D-096 to D-129). Not merged, no version bump.
+- **Released:** v0.2.0 on https://glint.hyoseo.dev (`stable` = tag `v0.2.0`). **In progress:** `feature/meta-tree`, branched from `main`: the meta tree's structure, the lobby and characters (D-096 to D-130). Not merged, no version bump.
 - **The game is the Momentum brawl** (D-092): one tap per turn against a crowd. Step and Punch for everyone; Kick (a one-enemy push, played as kick, slide, impact: D-107) from the tree's trunk; Dash (Rogue), Brace (Warrior) and Unleash (Mage); Momentum once the tree uses it; combos (daze, kegs that hurt everyone and slide when kicked, marks); intent badges and danger tiles; one-at-a-time playback that a tap skips. Details: `design/combat.md`, `design/battle-ui.md`.
 - **The meta tree (first slice):** the lobby (start a run, the loadout: a free attack and 4 skill slots (D-127), the tree, practice), a tree screen that pans and zooms, picking connected nodes with meta points, free take-backs until the next run, one character saved apart from the run. The tree is six directions drawn around a ring, the trunk in the middle; each direction gives its own skills, nothing links two directions, links only point outward (D-103, D-105). Placeholder content only: a short trunk (two free stat nodes, Kick for 1 point, two stat nodes), stat stubs, Dash and the Dash chain (Rogue), Brace (Warrior), Unleash and Reaper (Mage), Bow, Long Shot, Free Aim and Piercing (Archer), the trunk's Mana node, Arcane Bolt and +1 Max Mana (Mage). Runs pay 1 point per room fought in, the one you fall in too, and 10 for a win (depth 1's numbers). No easing (D-104); instead every run's normal fights and elites ramp up by floor (D-106, D-109). Details: `design/progression.md`.
 - **Results only on request** (D-094): hover an enemy for its attack tiles and damage; hover (touch: hold) a tile for what that tap would do. HP costs on every tile are behind the lobby's learning aid, off by default.
@@ -30,7 +30,7 @@ Collected from the design docs. When one is answered, update the relevant design
 
 **2. Augments.** Built with placeholder content (D-117); since D-128 one comes at the start and one per level-up (3–4 a typical run). Open: the real augment list per direction (with the directions' content).
 
-**2b. Equipment** (D-128), next: plan it with the `planner` subagent and show the user before building.
+**2b. Equipment** (D-128, D-130): built with placeholder items (elite drops, 2 items per shop). Open: real items, and whether runs got too hard (below).
 
 **3. More enemy kinds.** In progress (D-118), in this order: Shieldbearer and Snarer (built); Duelist and Glutton (built, D-119); Sentry (built, D-120); Summoner (built, D-121); the elites Shield wall, Gatehouse and Feast (built, D-122). All placeholder looks. The plan's details are in D-118.
 - Open: on a phone held upright the board is small, and enemy markers are hard to read (true before these enemies too); elite traits for depths; when the first real boss comes; whether a bomber (explodes on death) comes later *(idea)*.
@@ -66,4 +66,6 @@ After those (the user decides): difficulty depths (D-089, D-090, D-102); event r
 - Stats: back attacks use the action's direction; should wide or sideways patterns judge each tile instead?
 - Stats, for when the tree's content is filled in: crits still use the old rules (back attacks and hits during a windup crit). Planned redesign: back attacks become a separate bonus, and crits come from a status such as Vulnerable or Dazed. Code unchanged until then.
 - Run: should potions stack (two Strengths = +6 Power) instead of refreshing?
-- Run: are the stat augments' sizes right (Strong's +4 Power is +40% damage at Power 10, against Tough's +15 Max HP)? Equipment will take these over (D-128).
+- Run: are item sizes right (+4 Power is +40% damage at Power 10, against +15 Max HP)?
+- Run: harder since equipment replaced the level-up stat bonuses (D-128, D-130). Bots, 60 runs, casual / careful: trunk 2% / 18% (was 0% / 33% before D-128), + Dash 3% / 88% (13% / 93%), + Bow 10% / 75% (22% / 85%), + Arcane Bolt 13% / 90% (35% / 97%). Bots fill about 1 of 3 gear slots a run (casual bots under 1); runs give 3–4 augments. The user said not to balance placeholders yet: their playtest decides (e.g. more gold, cheaper items, or a drop from every elite and the boss path).
+- Augments: with the stat augments gone, a character with few skills has only about 5 placeholder augments to be offered, so late offers can shrink to 1–2 cards.

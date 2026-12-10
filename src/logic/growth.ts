@@ -13,6 +13,20 @@ export interface PotionDef {
   modifiers: Modifier[];
 }
 
+/** Where equipment is worn (D-128): one item each. */
+export type GearSlot = 'head' | 'body' | 'trinket';
+export const GEAR_SLOTS: GearSlot[] = ['head', 'body', 'trinket'];
+
+/** Equipment: stats only, for one run (D-128). Elites drop it, shops sell it. Content data. */
+export interface ItemDef {
+  /** Never the same as a potion's: a shop's stock lists both. */
+  id: string;
+  name: string;
+  slot: GearSlot;
+  modifiers: Modifier[];
+  price: number;
+}
+
 export interface ActivePotion {
   potion: PotionDef;
   fightsLeft: number;
@@ -25,6 +39,8 @@ export interface GrowthConfig {
   xpStep: number;
   /** What a shop sells. */
   potions: PotionDef[];
+  /** Equipment elites drop and shops sell (D-128). None: no equipment. */
+  items?: ItemDef[];
   /** Augments a run can offer (D-117). None: no augment offers. */
   augments?: Augment[];
 }

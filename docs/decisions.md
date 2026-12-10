@@ -881,7 +881,7 @@ Status: Active
 - **Replaces:** D-087's "a second weapon adds a second attack, and both stay available" (now: in a slot); D-124's open slot count, attack slot and its "after the current work".
 
 ### D-128 · 2026-12-09 · Augments come from level-ups; equipment takes over stats; no upgrade room
-Status: Active (equipment not built yet)
+Status: Active (the stat augments, a stand-in, removed by D-130)
 - **Decision:**
   - **Each level-up is a pick 1 of 3 augments**, instead of the stat bonus pick. The pick at the start of each run stays. No augment offers after elites; elites give more XP instead (40, was 25), so the next augment comes sooner. In-run levels stay, as the source of augments.
   - The XP bar shows how close the next augment is, and the pick screen reads as an augment reward.
@@ -898,3 +898,14 @@ Status: Active
 - **Why:** the user's request, so choosing what to bring feels like building a hand.
 - **Replaces:** the toggle buttons of D-127's first build.
 
+### D-130 · 2026-12-09 · Equipment: elite drops and shop items
+Status: Active
+- **Decision:**
+  - Three slots: Head, Body, Trinket. Nine placeholder items, the size of the old level-up bonuses, 60 gold each.
+  - After an elite that also levels you up, **the drop comes first**, then the augment.
+  - **An empty slot still shows the drop screen**, with one "Put it on" button.
+  - **The four stat augments** (Tough, Strong, Guarded, Leech) are **removed** now that gear exists, so augments and gear feel different.
+  - **Shops sell 2 random items**, the same quality all act.
+  - **The comparison shows in the shop too** ("Defense 20 → 30").
+  - Claude's calls: a drop is never an item you already wear; gear adding Max HP heals as much, taking it off clamps HP (never below 1); worn gear is listed on the map's top line; items sized like the old bonuses (half that size left runs much harder in the bots).
+- **Why:** the user approved the plan with Claude's five recommended defaults.

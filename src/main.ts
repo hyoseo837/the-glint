@@ -11,7 +11,7 @@ import { type Battle, type Obstacle, type Team, type TickEvent, type Unit, battl
 import { xpToNext } from './logic/growth.ts';
 import { type Hex, hexDistance } from './logic/hex.ts';
 import { hexKey } from './logic/path.ts';
-import { type Run, buyPotion, currentRoom, enterRoom, finishFight, heroStats, leaveShop, newRun, nextPick, nextRooms, pickAugment } from './logic/run.ts';
+import { type Run, buyItem, buyPotion, currentRoom, enterRoom, finishFight, heroStats, leaveShop, newRun, nextPick, nextRooms, pickAugment, statsIfWorn, takeDrop } from './logic/run.ts';
 import { type Character, type Tree, type TreeNode, canPick, canRefund, heroFrom, investment, isPicked, isReachable, lockPicks, makeTree, newCharacter, pick, refund, runPoints } from './logic/tree.ts';
 import { MAX_MOMENTUM } from './logic/triggers.ts';
 import { type Choice, type Outcome, choiceTile, enemiesDecide, legalChoices, preview, startChoices } from './logic/turn.ts';
@@ -25,7 +25,7 @@ import { spawnPopups } from './render/popups.ts';
 import { BUTTON_CARDS, type Card, cardFor, keywordText, nodeCard, nodeName, nodeText } from './ui/cards.ts';
 import { type Keyword, keywordsIn } from './content/keywords.ts';
 import { currentLesson, learn } from './ui/coach.ts';
-import { type MenuState, drawChoice, drawMenu, modifierText } from './ui/menu.ts';
+import { type MenuState, compareText, drawChoice, drawMenu, modifierText } from './ui/menu.ts';
 import { type Beat, type Before, MAX_MS, advance, isBoom, lookBefore, plan } from './ui/playback.ts';
 
 /** How long the player's own action is shown, at least. */
@@ -41,7 +41,7 @@ const BOOM_FIRST_MS = 90;
 const SAVE_KEY = 'glint';
 const SEEN_KEY = 'glint-brawl-seen';
 /** Version 5 runs came from the power picker: they get the old basics (Kick, Dash, Brace, Unleash), which everyone had then. */
-const SAVE_VERSION = 8;
+const SAVE_VERSION = 9;
 /** The characters: each one a tree and its points, apart from the run save. */
 const CHARACTERS_KEY = 'glint-characters';
 const CHARACTERS_VERSION = 3;
@@ -188,7 +188,10 @@ function load(): void {
       delete r.offer;
       delete r.act.augmentAfter;
       if (r.state === 'levelUp') nextPick(r);
-    } else if (data?.v !== SAVE_VERSION) return;
+    }
+    // Runs from before equipment (D-128): nothing worn, today's items.
+    if (data?.v >= 5 && data.v <= 8 && data.run) Object.assign(data.run, { equipment: {}, drop: null, growth: GROWTH });
+    else if (data?.v !== SAVE_VERSION) return;
     run = data.run;
     const fight = FIGHTS.find((f) => f.name === data.fight?.name);
     if (!fight) return;
@@ -532,6 +535,8 @@ function renderMap(): void {
   const potions = r.potions.map((a) => `${a.potion.name} (${a.fightsLeft})`);
   // The room key goes last: on a narrow screen it's the part that can be cut off.
   const augments = r.augments.length ? [`Augments: ${r.augments.map((a) => a.name).join(', ')}`] : [];
+  const gear = Object.values(r.equipment);
+  if (gear.length) augments.push(`Gear: ${gear.map((i) => i.name).join(', ')}`);
   el('info').textContent = [note, `Level ${r.level + 1}`, `${r.gold} gold`, ...potions, ...augments, note ? '' : 'Rooms: F fight, E elite, H rest, S shop, B boss'].filter(Boolean).join(' · ');
   el('coach').hidden = true;
 }
@@ -667,12 +672,30 @@ function show(): void {
         note: [a.direction ?? 'Any', a.direction && !r.invested[a.direction] ? 'New direction' : '', a.text].filter(Boolean).join(' · '),
         onClick: () => betweenFights(() => pickAugment(r, i)),
       })));
+  } else if (r?.state === 'loot') {
+    // The elite's drop, compared with what's worn in its slot (D-128).
+    const item = r.drop!;
+    const worn = r.equipment[item.slot];
+    drawChoice(el('menu'), `The elite dropped: ${item.name}`, [`${titleCase(item.slot)} · ${item.modifiers.map(modifierText).join(', ')}`, worn ? `You wear ${worn.name} (${worn.modifiers.map(modifierText).join(', ')}). Equipment lasts until the run ends.` : `Your ${item.slot} slot is empty. Equipment lasts until the run ends.`],
+      worn
+        ? [
+            { name: 'Wear it', note: compareText(heroStats(r), statsIfWorn(r, item)), onClick: () => betweenFights(() => takeDrop(r, true)) },
+            { name: `Keep ${worn.name}`, note: `${item.name} is left behind`, onClick: () => betweenFights(() => takeDrop(r, false)) },
+          ]
+        : [{ name: 'Put it on', note: compareText(heroStats(r), statsIfWorn(r, item)), onClick: () => betweenFights(() => takeDrop(r, true)) }]);
   } else if (r?.state === 'shop') {
-    drawChoice(el('menu'), `Shop · ${r.gold} gold`, ['Potions are drunk at once and last 3 fights.'],
-      r.growth.potions.map((p) => {
-        const sold = !r.stock.includes(p.id);
-        return { name: p.name, note: `${p.modifiers.map(modifierText).join(', ')} · ${sold ? 'sold' : `${p.price} gold`}`, disabled: sold || r.gold < p.price, onClick: () => betweenFights(() => buyPotion(r, p.id)) };
-      }),
+    const items = (r.growth.items ?? []).filter((i) => r.stock.includes(i.id));
+    drawChoice(el('menu'), `Shop · ${r.gold} gold`, ['Potions are drunk at once and last 3 fights. Equipment is worn at once, for the rest of the run.'],
+      [
+        ...r.growth.potions.map((p) => {
+          const sold = !r.stock.includes(p.id);
+          return { name: p.name, note: `${p.modifiers.map(modifierText).join(', ')} · ${sold ? 'sold' : `${p.price} gold`}`, disabled: sold || r.gold < p.price, onClick: () => betweenFights(() => buyPotion(r, p.id)) };
+        }),
+        ...items.map((i) => {
+          const worn = r.equipment[i.slot];
+          return { name: `${i.name} (${i.slot})`, note: `${compareText(heroStats(r), statsIfWorn(r, i))}${worn ? ` · replaces ${worn.name}` : ''} · ${i.price} gold`, disabled: r.gold < i.price, onClick: () => betweenFights(() => buyItem(r, i.id)) };
+        }),
+      ],
       { name: 'Leave', note: '', onClick: () => betweenFights(() => leaveShop(r)) });
   } else return openMenu();
   el('menu').hidden = false;

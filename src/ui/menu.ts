@@ -2,7 +2,7 @@
 
 import { type LoadoutView, drawLoadout } from './loadout.ts';
 import { FIGHTS, type Fight } from '../content/brawl.ts';
-import type { Modifier, StatId } from '../logic/stats.ts';
+import type { Modifier, StatId, Stats } from '../logic/stats.ts';
 
 export interface MenuState {
   /** Never played: just offer the first fight. */
@@ -64,6 +64,13 @@ export function modifierText(m: Modifier): string {
   return `${m.add >= 0 ? '+' : ''}${m.add}${FLAT.includes(m.stat) ? '' : '%'} ${STAT_NAMES[m.stat]}`;
 }
 export const modifierNote = (m: Modifier) => STAT_NOTES[m.stat] ?? '';
+
+/** What changes between two stat sets, e.g. "Defense 20 → 30, Max HP 110 → 100". */
+export function compareText(before: Stats, after: Stats): string {
+  const pct = (id: StatId, n: number) => `${n}${FLAT.includes(id) ? '' : '%'}`;
+  const changed = (Object.keys(STAT_NAMES) as StatId[]).filter((id) => before[id] !== after[id]);
+  return changed.map((id) => `${STAT_NAMES[id]} ${pct(id, before[id])} → ${pct(id, after[id])}`).join(', ') || 'no change';
+}
 
 const make = <K extends keyof HTMLElementTagNameMap>(tag: K, text = '', className = '') => Object.assign(document.createElement(tag), { textContent: text, className });
 
@@ -140,7 +147,7 @@ export function drawMenu(root: HTMLElement, s: MenuState): void {
   for (const text of [
     'Before a run, choose your loadout: the skills you bring (4 at most) and your attack. Upgrades of a skill left at home do nothing until you bring it.',
     'Your character is a tree. Every run pays meta points: one per room you fight in, win or lose, even the one you fall in. Spend them on nodes next to ones you have: the first few are free. Picks are permanent once a run starts with them; until then you can take them back.',
-    'A run: climb the map to the boss. HP carries over between rooms; rests heal, shops sell potions, elites are tougher. Winning fights earns XP and gold; elites give the most. Pick an augment at the start and at every level-up: a small boon until the run ends. The bar on the map shows how close the next one is.',
+    'A run: climb the map to the boss. HP carries over between rooms; rests heal, shops sell potions and equipment, elites drop equipment, elites are tougher. Winning fights earns XP and gold; elites give the most. Pick an augment at the start and at every level-up: a small boon until the run ends. The bar on the map shows how close the next one is.',
     'One tap is one turn: you act, then every enemy does. Nothing moves until you tap.',
     'Blue tiles: step. Orange: attack. Once your tree has them: green tiles dash, for 2 Momentum, and tapping yourself braces.',
     'With a second attack brought, pick the attack at the bottom left (or press its number). Out of its reach, another one is used if it can be.',

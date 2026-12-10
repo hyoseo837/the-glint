@@ -10,14 +10,22 @@ export const GROWTH: GrowthConfig = {
     { id: 'strength', name: 'Strength', price: 40, fights: 3, modifiers: [{ stat: 'power', add: 5 }] },
     { id: 'iron skin', name: 'Iron skin', price: 40, fights: 3, modifiers: [{ stat: 'defense', add: 50 }] },
   ],
+  // ponytail: placeholder equipment (D-128), the size of the old level-up bonuses (+15 Max HP, +4 Power, +15 Defense,
+  // +8% Lifesteal) since it takes their place; no balance yet.
+  items: [
+    { id: 'iron-helm', name: 'Iron Helm', slot: 'head', price: 60, modifiers: [{ stat: 'defense', add: 15 }] },
+    { id: 'leather-cap', name: 'Leather Cap', slot: 'head', price: 60, modifiers: [{ stat: 'maxHp', add: 15 }] },
+    { id: 'hunters-hood', name: "Hunter's Hood", slot: 'head', price: 60, modifiers: [{ stat: 'power', add: 4 }] },
+    { id: 'chain-mail', name: 'Chain Mail', slot: 'body', price: 60, modifiers: [{ stat: 'defense', add: 15 }] },
+    { id: 'padded-coat', name: 'Padded Coat', slot: 'body', price: 60, modifiers: [{ stat: 'maxHp', add: 15 }] },
+    { id: 'vampire-cloak', name: 'Vampire Cloak', slot: 'body', price: 60, modifiers: [{ stat: 'lifesteal', add: 8 }] },
+    { id: 'ring-of-power', name: 'Ring of Power', slot: 'trinket', price: 60, modifiers: [{ stat: 'power', add: 4 }] },
+    { id: 'amber-charm', name: 'Amber Charm', slot: 'trinket', price: 60, modifiers: [{ stat: 'maxHp', add: 10 }, { stat: 'defense', add: 5 }] },
+    { id: 'blood-stone', name: 'Blood Stone', slot: 'trinket', price: 60, modifiers: [{ stat: 'lifesteal', add: 8 }] },
+  ],
   // ponytail: placeholder augments (D-117), each about half a tree node; real content comes with the directions.
   augments: [
     { id: 'hardy', name: 'Hardy', text: '+5 Max HP, and heals as much.', modifiers: [{ stat: 'maxHp', add: 5 }] },
-    // The old level-up bonuses, now generic augments (D-128), until equipment carries stats.
-    { id: 'tough', name: 'Tough', text: '+15 Max HP, and heals as much.', modifiers: [{ stat: 'maxHp', add: 15 }] },
-    { id: 'strong', name: 'Strong', text: '+4 Power: all your damage grows.', modifiers: [{ stat: 'power', add: 4 }] },
-    { id: 'guarded', name: 'Guarded', text: '+15 Defense.', modifiers: [{ stat: 'defense', add: 15 }] },
-    { id: 'leech', name: 'Leech', text: '+8% Lifesteal: heal a share of the damage you deal.', modifiers: [{ stat: 'lifesteal', add: 8 }] },
     { id: 'heavy-boot', name: 'Heavy Boot', text: 'Kick hits for 5 more.', build: 'aug-boot', needs: 'kick' },
     { id: 'thick-hide', name: 'Thick Hide', direction: 'Warrior', text: '+5 Defense.', modifiers: [{ stat: 'defense', add: 5 }] },
     { id: 'steady-guard', name: 'Steady Guard', direction: 'Warrior', text: 'Bracing gives 1 Momentum.', build: 'aug-guard', needs: 'brace' },
