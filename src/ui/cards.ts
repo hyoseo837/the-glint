@@ -15,7 +15,7 @@ export interface Card {
 export const BUTTON_CARDS: Record<string, Card> = {
   kick: { title: 'Kick', lines: ['Push one enemy next to you back 2 tiles, for 10.', 'Into a rock or the edge: 20 more, and dazed. Into another enemy: both take 20. Into a keg: boom!', 'Kick a keg: it slides 2 tiles and explodes where it hits something.'] },
   unleash: { title: 'Unleash', lines: ['Spend all 6 Momentum: 30 to every enemy within 2 tiles.', 'White on their HP bars: what it would take off.'] },
-  brace: { title: 'Brace', lines: ['Take half damage this turn.'] },
+  brace: { title: 'Brace', lines: ['Gain Block worth twice your Power (20 now) until the end of the turn.', 'Block soaks damage before your HP, after shields. Enemies still hit you; you take less.'] },
   'end-turn': { title: 'End Turn', lines: ['Do nothing this turn: the enemies still act.'] },
 };
 
@@ -32,6 +32,7 @@ export function cardFor(thing: Unit | Obstacle, foes: FoeRule[] = []): Card {
       ENEMY_TEXT[kind],
       ...foes.filter((r) => foeFits(r, thing)).map((r) => r.text),
       ...(thing.shield ? [`Shields: ${thing.shield} left, each blocking one whole hit.`] : []),
+      ...(thing.block ? [`Block: ${thing.block}. It soaks that much damage before its HP, and lasts through your next tap.`] : []),
       ...(thing.skills.some((a) => a.combo) ? [`Next in its combo: ${thing.skills.find((a) => a.combo?.[0] === (thing.combo ?? 0))?.id ?? ''}. The gold dot.`] : []),
       ...(rage ? [kind === 'glutton' ? `Grown: its bite deals ${rage / 10} more now, and it keeps growing.` : `Grown: hits ${rage}% harder now.`] : []),
       ...(has('dazed') ? ["Dazed: can't act."] : []),

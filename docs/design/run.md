@@ -61,7 +61,7 @@ How the steps work:
   6. Harder fights come 2 floors sooner (each normal and elite floor range moves down 2, never below floor 1; a range reaching the last floor keeps reaching it).
   7. A Sentry stands in every normal fight from floor 4, about 3 tiles from the hero toward the enemies.
   8. Fights pay a third less gold (normal fights 15 → 10, elites 35 → 23).
-  9. Enemies hit 20% harder (Power +20%, summoned units too). *Becoming, with Block (D-163):* every enemy starts each of your turns with 5 Block.
+  9. Every enemy starts each of your turns with 5 Block, the first turn and summoned goblins included (D-163). Runs saved with the old depth 9 (+20% damage) keep it.
   10. The boss brings a Summoner, placed near the chief.
   - Built (2026-12-10); runs saved with the first version of the list keep their own rules.
   - Spares: elites bring a Brute; enemies have 20% more HP (left out on purpose: it only makes fights longer).

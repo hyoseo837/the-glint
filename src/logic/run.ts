@@ -53,6 +53,8 @@ export interface FoeRule {
   skills?: Record<string, { recovery?: number; effect?: object; add?: Record<string, number> }>;
   /** Power, in percent added. */
   power?: number;
+  /** Block it starts the fight with and gets at the end of every turn, so it has it for each of the hero's taps. */
+  block?: number;
   triggers?: Trigger[];
   /** Its wound-up hits get the unflinching keyword. */
   unflinching?: true;

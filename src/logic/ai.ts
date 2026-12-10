@@ -33,13 +33,24 @@ export function chooseAction(battle: Battle, unit: Unit): Choice | null {
     if (hitTiles(battle, unit.pos, call, dir).length) return { action: call, dir };
   }
 
+  // Block skills (D-157), used the turn they're ready, before any attack: a combo's step at once; a self-only one when the
+  // foe is within 3 tiles; one that covers others when at least one of them stands on its tiles.
+  for (const action of unit.skills) {
+    if (action.effect?.type !== 'block' || cooldownLeft(battle, unit, action) > 0 || (action.combo && action.combo[0] !== (unit.combo ?? 0))) continue;
+    const dir = hexToward(unit.pos, foe.pos);
+    const tiles = hitTiles(battle, unit.pos, action, dir);
+    const covers = tiles.some((t) => battle.units.some((u) => u !== unit && u.team === unit.team && hexEquals(u.pos, t)));
+    const selfOnly = action.effect.pattern.every((o) => o.q === 0 && o.r === 0);
+    if (action.combo || (selfOnly ? hexDistance(unit.pos, foe.pos) <= 3 : covers)) return { action, dir };
+  }
+
   // Try the current facing first, so an enemy already lined up doesn't turn for no reason.
   const dirs = [unit.facing, ...DIRECTIONS.filter((d) => d !== unit.facing)];
   // Closes in first if it can, so one step back isn't enough to dodge it.
   const gap = hexDistance(unit.pos, foe.pos);
   const closer = unit.closesIn && gap > 1 && dirs.some((d) => canStep(battle, unit, d) && hexDistance(hexAdd(unit.pos, HEX_DIRECTIONS[d]!), foe.pos) < gap);
   for (const action of closer ? [] : unit.skills) {
-    if (cooldownLeft(battle, unit, action) > 0) continue;
+    if (action.effect?.type === 'block' || cooldownLeft(battle, unit, action) > 0) continue; // Block skills have their own turn, above
     if (action.combo && action.combo[0] !== (unit.combo ?? 0)) continue; // only the combo's next step
     for (const dir of dirs) {
       // It also attacks when it would set off a keg whose blast catches the foe (D-113).

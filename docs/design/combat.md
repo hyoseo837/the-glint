@@ -8,10 +8,9 @@ The Momentum brawl (D-088): you against a crowd, one tap per turn. Its goals are
 - Deterministic: no chance anywhere. A tap's result can be looked up before tapping, but only on request (`battle-ui.md` → Looking things up); working out the incoming damage is the player's job.
 - **Mana** (D-116, 0 until the trunk's Mana node gives 3): every fight starts full, and it refills 1 at the end of every turn, whatever you do. Never earned by hits; a full bar wastes the refill, so it asks you to pick your moment and spend it. Only directions spend it: **Arcane Bolt** (Mage, placeholder), 3 Mana, 30 to any enemy within 3 tiles, nothing on the way stops it (a keg it hits explodes). Shown only once something spends it.
 - **Momentum** (0-6, start at 4): +1 per enemy hit by an attack or Kick, +1 per hit taken. Only shown once the tree gives something that spends it (Dash, Unleash). Kills heal 3.
-- **Block** (D-157; planned, not built): like Slay the Spire's Block. A unit gains Block, which absorbs that much damage before HP and lasts until that unit's next turn; a rule for both sides. Not the Shieldbearer's shields (they stop whole hits) and not Defense (a % reduction): its own name and icon, shown as an icon with the number on the HP bar (D-133) and counted in every preview. Shields favour many small hits; Block favours big single hits.
-  - **Enemies don't only attack:** several kinds get a short, visible, deterministic pattern of intents over their turns: gaining Block, giving an ally Block, buffing or setting up, alongside attacks. The intent badge shows it ahead (e.g. "Block 12").
-  - **The hero's defences won't only be reductions:** some skills give Block. The real ones come with the directions; the placeholder is **Brace: gain 20 Block** (growing with Power), replacing its half damage (D-163).
-  - Approved and being built (D-163, `plans/block.md`): a silver plate icon; enemy Block lasts through your next tap, yours until the end of the turn; a shield goes before Block. Patterns: the Brute hunkers down (Block 20), the Duelist parries as a 4th combo step (Block 15), the Shieldbearer covers adjacent allies (15 each), the Chief rallies (10 to itself and allies within 2).
+- **Block** (D-157, D-163): like Slay the Spire's Block. A unit gains Block, which soaks that much damage after a shield and before HP: hits, collisions, blasts, marks and Sentry strikes. Interrupts, daze and Momentum still happen on a fully soaked hit; Lifesteal counts only HP lost. Enemy Block lasts through your next tap; yours ends with the turn. A silver plate with the count on the HP bar's left end (D-133); "+N Block" pops when gained, a silver "-N" when it soaks. Previews count it (the top bar adds "Block soaks N"). Shields favour many small hits; Block favours big single hits.
+  - **Brace** (Warrior): gain 20 Block (200% of Power).
+  - **Enemy patterns** (amounts are % of Power): the Brute hunkers every 4th turn with you within 3 tiles (Block 20); the Duelist's combo ends with a parry (Block 15) instead of a rest; the Shieldbearer covers each adjacent ally every 3rd turn if one is there (15 each); the Chief rallies every 4th turn (10 to itself and allies within 2). Badges read "Block N" or "+N"; hovering lights the tiles in silver.
 - **End Turn** (D-158): a button that ends the turn without acting, so you can always pass (e.g. netted with nothing in reach). Every other action still ends the turn on its own, so ordinary play gets no extra click.
 - **The hero pushed into something** (a rock, a keg, the edge, a unit) takes the collision damage, 200% of the pusher's Power, but is never dazed (D-156). Each attack hits a unit at most once, even if a push moves it onto another of its tiles.
 - A fight is won when no enemies are left, lost when the hero falls. In a run the hero comes in with the run's HP and stats (`run.md`).
@@ -25,7 +24,7 @@ What the hero can do comes from the character's tree (`progression.md`). Passive
 - From the tree's directions (`progression.md`):
   - **Dash** (Rogue): 2 Momentum, 2 tiles in a line through enemies, hurting nobody. The Dash chain grows it: 10 to each enemy passed, 10 more, 3 tiles, 1 Momentum per enemy hit.
   - **Unleash** (Mage, a placeholder to be redesigned as a Momentum spender): 6 Momentum, 30 to everything within 2.
-  - **Brace** (Warrior): half damage.
+  - **Brace** (Warrior): gain 20 Block.
 - Back attacks and hits on dazed enemies deal 150%.
 - **No easing:** fights are the same from a character's first run (D-104). The first fight teaches the basics.
 

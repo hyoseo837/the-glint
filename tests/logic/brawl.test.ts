@@ -242,12 +242,18 @@ test('a dash costs 2 Momentum, goes 2 tiles through enemies, and is stopped by r
   assert.ok(!legalChoices(rocky, hero(rocky)).some((c) => c.action.id === 'dash' && c.dir === 3));
 });
 
-test('bracing halves damage; being hit earns Momentum', () => {
+test('Brace gives 20 Block at Power 10, 40 at Power 20; Block soaks the hit, which still earns Momentum, and ends with the turn', () => {
   const b = arena([[6, 4]], [], [club]);
   enemiesDecide(b);
-  resolveTurn(b, [pickChoice(b, 'brace')]);
-  assert.equal(hero(b).hp, 95);
+  const brace = resolveTurn(b, [pickChoice(b, 'brace')]);
+  assert.deepEqual(brace.filter((e) => e.type === 'block').map((e) => e.type === 'block' && [e.unitId, e.amount]), [[HERO_ID, 20]]);
+  assert.equal(hero(b).hp, 100, 'the 10 went into Block');
   assert.equal(hero(b).momentum, 5);
+  assert.equal(hero(b).block, undefined, 'gone at the end of the turn');
+  const strong = arena([[9, 4]]);
+  hero(strong).stats.power = 20;
+  const [gain] = resolveTurn(strong, [pickChoice(strong, 'brace')]);
+  assert.equal(gain?.type === 'block' && gain.amount, 40);
 });
 
 test('Kick pushes one enemy; into another, both take 20', () => {
@@ -269,10 +275,11 @@ test('Reaper: explosions chain, end, and heal per kill', () => {
 
 test('Thorns hurts whoever hits you, and such a kill heals', () => {
   const b = arena([[7, 4, 20]], ['thorns'], [club]);
+  hero(b).hp = 90;
   enemiesDecide(b);
   resolveTurn(b, [pickChoice(b, 'brace')]);
   assert.equal(b.units.length, 1);
-  assert.equal(hero(b).hp, 98); // 5 lost, 3 healed
+  assert.equal(hero(b).hp, 93); // the hit went into Block, 3 healed
 });
 
 test('the Dash chain: each small step adds to the last', () => {

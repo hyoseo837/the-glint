@@ -58,7 +58,7 @@ export const DEPTHS: Depth[] = [
   { adds: 'Harder fights come 2 floors sooner.', apply: sooner, points: { room: 3, win: 15, first: 30 } },
   { adds: 'A Sentry stands in every normal fight from floor 4.', apply: foes({ text: 'Depth 7: stands in every normal fight from floor 4.', tiers: ['fight'], fromFloor: 4, add: 'sentry', near: 3 }), points: { room: 3, win: 15, first: 30 } },
   { adds: 'Fights pay a third less gold.', apply: lessGold, points: { room: 4, win: 20, first: 40 } },
-  { adds: 'Enemies hit 20% harder.', apply: foes({ text: 'Depth 9: hits 20% harder.', power: 20 }), points: { room: 4, win: 20, first: 40 } },
+  { adds: 'Every enemy starts each of your turns with 5 Block.', apply: foes({ text: 'Depth 9: starts each of your turns with 5 Block.', block: 5 }), points: { room: 4, win: 20, first: 40 } },
   { adds: 'The boss brings a Summoner.', apply: foes({ text: 'Depth 10: came with the boss.', tiers: ['boss'], add: 'summoner', near: 6 }), points: { room: 4, win: 20, first: 40 } },
 ];
 

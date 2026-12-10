@@ -31,6 +31,7 @@ Use these terms consistently in code, docs and conversation.
 - **End Turn**: the button that passes the turn without acting.
 - **Kick**: the classless basic skill on the trunk: pushes one adjacent enemy 2 tiles, hurting more if it hits something.
 - **Momentum**: the resource earned by fighting and spent on dashes and Unleash.
+- **Block**: damage a unit soaks before HP (after a shield); an enemy's lasts through your next tap, yours ends with the turn. A silver plate with a count.
 - **Shield**: one whole hit (or collision, or blast) an enemy blocks; it breaks for good. Shown as a shield icon with the count. **Netted**: rooted, on the hero.
 - **Mana**: the second resource: starts each fight full, refills 1 a turn, spent by direction skills (Arcane Bolt).
 - **Intent**: what an enemy will do next, shown above its head.

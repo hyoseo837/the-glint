@@ -38,8 +38,11 @@ export type Effect =
       /** Statuses on each foe hit directly. They go on after the bursts. */
       statuses?: StatusApplication[];
     }
-  /** Hits taken while bracing deal half damage. */
-  | { type: 'brace' }
+  /**
+   * Gives Block (D-157): `powerPercent` of the user's Power to each of its own team standing on the pattern's tiles (offsets
+   * from the user, rotated to the action's direction; [0,0] is the user itself). Tile-locked, like a hit's.
+   */
+  | { type: 'block'; powerPercent: number; pattern: Hex[] }
   /** Calls a new unit onto a free tile next to the user, fixed when it starts; at most `max` of its own alive (D-121). */
   | { type: 'summon'; unit: Omit<UnitSpec, 'id' | 'pos' | 'team'>; max: number }
   | {
@@ -127,6 +130,8 @@ export interface Unit {
   mana: number;
   /** Shield pips left: each blocks one whole hit, collision or blast, then breaks for good (D-118). */
   shield?: number;
+  /** Block (D-157): soaks damage before HP, after shields. Missing = none. Enemies lose theirs when their team acts next; the hero's ends with the turn. */
+  block?: number;
   /** The combo step it's on (0 = the first). A push sends it back to 0 (D-119). */
   combo?: number;
   /** A sentry (D-120): while ready, it hits whatever comes next to it, any side, then rests. */
@@ -162,6 +167,8 @@ export interface UnitSpec {
   closesIn?: boolean;
   kind?: string;
   shield?: number;
+  /** Starts with this much Block. */
+  block?: number;
   guards?: boolean;
 }
 
@@ -240,6 +247,7 @@ function makeUnit(u: UnitSpec): Unit {
       closesIn: u.closesIn ?? false,
       ...(u.kind ? { kind: u.kind } : {}),
       ...(u.shield ? { shield: u.shield } : {}),
+      ...(u.block ? { block: u.block } : {}),
       ...(u.guards ? { guards: true } : {}),
     };
 }
@@ -318,9 +326,9 @@ export function hitTiles(battle: Battle, pos: Hex, action: ActionDef, dir: Direc
     const free = [0, 1, 5, 2, 4, 3].map((k) => hexAdd(pos, HEX_DIRECTIONS[(dir + k) % 6]!)).find((h) => isFree(battle, h));
     return free ? [free] : [];
   }
-  if (effect?.type !== 'hit') return [];
+  if (effect?.type !== 'hit' && effect?.type !== 'block') return [];
   const tiles = effect.pattern.map((o) => hexAdd(pos, hexRotate(o, dir))).filter((h) => inArena(battle, h));
-  if (!effect.projectile) return tiles;
+  if (effect.type !== 'hit' || !effect.projectile) return tiles;
   // A projectile stops at the first thing that blocks it: a rock is cover, a keg is hit and explodes (D-113).
   return tiles.filter((t) => {
     const path = hexLine(pos, t).slice(1, -1);
@@ -415,6 +423,8 @@ export interface HitResult {
   knockedTo: Hex | null;
   /** A shield pip took it: no damage (D-118). */
   blocked?: boolean;
+  /** Damage Block soaked (D-157); `damage` is only what reached HP. */
+  absorbed?: number;
 }
 
 /** One step of a tick, in order. Views play these one by one (later: animations). */
@@ -428,6 +438,8 @@ export type TickEvent =
   | { type: 'strike'; unitId: string; kind: StrikeKind; tiles: Hex[]; hits: Struck[]; pos?: Hex; statuses?: StatusId[]; everyone?: boolean }
   /** HP a trigger gave `unitId`. */
   | { type: 'heal'; unitId: string; pos: Hex; amount: number }
+  /** Block `unitId` gained (D-157). */
+  | { type: 'block'; unitId: string; pos: Hex; amount: number }
   /** A keg `unitId` pushed, sliding from one tile to another (it may then explode there). */
   | { type: 'shove'; unitId: string; from: Hex; to: Hex };
 
@@ -435,7 +447,7 @@ type HitEffect = Extract<Effect, { type: 'hit' }>;
 
 /**
  * The hit travels the way the victim faces (±1 direction), so it comes from the victim's back half.
- * ponytail: uses the action's direction, not each tile's; fine while patterns point forward.
+ * `dir` is the swing's direction, or from the attacker to this victim for a wide hit (D-164).
  */
 function isBackAttack(victim: Unit, dir: Direction): boolean {
   const d = (dir - victim.facing + 6) % 6;
@@ -474,13 +486,11 @@ function afflict(battle: Battle, victim: Unit, apps: StatusApplication[]): Statu
 
 function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, dir: Direction, out: TickEvent[]): HitResult {
   const from = effect.radial ? hexToward(attacker.pos, victim.pos) : dir;
-  const why = attacker.stats.critDamage > 100 ? critReason(victim, from) : null;
+  // A wide hit (D-164) judges "from behind" by where each victim stands; a single-tile one goes by its direction.
+  const why = attacker.stats.critDamage > 100 ? critReason(victim, effect.radial || effect.pattern.length > 1 ? hexToward(attacker.pos, victim.pos) : dir) : null;
   const crit = !!why;
   const full = hitDamage(effect.powerPercent, attacker.stats, victim.stats, crit, dealtPercent(attacker.statuses));
-  const braced = victim.current?.action.effect?.type === 'brace';
-  const blocked = breakShield(victim);
-  const damage = blocked ? 0 : Math.min(victim.hp, braced ? Math.ceil(full / 2) : full);
-  victim.hp -= damage;
+  const { damage, ...soaked } = absorb(victim, full);
   const result: HitResult = {
     unitId: victim.id,
     pos: { ...victim.pos },
@@ -491,7 +501,7 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
     killed: victim.hp === 0,
     statuses: [],
     knockedTo: null,
-    ...(blocked ? { blocked } : {}),
+    ...soaked,
   };
   if (result.killed) {
     removeUnit(battle, victim);
@@ -636,6 +646,30 @@ export function breakShield(unit: Unit): boolean {
   return true;
 }
 
+/**
+ * What `full` damage does to a unit (D-157), the one rule for every way of being hurt: a shield pip stops the whole thing
+ * (Block untouched), else Block soaks first and the rest comes off HP. Spends them and takes the HP; `damage` is HP only.
+ */
+export function absorb(unit: Unit, full: number): { damage: number; blocked?: true; absorbed?: number } {
+  if (breakShield(unit)) return { damage: 0, blocked: true };
+  const absorbed = Math.min(unit.block ?? 0, full);
+  if (absorbed) unit.block! -= absorbed;
+  const damage = Math.min(unit.hp, full - absorbed);
+  unit.hp -= damage;
+  return { damage, ...(absorbed ? { absorbed } : {}) };
+}
+
+/** Gives `unit` Block, with the event for the view. */
+export function gainBlock(unit: Unit, amount: number, out: TickEvent[]): void {
+  unit.block = (unit.block ?? 0) + amount;
+  out.push({ type: 'block', unitId: unit.id, pos: { ...unit.pos }, amount });
+}
+
+/** A team's Block ends: enemies' when their team next acts, the hero's with the turn (D-157). */
+function clearBlock(battle: Battle, team: Team): void {
+  for (const u of battle.units) if (u.team === team) delete u.block;
+}
+
 /** Moves the unit if the tile is free and nothing holds it. Rooted stops steps, not dashes (D-118). */
 function moveTo(battle: Battle, unit: Unit, to: Hex): TickEvent {
   const from = { ...unit.pos };
@@ -695,7 +729,14 @@ function resolveEffect(battle: Battle, unit: Unit): TickEvent[] {
   };
   if (effect?.type === 'move') go(ahead(1));
   if (effect?.type === 'line') out.push(...lineAttack(battle, unit, effect, run.dir));
-  if (effect?.type === 'brace') fire(battle, unit, 'brace', { pos: unit.pos }, out);
+  if (effect?.type === 'block') {
+    const amount = Math.round((unit.stats.power * effect.powerPercent) / 100);
+    for (const tile of run.tiles) {
+      const ally = unitAt(battle, tile);
+      if (ally?.team === unit.team) gainBlock(ally, amount, out);
+    }
+    fire(battle, unit, 'block', { skill: run.action.id, pos: unit.pos }, out);
+  }
   if (effect?.type === 'summon') {
     const tile = run.tiles[0];
     const own = battle.units.filter((u) => u.summonedBy === unit.id).length;
@@ -750,6 +791,7 @@ export function* tickSteps(battle: Battle): Generator<TickEvent, void, void> {
 
 /** The first two parts of a tick: what one team does, unit by unit. Players go first. */
 export function* teamSteps(battle: Battle, team: Team): Generator<TickEvent[], void, void> {
+  if (team === 'enemy') clearBlock(battle, 'enemy'); // it lasted through the hero's tap
   for (const unit of resolutionOrder(battle)) {
     // Skip units killed or interrupted earlier in this tick.
     if (unit.team === team && unit.hp > 0 && unit.current && unit.current.elapsed === unit.current.action.windup) {
@@ -760,6 +802,7 @@ export function* teamSteps(battle: Battle, team: Team): Generator<TickEvent[], v
 
 /** The last part of a tick: statuses, then time moves on. */
 export function* endTick(battle: Battle): Generator<TickEvent, void, void> {
+  clearBlock(battle, 'player'); // before the 'turn' triggers, so a new turn's Block stays
   for (const unit of resolutionOrder(battle)) {
     tickStatuses(battle, unit);
     const out: TickEvent[] = [];

@@ -68,7 +68,7 @@ function choicesOf(battle: Battle, unit: Unit): Choice[] {
     const effect = action.effect;
     const base = { unitId: unit.id, action };
     if ((action.cost ?? 0) > unit.momentum || (action.mana ?? 0) > (unit.mana ?? 0) || cooldownLeft(battle, unit, action) > 0) return [];
-    if (effect?.type === 'brace') return [base];
+    if (effect?.type === 'block') return [base];
     if (effect?.type === 'move') return DIRECTIONS.filter((dir) => canStep(battle, unit, dir)).map((dir) => ({ ...base, dir }));
     if (effect?.type === 'hit' && effect.radial) return hitTiles(battle, unit.pos, action, 0).some(foeOn) ? [base] : [];
     if (effect?.type === 'hit') return DIRECTIONS.filter((dir) => inArena(battle, hexAdd(unit.pos, HEX_DIRECTIONS[dir]!)) && hitTiles(battle, unit.pos, action, dir).some(foeOn)).map((dir) => ({ ...base, dir }));
@@ -110,6 +110,8 @@ export interface Outcome {
   /** How many enemies get hurt, and how much each loses (by unit id). Shown only on request (D-094). */
   hit: number;
   dealt: Record<string, number>;
+  /** How much of that their Block soaks, by unit id (D-157). */
+  absorbed: Record<string, number>;
   /** Enemies dazed, and explosions set off. */
   dazed: number;
   booms: number;
@@ -129,7 +131,7 @@ export function preview(battle: Battle, choice: Choice): Outcome {
   const copy = structuredClone(battle);
   const before = copy.units.find((u) => u.id === choice.unitId)!;
   const momentum = before.momentum;
-  const out: Outcome = { hpLost: 0, healed: 0, hit: 0, dealt: {}, dazed: 0, booms: 0, momentum: 0, blast: [], crits: [], blocked: 0, guarded: 0 };
+  const out: Outcome = { hpLost: 0, healed: 0, hit: 0, dealt: {}, absorbed: {}, dazed: 0, booms: 0, momentum: 0, blast: [], crits: [], blocked: 0, guarded: 0 };
   for (const e of resolveTurn(copy, [choice])) {
     if (e.type === 'heal' && e.unitId === choice.unitId) out.healed += e.amount;
     if (e.type === 'hit' && e.unitId === choice.unitId) out.healed += e.healed;
@@ -143,7 +145,10 @@ export function preview(battle: Battle, choice: Choice): Outcome {
     for (const h of e.hits) {
       if (h.blocked && e.unitId === choice.unitId) out.blocked++;
       if (h.unitId === choice.unitId) out.hpLost += h.damage;
-      else out.dealt[h.unitId] = (out.dealt[h.unitId] ?? 0) + h.damage;
+      else {
+        out.dealt[h.unitId] = (out.dealt[h.unitId] ?? 0) + h.damage;
+        if (h.absorbed) out.absorbed[h.unitId] = (out.absorbed[h.unitId] ?? 0) + h.absorbed;
+      }
     }
   }
   return { ...out, hit: Object.keys(out.dealt).length, momentum: before.momentum - momentum };

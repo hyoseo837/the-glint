@@ -154,6 +154,7 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 - D-163 · 2026-12-10 · Block plan approved · Active
 - D-164 · 2026-12-10 · Healing Bonus, wide hits, the tree's slices · Active
 - D-165 · 2026-12-10 · Milestones, waterfall-style · Active (from the next session)
+- D-166 · 2026-12-10 · Block built: how it works · Active
 
 ## Superseded and dropped
 

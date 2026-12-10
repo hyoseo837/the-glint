@@ -56,7 +56,7 @@ Results show only when asked for, so working out incoming damage is part of the 
 ## The tree screen
 
 - Lobby → **Tree**. Drag to move; mouse wheel or pinch to zoom, out to where the whole tree fits and no further; **Center** goes back to the trunk, in the middle. Free nodes say **Pick (free)**.
-- No coloured slices behind the directions (D-164, being removed); the node colours carry each direction. No direction names on the tree; a node's card says which direction it belongs to (D-111). The trunk's names sit beside their nodes.
+- No coloured slices behind the directions (D-164); the node colours carry each direction. No direction names on the tree; a node's card says which direction it belongs to (D-111). The trunk's names sit beside their nodes.
 - The hint in the panel ("Tap a node to pin its card…") shows until the first node is tapped, then never again.
 - Picked nodes are filled in their direction's color, with lit links. White outline: can be picked now. Colored outline: connected but too expensive. Dim: not connected yet. Big nodes are larger and named once zoomed in.
 - Hover a node (mouse) to preview its card. Tap a node to pin it: the panel shows what it does, with keywords in gold, and **Pick for N points**, or **Take back** for picks since the last run. The pinned card stays while the mouse moves; hover a keyword in it (touch: tap it, tap again to clear) to give every node that has the word a gold ring and show the keyword's one-line definition. Hovering a node no longer lights others.

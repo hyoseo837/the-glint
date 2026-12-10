@@ -54,7 +54,8 @@ const DASH: ActionDef = { id: 'dash', ...INSTANT, cost: 2, keywords: ['chip'], t
 // One enemy, pushed 2 tiles: the damage is in where it lands (D-104). 10 for the kick, 20 more for hitting something.
 const KICK: ActionDef = { id: 'kick', ...INSTANT, cooldown: 3, tags: ['blunt'], effect: { type: 'hit', powerPercent: 100, pattern: [hex(1, 0)], knockback: 2, collide: 200, wallStatuses: [{ id: 'dazed', ticks: 1 }] } };
 const UNLEASH: ActionDef = { id: 'unleash', ...INSTANT, cost: 6, tags: ['blunt'], effect: { type: 'hit', powerPercent: 300, pattern: AROUND, radial: true } };
-const BRACE: ActionDef = { id: 'brace', ...INSTANT, effect: { type: 'brace' } };
+/** Gain Block: 200% of Power (20 at Power 10) until the end of the turn (D-157, D-163). */
+const BRACE: ActionDef = { id: 'brace', ...INSTANT, effect: { type: 'block', powerPercent: 200, pattern: [hex(0, 0)] } };
 /** The placeholder Mana spender (D-116): any enemy within 3, nothing on the way stops it. */
 const ARCANE_BOLT: ActionDef = { ...lineAttack('arcane bolt', ['spell', 'blunt'], { powerPercent: 300, range: 3, seeks: true }), mana: 3 };
 
@@ -96,7 +97,7 @@ export const BUILDS: Build[] = [
   // ponytail: placeholder masteries (D-125), three kinds of condition: an event (slam), a condition (past cover), a plain count.
   { id: 'kick', name: 'Kick', text: 'Kicks one enemy next to you for 10, with Knockback 2. If it hits something, 20 more. Into a rock, a Keg or the edge: Dazed (a Keg also makes an Explosion). Into another enemy: that one takes 20 too. A kicked Keg slides 2 tiles and explodes where it hits something. Ready every fourth turn.', adds: KICK, mastery: { goal: 20, when: { on: 'slam', skills: ['kick'] }, counts: 'enemies kicked into something', gives: 'a kicked enemy that hits something takes 30 more, not 20', skills: { kick: { add: { collide: 100 } } } } },
   { id: 'dash', name: 'Dash', text: 'Spend 2 Momentum: Dash 2 tiles in a straight line, through enemies. Hitting and being hit earn Momentum.', adds: DASH },
-  { id: 'brace', name: 'Brace', text: 'Tap yourself: take half damage this turn.', adds: BRACE },
+  { id: 'brace', name: 'Brace', text: 'Tap yourself: gain 20 Block (twice your Power) until the end of the turn.', adds: BRACE },
   { id: 'unleash', name: 'Unleash', text: 'Spend all 6 Momentum: 30 to every enemy within 2 tiles.', adds: UNLEASH, mastery: { goal: 40, when: { on: 'hit', skills: ['unleash'] }, counts: 'enemies hit with Unleash', gives: 'Unleash deals 40, not 30', skills: { unleash: { add: { powerPercent: 100 } } } } },
   { id: 'arcane', name: 'Arcane Bolt', text: 'A spell. Spend 3 Mana: 30 to any enemy within 3 tiles. Nothing on the way stops it.', placeholder: true, adds: ARCANE_BOLT, mastery: { goal: 15, when: { on: 'hit', skills: ['arcane bolt'], when: 'pastCover' }, counts: 'Arcane Bolts cast over a rock', gives: 'Arcane Bolt deals 40, not 30', skills: { 'arcane bolt': { add: { powerPercent: 100 } } } } },
   // Small steps for one skill: the Dash chain.
@@ -128,7 +129,7 @@ export const RETIRED_BUILDS: Build[] = [
     text: 'Whoever hits you takes 20, at any range. Bracing gives 1 Momentum.',
     triggers: [
       { on: 'hurt', do: [{ type: 'strikeBack', powerPercent: 200 }] },
-      { on: 'brace', do: [{ type: 'momentum', amount: 1 }] },
+      { on: 'block', skills: ['brace'], do: [{ type: 'momentum', amount: 1 }] },
     ],
   },
   {
@@ -242,15 +243,20 @@ export const ENEMY_TEXT: Record<Kind, string> = {
   goblin: 'Runs up and swings a club: 15. Hits from behind hurt it half again as much.',
   flailer: 'Runs up and swings a chain at everything within 2 tiles: 15. Take it out first.',
   archer: "Shoots in straight lines: 10. Can't shoot you up close. Rocks stop its arrows; a Keg in the way explodes.",
-  brute: 'Takes a turn to wind up, then stomps everything within 2 tiles: 25. Kick it to stop it.',
-  chief: 'The boss. Takes a turn to wind up, then stomps everything within 2 tiles: 25. A kick won\'t stop it, unless it hits a rock.',
-  shieldbearer: 'Jabs a spear 2 tiles straight ahead: 20. Each shield blocks one whole hit, crash or blast, then breaks for good. Kick it into something: the kick and the crash break two.',
+  brute: 'Takes a turn to wind up, then stomps everything within 2 tiles: 25. Kick it to stop it. Every fourth turn, with you within 3 tiles, it hunkers down instead: 20 Block.',
+  chief: 'The boss. Takes a turn to wind up, then stomps everything within 2 tiles: 25. A kick won\'t stop it, unless it hits a rock. Every fourth turn it rallies: 10 Block to itself and every ally within 2 tiles.',
+  shieldbearer: 'Jabs a spear 2 tiles straight ahead: 20. Each shield blocks one whole hit, crash or blast, then breaks for good. Kick it into something: the kick and the crash break two. Every third turn, with an ally next to it, it covers each of them: 15 Block.',
   snarer: "Throws a net in straight lines, 2 to 4 tiles: 5, and you can't step next turn. Dash and Kick still work. Rocks stop it; a Keg in the way explodes.",
-  duelist: 'A combo of three: a jab at the tile in front (10), a sweep at the three in front (10), then a turn\'s warning and a lunge 2 tiles ahead (25). Step out of each. Kick it: the combo starts over.',
+  duelist: 'A combo of four: a jab at the tile in front (10), a sweep at the three in front (10), a turn\'s warning and a lunge 2 tiles ahead (25), then a parry: 15 Block. Step out of each. Kick it: the combo starts over.',
   summoner: "Every fourth turn it takes a turn to call a goblin onto the outlined tile next to it (2 of its own at most). Kick it while it's calling: the call is lost. Pokes the tile in front: 10.",
   sentry: 'Never moves. While its eye is open, it hits whatever comes next to it at once, you or its allies (a step, a dash, a kick): 20. Then it rests a turn. On its own turn it hits you if you stand next to it.',
   glutton: 'Takes a turn to wind up, then bites the three tiles in front: 10, and 5 more for every turn it lives, up to 40. Kill it first.',
 };
+
+/** A turn's skill that gives Block (D-157): `percent` of its Power to its team on the pattern's tiles. Used the turn it's chosen. */
+const blockSkill = (id: string, percent: number, pattern: Hex[], extra: Partial<ActionDef> = {}): ActionDef => ({ id, windup: 0, active: 1, recovery: 0, keywords: [], effect: { type: 'block', powerPercent: percent, pattern }, ...extra });
+/** The six tiles around a unit. */
+const RING = [hex(1, 0), hex(1, -1), hex(0, -1), hex(-1, 0), hex(-1, 1), hex(0, 1)];
 
 const GOBLIN_SWING = attack('swing wide', 'blunt', 0, { powerPercent: 150, pattern: CONE });
 
@@ -260,18 +266,21 @@ const ENEMIES: Record<Kind, Pick<UnitSpec, 'hp' | 'speed' | 'shield' | 'triggers
   goblin: { hp: 60, speed: 3, attack: GOBLIN_SWING },
   flailer: { hp: 55, speed: 2, attack: attack('flail', 'blunt', 0, { powerPercent: 150, pattern: AROUND }) },
   archer: { hp: 50, speed: 1, attack: attack('shot', 'sharp', 0, { powerPercent: 100, pattern: LINE, projectile: true }) },
-  brute: { hp: 80, speed: 0, attack: attack('stomp', 'blunt', 1, { powerPercent: 250, pattern: AROUND }) },
+  // Every fourth turn, with you within 3 tiles, it hunkers down: 20 Block (D-157).
+  brute: { hp: 80, speed: 0, attack: [attack('stomp', 'blunt', 1, { powerPercent: 250, pattern: AROUND }), blockSkill('hunker', 200, [hex(0, 0)], { cooldown: 3 })] },
   // ponytail: a stand-in boss until the real ones (D-065).
-  chief: { hp: 200, speed: 0, attack: attack('stomp', 'blunt', 1, { powerPercent: 250, pattern: AROUND }, ['unflinching']) },
+  chief: { hp: 200, speed: 0, attack: [attack('stomp', 'blunt', 1, { powerPercent: 250, pattern: AROUND }, ['unflinching']), blockSkill('rally', 100, [hex(0, 0), ...AROUND], { cooldown: 3 })] },
   // Enemies with a personality (D-118): each asks for its own answer.
-  shieldbearer: { hp: 50, speed: 2, shield: 2, attack: attack('jab', 'sharp', 0, { powerPercent: 200, pattern: [hex(1, 0), hex(2, 0)] }) },
+  shieldbearer: { hp: 50, speed: 2, shield: 2, attack: [attack('jab', 'sharp', 0, { powerPercent: 200, pattern: [hex(1, 0), hex(2, 0)] }), blockSkill('cover', 150, RING, { cooldown: 2 })] },
   duelist: {
     hp: 60,
     speed: 2,
     attack: [
-      { ...attack('jab', 'sharp', 0, { powerPercent: 100, pattern: [hex(1, 0)] }), recovery: 0, combo: [0, 3] },
-      { ...attack('sweep', 'sharp', 0, { powerPercent: 100, pattern: ARC }), recovery: 0, combo: [1, 3] },
-      { ...attack('lunge', 'sharp', 1, { powerPercent: 250, pattern: [hex(1, 0), hex(2, 0)] }), combo: [2, 3] },
+      { ...attack('jab', 'sharp', 0, { powerPercent: 100, pattern: [hex(1, 0)] }), recovery: 0, combo: [0, 4] },
+      { ...attack('sweep', 'sharp', 0, { powerPercent: 100, pattern: ARC }), recovery: 0, combo: [1, 4] },
+      { ...attack('lunge', 'sharp', 1, { powerPercent: 250, pattern: [hex(1, 0), hex(2, 0)] }), recovery: 0, combo: [2, 4] },
+      // The turn after the lunge it guards instead of resting (D-157).
+      blockSkill('parry', 150, [hex(0, 0)], { combo: [3, 4] }),
     ],
   },
   // Calls goblins (D-121): the call warns a turn ahead and a kick interrupts it.
@@ -443,12 +452,15 @@ function hardened<T extends Foe>(foe: T, rules: FoeRule[]): T {
     return flinch || !woundUp(a) || a.keywords?.includes('unflinching') ? a : { ...a, keywords: [...(a.keywords ?? []), 'unflinching'] };
   });
   const power = mine.reduce((p, r) => p + (r.power ?? 0), 0);
+  const block = mine.reduce((b, r) => b + (r.block ?? 0), 0);
   return {
     ...foe,
     skills,
     hp: mine.reduce((h, r) => r.hp ?? h, foe.hp),
     shield: mine.reduce((s, r) => r.shield ?? s, foe.shield),
-    triggers: [...(foe.triggers ?? []), ...mine.flatMap((r) => r.triggers ?? [])],
+    // Block each turn: it starts the fight with it, and the next ones start with it too (the hero's tap comes first).
+    ...(block && { block }),
+    triggers: [...(foe.triggers ?? []), ...mine.flatMap((r) => r.triggers ?? []), ...(block ? [{ on: 'turn' as const, do: [{ type: 'block' as const, amount: block }] }] : [])],
     stats: { ...foe.stats, ...(power && { power: Math.round(((foe.stats?.power ?? BASE_STATS.power) * (100 + power)) / 100) }) },
   };
 }

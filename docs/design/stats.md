@@ -6,7 +6,7 @@ The one place for unit stats, damage, crits, cooldowns and how sources change st
 
 - Every unit starts from base stats: Power 10, Defense 0, Crit Damage 120%, everything else 0. Content sets only what differs: the hero has 100 HP and Crit Damage 150% (`HERO_STATS`), enemies 100% (no crits).
 - **Skill damage is a % of Power:** a hit deals Power × skill% / 100 (Punch 200% of Power 10 = 20). The same rule will scale healing and summons.
-- Damage pipeline: skill % of Power → rage (attacker) → crit → Defense; rounded to the nearest whole number once at the end. A hit that deals anything deals at least 1.
+- Damage pipeline: skill % of Power → rage (attacker) → crit → Defense; rounded to the nearest whole number once at the end. A hit that deals anything deals at least 1. Then a shield stops the whole hit, or Block soaks what it can, and the rest is HP (`combat.md` → Block).
 - Lifesteal and Healing Bonus round down. Healing Bonus applies to healing the unit does (Lifesteal now); it never boosts rests, which belong to the run's economy (D-164).
 
 ## Stat list
@@ -41,7 +41,7 @@ Start with few stats; add a new one only when two or more sources need it. Speed
 - A crit deals Crit Damage % of the hit's damage (base 120%).
 - Crits come only from guaranteed conditions or skill effects (one crit per hit; conditions don't stack):
   - hitting a **dazed** target,
-  - **back attacks**: the hit comes from the victim's back half (the hit travels the way the victim faces, ± one direction; every wide hit (Unleash, cones, arcs) judges each victim by where it stands, D-164). A unit faces the way of its last action.
+  - **back attacks**: the hit comes from the victim's back half (the hit travels the way the victim faces, ± one direction; every wide hit, any pattern of more than one tile or a radial one, judges each victim by where it stands, D-164; single-tile hits, lines and dashes use their own direction). A unit faces the way of its last action.
   - hitting an enemy **mid-windup** (one of the telegraphed attacks, `keywords.md`).
 - Only the hero crits (Crit Damage 150%); enemies are set to 100%, so they never do.
 

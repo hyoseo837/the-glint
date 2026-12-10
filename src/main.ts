@@ -6,7 +6,7 @@ import { DEPTHS, depthAct, depthRules } from './content/depths.ts';
 import { BUILDS, type Build, FIGHTS, type Fight, HERO_ID, HERO_STATS, AUGMENT_BUILDS, ATTACK_TEXT, MASTERY_BUILDS, PUNCH_BUILD, RETIRED_BUILDS, SLOTS, attackLines, brought, createBrawl, defaultLoadout, isActive, masteredId, masteredSkills, patchSkills, placeCard, titleCase, trackerId } from './content/brawl.ts';
 import { GROWTH } from './content/growth.ts';
 import { NODES, TREE } from './content/tree.ts';
-import { ANGLE, HOME, LAYOUT, type Spot } from './content/treeLayout.ts';
+import { HOME, LAYOUT, type Spot } from './content/treeLayout.ts';
 import { stressTree } from './content/treeStress.ts';
 import { type Battle, type Obstacle, type Team, type TickEvent, type Unit, battleResult, cooldownLeft, endTick, lineTargets, teamSteps } from './logic/battle.ts';
 import { xpToNext } from './logic/growth.ts';
@@ -45,7 +45,7 @@ const BOOM_FIRST_MS = 90;
 const SAVE_KEY = 'glint';
 const SEEN_KEY = 'glint-brawl-seen';
 /** Version 5 runs came from the power picker: they get the old basics (Kick, Dash, Brace, Unleash), which everyone had then. */
-const SAVE_VERSION = 11;
+const SAVE_VERSION = 12;
 /** The characters: each one a tree and its points, apart from the run save. */
 const CHARACTERS_KEY = 'glint-characters';
 const CHARACTERS_VERSION = 5;
@@ -246,9 +246,11 @@ function load(): void {
     if (data?.v >= 5 && data.v <= 8 && data.run) Object.assign(data.run, { equipment: {}, drop: null });
     // Runs from before augments became the engine and the run (D-138): today's augments and XP curve; augments already picked stay.
     if (data?.v >= 5 && data.v <= 9 && data.run) Object.assign(data.run, { growth: GROWTH, spare: data.run.spare ?? [] });
-    else if (data?.v !== SAVE_VERSION && data?.v !== 10) return;
+    else if (data?.v !== SAVE_VERSION && data?.v !== 11 && data?.v !== 10) return;
     // Runs from before depths (D-144): depth 1, today's game (a saved act without `shopItems` sells 2).
-    if (data.v < SAVE_VERSION && data.run) data.run.depth = 1;
+    if (data.v < 11 && data.run) data.run.depth = 1;
+    // Fights from before Block (D-157): the hero's Brace gains Block now, instead of halving damage.
+    if (data.v < 12) for (const u of data.fight?.battle?.units ?? []) for (const a of u.skills) if (a.effect?.type === 'brace') a.effect = { type: 'block', powerPercent: 200, pattern: [{ q: 0, r: 0 }] };
     run = data.run;
     const fight = FIGHTS.find((f) => f.name === data.fight?.name);
     if (!fight) return;
@@ -514,6 +516,7 @@ function taps(choices: Choice[]): Tap[] {
       cost: price(o),
       gain: gain(choice, o),
       dealt: o.dealt,
+      absorbed: o.absorbed,
       blast: o.blast,
       onTap: () => void take(choice),
       onHover: (over) => (el('info').textContent = over ? describe(choice, o) : hint()),
@@ -530,16 +533,18 @@ const price = (o: Outcome) => (numbers && o.hpLost ? `-${o.hpLost}` : '');
 function gain({ action: { id } }: Choice, o: Outcome): string {
   if (id === 'brace') return '';
   const boom = o.booms ? (o.booms > 1 ? `${o.booms} BOOM` : 'BOOM') : o.dazed ? 'DAZE' : '';
-  return [o.guarded ? 'GUARD' : '', o.blocked ? 'BLOCK' : '', o.crits.length ? 'CRIT' : '', boom].filter(Boolean).join(' ');
+  return [o.guarded ? 'GUARD' : '', o.blocked ? 'SHIELD' : '', o.crits.length ? 'CRIT' : '', boom].filter(Boolean).join(' ');
 }
 
 /** The top bar while a tile is hovered: no exact numbers, except your own HP with the learning aid on. */
 function describe(choice: Choice, o: Outcome): string {
+  const soaked = Object.values(o.absorbed).reduce((sum, n) => sum + n, 0);
   const parts = [
     ...(numbers ? [o.hpLost ? `you lose ${o.hpLost} HP` : 'no damage to you', ...(o.healed ? [`heal ${o.healed}`] : [])] : []),
     ...(o.hit ? [`hits ${o.hit} ${o.hit > 1 ? 'enemies' : 'enemy'}`] : []),
     ...(o.guarded ? [`a sentry strikes ${o.guarded > 1 ? `${o.guarded} times` : ''}`.trim()] : []),
-    ...(o.blocked ? [`${o.blocked} blocked by a shield`] : []),
+    ...(o.blocked ? [`${o.blocked} stopped by a shield`] : []),
+    ...(soaked ? [`Block soaks ${soaked}`] : []),
     ...(o.crits.length ? [`crit: ${o.crits.join(', ')}`] : []),
     ...(o.dazed ? [`${o.dazed} dazed`] : []),
     ...(o.momentum ? [`${o.momentum > 0 ? '+' : ''}${o.momentum} Momentum`] : []),
@@ -682,7 +687,8 @@ function renderFight(): void {
   const [unleash, brace] = [find('unleash'), find('brace')];
   const [u, b] = [outcome(unleash), outcome(brace)];
   label('unleash', 'Unleash', u ? '30 to all within 2' : hero.momentum < MAX_MOMENTUM ? 'needs full Momentum' : 'nobody near', !!u, u && price(u));
-  label('brace', 'Brace', 'half damage this turn', !!b, b && price(b));
+  const gives = hero.skills.find((a) => a.id === 'brace')?.effect;
+  label('brace', 'Brace', `gain ${gives?.type === 'block' ? Math.round((hero.stats.power * gives.powerPercent) / 100) : 0} Block`, !!b, b && price(b));
   const pass = free && endTurn(hero);
   label('end-turn', 'End Turn', '', !!pass, pass ? price(preview(battle, pass)) : '');
 }
@@ -721,7 +727,10 @@ for (const id of ['kick', 'unleash', 'brace']) {
       showCard(BUTTON_CARDS[id]!);
       // Hovering Unleash asks what it would do, like hovering a tile.
       const c = id === 'unleash' && choice();
-      if (c) handles?.preview(preview(session!.battle, c).dealt);
+      if (c) {
+        const { dealt, absorbed } = preview(session!.battle, c);
+        handles?.preview(dealt, absorbed);
+      }
     },
     out: () => {
       showCard(null);
@@ -905,7 +914,7 @@ function closeTree(): void {
 
 function renderTree(): void {
   const { nodes, layout, character: c } = shownTree();
-  treeView.draw({ nodes, layout, look, name: nodeName, angles: ANGLE });
+  treeView.draw({ nodes, layout, look, name: nodeName });
   markTree();
   el('info').textContent = [stress ? `Test tree (${nodes.length} nodes)` : 'Character 1', `${c.points} point${c.points === 1 ? '' : 's'}`, treeLocked() ? "the tree can't change during a run" : 'drag to move, wheel or pinch to zoom'].join(' · ');
   el('coach').hidden = true;

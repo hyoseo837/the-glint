@@ -1,7 +1,7 @@
 // Draws a fight. Reads state only, and redraws from scratch on every change; hovering changes what's shown without a redraw.
 
 import { Container, Graphics, Rectangle, Text } from 'pixi.js';
-import { type Battle, type Obstacle, type TickEvent, type Unit, blastArea, critState, guardReady, kegAt, phaseOf, ticksToStrike } from '../logic/battle.ts';
+import { type Battle, type Effect, type Obstacle, type TickEvent, type Unit, blastArea, critState, guardReady, kegAt, phaseOf, ticksToStrike } from '../logic/battle.ts';
 import { HEX_DIRECTIONS, type Hex, hexEquals, hexNeighbors } from '../logic/hex.ts';
 import { hexKey } from '../logic/path.ts';
 import { hitDamage } from '../logic/stats.ts';
@@ -28,6 +28,9 @@ const NET = 0xd8e8c8;
 const GUARD = 0xc77dff;
 /** Where a summoner's call will appear. */
 const CALL = 0xff8ad8;
+/** Block: a silver plate (D-133, D-163). Not the move arrows' grey, nor the shield's blue. */
+const BLOCK = 0xeef3fb;
+const BLOCK_EDGE = 0x56627a;
 /** A keg's blast: orange, so it reads apart from where enemies swing. */
 const BLAST = 0xffa63c;
 
@@ -40,6 +43,8 @@ export interface Tap {
   gain: string;
   /** HP each enemy would lose, by id: shown as a white part of its HP bar. */
   dealt: Record<string, number>;
+  /** What its Block would soak, by id: the plate's number shows what would be left. */
+  absorbed: Record<string, number>;
   /** Tiles a keg it sets off would blast: shown while hovered, so walking into your own blast is a visible choice. */
   blast: Hex[];
   onTap: () => void;
@@ -66,8 +71,8 @@ export interface BrawlShow {
 /** What changes while something is hovered, without redrawing. */
 export interface BrawlHandles {
   inspect: (unit: Unit | null) => void;
-  /** Shows what an action would take off each enemy's HP bar (null: stop). */
-  preview: (dealt: Record<string, number> | null) => void;
+  /** Shows what an action would take off each enemy's HP bar, and out of its Block (null: stop). */
+  preview: (dealt: Record<string, number> | null, absorbed?: Record<string, number>) => void;
 }
 
 const TAP_COLOR = { attack: 0xffa040, move: 0x5fb4ff, dash: 0x4fe0c0, self: 0xcfd6e6 } as const;
@@ -167,7 +172,7 @@ export function drawBrawl(root: Container, battle: Battle, width: number, height
       halo.visible = gain.visible = blast.visible = on;
       tap.onHover(on);
       if (thing) show.onInspect(on ? thing : null);
-      handles.preview(on ? tap.dealt : null);
+      handles.preview(on ? tap.dealt : null, tap.absorbed);
     };
     hoverable(target, { over: () => hovering(true), out: () => hovering(false), tap: tap.onTap });
     root.addChild(target, halo, blast);
@@ -213,6 +218,14 @@ export function drawBrawl(root: Container, battle: Battle, width: number, height
       focusText.removeChildren().forEach((c) => c.destroy());
       const ticks = unit ? ticksToStrike(unit) : null;
       const effect = unit?.current?.action.effect;
+      // A Block skill: the tiles it covers, and how much each gets.
+      if (unit && effect?.type === 'block') {
+        const amount = String(blockAmount(unit, effect));
+        for (const tile of unit.current!.tiles) {
+          focus.poly(tileCorners(tile, 0.95)).fill({ color: BLOCK, alpha: 0.35 }).stroke({ width: 0.04, color: BLOCK });
+          if (battle.units.some((u) => u.team === unit.team && hexEquals(u.pos, tile))) focusText.addChild(boldText(amount, 0xffffff, 0.34, size, tileCenter(tile).x, tileCenter(tile).y));
+        }
+      }
       if (unit && hero && ticks !== null && effect?.type === 'hit') {
         const damage = String(hitDamage(effect.powerPercent, unit.stats, hero.stats, false, dealtPercent(unit.statuses)));
         for (const tile of unit.current!.tiles) {
@@ -239,13 +252,14 @@ export function drawBrawl(root: Container, battle: Battle, width: number, height
       badges.alpha = unit ? 0.55 : 1;
     },
     // Only the enemies the action would hurt keep a bar, so a big fight stays readable.
-    preview: (dealt) => {
-      for (const [u, { view, bar, mark }] of views) {
+    preview: (dealt, absorbed = {}) => {
+      for (const [u, { view, bar, mark, block }] of views) {
         if (u.team !== 'enemy') continue;
-        const loss = dealt?.[u.id] ?? 0;
+        const [loss, soaked] = [dealt?.[u.id] ?? 0, absorbed[u.id] ?? 0];
         mark(loss);
-        bar.visible = dealt ? loss > 0 : restingBar(u);
-        if (loss > 0) view.alpha = 1; // even while another enemy is inspected
+        block?.(Math.max(0, (u.block ?? 0) - (dealt ? soaked : 0)));
+        bar.visible = dealt ? loss > 0 || soaked > 0 : restingBar(u);
+        if (loss > 0 || soaked > 0) view.alpha = 1; // even while another enemy is inspected
       }
     },
   };
@@ -263,6 +277,16 @@ function counted(icon: Graphics, n: string, size: number, x: number, y: number):
   c.position.set(x, y);
   return c;
 }
+/** What a Block skill gives each unit it covers: a % of its user's Power. */
+const blockAmount = (unit: Unit, effect: Extract<Effect, { type: 'block' }>) => Math.round((unit.stats.power * effect.powerPercent) / 100);
+/** The Block icon: a silver plate. */
+const plate = (size: number) =>
+  new Graphics()
+    .roundRect(-0.15 * size, -0.18 * size, 0.3 * size, 0.36 * size, 0.07 * size)
+    .fill(BLOCK)
+    .stroke({ width: 0.035 * size, color: BLOCK_EDGE })
+    .roundRect(-0.15 * size, 0.02 * size, 0.3 * size, 0.16 * size, 0.07 * size)
+    .fill(0x9aa8bf);
 const diamond = (size: number, color: number) => new Graphics().poly([0, -0.19 * size, 0.15 * size, 0, 0, 0.19 * size, -0.15 * size, 0]).fill(color).stroke({ width: 0.03 * size, color: 0x0c0c12 });
 
 function boldText(text: string, fill: number, scale: number, size: number, x: number, y: number): Text {
@@ -355,6 +379,15 @@ function drawBadge(unit: Unit, hero: Unit, size: number): Container | null {
       g.circle(-0.22, 0, 0.1).moveTo(-0.22, -0.06).lineTo(-0.22, 0).lineTo(-0.17, 0.03).stroke({ width: 0.035, color: 0xff9a3c });
     }
     badge.addChild(boldText(String(damage), ticks === 0 ? 0xffffff : 0xffc48a, 0.3, size, 0.14, 0));
+  } else if (effect?.type === 'block') {
+    // Gaining Block: "Block 20" for itself, "+20" for others it covers (D-157).
+    const self = effect.pattern.every((o) => o.q === 0 && o.r === 0);
+    badge.hitArea = new Rectangle(-1, -0.3, 2, 0.6);
+    g.roundRect(self ? -0.95 : -0.42, -0.2, self ? 1.9 : 0.84, 0.4, 0.2).fill(0x1c2230).stroke({ width: 0.05, color: BLOCK });
+    const p = plate(1);
+    p.scale.set(0.6);
+    p.position.set(self ? -0.72 : -0.24, 0);
+    badge.addChild(p, boldText(self ? `Block ${blockAmount(unit, effect)}` : `+${blockAmount(unit, effect)}`, BLOCK, self ? 0.22 : 0.3, size, self ? 0.2 : 0.14, 0));
   } else if (effect?.type === 'move') {
     const d = tileCenter(HEX_DIRECTIONS[unit.current!.dir]!);
     g.poly([0.16, 0, -0.1, -0.13, -0.03, 0, -0.1, 0.13]).fill({ color: 0xc9ccd6, alpha: 0.8 });
@@ -376,10 +409,12 @@ interface Drawn {
   bar: Graphics;
   /** Marks this much HP white at the end of the bar (0: none). */
   mark: (hp: number) => void;
+  /** Shows this much Block on its plate, while a preview says what would be left. Only if it has Block. */
+  block?: (left: number) => void;
 }
 
 /** Bars show when there's something to see: the hero's, and hurt enemies'. */
-const restingBar = (u: Unit) => u.team === 'player' || u.hp < u.stats.maxHp;
+const restingBar = (u: Unit) => u.team === 'player' || u.hp < u.stats.maxHp || !!u.block;
 
 function drawUnit(unit: Unit, battle: Battle, size: number, show: BrawlShow, hero: Unit | undefined): Drawn {
   const { events } = show;
@@ -537,9 +572,12 @@ function drawUnit(unit: Unit, battle: Battle, size: number, show: BrawlShow, her
   // A notch per 20 HP: a Punch's worth.
   for (let n = 20; n < unit.stats.maxHp; n += 20) bar.rect(-w / 2 + (w * n) / unit.stats.maxHp, top, 1.5, h).fill(0x0c0c12);
   // Momentum left of the HP bar, Mana right of it, each an icon with its number (D-133); only once something spends it.
-  if (unit.team === 'player' && unit.skills.some((a) => a.cost)) bar.addChild(counted(diamond(size, unit.momentum >= MAX_MOMENTUM ? 0xffc94a : 0xb08a30), String(unit.momentum), size, -w / 2 - 0.4 * size, top + h / 2));
+  // Block (D-157) takes the left end; the hero's Momentum moves out one place when it has some.
+  const plateIcon = unit.block ? counted(plate(size), String(unit.block), size, -w / 2 - 0.4 * size, top + h / 2) : null;
+  if (plateIcon) bar.addChild(plateIcon);
+  if (unit.team === 'player' && unit.skills.some((a) => a.cost)) bar.addChild(counted(diamond(size, unit.momentum >= MAX_MOMENTUM ? 0xffc94a : 0xb08a30), String(unit.momentum), size, -w / 2 - (plateIcon ? 0.85 : 0.4) * size, top + h / 2));
   if (unit.team === 'player' && unit.skills.some((a) => a.mana)) bar.addChild(counted(new Graphics().circle(0, 0, 0.14 * size).fill(MANA).stroke({ width: 0.03 * size, color: 0x0c0c12 }), String(unit.mana), size, w / 2 + 0.2 * size, top + h / 2));
-  bar.visible = unit.team === 'player' || hp < unit.stats.maxHp;
+  bar.visible = restingBar(unit) || hp < unit.stats.maxHp;
   // Lasting states sit just left of the intent badge, level with it, so the two never cover each other.
   const BADGE_Y = -(UNIT_LIFT + look.radius + 0.5) * size;
   const SIDE_MARK = -0.62 * size;
@@ -567,5 +605,6 @@ function drawUnit(unit: Unit, battle: Battle, size: number, show: BrawlShow, her
     marked.clear();
     if (lost > 0) marked.rect(-w / 2 + (w * (hp - lost)) / unit.stats.maxHp, top, (w * lost) / unit.stats.maxHp, h).fill(0xffffff);
   };
-  return { view, bar, mark };
+  const block = plateIcon && ((left: number) => ((plateIcon.children[1] as Text).text = String(left)));
+  return { view, bar, mark, ...(block ? { block } : {}) };
 }

@@ -324,13 +324,35 @@ test('depth 8: fights pay a third less gold; XP is untouched', () => {
   assert.equal(run.gold, 10);
 });
 
-test('depth 9: every enemy, summons too, has 20% more Power; the hero is untouched', () => {
+test('depth 9: every enemy, summons too, starts each of your turns with 5 Block; you and earlier depths have none (D-163)', () => {
   const { units } = fought('Gathering', 9, 'fight', 7);
   const plain = fought('Gathering', 8, 'fight', 7).units;
-  for (const u of units.filter((x) => x.team === 'enemy')) assert.equal(u.stats.power, 12, u.id);
-  assert.equal(units.find((u) => u.id === HERO_ID)!.stats.power, plain.find((u) => u.id === HERO_ID)!.stats.power);
+  for (const u of units.filter((x) => x.team === 'enemy')) assert.equal(u.block, 5, u.id);
+  assert.ok(plain.every((u) => u.block === undefined && u.triggers.every((t) => t.do.every((e) => e.type !== 'block'))));
+  assert.equal(units.find((u) => u.id === HERO_ID)!.block, undefined);
+  assert.equal(units.find((u) => u.id === HERO_ID)!.stats.power, plain.find((u) => u.id === HERO_ID)!.stats.power, 'no more Power for them, or you');
   const call = kindOf(units, 'summoner')[0]!.skills.find((a) => a.effect?.type === 'summon')!.effect;
-  assert.ok(call?.type === 'summon' && call.unit.stats?.power === 12 && call.unit.hp === 80);
+  assert.ok(call?.type === 'summon' && call.unit.block === 5 && call.unit.hp === 80);
+  // Each of your taps meets 5 Block, every turn: a Punch's 20 is 15.
+  const b = staged(9, { goblin: [[6, 4]] });
+  const goblin = kindOf(b.units, 'goblin')[0]!;
+  const punch = () => legalChoices(b, hero(b)).find((c) => c.action.id === 'punch')!;
+  enemiesDecide(b);
+  resolveTurn(b, [punch()]);
+  assert.equal(goblin.hp, 80 - 15, 'the first turn too');
+  assert.equal(goblin.block, 5, 'a new 5 for the next turn, not 10');
+  resolveTurn(b, [punch()]);
+  assert.equal(goblin.hp, 80 - 30, 'and the next');
+  const before = staged(8, { goblin: [[6, 4]] });
+  resolveTurn(before, [legalChoices(before, hero(before)).find((c) => c.action.id === 'punch')!]);
+  assert.equal(kindOf(before.units, 'goblin')[0]!.hp, 80 - 20, 'depth 8: the whole 20');
+});
+
+test('a run saved with the old depth 9 (+20% enemy Power) keeps it', () => {
+  const old: FoeRule[] = [{ text: 'Depth 9: hits 20% harder.', power: 20 }];
+  const run = { act: { ...ACT_1, foes: old }, path: [0], rooms: [{ id: 0, type: 'fight', floor: 6 }] } as unknown as Run;
+  const units = createBrawl(FIGHTS.find((f) => f.name === 'Gathering')!, [], undefined, roomFoes(run)).units.filter((u) => u.team === 'enemy');
+  assert.ok(units.every((u) => u.stats.power === 12 && u.block === undefined));
 });
 
 test('depth 10: the boss brings a Summoner', () => {
@@ -370,7 +392,7 @@ test('an enemy\'s card names the rules that touch it: its own upgrade, the added
   assert.deepEqual(lines('archer 1'), ['Depth 5:', 'Depth 9:']);
   const elite = fought('Brutes', 10, 'elite', 5);
   const brute = elite.foes.filter((r) => foeFits(r, elite.units.find((u) => u.id === 'brute 1')!)).map((r) => r.text);
-  assert.deepEqual(brute, ["Depth 5: its stomp can't be interrupted; only a kick into something stops it.", 'Depth 9: hits 20% harder.']);
+  assert.deepEqual(brute, ["Depth 5: its stomp can't be interrupted; only a kick into something stops it.", 'Depth 9: starts each of your turns with 5 Block.']);
 });
 
 test('a run saved with the first depth rules keeps them: shields, unflinching elite hits, growing goblins', () => {

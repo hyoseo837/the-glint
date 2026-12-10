@@ -18,8 +18,6 @@ export interface TreeScene {
   look: (id: string) => NodeLook;
   /** Shown on big nodes once zoomed in. */
   name: (n: TreeNode) => string;
-  /** Each direction's spoke, in degrees clockwise from straight up: drawn as a faint coloured slice. */
-  angles: Record<string, number>;
 }
 
 export interface TreeView {
@@ -39,8 +37,6 @@ const BACKGROUND = 0x15151c;
 const GOLD = 0xffc94a;
 const RADIUS = { root: 16, major: 17, minor: 10 };
 const ZOOM = { max: 2.5, open: 1, labels: 0.55 };
-/** Half of each direction's slice of the ring, in degrees (a little under 30, so slices don't touch). */
-const SLICE = 27;
 /** A press that moves further than this (in pixels) is a drag, not a tap. */
 const DRAG_PX = 6;
 /** Taps this close to a node (in pixels) count as on it, however far out you've zoomed. */
@@ -51,13 +47,12 @@ const colorOf = (n: TreeNode) => (n.direction ? (COLORS[n.direction] ?? TRUNK_CO
 export function createTreeView(root: Container, renderer: Renderer, screen: () => { width: number; height: number }, on: { hover: (id: string | null) => void; select: (id: string | null) => void }): TreeView {
   const canvas = renderer.canvas;
   const world = new Container({ isRenderGroup: true });
-  const slices = new Graphics();
   const links = new Graphics();
   const lit = new Graphics();
   const dots = new Container();
   const rings = new Graphics();
   const labels = new Container();
-  world.addChild(slices, links, lit, dots, rings, labels);
+  world.addChild(links, lit, dots, rings, labels);
   root.addChild(world);
   let scene: TreeScene | null = null;
   let byId = new Map<string, TreeNode>();
@@ -173,27 +168,12 @@ export function createTreeView(root: Container, renderer: Renderer, screen: () =
   );
 
   /** Sprites, labels and dim links: once per tree. */
-  const build = (nodes: TreeNode[], layout: Map<string, Spot>, name: (n: TreeNode) => string, angles: Record<string, number>) => {
+  const build = (nodes: TreeNode[], layout: Map<string, Spot>, name: (n: TreeNode) => string) => {
     builtFor = nodes;
     byId = new Map(nodes.map((n) => [n.id, n]));
     for (const layer of [dots, labels]) layer.removeChildren().forEach((c) => c.destroy());
     const out = (n: TreeNode) => Math.hypot(layout.get(n.id)!.x, layout.get(n.id)!.y);
     reach = Math.max(...nodes.map(out)) + 60;
-    // ponytail: a faint slice of the ring per direction, from just inside its first nodes to just past its last; whether
-    // to keep them is a visual design question for later (open-questions.md).
-    slices.clear();
-    for (const [direction, deg] of Object.entries(angles)) {
-      const own = nodes.filter((n) => n.direction === direction).map(out);
-      if (!own.length) continue;
-      const [inner, outer] = [Math.min(...own) - 50, Math.max(...own) + 50];
-      const [a, b] = [((deg - SLICE - 90) * Math.PI) / 180, ((deg + SLICE - 90) * Math.PI) / 180];
-      slices
-        .moveTo(Math.cos(a) * inner, Math.sin(a) * inner)
-        .arc(0, 0, outer, a, b)
-        .arc(0, 0, inner, b, a, true)
-        .closePath()
-        .fill({ color: COLORS[direction] ?? TRUNK_COLOR, alpha: 0.07 });
-    }
     sprites.clear();
     names.clear();
     links.clear();
@@ -226,7 +206,7 @@ export function createTreeView(root: Container, renderer: Renderer, screen: () =
     draw(next) {
       scene = next;
       const { nodes, layout, look } = next;
-      if (nodes !== builtFor) build(nodes, layout, next.name, next.angles);
+      if (nodes !== builtFor) build(nodes, layout, next.name);
       // After a pick, only textures swap and the lit links (both ends picked) are redrawn, per color.
       const looks = new Map(nodes.map((n) => [n.id, look(n.id)]));
       const litBy = new Map<number, [Spot, Spot][]>();

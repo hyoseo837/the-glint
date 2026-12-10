@@ -1,7 +1,7 @@
 // Triggered effects: when something happens to a unit or because of it, something else follows. Builds are made of these.
 // Data on the unit. See docs/design/stats.md (Effect system).
 
-import { type Battle, type TickEvent, type Unit, breakShield } from './battle.ts';
+import { type Battle, type TickEvent, type Unit, absorb, gainBlock } from './battle.ts';
 import { type Hex, hexDistance, hexEquals, hexLine } from './hex.ts';
 import { hitDamage } from './stats.ts';
 
@@ -12,10 +12,11 @@ const MAX_MINES = 2;
 
 export interface Trigger {
   /**
-   * hit: per unit its attack hits. kill: per unit it kills, however. hurt: per hit it takes and survives. brace: it
-   * braces. move: it leaves a tile. turn: every turn. slam: a unit it knocked back hits something (D-125).
+   * hit: per unit its attack hits. kill: per unit it kills, however. hurt: per hit it takes and survives. block: it
+   * uses a skill that gives Block (Brace). move: it leaves a tile. turn: every turn. slam: a unit it knocked back hits
+   * something (D-125).
    */
-  on: 'hit' | 'kill' | 'hurt' | 'brace' | 'move' | 'turn' | 'slam';
+  on: 'hit' | 'kill' | 'hurt' | 'block' | 'move' | 'turn' | 'slam';
   /** Only for these actions (by id). */
   skills?: string[];
   /** Only if this also holds. pastCover: a rock (anything that stops arrows) lies between it and where it happened. */
@@ -24,7 +25,7 @@ export interface Trigger {
 }
 
 export type TriggerEffect =
-  | { type: 'momentum' | 'heal' | 'mana'; amount: number }
+  | { type: 'momentum' | 'heal' | 'mana' | 'block'; amount: number }
   /** Hurts every foe near where it happened. */
   | { type: 'blast'; powerPercent: number; radius: number }
   /** Hurts whoever attacked. */
@@ -45,6 +46,8 @@ export interface Struck {
   killed: boolean;
   /** A shield pip took it. */
   blocked?: boolean;
+  /** Damage Block soaked; `damage` is only what reached HP (D-157). */
+  absorbed?: number;
 }
 
 /**
@@ -55,11 +58,9 @@ export function strike(battle: Battle, by: Unit, kind: StrikeKind, victims: Unit
   const lit: Hex[] = [];
   const hits = victims.map((v): Struck => {
     if (takeMark(v)) lit.push({ ...v.pos });
-    const blocked = breakShield(v);
-    const dealt = blocked ? 0 : Math.min(v.hp, damage(v));
-    v.hp -= dealt;
+    const { damage: dealt, ...soaked } = absorb(v, damage(v));
     if (v.hp === 0) battle.units.splice(battle.units.indexOf(v), 1);
-    return { unitId: v.id, pos: { ...v.pos }, damage: dealt, killed: v.hp === 0, ...(blocked ? { blocked } : {}) };
+    return { unitId: v.id, pos: { ...v.pos }, damage: dealt, killed: v.hp === 0, ...soaked };
   });
   out.push({ type: 'strike', unitId: by.id, kind, tiles, hits, ...(pos ? { pos: { ...pos } } : {}) });
   for (const h of hits) if (h.killed) fire(battle, by, 'kill', { pos: h.pos }, out);
@@ -124,6 +125,7 @@ export function fire(battle: Battle, unit: Unit, on: Trigger['on'], at: { skill?
         if (!rage) unit.statuses.push((rage = { id: 'rage', ticks: 999, potency: 0, appliedTick: battle.tick }));
         rage.potency = Math.min(e.max, rage.potency + e.percent);
       } else if (e.type === 'progress') (battle.progress ??= {})[e.node] = (battle.progress[e.node] ?? 0) + 1;
+      else if (e.type === 'block') gainBlock(unit, e.amount, out);
       else if (e.type === 'mana') unit.mana = Math.min(unit.stats.maxMana, unit.mana + e.amount);
       else if (e.type === 'momentum') unit.momentum = Math.min(MAX_MOMENTUM, unit.momentum + e.amount);
       else {

@@ -24,6 +24,8 @@ const STYLE = {
   triumph: { fill: 0xffe06a, size: 0.65 },
   quiet: { fill: 0xd0d0d0, size: 0.4 },
   heal: { fill: 0x5ad17a, size: 0.5 },
+  /** Block gained and Block soaking a hit: silver, like the icon. */
+  block: { fill: 0xdfe7f2, size: 0.5 },
 } as const;
 
 /** `stackOn`: the tile whose pile of popups it joins, when not its own (a pushed unit's: where it lands). */
@@ -45,9 +47,11 @@ function popupsFor(event: TickEvent, actorPos: Hex | undefined): Popup[] {
   if (event.type === 'shove') return [];
   if (event.type === 'summon') return [['called!', event.pos, 'status']];
   if (event.type === 'heal') return [[`+${event.amount}`, event.pos, 'heal']];
+  if (event.type === 'block') return [[`+${event.amount} Block`, event.pos, 'block']];
   if (event.type === 'strike') {
     return event.hits.flatMap((h, i): Popup[] => [
-      h.blocked ? ['shield!', h.pos, 'status'] : [STRIKE_TEXT[event.kind].replace('#', String(h.damage)), h.pos, 'damage'],
+      ...(h.blocked ? [['shield!', h.pos, 'status'] as Popup] : h.damage || !h.absorbed ? [[STRIKE_TEXT[event.kind].replace('#', String(h.damage)), h.pos, 'damage'] as Popup] : []),
+      ...(h.absorbed ? [[`-${h.absorbed}`, h.pos, 'block'] as Popup] : []),
       ...(h.killed ? [['KO', h.pos, 'status'] as Popup] : []),
       ...(i === 0 && !h.killed ? (event.statuses ?? []).map((s): Popup => [STATUS_TEXT[s], h.pos, 'status']) : []),
     ]);
@@ -58,7 +62,10 @@ function popupsFor(event: TickEvent, actorPos: Hex | undefined): Popup[] {
     // Text goes where the hit landed: a knocked-back unit slides out from under it (D-107). It stacks with what
     // happens where the unit lands, so the collision's numbers go above it instead of on top of it.
     const at = h.pos;
-    const out: Popup[] = [h.blocked ? ['shield!', at, 'status', h.knockedTo ?? undefined] : [h.crit ? `-${h.damage} crit!` : `-${h.damage}`, at, 'damage', h.knockedTo ?? undefined]];
+    const out: Popup[] = [];
+    if (h.blocked) out.push(['shield!', at, 'status', h.knockedTo ?? undefined]);
+    else if (h.damage || !h.absorbed) out.push([h.crit ? `-${h.damage} crit!` : `-${h.damage}`, at, 'damage', h.knockedTo ?? undefined]);
+    if (h.absorbed) out.push([h.crit ? `-${h.absorbed} crit!` : `-${h.absorbed}`, at, 'block', h.knockedTo ?? undefined]);
     if (h.killed) out.push(['KO', at, 'status']);
     if (h.interrupted) out.push(['interrupted!', at, 'triumph']);
     for (const s of h.statuses) out.push([STATUS_TEXT[s], at, 'status']);
