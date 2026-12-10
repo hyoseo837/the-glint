@@ -23,10 +23,9 @@ Skills grow only through the tree and augments: there is no upgrade room (D-128)
 - **Length (target):** 3 acts × ~30 minutes ≈ 1.5 hours per full run, with ~10 rooms per act. This is an estimate to revisit once real fight lengths are known.
 - **Save and resume anywhere,** including mid-fight: built (browser storage, saved every turn and every room).
 
-## Run map (built: first slice)
+## Run map (built)
 
-- **One act** for now: 9 floors + the boss, so a route visits 10 rooms. More acts later reuse the same generator.
-- **Three acts: approved, not built** (D-153, D-169). Each act has its own map of about 10 rooms and its own boss fight; beating act 3's boss wins the run, a death anywhere ends it. Beating the act 1 or act 2 boss pays like a big elite (XP, gold, an item drop), then an act screen ("Act 1 cleared! Act 2", one button on). HP is healed to full at each new act; gold, equipment, potions, level, XP and augments carry over; the map is new. The map's top line and the run menu name the act. Stand-ins: acts 2-3 reuse act 1's fights, boss and floor ramp, with plain names ("Act 2"). Depth rules apply in every act. Every room of every act pays the depth's room value.
+- **Three acts** (D-153, D-169, D-170): each act has its own map of 9 floors + the boss (a route visits 10 rooms) and its own boss fight; beating act 3's boss wins the run, a death anywhere ends it. Beating the act 1 or act 2 boss pays like an elite (XP, gold, an item drop, any augment picks), then an act screen ("Act 1 cleared! Act 2", one button on). Elite-only augments don't trigger on bosses. HP is healed to full at each new act; gold, equipment, potions, level, XP and augments carry over; the map is new. The map's top line, the run menu and the loss line name the act. Stand-ins: acts 2-3 reuse act 1's fights, boss, floor ramp and rewards, with plain names ("Act 2"). Each act has a reward multiplier for its XP and gold (1 for now). Depth rules apply in every act. Every room of every act pays the depth's room value. With `?dev`, Test tools can skip to the next act.
 - **Each act has its own theme and its own enemies** (D-149, like Slay the Spire): content phase, not built.
 - **Generation:** 4 routes climb from random columns of a 5-wide grid, each floor moving to the same column or a neighbor, never crossing another route. Routes that land on the same room merge. At least two starting rooms. Seeded, so a map can be reproduced.
 - **Room types so far:** fight, elite, heal, shop, boss.
@@ -35,7 +34,7 @@ Skills grow only through the tree and augments: there is no upgrade room (D-128)
   - Fight rooms draw normal fights, elite rooms elite ones, the boss room a boss fight (each fight is tagged with its tier; list in `battle-ui.md` → Fights). Each pool is shuffled once per map and dealt out by position, so a route rarely meets the same fight twice in a row.
   - **Normal fights ramp up by floor** (D-106): each has a range of floors it can be met on. Floors 1–3: three enemies; floors 3–6: five; then four with a brute, six, and seven or eight near the boss. The curve follows the level-ups (about floors 2, 5 and 9). The same for every run and character; enemies never scale with the character (D-089). **Elites ramp by floor too** (D-109): five or six tough enemies (Brutes, Flail gang) on floors 3–6, the ten-enemy elites (Horde, Surrounded) from floors 6 and 7. Picking an elite route early stays a real risk. The boss is unchanged. **Elite rooms show which elite they hold** (D-124): its name under the room on the map, and a one-line hint on hover (touch: hold), so equipment and augment picks can be planned around it. Normal fights stay unlabelled.
 - **HP carries over** between fights. A heal room restores 30% of max HP (rounded up).
-- **A death ends the run.** It's won when the boss is beaten. Either way, back to the lobby.
+- **A death ends the run.** It's won when act 3's boss is beaten. Either way, back to the lobby.
 - **Before a run:** spend meta points on the character's tree in the lobby, and choose the loadout: the free attack and up to 4 skills (`progression.md`, D-127). The tree stays as it is until the run is over. A run can be abandoned from the lobby; it pays for the rooms you got through.
 - **Meta points:** when a run ends, every room fought in pays the depth's room value, win or lose, the one you fell in too; a win adds the depth's win bonus, and the first win at a depth its first-clear bonus; abandoning pays only the rooms you got through (table in Difficulty → Rewards; D-098, D-102, D-104, D-144). The run's last line shows the total and its parts.
 - **No easing:** a character's first run has the same fights as any other (D-104). Losses pay, so every run grows the tree.
@@ -105,7 +104,7 @@ Boons that last only for the current run, like Slay the Spire's energy and HP re
 
 - **Levels** (like League of Legends) stay, as the source of augments: each run starts at level 0, fights give XP, and **each level-up is an augment pick** (D-128). Stats come from equipment and potions, not levels.
 - **Built:**
-  - Winning a fight pays XP and gold: fight 10 XP / 15 gold, elite 40 XP / 35 gold. The boss ends the run and pays nothing. A lost fight pays nothing.
+  - Winning a fight pays XP and gold: fight 10 XP / 15 gold, elite 40 XP / 35 gold. Act 1 and 2 bosses pay like an elite; the last boss ends the run and pays nothing. A lost fight pays nothing.
   - Level 1 needs 30 XP, then 50 more (level 2 at 80), then 70 more, ... (+20 each); leftover XP carries over (D-138).
   - The run map shows an XP bar: "Next augment: 12/30 XP".
   - Numbers are knobs in `src/content/acts.ts` (rewards) and `src/content/growth.ts` (XP curve, augments, potions).

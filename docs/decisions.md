@@ -186,3 +186,4 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 - D-086 · 2026-12-08 · Where augments come from · Superseded by D-138
 - D-093 · 2026-12-08 · Previews don't say who dies · Superseded by D-094
 - D-100 · 2026-12-09 · First runs: a tutorial, then a ramp per trunk node · Superseded by D-104
+- D-170 · 2026-12-10 · Three acts built: how they work · Active

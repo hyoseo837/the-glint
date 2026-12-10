@@ -317,7 +317,7 @@ test('depth 7: a Sentry joins normal fights from floor 4, not before, not elites
 
 test('depth 8: fights pay a third less gold; XP is untouched', () => {
   assert.deepEqual(depthAct(7).rewards, ACT_1.rewards);
-  assert.deepEqual(depthAct(8).rewards, { fight: { xp: 10, gold: 10 }, elite: { xp: 40, gold: 23 }, boss: { xp: 0, gold: 0 } });
+  assert.deepEqual(depthAct(8).rewards, { fight: { xp: 10, gold: 10 }, elite: { xp: 40, gold: 23 }, boss: { xp: 40, gold: 23 } });
   const run = newRun(depthAct(8), GROWTH, 1, { ...BASE_STATS, maxHp: 100 }, [], {}, [], 8);
   enterRoom(run, run.rooms.find((r) => r.floor === 0)!.id);
   finishFight(run, 100);

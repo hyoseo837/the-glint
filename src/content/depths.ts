@@ -4,7 +4,7 @@
 
 import type { ActConfig, FoeRule } from '../logic/run.ts';
 import type { DepthPoints } from '../logic/tree.ts';
-import { ACT_1 } from './acts.ts';
+import { ACT_1, ACTS } from './acts.ts';
 
 export interface Depth {
   /** The rule it adds, in plain words; none at depth 1. */
@@ -62,8 +62,11 @@ export const DEPTHS: Depth[] = [
   { adds: 'The boss brings a Summoner.', apply: foes({ text: 'Depth 10: came with the boss.', tiers: ['boss'], add: 'summoner', near: 6 }), points: { room: 4, win: 20, first: 40 } },
 ];
 
-/** The act at depth `n` (1-based): every rule up to it, applied in order. */
-export const depthAct = (n: number): ActConfig => DEPTHS.slice(0, n).reduce((act, d) => d.apply?.(act) ?? act, ACT_1);
+/** An act (act 1 if unset) at depth `n` (1-based): every rule up to it, applied in order. */
+export const depthAct = (n: number, base: ActConfig = ACT_1): ActConfig => DEPTHS.slice(0, n).reduce((act, d) => d.apply?.(act) ?? act, base);
+
+/** A run's acts at depth `n`: the rules apply in every one. */
+export const depthActs = (n: number): ActConfig[] => ACTS.map((act) => depthAct(n, act));
 
 /** Everything depth `n` adds, earlier depths' rules included. */
 export function depthRules(n: number): string[] {

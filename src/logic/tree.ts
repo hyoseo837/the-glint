@@ -138,7 +138,7 @@ export function investment(tree: Tree, c: Character): Record<string, number> {
  * any first run buys Kick (D-104). Abandoning pays only the rooms left alive. `runPay` prices them by depth.
  */
 export function runPoints(run: Run, abandoned = false): number {
-  return Math.max(0, run.path.length - (abandoned && run.state === 'fight' ? 1 : 0));
+  return Math.max(0, run.roomsBefore + run.path.length - (abandoned && run.state === 'fight' ? 1 : 0));
 }
 
 /** What a depth pays (D-144): points per room, win or lose, a bonus for a win, and one more for the first win there. */

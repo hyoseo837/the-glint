@@ -32,7 +32,7 @@ export interface MenuState {
   depths: { note: string; locked: boolean }[];
   onDepth: (n: number) => void;
   /** Test tools, behind ?dev in the address. */
-  dev: { onDepths: () => void; onReset: () => void; onPoints: () => void; onStress: () => void } | null;
+  dev: { onSkipAct: (() => void) | null; onDepths: () => void; onReset: () => void; onPoints: () => void; onStress: () => void } | null;
 }
 
 export interface Option {
@@ -141,7 +141,7 @@ export function drawMenu(root: HTMLElement, s: MenuState): void {
       Object.assign(row(s.depths.map((d, i) => ({ name: `Depth ${i + 1}`, note: d.note, disabled: d.locked, pressed: s.depth.n === i + 1, onClick: () => s.onDepth(i + 1) }))), { className: 'row depths' }),
       rules,
       make('p', s.depth.pays),
-      button({ name: 'Start a run', note: 'one act: fights, elites, shops and rests, then the boss', className: 'big', onClick: s.onStartRun }),
+      button({ name: 'Start a run', note: 'three acts: fights, elites, shops and rests, each ending in a boss', className: 'big', onClick: s.onStartRun }),
       row([{ name: 'Tree', note: 'spend points on nodes: your character', onClick: s.onTree }]),
     );
     if (s.loadout) {
@@ -159,7 +159,7 @@ export function drawMenu(root: HTMLElement, s: MenuState): void {
   for (const text of [
     'Before a run, choose your loadout: the skills you bring (4 at most) and your attack. Upgrades of a skill left at home do nothing until you bring it.',
     'Your character is a tree. Every run pays meta points: one per room you fight in, win or lose, even the one you fall in. Spend them on nodes next to ones you have: the first few are free. Picks are permanent once a run starts with them; until then you can take them back.',
-    'A run: climb the map to the boss. HP carries over between rooms; rests heal, shops sell potions and equipment, elites drop equipment, elites are tougher. Winning fights earns XP and gold; elites give the most. Every level-up is an augment: a boon for the engine of your run (slots, healing, gold, resources) until it ends. The bar on the map shows how close the next one is.',
+    'A run: three acts, each a map to climb to its boss. A beaten boss pays like an elite, and the next act starts with you healed to full; the third wins the run. HP carries over between rooms; rests heal, shops sell potions and equipment, elites drop equipment, elites are tougher. Winning fights earns XP and gold; elites give the most. Every level-up is an augment: a boon for the engine of your run (slots, healing, gold, resources) until it ends. The bar on the map shows how close the next one is.',
     'One tap is one turn: you act, then every enemy does. Nothing moves until you tap.',
     'Blue tiles: step. Orange: attack. Once your tree has them: green tiles dash, for 2 Momentum, and tapping yourself braces.',
     'With a second attack brought, pick the attack at the bottom left (or press its number). Out of its reach, another one is used if it can be.',
@@ -176,6 +176,7 @@ export function drawMenu(root: HTMLElement, s: MenuState): void {
   if (s.dev) {
     const dev = fold('Test tools', false);
     dev.append(row([
+      { name: 'Skip to the next act', note: 'during a run, before its last act', disabled: !s.dev.onSkipAct, onClick: () => s.dev!.onSkipAct?.() },
       { name: 'Open all depths', note: 'every depth can be picked', onClick: s.dev.onDepths },
       { name: 'Reset the character', note: 'a fresh tree with 20 points', onClick: s.dev.onReset },
       { name: '+20 points', note: 'for the current character, keeping its tree', onClick: s.dev.onPoints },

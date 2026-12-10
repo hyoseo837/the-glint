@@ -7,11 +7,11 @@
 
 import { type Battle, type Unit, battleResult } from '../../../src/logic/battle.ts';
 import { AUGMENT_BUILDS, BUILDS, FIGHTS, HERO_ID, HERO_STATS, PUNCH_BUILD, RETIRED_BUILDS, brought, createBrawl, defaultLoadout, isActive } from '../../../src/content/brawl.ts';
-import { depthAct } from '../../../src/content/depths.ts';
+import { depthActs } from '../../../src/content/depths.ts';
 import { TREE, TRUNK } from '../../../src/content/tree.ts';
 import { heroFrom, investment, runPoints } from '../../../src/logic/tree.ts';
 import { GROWTH } from '../../../src/content/growth.ts';
-import { buyItem, buyPotion, priceOf, startMomentum, currentRoom, enterRoom, finishFight, heroStats, leaveShop, newRun, nextRooms, pickAugment, roomFoes, takeDrop } from '../../../src/logic/run.ts';
+import { buyItem, buyPotion, priceOf, startMomentum, currentRoom, enterRoom, finishFight, heroStats, leaveShop, newRun, nextAct, nextRooms, pickAugment, roomFoes, takeDrop } from '../../../src/logic/run.ts';
 import { hexDistance } from '../../../src/logic/hex.ts';
 import { type Rng, createRng, pick } from '../../../src/logic/random.ts';
 import { type Choice, enemiesDecide, legalChoices, resolveTurn } from '../../../src/logic/turn.ts';
@@ -106,16 +106,18 @@ function treeHero(set: string): { stats: typeof HERO_STATS; builds: string[]; in
   return { stats, builds: [...brought(owned, attack, loadout), ...ids.filter((id) => !TREE.has(id))], invested: investment(TREE, c) };
 }
 
-/** One whole run of act 1 at a depth: the run at its end, its turns, and where it was lost. */
+/** One whole run (every act) at a depth: the run at its end, its turns, and where it was lost. */
 function playRun(hero: ReturnType<typeof treeHero>, picks: typeof ALL, seed: number, name: string, depth = 1) {
   const rng = createRng(seed * 7919 + 1);
   let turns = 0;
   let died: string | undefined;
-  const run = newRun(depthAct(depth), GROWTH, seed + 1, hero.stats, picks.map((b) => b.id), hero.invested, [], depth);
+  const [act, ...ahead] = depthActs(depth);
+  const run = newRun(act!, GROWTH, seed + 1, hero.stats, picks.map((b) => b.id), hero.invested, [], depth, ahead);
   while (run.state !== 'won' && run.state !== 'lost') {
     if (run.state === 'augment') pickAugment(run, Math.floor(rng() * run.augmentOffer.length));
     // Placeholder items are all about the same size: always wear the drop.
     else if (run.state === 'loot') takeDrop(run, true);
+    else if (run.state === 'act') nextAct(run);
     else if (run.state === 'shop') {
       // An item for an empty slot first, then potions.
       for (const i of run.growth.items ?? []) if (run.stock.includes(i.id) && !run.equipment[i.slot] && run.gold >= priceOf(run, i.price)) buyItem(run, i.id);
@@ -171,7 +173,7 @@ function campaign(players: number, route: string[], name: string): void {
   console.log(`${route.join('+')}, ${name}: ${cost} points in all · trunk done after run ${median(at.trunk)} · first new skill after run ${median(at.big)} · route done after run ${median(at.route)}`);
 }
 
-/** Whole runs of act 1 with the real map, rewards, level-ups and shop: `run [runs] [trees] [bots]`. */
+/** Whole runs with the real map, rewards, level-ups and shop: `run [runs] [trees] [bots]`. */
 function runs(n: number, tree: string, bots: string[], depth: number): void {
   const hero = treeHero(tree);
   const picks = ALL.filter((b) => hero.builds.includes(b.id));
@@ -187,9 +189,9 @@ function runs(n: number, tree: string, bots: string[], depth: number): void {
       gear += Object.keys(run.equipment).length;
       if (run.state === 'won') (won++, (wonAugments += run.augments.length));
       levels += run.level;
-      reached.push(run.path.length);
+      reached.push(run.roomsBefore + run.path.length);
     }
-    console.log(`${tree}, ${name.padEnd(8)}${depth > 1 ? ` depth ${depth}` : ''} won ${Math.round((won / n) * 100)}% of runs · ${Math.round(turns / n)} turns a run · level ${(levels / n).toFixed(1)} · ${(augments / n).toFixed(1)} augments a run${won ? ` (${(wonAugments / won).toFixed(1)} in won runs)` : ''} · ${(gear / n).toFixed(1)} of 3 gear slots filled · usually reaches room ${reached.sort((a, b) => a - b)[Math.floor(n / 2)]} of 10 · lost to ${JSON.stringify(died)}`);
+    console.log(`${tree}, ${name.padEnd(8)}${depth > 1 ? ` depth ${depth}` : ''} won ${Math.round((won / n) * 100)}% of runs · ${Math.round(turns / n)} turns a run · level ${(levels / n).toFixed(1)} · ${(augments / n).toFixed(1)} augments a run${won ? ` (${(wonAugments / won).toFixed(1)} in won runs)` : ''} · ${(gear / n).toFixed(1)} of 3 gear slots filled · usually reaches room ${reached.sort((a, b) => a - b)[Math.floor(n / 2)]} of ${depthActs(depth).reduce((sum, a) => sum + a.floors + 1, 0)} · lost to ${JSON.stringify(died)}`);
   }
 }
 

@@ -19,8 +19,8 @@ The user decides when a phase ends. Phases don't overlap, with one exception: th
 
 ### Systems phase list (the user can change it)
 
-Built: the brawl, the run (one act), the meta tree, loadout, mastery, equipment, augments, depths, Block, saving.
-Left: acts 2-3; character slots; back attacks as their own bonus (crits from statuses only); any statuses and obstacles a direction will need (Vulnerable, created obstacles); enemy resistances if kept; event rooms (or the user drops them).
+Built: the brawl, the run (three acts), the meta tree, loadout, mastery, equipment, augments, depths, Block, saving.
+Left: character slots; back attacks as their own bonus (crits from statuses only); any statuses and obstacles a direction will need (Vulnerable, created obstacles); enemy resistances if kept; event rooms (or the user drops them).
 Not in this phase: co-op (postponed).
 
 ### What each phase does and doesn't do

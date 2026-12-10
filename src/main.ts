@@ -2,7 +2,7 @@
 
 import { Application, Container } from 'pixi.js';
 import { ACT_1 } from './content/acts.ts';
-import { DEPTHS, depthAct, depthRules } from './content/depths.ts';
+import { DEPTHS, depthActs, depthRules } from './content/depths.ts';
 import { BUILDS, type Build, FIGHTS, type Fight, HERO_ID, HERO_STATS, AUGMENT_BUILDS, ATTACK_TEXT, MASTERY_BUILDS, PUNCH_BUILD, RETIRED_BUILDS, SLOTS, attackLines, brought, createBrawl, defaultLoadout, isActive, masteredId, masteredSkills, patchSkills, placeCard, titleCase, trackerId } from './content/brawl.ts';
 import { GROWTH } from './content/growth.ts';
 import { NODES, TREE } from './content/tree.ts';
@@ -12,7 +12,7 @@ import { type Battle, type Obstacle, type Team, type TickEvent, type Unit, battl
 import { xpToNext } from './logic/growth.ts';
 import { type Hex, hexDistance } from './logic/hex.ts';
 import { hexKey } from './logic/path.ts';
-import { type FoeRule, type Run, buyItem, priceOf, startMomentum, buyPotion, currentRoom, enterRoom, finishFight, heroStats, leaveShop, newRun, nextPick, nextRooms, pickAugment, roomFoes, statsIfWorn, takeDrop } from './logic/run.ts';
+import { type FoeRule, type Run, actName, nextAct, buyItem, priceOf, startMomentum, buyPotion, currentRoom, enterRoom, finishFight, heroStats, leaveShop, newRun, nextPick, nextRooms, pickAugment, roomFoes, statsIfWorn, takeDrop } from './logic/run.ts';
 import { type Character, type Tree, type TreeNode, canPick, canRefund, clearDepth, heroFrom, investment, isPicked, isReachable, lockPicks, makeTree, newCharacter, openDepth, pick, refund, runPay } from './logic/tree.ts';
 import { MAX_MOMENTUM } from './logic/triggers.ts';
 import { type Choice, type Outcome, WAIT, choiceTile, endTurn, enemiesDecide, legalChoices, preview, startChoices } from './logic/turn.ts';
@@ -45,7 +45,7 @@ const BOOM_FIRST_MS = 90;
 const SAVE_KEY = 'glint';
 const SEEN_KEY = 'glint-brawl-seen';
 /** Version 5 runs came from the power picker: they get the old basics (Kick, Dash, Brace, Unleash), which everyone had then. */
-const SAVE_VERSION = 12;
+const SAVE_VERSION = 13;
 /** The characters: each one a tree and its points, apart from the run save. */
 const CHARACTERS_KEY = 'glint-characters';
 const CHARACTERS_VERSION = 5;
@@ -246,11 +246,16 @@ function load(): void {
     if (data?.v >= 5 && data.v <= 8 && data.run) Object.assign(data.run, { equipment: {}, drop: null });
     // Runs from before augments became the engine and the run (D-138): today's augments and XP curve; augments already picked stay.
     if (data?.v >= 5 && data.v <= 9 && data.run) Object.assign(data.run, { growth: GROWTH, spare: data.run.spare ?? [] });
-    else if (data?.v !== SAVE_VERSION && data?.v !== 11 && data?.v !== 10) return;
+    else if (!(data?.v >= 10 && data.v <= SAVE_VERSION)) return;
     // Runs from before depths (D-144): depth 1, today's game (a saved act without `shopItems` sells 2).
     if (data.v < 11 && data.run) data.run.depth = 1;
     // Fights from before Block (D-157): the hero's Brace gains Block now, instead of halving damage.
     if (data.v < 12) for (const u of data.fight?.battle?.units ?? []) for (const a of u.skills) if (a.effect?.type === 'brace') a.effect = { type: 'block', powerPercent: 200, pattern: [{ q: 0, r: 0 }] };
+    // Runs from before three acts (D-153): in act 1, with acts 2-3 ahead and a boss that pays like an elite.
+    if (data.v < 13 && data.run) {
+      const r = data.run as Run;
+      Object.assign(r, { actNo: 1, roomsBefore: 0, ahead: depthActs(r.depth).slice(1), act: { ...r.act, rewards: { ...r.act.rewards, boss: r.act.rewards.elite } } });
+    }
     run = data.run;
     const fight = FIGHTS.find((f) => f.name === data.fight?.name);
     if (!fight) return;
@@ -321,7 +326,7 @@ function endFight(): void {
     // What it actually paid, augments included (D-138).
     const healed = run.hp - hero.hp;
     note = won ? `Won ${fight.name}: +${run.gold - gold} gold, +${totalXp(run) - xp} XP${healed > 0 ? `, healed ${healed}` : ''}${run.level > level ? ', level up: a new augment!' : ''}` : '';
-    if (state === 'lost') result = `Run over on floor ${currentRoom(run)!.floor + 1}: ${fight.name} beat you. ${payOut(run)}. ${blame}`;
+    if (state === 'lost') result = `Run over in ${actName(run.act)} on floor ${currentRoom(run)!.floor + 1}: ${fight.name} beat you. ${payOut(run)}. ${blame}`;
     if (state === 'won') result = `Run cleared at depth ${run.depth}! The boss fell with ${run.hp} HP left in you. ${payOut(run)}.`;
     if (state === 'lost' || state === 'won') run = null;
   } else result = won ? `You won ${fight.name} in ${battle.tick} turns, with ${hero.hp} HP left` : `${fight.name} beat you on turn ${battle.tick}. ${blame}`;
@@ -622,7 +627,7 @@ function renderMap(): void {
   const potions = r.potions.map((a) => `${a.potion.name} (${a.fightsLeft})`);
   // The room key goes last: on a narrow screen it's the part that can be cut off.
   const augments = r.augments.length ? [`Augments: ${r.augments.map((a) => a.name).join(', ')}`] : [];
-  el('info').textContent = [`Depth ${r.depth}`, note, `Level ${r.level + 1}`, `${r.gold} gold`, ...potions, ...augments, note ? '' : 'Rooms: F fight, E elite, H rest, S shop, B boss'].filter(Boolean).join(' · ');
+  el('info').textContent = [`Depth ${r.depth}`, actName(r.act), note, `Level ${r.level + 1}`, `${r.gold} gold`, ...potions, ...augments, note ? '' : 'Rooms: F fight, E elite, H rest, S shop, B boss'].filter(Boolean).join(' · ');
   el('coach').hidden = true;
 }
 
@@ -803,14 +808,21 @@ function show(): void {
         note: `${a.direction ?? 'Any build'} · ${a.text}`,
         onClick: () => betweenFights(() => pickAugment(r, i)),
       })));
+  } else if (r?.state === 'act') {
+    const next = actName(r.ahead[0]!);
+    const held = r.augments.length ? [`You have: ${r.augments.map((a) => a.name).join(', ')}.`] : [];
+    drawChoice(el('menu'), `${actName(r.act)} cleared! ${next}`, [...(note ? [note] : []), 'A new map waits, and you are healed to full. Gold, equipment, potions, level, XP and augments come with you.', `Level ${r.level + 1} · ${r.gold} gold`, ...held],
+      [{ name: `Enter ${next}`, note: '', onClick: () => betweenFights(() => { nextAct(r); note = ''; }) }],
+      undefined,
+      drawGear(r.equipment));
   } else if (r?.state === 'loot') {
-    // The elite's drop, compared with what's worn in its slot (D-128).
+    // The drop (an elite's or a boss's), compared with what's worn in its slot (D-128).
     const item = r.drop!;
     const worn = r.equipment[item.slot];
     const shown = document.createElement('div');
     shown.className = 'drop';
     shown.append(itemCard(item), Object.assign(document.createElement('span'), { textContent: `→ ${titleCase(item.slot)}` }), drawGear(r.equipment, item.slot));
-    drawChoice(el('menu'), `The elite dropped: ${item.name}`, [worn ? `It goes on your ${item.slot}, where you wear ${worn.name}. Equipment lasts until the run ends.` : `Your ${item.slot} slot is empty. Equipment lasts until the run ends.`],
+    drawChoice(el('menu'), `${currentRoom(r)!.type === 'boss' ? 'The boss' : 'The elite'} dropped: ${item.name}`, [worn ? `It goes on your ${item.slot}, where you wear ${worn.name}. Equipment lasts until the run ends.` : `Your ${item.slot} slot is empty. Equipment lasts until the run ends.`],
       worn
         ? [
             { name: 'Wear it', note: compareText(heroStats(r), statsIfWorn(r, item)), onClick: () => betweenFights(() => takeDrop(r, true)) },
@@ -1055,7 +1067,7 @@ function openMenu(): void {
   drawMenu(el('menu'), {
     newcomer: !recall(SEEN_KEY) && !r && !session,
     result,
-    run: r && `Floor ${(currentRoom(r)?.floor ?? 0) + 1} of ${r.act.floors + 1}`,
+    run: r && `${actName(r.act)}, floor ${(currentRoom(r)?.floor ?? 0) + 1} of ${r.act.floors + 1}`,
     practice: !r && session ? session.fight.name : null,
     character: `Character 1 · ${c.points} point${c.points === 1 ? '' : 's'} · ${c.picked.length} node${c.picked.length === 1 ? '' : 's'}`,
     loadout: loadoutMenu(c, !!r),
@@ -1080,7 +1092,8 @@ function openMenu(): void {
       const { stats } = heroFrom(TREE, c, HERO_STATS);
       // Skills left at home: what a Spare Hand augment can bring along (D-138).
       const home = owned(c).filter((b) => isActive(b) && !bringing(c).includes(b.id)).map((b) => ({ id: b.id, name: b.name }));
-      run = newRun(depthAct(depth), GROWTH, Date.now() >>> 0, stats, bringing(c), investment(TREE, c), home, depth);
+      const [act, ...ahead] = depthActs(depth);
+      run = newRun(act!, GROWTH, Date.now() >>> 0, stats, bringing(c), investment(TREE, c), home, depth, ahead);
       session = null;
       result = null;
       note = '';
@@ -1107,6 +1120,16 @@ function openMenu(): void {
     },
     dev: DEV
       ? {
+          onSkipAct: r?.ahead.length
+            ? () => {
+                // Whatever was going on is dropped: straight to the act screen.
+                Object.assign(r, { state: 'act', drop: null, stock: [], augmentOffer: [] });
+                session = null;
+                note = '';
+                save();
+                closeMenu();
+              }
+            : null,
           onDepths: () => {
             c.cleared = Math.max(c.cleared, DEPTHS.length - 1);
             saveCharacters();

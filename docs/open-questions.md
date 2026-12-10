@@ -5,15 +5,13 @@ When one is answered, update the relevant design doc, record it in the decision 
 ## Next topics
 
 **Where things stand (2026-12-10):**
-- **Released:** v0.3.0 on https://glint.hyoseo.dev (`stable` = `main` = tag `v0.3.0`, D-139). **On `feature/depths`:** all ten depths (D-144, D-154, D-160), End Turn (D-158), attack natures (D-159) and Block (D-163, D-166) built and pushed; nothing in progress. Depths and acts are released together as v0.4.0 (D-153).
-- **The game:** the Momentum brawl (D-092) inside a one-act run (`design/run.md`), with the meta tree, the loadout, node mastery, equipment and augments as the run's engine (`design/progression.md`, D-138). Results only on request (D-094). Placeholder content throughout.
-- **Not built:** acts 2-3, the tree's real content, real augments and items, character slots, real bosses; event rooms are postponed near the end *(idea)*; no upgrade room (D-128).
+- **Released:** v0.3.0 on https://glint.hyoseo.dev (`stable` = `main` = tag `v0.3.0`, D-139). **On `feature/acts`** (branched from `feature/depths`): all ten depths (D-144, D-154, D-160), End Turn (D-158), attack natures (D-159), Block (D-163, D-166) and three acts (D-170) built and pushed; nothing in progress. Depths and acts are released together as v0.4.0 (D-153).
+- **The game:** the Momentum brawl (D-092) inside a three-act run (`design/run.md`), with the meta tree, the loadout, node mastery, equipment and augments as the run's engine (`design/progression.md`, D-138). Results only on request (D-094). Placeholder content throughout.
+- **Not built:** acts 2-3's own content, the tree's real content, real augments and items, character slots, real bosses; event rooms are postponed near the end *(idea)*; no upgrade room (D-128).
 - **How we work:** phases and milestones (`process.md`; now the systems phase), in manager mode (`workflow.md`) (D-165, D-167 to D-169).
 - **Direction:** the pillars in `design/overview.md`; references Hades, Slay the Spire, Path of Exile (D-095); desktop browser with a mouse, touch kept working (D-094); folklore bosses (D-065); art postponed (D-066).
 
-**Next milestone: the rest of v0.4.0** (plan, approve once, build through, one report):
-- **Acts 2-3**, systems only (D-153, D-169; `design/run.md` → Run map → Three acts; implementer notes in `plans/acts.md`): on `feature/acts`, branched from `feature/depths`. Acts 2-3 reuse act 1's fights.
-- Then the user playtests; depths and acts are released together as v0.4.0.
+**Next:** the user playtests `feature/acts`; if it holds up, depths and acts are released together as v0.4.0.
 
 **After v0.4.0: the Rogue direction** (D-148), the content slice (`process.md`). Plan first.
 

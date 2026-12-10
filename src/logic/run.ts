@@ -11,6 +11,10 @@ const isFight = (type: RoomType): type is FightTier => type === 'fight' || type 
 
 /** How an act's map is built. Content data. */
 export interface ActConfig {
+  /** What the screens call it, e.g. "Act 2"; read it with `actName`. */
+  name?: string;
+  /** Multiplies the act's XP and gold rewards (not points or drops); 1 if unset. */
+  rewardMult?: number;
   /** Floors before the boss; a route visits one room per floor, then the boss. */
   floors: number;
   /** Width of the map grid. */
@@ -77,8 +81,14 @@ export interface Room {
 }
 
 export interface Run {
-  /** The act as built at the run's depth, saved whole, so a run keeps its rules. */
+  /** The current act as built at the run's depth, saved whole, so a run keeps its rules. */
   act: ActConfig;
+  /** The acts still to come, in order, built and saved the same way. */
+  ahead: ActConfig[];
+  /** The current act, counted from 1. */
+  actNo: number;
+  /** Rooms entered in earlier acts. */
+  roomsBefore: number;
   /** The depth picked for the run (D-144); its rules are already in `act`. */
   depth: number;
   growth: GrowthConfig;
@@ -115,9 +125,10 @@ export interface Run {
   stock: string[];
   /**
    * map = choosing the next room, fight = in the current room's fight, loot = an elite's drop to wear or not, augment =
-   * picking an augment (the start, or a level-up), shop = in a shop, won/lost = run over.
+   * picking an augment (the start, or a level-up), shop = in a shop, act = an act's boss is beaten and the next act
+   * waits, won/lost = run over.
    */
-  state: 'map' | 'fight' | 'loot' | 'augment' | 'shop' | 'won' | 'lost';
+  state: 'map' | 'fight' | 'loot' | 'augment' | 'shop' | 'act' | 'won' | 'lost';
 }
 
 /**
@@ -191,9 +202,12 @@ function roomType(rng: Rng, act: ActConfig, floor: number, banned: Set<RoomType>
   return Object.keys(allowed).length ? pickWeighted(rng, allowed as ActConfig['weights']) : 'fight';
 }
 
-export function newRun(act: ActConfig, growth: GrowthConfig, seed: number, heroBase: Stats, powers: string[] = [], invested: Record<string, number> = {}, spare: Run['spare'] = [], depth = 1): Run {
+export function newRun(act: ActConfig, growth: GrowthConfig, seed: number, heroBase: Stats, powers: string[] = [], invested: Record<string, number> = {}, spare: Run['spare'] = [], depth = 1, ahead: ActConfig[] = []): Run {
   const run: Run = {
     act,
+    ahead,
+    actNo: 1,
+    roomsBefore: 0,
     depth,
     growth,
     seed,
@@ -241,7 +255,23 @@ function wear(run: Run, item: ItemDef): void {
 /** `n` different items, seeded, none of them already worn. */
 function rollItems(run: Run, salt: number, n: number): ItemDef[] {
   const worn = Object.values(run.equipment).map((i) => i.id);
-  return shuffled(createRng(run.seed + salt + run.path.length), (run.growth.items ?? []).filter((i) => !worn.includes(i.id))).slice(0, n);
+  return shuffled(createRng(run.seed + salt + run.roomsBefore + run.path.length), (run.growth.items ?? []).filter((i) => !worn.includes(i.id))).slice(0, n);
+}
+
+export const actName = (act: ActConfig): string => act.name ?? 'Act 1';
+
+/** Into the next act, after this one's boss: a new map, full HP, everything else kept. */
+export function nextAct(run: Run): void {
+  const act = run.ahead[0];
+  if (run.state !== 'act' || !act) throw new Error('No next act to enter');
+  run.ahead = run.ahead.slice(1);
+  run.roomsBefore += run.path.length;
+  run.act = act;
+  run.actNo++;
+  run.rooms = generateMap(createRng(run.seed + run.actNo * 100_003), act);
+  run.path = [];
+  run.hp = heroStats(run).maxHp;
+  run.state = 'map';
 }
 
 export function currentRoom(run: Run): Room | undefined {
@@ -280,6 +310,7 @@ export function enterRoom(run: Run, id: number): void {
 /**
  * Ends the current room's fight with the hero's remaining HP (0 or less = the run is lost).
  * Potions count down either way. A win pays XP and gold; each level-up is an augment to pick (D-128).
+ * The last act's boss wins the run; an earlier one pays and drops an item like an elite.
  */
 export function finishFight(run: Run, hpLeft: number): void {
   if (run.state !== 'fight') throw new Error('No fight in progress');
@@ -291,29 +322,30 @@ export function finishFight(run: Run, hpLeft: number): void {
   }
   run.hp = Math.min(heroStats(run).maxHp, hpLeft);
   const type = currentRoom(run)!.type as FightTier;
-  if (type === 'boss') {
+  if (type === 'boss' && !run.ahead.length) {
     run.state = 'won';
     return;
   }
   // Augments (D-138): more gold and XP, more from elites, healing after fights.
   const reward = run.act.rewards[type];
+  const mult = run.act.rewardMult ?? 1;
   const elite = type === 'elite' ? perk(run, 'elitePercent') : 0;
-  run.gold += Math.round((reward.gold * (100 + perk(run, 'goldPercent') + elite)) / 100);
+  run.gold += Math.round((reward.gold * mult * (100 + perk(run, 'goldPercent') + elite)) / 100);
   for (const a of run.augments) if (a.heal && (a.heal.after === 'fight' || type === 'elite')) run.hp += a.heal.amount;
   run.hp = Math.min(heroStats(run).maxHp, run.hp);
-  const grown = addXp(run.growth, run.level, run.xp, Math.round((reward.xp * (100 + perk(run, 'xpPercent') + elite)) / 100));
+  const grown = addXp(run.growth, run.level, run.xp, Math.round((reward.xp * mult * (100 + perk(run, 'xpPercent') + elite)) / 100));
   run.level = grown.level;
   run.xp = grown.xp;
   run.pendingAugments += grown.levels;
-  // An elite drops an item first, then the level-up's augment (D-128).
-  const [drop] = type === 'elite' ? rollItems(run, 3000, 1) : [];
+  // An elite or a boss drops an item first, then the level-up's augment (D-128).
+  const [drop] = type !== 'fight' ? rollItems(run, 3000, 1) : [];
   if (drop) {
     run.drop = drop;
     run.state = 'loot';
   } else nextPick(run);
 }
 
-/** Wears the elite's drop, or keeps what's worn; the drop is gone either way. */
+/** Wears the dropped item, or keeps what's worn; the drop is gone either way. */
 export function takeDrop(run: Run, wearIt: boolean): void {
   if (run.state !== 'loot' || !run.drop) throw new Error('No drop to take');
   if (wearIt) wear(run, run.drop);
@@ -321,7 +353,7 @@ export function takeDrop(run: Run, wearIt: boolean): void {
   nextPick(run);
 }
 
-/** Offers the next pending augment, or returns to the map. */
+/** Offers the next pending augment, or returns to the map (after a boss: on to the act screen). */
 export function nextPick(run: Run): void {
   while (run.pendingAugments > 0) {
     // Its own stream per pick, apart from level-ups': reloading the page can't reroll an offer.
@@ -337,7 +369,7 @@ export function nextPick(run: Run): void {
     }
     run.pendingAugments = 0; // nothing left to offer
   }
-  run.state = 'map';
+  run.state = currentRoom(run)?.type === 'boss' ? 'act' : 'map';
 }
 
 /** Takes one of the offered augments: for the rest of the run. Max HP also heals by as much. */
