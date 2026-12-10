@@ -86,7 +86,7 @@ export function drawLoadout(v: LoadoutView): HTMLElement {
   };
 
   const slots = make('div', 'lslots');
-  const slot = (label: string, id: string | undefined, to: 'attack' | number) => {
+  const slot = (label: string, id: string | null | undefined, to: 'attack' | number) => {
     const el = make('div', `lslot${to === 'attack' ? ' attack' : ''}`);
     el.append(make('small', 'label', label));
     const c = id && byId.get(id);

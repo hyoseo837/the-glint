@@ -892,7 +892,7 @@ Status: Active (the stat augments, a stand-in, removed by D-130)
 - **Replaces:** D-117's augments after elites and its open "keep both, or do augments replace level-ups?"; the level-up stat bonuses; the upgrade room; the open questions on keeping in-run levels and on equipment being run-only.
 
 ### D-129 · 2026-12-09 · The loadout is shown like policy cards
-Status: Active
+Status: Active (where a card lands refined by D-131)
 - **Decision:** the lobby shows the loadout like Civilization VI's policy cards: one attack slot (only attacks fit: Punch, Bow, other weapons) and the 4 skill slots (any skill, a second weapon's attack too) on top; every owned skill and attack as a card below. Drag a card into a slot to bring it, drag it out to leave it home, or onto another card's slot to swap. A card that can't go in a slot shows it clearly while dragging. Mouse is the main target; on touch, tap a card, then a slot. The rules stay D-127's.
   - Claude's calls: a held card lights the slots it fits in green and dims the others with a red dashed edge; the cards say Attack, Skill, or "Attack or skill" (a weapon), with their first line, and the full text on hover; the attack slot can't be emptied (taking a weapon out puts Punch back).
 - **Why:** the user's request, so choosing what to bring feels like building a hand.
@@ -909,3 +909,9 @@ Status: Active
   - **The comparison shows in the shop too** ("Defense 20 → 30").
   - Claude's calls: a drop is never an item you already wear; gear adding Max HP heals as much, taking it off clamps HP (never below 1); worn gear is listed on the map's top line; items sized like the old bonuses (half that size left runs much harder in the bots).
 - **Why:** the user approved the plan with Claude's five recommended defaults.
+
+### D-131 · 2026-12-09 · A loadout card stays in the slot it's put in
+Status: Active
+- **Decision:** a card goes into exactly the slot it's dropped on (or tapped onto, on touch). Dropped on Skill 3 while Skill 1 is empty, it stays in Skill 3; empty slots in between are fine. Taking a card out leaves its slot empty; nothing shifts.
+- **Why:** the user's fix: the lobby should do exactly what the drop says.
+

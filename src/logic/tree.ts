@@ -38,8 +38,8 @@ export interface Character {
   fresh: string[];
   /** The free attack brought into runs, by build id; null: Punch (D-124). */
   attack: string | null;
-  /** The skills brought into runs, by build id, in slots (D-124). */
-  loadout: string[];
+  /** The skills brought into runs, by build id, by slot; null: an empty slot (D-124). */
+  loadout: (string | null)[];
 }
 
 export const newCharacter = (id: string, points = 0): Character => ({ id, points, picked: [], fresh: [], attack: null, loadout: [] });

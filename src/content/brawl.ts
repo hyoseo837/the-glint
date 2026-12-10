@@ -155,7 +155,7 @@ export const SLOTS = 4;
 export const isActive = (b: Build) => !!(b.adds || b.weapon);
 
 /** What a character brings into a run: its free attack (Punch when none), every passive it owns, and its loadout's skills. */
-export function brought(owned: Build[], attack: string | null, loadout: string[]): string[] {
+export function brought(owned: Build[], attack: string | null, loadout: (string | null)[]): string[] {
   return [attack ?? 'punch', ...owned.filter((b) => !isActive(b) || (loadout.includes(b.id) && b.id !== attack)).map((b) => b.id)];
 }
 
@@ -168,33 +168,36 @@ export function defaultLoadout(owned: Build[]): { attack: string | null; loadout
 export interface Loadout {
   /** The free attack's build id; null: Punch. */
   attack: string | null;
-  /** Skills in slots, in slot order. */
-  loadout: string[];
+  /** Skills by slot; null: an empty slot (a card stays in the slot it was put in). */
+  loadout: (string | null)[];
 }
 
+/** Without trailing empty slots, so a loadout saves the same however it got there. */
+const trim = (slots: (string | null)[]) => {
+  const out = [...slots];
+  while (out.length && out[out.length - 1] === null) out.pop();
+  return out;
+};
+
 /**
- * Moves a card in the lobby's loadout (D-127, shown like policy cards): to the attack slot, to skill slot `i`, or home.
- * Only attacks (Punch, weapons) fit the attack slot; Punch fits nowhere else. A card dropped on a full slot swaps with
- * it. Null: it doesn't fit there.
+ * Moves a card in the lobby's loadout (D-127, shown like policy cards): to the attack slot, to skill slot `to`, or
+ * home. It goes into exactly that slot. Only attacks (Punch, weapons) fit the attack slot; Punch fits nowhere else. A
+ * card dropped on a full slot swaps with it. Null: it doesn't fit there.
  */
 export function placeCard(s: Loadout, id: string, to: 'attack' | 'home' | number, isWeapon: (id: string) => boolean): Loadout | null {
-  const loadout = s.loadout.filter((x) => x !== id);
-  if (to === 'home') return { attack: s.attack === id ? null : s.attack, loadout };
-  if (to === 'attack') return id === 'punch' ? { attack: null, loadout: s.loadout } : isWeapon(id) ? { attack: id, loadout } : null;
+  const slots = Array.from({ length: SLOTS }, (_, i) => s.loadout[i] ?? null);
+  const from = s.attack === id ? 'attack' : slots.indexOf(id);
+  const lift = () => slots.map((x) => (x === id ? null : x));
+  if (to === 'home') return { attack: s.attack === id ? null : s.attack, loadout: trim(lift()) };
+  if (to === 'attack') return id === 'punch' ? { attack: null, loadout: s.loadout } : isWeapon(id) ? { attack: id, loadout: trim(lift()) } : null;
   if (id === 'punch' || to < 0 || to >= SLOTS) return null;
-  const from = s.attack === id ? 'attack' : s.loadout.indexOf(id);
-  const out = [...s.loadout];
-  const there = out[to];
-  if (typeof from === 'number' && from >= 0) {
-    if (there === undefined) return { attack: s.attack, loadout: [...loadout, id] };
-    [out[from], out[to]] = [there, id];
-    return { attack: s.attack, loadout: out };
-  }
-  // From the attack slot or from home: whatever was there goes home, or back to the attack slot if it's a weapon taken out of it.
-  const attack = from === 'attack' ? (there && isWeapon(there) ? there : null) : s.attack;
-  if (there === undefined) return out.length < SLOTS ? { attack, loadout: [...out, id] } : null;
-  out[to] = id;
-  return { attack, loadout: out };
+  const there = slots[to] ?? null;
+  let attack = s.attack;
+  // Slot to slot: the two swap. From the attack slot: a weapon there takes its place, anything else goes home.
+  if (typeof from === 'number' && from >= 0) slots[from] = there;
+  else if (from === 'attack') attack = there && isWeapon(there) ? there : null;
+  slots[to] = id;
+  return { attack, loadout: trim(slots) };
 }
 
 /** The hero's attacks: every weapon's, each with the modifiers for its tag. */

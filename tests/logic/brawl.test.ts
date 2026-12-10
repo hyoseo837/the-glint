@@ -528,10 +528,14 @@ test('moving loadout cards (D-127): attacks only in the attack slot, Punch nowhe
   assert.deepEqual(placeCard(s, 'bow', 2, weapon), { attack: null, loadout: ['kick', 'dash', 'bow'] }, 'a second attack in a slot');
   assert.deepEqual(placeCard(s, 'brace', 0, weapon), { attack: null, loadout: ['brace', 'dash'] }, 'onto a full slot: Kick goes home');
   assert.deepEqual(placeCard(s, 'dash', 0, weapon), { attack: null, loadout: ['dash', 'kick'] }, 'slot to slot swaps');
-  assert.deepEqual(placeCard(s, 'kick', 'home', weapon), { attack: null, loadout: ['dash'] });
+  assert.deepEqual(placeCard(s, 'kick', 'home', weapon), { attack: null, loadout: [null, 'dash'] });
   const armed = { attack: 'bow', loadout: ['kick', 'sword'] };
   assert.deepEqual(placeCard(armed, 'bow', 'home', weapon), { attack: null, loadout: ['kick', 'sword'] }, 'Punch comes back');
   assert.deepEqual(placeCard(armed, 'sword', 'attack', weapon), { attack: 'sword', loadout: ['kick'] });
   assert.deepEqual(placeCard(armed, 'bow', 1, weapon), { attack: 'sword', loadout: ['kick', 'bow'] }, 'attack and slot weapons swap');
   assert.equal(placeCard({ attack: null, loadout: ['kick', 'dash', 'brace', 'unleash'] }, 'arcane', 4, weapon), null, 'only 4 slots');
+  // Exactly the slot it's dropped on, gaps and all.
+  assert.deepEqual(placeCard({ attack: null, loadout: [] }, 'kick', 2, weapon), { attack: null, loadout: [null, null, 'kick'] });
+  assert.deepEqual(placeCard({ attack: null, loadout: [null, null, 'kick'] }, 'kick', 3, weapon), { attack: null, loadout: [null, null, null, 'kick'] });
+  assert.deepEqual(placeCard({ attack: null, loadout: ['kick', 'dash'] }, 'kick', 'home', weapon), { attack: null, loadout: [null, 'dash'] }, 'leaving a gap');
 });

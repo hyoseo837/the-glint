@@ -824,7 +824,7 @@ function drawTreePanel(): void {
           action(n.cost ? `Take back (+${points(n.cost)})` : 'Take back', () => {
             refund(tree, c, n.id);
             if (c.attack === n.build) c.attack = null;
-            c.loadout = c.loadout.filter((id) => id !== n.build);
+            c.loadout = c.loadout.map((id) => (id === n.build ? null : id));
           }),
         );
       else parts.push(tag('p', n.kind === 'root' ? 'Yours from the start.' : c.fresh.includes(n.id) ? 'Picked. Take back what grows from it first.' : 'Picked: permanent since a run started with it.'));
@@ -839,7 +839,11 @@ function drawTreePanel(): void {
           const b = BUILDS.find((x) => x.id === n.build);
           if (stress || !b || !isActive(b)) return;
           if (b.weapon && !c.attack) c.attack = b.id;
-          else if (c.loadout.length < SLOTS) c.loadout.push(b.id);
+          else {
+            const free = c.loadout.indexOf(null);
+            if (free >= 0) c.loadout[free] = b.id;
+            else if (c.loadout.length < SLOTS) c.loadout.push(b.id);
+          }
         }),
       );
   } else if (!localStorage.getItem(HINT_SEEN)) parts.push(tag('p', 'Tap a node to pin its card. Hover a highlighted keyword in it to light up every node that has it.'));
@@ -860,7 +864,8 @@ function closeMenu(): void {
 function loadoutMenu(c: Character, locked: boolean): MenuState['loadout'] {
   const mine = owned(c).filter(isActive);
   if (!mine.length) return null;
-  const names = [c.attack ? titleCase(BUILDS.find((b) => b.id === c.attack)!.weapon!.id) : 'Punch', ...c.loadout.map((id) => BUILDS.find((b) => b.id === id)!.name)];
+  const brought = c.loadout.filter((id) => id !== null);
+  const names = [c.attack ? titleCase(BUILDS.find((b) => b.id === c.attack)!.weapon!.id) : 'Punch', ...brought.map((id) => BUILDS.find((b) => b.id === id)!.name)];
   const upgrades = (b: Build) => owned(c).filter((x) => x.skills?.[b.adds?.id ?? b.weapon!.id] || (b.weapon && x.modifies && b.weapon.tags?.includes(x.modifies.tag))).length;
   const extra = (b: Build) => (upgrades(b) ? ` · ${upgrades(b)} upgrade${upgrades(b) === 1 ? '' : 's'}` : '');
   // The card's line: the first sentence, or two if the first says too little ("A spell.").
@@ -878,7 +883,7 @@ function loadoutMenu(c: Character, locked: boolean): MenuState['loadout'] {
   ];
   const weapon = (id: string) => !!BUILDS.find((b) => b.id === id)?.weapon;
   return {
-    note: `${names.join(', ')} (${c.loadout.length} of ${SLOTS} slots)`,
+    note: `${names.join(', ')} (${brought.length} of ${SLOTS} slots)`,
     view: {
       cards,
       state: { attack: c.attack, loadout: c.loadout },
