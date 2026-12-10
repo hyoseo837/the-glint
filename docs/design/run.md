@@ -42,22 +42,35 @@ Skills grow only through the tree and augments: there is no upgrade room (D-128)
 
 ## Difficulty
 
-Not built yet. **The player chooses the difficulty of each run, among the depths unlocked.** Enemies never scale with the character. A stronger character goes deeper; a weaker one may try something hard on purpose.
+Planned and approved (D-144), being built on `feature/depths`. **The player chooses the depth of each run, among the depths unlocked.** Enemies never scale with the character. A stronger character goes deeper; a weaker one may try something hard on purpose.
 
 How the steps work:
-- **Ten depths** *(idea: more later)*. **Depth 1 is open; each next depth unlocks by winning the one before it** (like Slay the Spire's Ascension, D-102). The lobby shows the deepest one you've cleared.
-- **Each depth keeps the ones before it and adds one rule.** New enemy behavior comes before bigger numbers, since numbers alone only make fights longer:
-  1. The base game, winnable with an empty tree.
-  2. Bigger groups.
-  3. Brutes and archers show up earlier.
-  4. Heal rooms restore 20% instead of 30%.
-  5. Elites have a trait (e.g. explodes when it dies, can't be knocked back).
-  6. Enemies hit harder.
-  7. One more elite on every route.
-  8. Normal fights have an enemy with a trait.
-  9. Enemies have more HP.
-  10. Bosses have a second phase.
-- **Rewards:** each room cleared pays meta points, **win or lose, at every depth,** so hitting a wall never stops growth. Deeper rooms pay more: 1 at depth 1, 2 at depths 2-4, 3 at 5-7, 4 at 8-10. A won run pays a bonus, and the first clear of each depth pays a one-time bonus worth a major node, and a color palette, so winning is clearly better than losing. Since depths unlock only by winning, there's no jumping deep just to die for more points per room. Built: only depth 1.
+- **Ten depths** *(idea: more later; more depths are just more entries in the list)*. **Depth 1 is open; each next depth unlocks by winning the one before it** (D-102). Progress is saved per character: the deepest depth cleared, and the depth last played, which the lobby picks by default.
+- **Lobby:** a row of depth buttons above "Start a run", each marked open, cleared, or "win depth N first". Picking one shows everything it adds (all earlier rules included) and what it pays.
+- **In the run:** the map's top line starts with "Depth N"; the run menu has a fold, "Depth N rules", with the full list. An enemy's hover card names any depth rule that changed it.
+- **Each depth keeps the ones before it and adds one rule** that changes decisions, not just numbers. Placeholder rules:
+  1. Today's game.
+  2. Rests heal 20% instead of 30%.
+  3. Shops sell 1 item instead of 2.
+  4. More elites on the map.
+  5. Shieldbearers carry 3 shields.
+  6. In elite fights, the big hits (Brute stomp, Glutton bite, Duelist lunge) can't be kicked out.
+  7. A Sentry stands in every normal fight from floor 4.
+  8. Goblins hit 10% harder each turn they live (up to +50%).
+  9. Enemies hit 20% harder.
+  10. The boss brings a Summoner.
+  - Spares for later depths or swaps: elites bring a Brute; harder fights come 2 floors sooner; enemies have 20% more HP; fights pay a third less gold.
+  - Practice fights never get depth rules.
+- **Rewards:** each room cleared pays meta points, **win or lose, at every depth**, so hitting a wall never stops growth. Placeholders:
+
+  | Depth | Per room | Win bonus | First clear (once) |
+  |---|---|---|---|
+  | 1 | 1 | +5 | +10 |
+  | 2-4 | 2 | +10 | +20 |
+  | 5-7 | 3 | +15 | +30 |
+  | 8-10 | 4 | +20 | +40 |
+
+  Abandoning a run pays only its rooms. Since depths unlock only by winning, there's no jumping deep just to die for more points per room. Not planned yet: the colour palette for a first clear, bosses with a second phase, elite traits that need new mechanics.
 - **How strong nodes can be:** an empty tree should win about half its runs at depth 1, and a mature one (about 8 major nodes) about half at depth 8. So a major node with the minor ones around it is worth about one depth. The last two are for skill and lucky augments.
 
 ## Augments

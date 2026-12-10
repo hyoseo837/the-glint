@@ -25,7 +25,7 @@ Collected from the design docs. When one is answered, update the relevant design
 
 **Next, in this order (the user's call, 2026-12-09):**
 
-**1. Difficulty depths** (D-089, D-090, D-102; the rules are drafted in `design/run.md` → Difficulty, not built). *Status 2026-12-10: the planner is drafting the plan; waiting for the user's approval before coding.* **Plan first** with the `planner` subagent and show the user before building: choosing a depth in the lobby, unlocking by winning, one rule per depth, deeper rooms paying more, a first-clear bonus.
+**1. Difficulty depths** (D-089, D-090, D-102; the rules are drafted in `design/run.md` → Difficulty, not built). *Status 2026-12-10: plan approved (D-144, `design/run.md` → Difficulty); coding starts after the old-combat code removal.* **Plan first** with the `planner` subagent and show the user before building: choosing a depth in the lobby, unlocking by winning, one rule per depth, deeper rooms paying more, a first-clear bonus.
 
 **Docs housekeeping** (the user, 2026-12-10; after the depths step or whenever a subagent is free, on the current feature branch):
 - *Stale-content pass:* every doc describes only today's game; remove the old windup combat (Haste, windups, swift actions, interrupt keywords, postures, the old `battle.ts`) from all docs, glossary keeps only terms in use. Check `src` for old-combat code the game no longer uses: list it, remove it with a coding subagent; anything still used stays and gets documented as it works today. Report what changed and what was removed.
@@ -46,6 +46,8 @@ Collected from the design docs. When one is answered, update the relevant design
 ## Open questions
 
 - Battle UI: should the learning aid (HP costs on every tile) stay off by default? Revisit after more playtests (D-094). Playtest 2026-12-09: with results hidden until asked for, working out the damage yourself is fun, and it's clear why you died. Off stays the default for now.
+
+- Depths: depth rules shouldn't copy one enemy's signature trait. Depth 8 (goblins grow stronger each turn) overlaps the Glutton's whole identity; it stays as a placeholder, to replace when real depth rules are designed.
 
 - Combat: friendly fire (e.g. a keyword for hits that hurt everyone)?
 - Combat: can obstacles be created (e.g. an engineer's barricade)? Kegs can already be destroyed.

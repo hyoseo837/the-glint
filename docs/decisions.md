@@ -101,7 +101,7 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 - D-087 · 2026-12-08 · Attacks are a skill list; modifiers go by tag · Active (the prototype's weapons and Mines superseded by D-097; every weapon always available superseded by D-127: one free attack, further weapons take a skill slot)
 - D-088 · 2026-12-08 · The brawl becomes the main game · Active
 - D-089 · 2026-12-08 · The player chooses each run's difficulty · Active (how the steps work: D-090; choosing among unlocked depths only: D-102)
-- D-090 · 2026-12-08 · Ten depths; only won runs pay, except at depth 1 · Active (all depths open from the start, and lost runs paying only at depth 1, superseded by D-102)
+- D-090 · 2026-12-08 · Ten depths; only won runs pay, except at depth 1 · Active (all depths open from the start, and lost runs paying only at depth 1, superseded by D-102; the rule list superseded by D-144)
 - D-091 · 2026-12-08 · Hosting on Cloudflare Pages from a stable branch · Active
 - D-092 · 2026-12-08 · The brawl is the game; the old combat is gone · Active (powers picked before a run superseded by D-096)
 - D-093 · 2026-12-08 · Previews don't say who dies · Superseded by D-094
@@ -155,3 +155,4 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 - D-141 · 2026-12-10 · Manager mode is on · Active
 - D-142 · 2026-12-10 · The `coder` subagent does all coding in manager mode · Active
 - D-143 · 2026-12-10 · The decision log is an index plus files of 50 · Active
+- D-144 · 2026-12-10 · Depths: the plan, ten placeholder rules, payouts · Active
