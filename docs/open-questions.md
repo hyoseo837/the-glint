@@ -25,11 +25,13 @@ Collected from the design docs. When one is answered, update the relevant design
 
 **Next, in this order (the user's call, 2026-12-09):**
 
-**1. Difficulty depths** (D-089, D-090, D-102; the rules are drafted in `design/run.md` → Difficulty, not built). *Status 2026-12-10: built, all three steps (D-144, D-151); waiting for the user's playtest.* **Plan first** with the `planner` subagent and show the user before building: choosing a depth in the lobby, unlocking by winning, one rule per depth, deeper rooms paying more, a first-clear bonus.
+**1. Difficulty depths** (D-089, D-090, D-102; the rules are drafted in `design/run.md` → Difficulty, not built). *Status 2026-12-10: built (D-144, D-151, D-152); the user likes them. Being reworked: every rule felt in every run, enemy upgrades combined into one rule (D-154). Released together with acts as v0.4.0 once both are played.* **Plan first** with the `planner` subagent and show the user before building: choosing a depth in the lobby, unlocking by winning, one rule per depth, deeper rooms paying more, a first-clear bonus.
 
-**2. Acts 2-3** (after depths): more acts from the same map generator, about 30 minutes each (`design/run.md`). Each act has its own theme and enemies (D-149): plan acts so an act holds its own enemies and look as data. Then re-apply the target pace to prices (D-126) and check about 2 augments per act (D-138).
+**2. Block** (the user, 2026-12-10: after the depth-rule rework, before acts). *Waiting: the user's message describing it didn't arrive.* Block-based depth rules come with it.
 
-**3. The Rogue direction** (D-148; after acts 2-3): the first direction designed properly in the content phase. It already has the Dash chain and Momentum, and it answers the fast-character and back-attack questions (below). Plan first.
+**3. Acts 2-3** (approved, D-153; `design/run.md` → Run map → Three acts): on `feature/acts`, branched from `feature/depths`; three steps. Each act holds its own enemies and look as data (D-149). Then re-apply the target pace to prices (D-126) and check about 2 augments per act (D-138).
+
+**4. The Rogue direction** (D-148; after acts 2-3): the first direction designed properly in the content phase. It already has the Dash chain and Momentum, and it answers the fast-character and back-attack questions (below). Plan first.
 
 **Waiting on content or a playtest** (not scheduled; each larger one is planned with the `planner` first):
 - **The meta tree's content.** Open, to ask: the real content per direction, built from small nodes (each of the prototype's powers split into several); the final direction names *(idea: folklore names, D-103)*; whether Engineer and Summoner stay one direction; Unleash's redesign as a Momentum spender; whether the old wide kick comes back as a node *(idea)*; whether the first fight should teach each new skill when it's picked; whether a new character's first runs feel motivating or punishing; character slots (a New character button); a node cap *(idea)*; how a "fast character" is expressed *(idea, for Rogue: occasionally skipping the enemies' turn, acting twice)*.
@@ -46,12 +48,9 @@ Collected from the design docs. When one is answered, update the relevant design
 
 - Battle UI: should the learning aid (HP costs on every tile) stay off by default? Revisit after more playtests (D-094). Playtest 2026-12-09: with results hidden until asked for, working out the damage yourself is fun, and it's clear why you died. Off stays the default for now.
 
-- Depths: depth rules shouldn't copy one enemy's signature trait. Depth 8 (goblins grow stronger each turn) overlaps the Glutton's whole identity; it stays as a placeholder, to replace when real depth rules are designed.
-
 - Combat: friendly fire (e.g. a keyword for hits that hurt everyone)?
 - Combat: can obstacles be created (e.g. an engineer's barricade)? Kegs can already be destroyed.
 - Depths: depth 10 is clearly harder for a casual player (a strong Dash tree wins 7% instead of 33%) but barely for a careful one (87% instead of 93%). Placeholder; the user's playtest decides.
-- Depths, a display detail: a goblin's rage badge (depth 8) uses the Glutton's scale, so at +50% it shows "+5"; the hover card's percent is right. Fix when rage gets a proper count icon.
 - Combat: should a status add up when reapplied, instead of refreshing (today: the longest duration and highest potency win)?
 - Tree screen, visual design for later: the faint coloured slice behind each direction stays for now, but the user isn't fond of it (D-111).
 - *(idea, tried and removed, D-105)* Border zones between neighbouring directions; removed because they push everyone to the same blends. May fit once the tree has many more nodes.

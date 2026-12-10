@@ -132,7 +132,7 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 - D-141 · 2026-12-10 · Manager mode is on · Active
 - D-142 · 2026-12-10 · The `coder` subagent does all coding in manager mode · Active
 - D-143 · 2026-12-10 · The decision log is an index plus files of 50 · Active
-- D-144 · 2026-12-10 · Depths: the plan, ten placeholder rules, payouts · Active
+- D-144 · 2026-12-10 · Depths: the plan, ten placeholder rules, payouts · Active (depths 5, 6 and 8 superseded by D-154)
 - D-145 · 2026-12-10 · Never two heal or two elite rooms in a row on a route · Active
 - D-146 · 2026-12-10 · Potions don't stack · Active
 - D-147 · 2026-12-10 · No paid node removal · Active
@@ -140,7 +140,9 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 - D-149 · 2026-12-10 · Each act has its own theme and enemies · Active
 - D-150 · 2026-12-10 · Old-combat leftovers removed; the docs describe only today's game · Active
 - D-151 · 2026-12-10 · After a first clear, the lobby picks the new depth; depth 6 reworded · Active (the note on the Duelist's lunge corrected by D-152)
-- D-152 · 2026-12-10 · Depths 5-10 built; depth 6 covers the Duelist's lunge · Active
+- D-152 · 2026-12-10 · Depths 5-10 built; depth 6 covers the Duelist's lunge · Active (depths 5, 6 and 8 superseded by D-154)
+- D-153 · 2026-12-10 · Acts 2-3: the plan, and v0.4.0 = depths + acts · Active
+- D-154 · 2026-12-10 · Every depth rule is felt in every run; "Enemies come upgraded" · Active
 
 ## Superseded and dropped
 

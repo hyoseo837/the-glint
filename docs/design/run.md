@@ -26,6 +26,7 @@ Skills grow only through the tree and augments: there is no upgrade room (D-128)
 ## Run map (built: first slice)
 
 - **One act** for now: 9 floors + the boss, so a route visits 10 rooms. More acts later reuse the same generator.
+- **Three acts: approved, not built** (D-153). Each act has its own map of about 10 rooms and its own boss; beating act 3's boss wins the run, a death anywhere ends it. Beating the act 1 or act 2 boss pays like a big elite (XP, gold, an item drop), then an act screen ("Act 1 cleared! Act 2: …", one button on). HP is healed to full at each new act; gold, equipment, potions, level, XP and augments carry over; the map is new. The map's top line and the run menu name the act; each act has its own board and map colour. Acts 2-3 use today's enemies in heavier mixes, with their own floor ramp and a placeholder boss (the chief with a different crew); act 1 stays as it is. Depth rules apply in every act. Every room of every act pays the depth's room value; the depth table stays, and node prices are re-paced right after (D-126). Built in three steps: three acts end to end (acts 2-3 copying act 1's fights), each act's own content, bots over three acts.
 - **Each act has its own theme and its own enemies** (D-149, like Slay the Spire): an act holds its own enemy pool and look as data. Details later; not built (today the one act uses every enemy).
 - **Generation:** 4 routes climb from random columns of a 5-wide grid, each floor moving to the same column or a neighbor, never crossing another route. Routes that land on the same room merge. At least two starting rooms. Seeded, so a map can be reproduced.
 - **Room types so far:** fight, elite, heal, shop, boss.
@@ -51,17 +52,19 @@ How the steps work:
 - **Lobby:** a row of depth buttons above "Start a run", each marked open, cleared, or "win depth N first". Picking one shows everything it adds (all earlier rules included) and what it pays.
 - **In the run:** the map's top line starts with "Depth N"; the run menu has a fold, "Depth N rules", with the full list. An enemy's hover card names any depth rule that changed it.
 - **Each depth keeps the ones before it and adds one rule** that changes decisions, not just numbers. Placeholder rules:
+  - **Every depth rule must be felt in every run** (D-154): no rule that only touches one enemy kind or one kind of room you can avoid; enemy-specific upgrades are combined into one rule.
   1. Today's game.
   2. Rests heal 20% instead of 30%.
   3. Shops sell 1 item instead of 2.
   4. More elites on the map.
-  5. Shieldbearers carry 3 shields.
-  6. In elite fights, big wound-up hits (the Brute's stomp, the Glutton's bite, the Duelist's lunge) can't be interrupted; a kick into something still stops them, since dazed cancels any action.
+  5. **Enemies come upgraded:** every kind gets one upgrade of its own, named on its hover card. Placeholders: goblins 80 HP (instead of 60); the flailer's flail pushes you 1 tile; archers shoot through enemies; the Brute's stomp, the Duelist's lunge and the Glutton's bite can't be interrupted (a kick into something still stops them); Shieldbearers carry 3 shields; nets hold 2 turns; Sentries guard every turn, with no rest; a Summoner keeps up to 3 goblins; the chief has 250 HP.
+  6. Harder fights come 2 floors sooner.
   7. A Sentry stands in every normal fight from floor 4, about 3 tiles from the hero toward the enemies.
-  8. Goblins hit 10% harder each turn they live (up to +50%).
+  8. Fights pay a third less gold.
   9. Enemies hit 20% harder (Power +20%, summoned units too).
   10. The boss brings a Summoner, placed near the chief.
-  - Spares for later depths or swaps: elites bring a Brute; harder fights come 2 floors sooner; enemies have 20% more HP; fights pay a third less gold.
+  - *Being built (2026-12-10):* the list above replaces the first version (3-shield Shieldbearers at 5, unflinching elite hits at 6, growing goblins at 8); runs saved before keep their own rules.
+  - Spares: elites bring a Brute; enemies have 20% more HP.
   - Practice fights never get depth rules. Enemy rules are saved with the run's act, so a run keeps its rules.
   - **Bots, 2026-12-10** (15 runs each, win rate and the usual room reached of 10): trunk + Dash chain, careful 93% / 10 at depth 1 and 87% / 10 at depth 10; casual 33% / 6 and 7% / 4. Trunk + Arcane Bolt at depth 10: careful 33% / 10, casual 0% / 4. No tuning yet.
 - **Rewards:** each room cleared pays meta points, **win or lose, at every depth**, so hitting a wall never stops growth. Placeholders:
