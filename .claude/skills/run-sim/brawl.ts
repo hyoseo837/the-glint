@@ -1,17 +1,17 @@
 // Bots for the fights (src/content/brawl.ts): single fights, or whole runs with `run` as the first argument.
 // Fights: node brawl.ts [fights per cell] [builds: none | all | pairs | e.g. trunk+bow,reaper] [bots] [fights] [part, e.g. 0/4]
 //   prints average HP lost % (a loss = 100) / win % / turns per fight. `trunk` stands for the trunk's basics.
-// Runs: node brawl.ts run [runs] [trees, e.g. none,trunk,trunk+bow+pierce] [bots]
+// Runs: node brawl.ts run [runs] [trees, e.g. none,trunk,trunk+bow+pierce] [bots] [depth, 1 if unset]
 // First runs: node brawl.ts campaign [players] [routes, e.g. m-power+arcane+unleash,r-power+dash] [bots]: runs to each milestone (D-126).
 //   a tree without the whole trunk gets the easing for the trunk nodes it has, as in the game.
 
 import { type Battle, type Unit, battleResult } from '../../../src/logic/battle.ts';
 import { AUGMENT_BUILDS, BUILDS, FIGHTS, HERO_ID, HERO_STATS, PUNCH_BUILD, RETIRED_BUILDS, brought, createBrawl, defaultLoadout, isActive } from '../../../src/content/brawl.ts';
-import { ACT_1 } from '../../../src/content/acts.ts';
+import { depthAct } from '../../../src/content/depths.ts';
 import { TREE, TRUNK } from '../../../src/content/tree.ts';
 import { heroFrom, investment, runPoints } from '../../../src/logic/tree.ts';
 import { GROWTH } from '../../../src/content/growth.ts';
-import { buyItem, buyPotion, priceOf, startMomentum, currentRoom, enterRoom, finishFight, heroStats, leaveShop, newRun, nextRooms, pickAugment, takeDrop } from '../../../src/logic/run.ts';
+import { buyItem, buyPotion, priceOf, startMomentum, currentRoom, enterRoom, finishFight, heroStats, leaveShop, newRun, nextRooms, pickAugment, roomFoes, takeDrop } from '../../../src/logic/run.ts';
 import { hexDistance } from '../../../src/logic/hex.ts';
 import { type Rng, createRng, pick } from '../../../src/logic/random.ts';
 import { type Choice, enemiesDecide, legalChoices, resolveTurn } from '../../../src/logic/turn.ts';
@@ -106,12 +106,12 @@ function treeHero(set: string): { stats: typeof HERO_STATS; builds: string[]; in
   return { stats, builds: [...brought(owned, attack, loadout), ...ids.filter((id) => !TREE.has(id))], invested: investment(TREE, c) };
 }
 
-/** One whole run of act 1: the run at its end, its turns, and where it was lost. */
-function playRun(hero: ReturnType<typeof treeHero>, picks: typeof ALL, seed: number, name: string) {
+/** One whole run of act 1 at a depth: the run at its end, its turns, and where it was lost. */
+function playRun(hero: ReturnType<typeof treeHero>, picks: typeof ALL, seed: number, name: string, depth = 1) {
   const rng = createRng(seed * 7919 + 1);
   let turns = 0;
   let died: string | undefined;
-  const run = newRun(ACT_1, GROWTH, seed + 1, hero.stats, picks.map((b) => b.id), hero.invested);
+  const run = newRun(depthAct(depth), GROWTH, seed + 1, hero.stats, picks.map((b) => b.id), hero.invested, [], depth);
   while (run.state !== 'won' && run.state !== 'lost') {
     if (run.state === 'augment') pickAugment(run, Math.floor(rng() * run.augmentOffer.length));
     // Placeholder items are all about the same size: always wear the drop.
@@ -128,7 +128,7 @@ function playRun(hero: ReturnType<typeof treeHero>, picks: typeof ALL, seed: num
       const room = best(nextRooms(run), (r) => value(r.type) + rng() * 0.1);
       enterRoom(run, room.id);
       if (run.state !== 'fight') continue;
-      const b = fight(createBrawl(FIGHTS.find((f) => f.name === room.encounter)!, ALL.filter((x) => run.powers.includes(x.id)), { hp: run.hp, stats: heroStats(run), momentum: startMomentum(run) }), name, rng);
+      const b = fight(createBrawl(FIGHTS.find((f) => f.name === room.encounter)!, ALL.filter((x) => run.powers.includes(x.id)), { hp: run.hp, stats: heroStats(run), momentum: startMomentum(run) }, roomFoes(run)), name, rng);
       turns += b.tick;
       const won = battleResult(b) === 'won';
       if (!won) died = room.encounter!;
@@ -172,7 +172,7 @@ function campaign(players: number, route: string[], name: string): void {
 }
 
 /** Whole runs of act 1 with the real map, rewards, level-ups and shop: `run [runs] [trees] [bots]`. */
-function runs(n: number, tree: string, bots: string[]): void {
+function runs(n: number, tree: string, bots: string[], depth: number): void {
   const hero = treeHero(tree);
   const picks = ALL.filter((b) => hero.builds.includes(b.id));
   for (const name of bots) {
@@ -180,7 +180,7 @@ function runs(n: number, tree: string, bots: string[]): void {
     const reached: number[] = [];
     const died: Record<string, number> = {};
     for (let seed = 0; seed < n; seed++) {
-      const { run, turns: t, died: d } = playRun(hero, picks, seed, name);
+      const { run, turns: t, died: d } = playRun(hero, picks, seed, name, depth);
       turns += t;
       if (d) died[d] = (died[d] ?? 0) + 1;
       augments += run.augments.length;
@@ -189,7 +189,7 @@ function runs(n: number, tree: string, bots: string[]): void {
       levels += run.level;
       reached.push(run.path.length);
     }
-    console.log(`${tree}, ${name.padEnd(8)} won ${Math.round((won / n) * 100)}% of runs · ${Math.round(turns / n)} turns a run · level ${(levels / n).toFixed(1)} · ${(augments / n).toFixed(1)} augments a run${won ? ` (${(wonAugments / won).toFixed(1)} in won runs)` : ''} · ${(gear / n).toFixed(1)} of 3 gear slots filled · usually reaches room ${reached.sort((a, b) => a - b)[Math.floor(n / 2)]} of 10 · lost to ${JSON.stringify(died)}`);
+    console.log(`${tree}, ${name.padEnd(8)}${depth > 1 ? ` depth ${depth}` : ''} won ${Math.round((won / n) * 100)}% of runs · ${Math.round(turns / n)} turns a run · level ${(levels / n).toFixed(1)} · ${(augments / n).toFixed(1)} augments a run${won ? ` (${(wonAugments / won).toFixed(1)} in won runs)` : ''} · ${(gear / n).toFixed(1)} of 3 gear slots filled · usually reaches room ${reached.sort((a, b) => a - b)[Math.floor(n / 2)]} of 10 · lost to ${JSON.stringify(died)}`);
   }
 }
 
@@ -199,7 +199,7 @@ if (process.argv[2] === 'campaign') {
 }
 
 if (process.argv[2] === 'run') {
-  for (const tree of (process.argv[4] ?? 'none,trunk').split(',')) runs(Number(process.argv[3] ?? 50), tree, (process.argv[5] ?? 'casual,trader').split(','));
+  for (const tree of (process.argv[4] ?? 'none,trunk').split(',')) runs(Number(process.argv[3] ?? 50), tree, (process.argv[5] ?? 'casual,trader').split(','), Number(process.argv[6] ?? 1));
   process.exit(0);
 }
 

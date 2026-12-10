@@ -53,10 +53,14 @@ export const newCharacter = (id: string, points = 0): Character => ({ id, points
 /** The deepest depth the character can pick, out of `depths`: one past the deepest won (D-102). */
 export const openDepth = (c: Character, depths: number) => Math.min(c.cleared + 1, depths);
 
-/** A won run clears its depth; the first win at a depth opens the next. True on a first clear. */
-export function clearDepth(c: Character, run: Run): boolean {
+/**
+ * A won run clears its depth; the first win at a depth opens the next, and the lobby picks it (out of `depths`).
+ * True on a first clear.
+ */
+export function clearDepth(c: Character, run: Run, depths: number): boolean {
   if (run.state !== 'won' || run.depth <= c.cleared) return false;
   c.cleared = run.depth;
+  if (run.depth < depths) c.depth = run.depth + 1;
   return true;
 }
 

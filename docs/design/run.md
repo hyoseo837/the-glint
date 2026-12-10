@@ -44,7 +44,7 @@ Skills grow only through the tree and augments: there is no upgrade room (D-128)
 
 ## Difficulty
 
-Approved (D-144), built in steps on `feature/depths`. **Built:** depths 1-4, the lobby picker, unlocking, the depth in the run, saves, points by depth (the lobby says what the chosen depth pays). **Not built yet:** depths 5-10, enemy hover cards naming a depth rule. **The player chooses the depth of each run, among the depths unlocked.** Enemies never scale with the character. A stronger character goes deeper; a weaker one may try something hard on purpose.
+Approved (D-144), built in steps on `feature/depths`. **Built:** all ten depths, the lobby picker, unlocking, the depth in the run, saves, points by depth (the lobby says what the chosen depth pays), enemy hover cards naming the depth rules that changed that enemy (added Sentries and Summoners say which depth brought them). **The player chooses the depth of each run, among the depths unlocked.** Enemies never scale with the character. A stronger character goes deeper; a weaker one may try something hard on purpose.
 
 How the steps work:
 - **Ten depths** *(idea: more later; more depths are just more entries in the list)*. **Depth 1 is open; each next depth unlocks by winning the one before it** (D-102). Progress is saved per character: the deepest depth cleared, and the depth last played, which the lobby picks by default; after a first clear, the lobby picks the newly opened depth instead (D-151).
@@ -56,13 +56,14 @@ How the steps work:
   3. Shops sell 1 item instead of 2.
   4. More elites on the map.
   5. Shieldbearers carry 3 shields.
-  6. In elite fights, big wound-up hits (the Brute's stomp, the Glutton's bite) can't be interrupted.
-  7. A Sentry stands in every normal fight from floor 4.
+  6. In elite fights, big wound-up hits (the Brute's stomp, the Glutton's bite, the Duelist's lunge) can't be interrupted; a kick into something still stops them, since dazed cancels any action.
+  7. A Sentry stands in every normal fight from floor 4, about 3 tiles from the hero toward the enemies.
   8. Goblins hit 10% harder each turn they live (up to +50%).
-  9. Enemies hit 20% harder.
-  10. The boss brings a Summoner.
+  9. Enemies hit 20% harder (Power +20%, summoned units too).
+  10. The boss brings a Summoner, placed near the chief.
   - Spares for later depths or swaps: elites bring a Brute; harder fights come 2 floors sooner; enemies have 20% more HP; fights pay a third less gold.
-  - Practice fights never get depth rules.
+  - Practice fights never get depth rules. Enemy rules are saved with the run's act, so a run keeps its rules.
+  - **Bots, 2026-12-10** (15 runs each, win rate and the usual room reached of 10): trunk + Dash chain, careful 93% / 10 at depth 1 and 87% / 10 at depth 10; casual 33% / 6 and 7% / 4. Trunk + Arcane Bolt at depth 10: careful 33% / 10, casual 0% / 4. No tuning yet.
 - **Rewards:** each room cleared pays meta points, **win or lose, at every depth**, so hitting a wall never stops growth. Placeholders:
 
   | Depth | Per room | Win bonus | First clear (once) |

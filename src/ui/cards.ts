@@ -1,6 +1,7 @@
 // Short explanations: what the info card says about enemies, kegs and buttons.
 
-import { BUILDS, type Build, ENEMY_TEXT, type Kind, powerText } from '../content/brawl.ts';
+import { BUILDS, type Build, ENEMY_TEXT, type Kind, foeFits, powerText } from '../content/brawl.ts';
+import type { FoeRule } from '../logic/run.ts';
 import { type Obstacle, type Unit, critState, ticksToStrike } from '../logic/battle.ts';
 import type { TreeNode } from '../logic/tree.ts';
 import { type Keyword, splitKeywords } from '../content/keywords.ts';
@@ -17,18 +18,21 @@ export const BUTTON_CARDS: Record<string, Card> = {
   brace: { title: 'Brace', lines: ['Take half damage this turn.'] },
 };
 
-export function cardFor(thing: Unit | Obstacle): Card {
+/** An enemy's or a keg's card; `foes`: the depth rules of the room, so an enemy's card names the ones that touch it. */
+export function cardFor(thing: Unit | Obstacle, foes: FoeRule[] = []): Card {
   if (!('id' in thing)) return { title: 'Keg', lines: ['Anything that hits it sets it off, arrows and enemies too: 30 to everyone around it, you included. Rocks are the cover.', 'Kick it to slide it 2 tiles: it explodes where it hits something, or stops if nothing is in the way.'] };
   const ticks = ticksToStrike(thing);
   const has = (id: string) => thing.statuses.some((s) => s.id === id);
   const kind = thing.kind as Kind;
+  const rage = thing.statuses.find((s) => s.id === 'rage')?.potency;
   return {
     title: `${kind[0]!.toUpperCase()}${kind.slice(1)} · ${thing.hp}/${thing.stats.maxHp} HP`,
     lines: [
       ENEMY_TEXT[kind],
+      ...foes.filter((r) => foeFits(r, thing)).map((r) => r.text),
       ...(thing.shield ? [`Shields: ${thing.shield} left, each blocking one whole hit.`] : []),
       ...(thing.skills.some((a) => a.combo) ? [`Next in its combo: ${thing.skills.find((a) => a.combo?.[0] === (thing.combo ?? 0))?.id ?? ''}. The gold dot.`] : []),
-      ...(thing.statuses.some((s) => s.id === 'rage') ? [`Grown: its bite deals ${thing.statuses.find((s) => s.id === 'rage')!.potency / 10} more now, and it keeps growing.`] : []),
+      ...(rage ? [kind === 'glutton' ? `Grown: its bite deals ${rage / 10} more now, and it keeps growing.` : `Grown: hits ${rage}% harder now.`] : []),
       ...(has('dazed') ? ["Dazed: can't act."] : []),
       ...(critState(thing) ? [`Your hits crit now (${critState(thing)}): half again as much. Gold ring.`] : []),
       ...(has('marked') ? ['Marked: the next thing that hurts it makes it explode.'] : []),

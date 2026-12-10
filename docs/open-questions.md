@@ -5,12 +5,12 @@ Collected from the design docs. When one is answered, update the relevant design
 ## Next topics
 
 **Where things stand (2026-12-09):**
-- **Released:** v0.3.0 on https://glint.hyoseo.dev (`stable` = `main` = tag `v0.3.0`; `main` always matches the latest stable release, D-139). **In progress:** `feature/depths`, branched from `main`: old-combat code and docs cleaned up (2026-12-10); depths 1-4 and their points built (D-144), depths 5-10 to come.
+- **Released:** v0.3.0 on https://glint.hyoseo.dev (`stable` = `main` = tag `v0.3.0`; `main` always matches the latest stable release, D-139). **In progress:** `feature/depths`, branched from `main`: old-combat code and docs cleaned up (2026-12-10); all ten depths built (D-144, D-151), waiting for a playtest.
 - **The game is the Momentum brawl** (D-092): one tap per turn against a crowd. Step and Punch for everyone; Kick (a one-enemy push, played as kick, slide, impact: D-107) from the tree's trunk; Dash (Rogue), Brace (Warrior), Unleash and Arcane Bolt (Mage), the Bow (Archer); Momentum and Mana once the loadout uses them; combos (daze, kegs that hurt everyone and slide when kicked, marks); intent badges and danger tiles; one-at-a-time playback that a tap skips. Enemies walk toward where their own attack works (D-132). Counts are shown as one icon with a number (D-133). Details: `design/combat.md`, `design/battle-ui.md`.
 - **The meta tree and the lobby:** start a run, the loadout as cards (a free attack and 4 skill slots, D-124, D-127, D-129, D-131), the tree, practice; a tree screen that pans and zooms; picking connected nodes with meta points, free take-backs until the next run; one character saved apart from the run. Six directions around a ring, the trunk in the middle (D-103, D-105). **Node mastery** (D-123, D-125, D-134): big nodes are the ones with mastery, placeholders on Kick, Arcane Bolt and Unleash. **Prices follow a target pace** (D-126, D-135): small nodes 4, a direction's first skill 6, big skills 10. Placeholder content only. Details: `design/progression.md`.
 - **Run:** one act, 9 floors + boss, normal fights growing by floor, on a generated map (fight, elite with its name shown, rest, shop, boss), HP carried over, a death ends the run. XP and level-ups, each level-up an augment (about 2 an act); **augments are the run's engine** (slots, healing between fights, economy, resources at a fight's start, D-138); **equipment** gives stats in Head, Body and Trinket slots, dropped by elites and sold in shops (D-128, D-130, D-136); potions. A **stat panel** beside the board explains every stat's sources (D-137). Saved every turn and every room (`tech.md` → Persistence). Details: `design/run.md`.
 - **Results only on request** (D-094): hover an enemy for its attack tiles and damage; hover (touch: hold) a tile for what that tap would do. HP costs on every tile are behind the lobby's learning aid, off by default.
-- **Not built:** depths 5-10, acts 2-3, the tree's real content, real augments and items (placeholders only), character slots, real bosses; event rooms are postponed near the end *(idea)*; there's no upgrade room (D-128).
+- **Not built:** acts 2-3, the tree's real content, real augments and items (placeholders only), character slots, real bosses; event rooms are postponed near the end *(idea)*; there's no upgrade room (D-128).
 - **Working rules** (`tech.md` → Workflow, D-140): commit and push each finished step on feature branches; `main` moves only with a release; short sims for placeholder tuning. **Manager mode is on** (D-141): Claude manages, one background coding subagent at a time, Claude owns the docs; the backlog is the numbered list below.
 - **Design direction:** reset on 2026-12-08 (D-078). The pillars, in order: the skill tree, roguelike runs, combat that's the same in solo and multiplayer, fast but never urgent (`design/overview.md`). Main references: Hades, Slay the Spire, Path of Exile (D-095). Main target: a desktop browser on Windows with a mouse; touch must keep working, without polish (D-094). Bosses will be Korean folklore monsters (D-065). Art is postponed (D-066).
 
@@ -25,7 +25,7 @@ Collected from the design docs. When one is answered, update the relevant design
 
 **Next, in this order (the user's call, 2026-12-09):**
 
-**1. Difficulty depths** (D-089, D-090, D-102; the rules are drafted in `design/run.md` → Difficulty, not built). *Status 2026-12-10: steps 1-2 built (depths 1-4, picker, unlocking, saves, points by depth); next step 3 (depths 5-10, bot check).* **Plan first** with the `planner` subagent and show the user before building: choosing a depth in the lobby, unlocking by winning, one rule per depth, deeper rooms paying more, a first-clear bonus.
+**1. Difficulty depths** (D-089, D-090, D-102; the rules are drafted in `design/run.md` → Difficulty, not built). *Status 2026-12-10: built, all three steps (D-144, D-151); waiting for the user's playtest.* **Plan first** with the `planner` subagent and show the user before building: choosing a depth in the lobby, unlocking by winning, one rule per depth, deeper rooms paying more, a first-clear bonus.
 
 **2. Acts 2-3** (after depths): more acts from the same map generator, about 30 minutes each (`design/run.md`). Each act has its own theme and enemies (D-149): plan acts so an act holds its own enemies and look as data. Then re-apply the target pace to prices (D-126) and check about 2 augments per act (D-138).
 
@@ -50,6 +50,8 @@ Collected from the design docs. When one is answered, update the relevant design
 
 - Combat: friendly fire (e.g. a keyword for hits that hurt everyone)?
 - Combat: can obstacles be created (e.g. an engineer's barricade)? Kegs can already be destroyed.
+- Depths: depth 10 is clearly harder for a casual player (a strong Dash tree wins 7% instead of 33%) but barely for a careful one (87% instead of 93%). Placeholder; the user's playtest decides.
+- Depths, a display detail: a goblin's rage badge (depth 8) uses the Glutton's scale, so at +50% it shows "+5"; the hover card's percent is right. Fix when rage gets a proper count icon.
 - Combat: should a status add up when reapplied, instead of refreshing (today: the longest duration and highest potency win)?
 - Tree screen, visual design for later: the faint coloured slice behind each direction stays for now, but the user isn't fond of it (D-111).
 - *(idea, tried and removed, D-105)* Border zones between neighbouring directions; removed because they push everyone to the same blends. May fit once the tree has many more nodes.

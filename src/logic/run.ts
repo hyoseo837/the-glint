@@ -3,6 +3,7 @@
 import { type ActivePotion, type Augment, type GearSlot, type GrowthConfig, type ItemDef, addXp, drinkPotion, rollAugments, tickPotions } from './growth.ts';
 import { type Rng, createRng, pickWeighted, randInt, shuffled } from './random.ts';
 import { type Modifier, type Stats, withModifiers } from './stats.ts';
+import type { Trigger } from './triggers.ts';
 
 export type RoomType = 'fight' | 'elite' | 'heal' | 'shop' | 'boss';
 export type FightTier = 'fight' | 'elite' | 'boss';
@@ -30,6 +31,30 @@ export interface ActConfig {
   encounterFloors?: Record<string, [number, number]>;
   /** XP and gold for winning a fight of each tier. */
   rewards: Record<FightTier, { xp: number; gold: number }>;
+  /** Depth rules for the enemies (D-144); none if unset (runs saved before them have none). */
+  foes?: FoeRule[];
+}
+
+/** A depth rule for enemies: the fights and enemies it touches, then what it changes in them, or the enemy it adds. */
+export interface FoeRule {
+  /** The line an enemy's card shows when the rule touches it, e.g. "Depth 5: carries 3 shields." */
+  text: string;
+  /** Only in these fights; all if unset. */
+  tiers?: FightTier[];
+  /** Only these enemy kinds; all if unset. */
+  kinds?: string[];
+  /** Only from this floor up (counted from 1). */
+  fromFloor?: number;
+  /** Its shields, instead of its own. */
+  shield?: number;
+  /** Power, in percent added. */
+  power?: number;
+  triggers?: Trigger[];
+  /** Its wound-up hits get the unflinching keyword. */
+  unflinching?: true;
+  /** Changes no one: adds an enemy of this kind, about `near` tiles from the hero. */
+  add?: string;
+  near?: number;
 }
 
 export interface Room {
@@ -216,6 +241,13 @@ function rollItems(run: Run, salt: number, n: number): ItemDef[] {
 export function currentRoom(run: Run): Room | undefined {
   const id = run.path[run.path.length - 1];
   return id === undefined ? undefined : run.rooms[id];
+}
+
+/** The depth's enemy rules for the current room: the ones for its tier and floor. */
+export function roomFoes(run: Run): FoeRule[] {
+  const room = currentRoom(run);
+  if (!room) return [];
+  return (run.act.foes ?? []).filter((r) => (!r.tiers || r.tiers.includes(room.type as FightTier)) && room.floor + 1 >= (r.fromFloor ?? 1));
 }
 
 /** Rooms the hero can enter next, left to right (ids are ordered by floor, then column). */

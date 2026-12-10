@@ -4,7 +4,7 @@
 // How fights look and read: src/render/brawlView.ts and src/main.ts.
 
 import type { ActionDef, AttackTag, Battle, Effect, UnitSpec } from '../logic/battle.ts';
-import type { FightTier } from '../logic/run.ts';
+import type { FightTier, FoeRule } from '../logic/run.ts';
 import { BASE_STATS, type Stats } from '../logic/stats.ts';
 import { createBattle } from '../logic/battle.ts';
 import { type Hex, hexBoard, hexDistance } from '../logic/hex.ts';
@@ -424,7 +424,57 @@ export const MASTERY_BUILDS: Build[] = BUILDS.flatMap((b) =>
 /** The skills a fight's mastered builds improve, to mark their buttons. */
 export const masteredSkills = (builds: Build[]) => new Set(builds.filter((b) => MASTERY_BUILDS.includes(b) && b.id.endsWith('+mastered')).flatMap((b) => Object.keys(b.skills ?? {})));
 
-export function createBrawl(fight: Fight, builds: Build[], hero: { hp: number; stats: Stats; momentum?: number } = { hp: HERO_STATS.maxHp, stats: HERO_STATS }): Battle {
+type Foe = Omit<UnitSpec, 'id' | 'pos' | 'team'>;
+/** Wound-up hits: what an `unflinching` depth rule hardens. */
+const woundUp = (a: ActionDef) => a.windup > 0 && a.effect?.type === 'hit';
+/** The id of an enemy a depth rule adds, so its card can tell it from the fight's own. */
+const addedId = (kind: string) => `${kind} (depth)`;
+
+/** Does a depth rule change this enemy, or did it add it? For its card. */
+export const foeFits = (r: FoeRule, u: { id: string; kind?: string; skills: ActionDef[] }): boolean =>
+  r.add ? u.id === addedId(r.add) : (!r.kinds || r.kinds.includes(u.kind!)) && (!r.unflinching || u.skills.some(woundUp));
+
+/** An enemy with the depth rules for its kind applied, the units it summons too. */
+function hardened<T extends Foe>(foe: T, rules: FoeRule[]): T {
+  const mine = rules.filter((r) => !r.add && (!r.kinds || r.kinds.includes(foe.kind!)));
+  const flinch = !mine.some((r) => r.unflinching);
+  const skills = foe.skills?.map((a): ActionDef => {
+    if (a.effect?.type === 'summon') return { ...a, effect: { ...a.effect, unit: hardened(a.effect.unit, rules) } };
+    return flinch || !woundUp(a) || a.keywords?.includes('unflinching') ? a : { ...a, keywords: [...(a.keywords ?? []), 'unflinching'] };
+  });
+  const power = mine.reduce((p, r) => p + (r.power ?? 0), 0);
+  return {
+    ...foe,
+    skills,
+    shield: mine.reduce((s, r) => r.shield ?? s, foe.shield),
+    triggers: [...(foe.triggers ?? []), ...mine.flatMap((r) => r.triggers ?? [])],
+    stats: { ...foe.stats, ...(power && { power: Math.round(((foe.stats?.power ?? BASE_STATS.power) * (100 + power)) / 100) }) },
+  };
+}
+
+/** A fresh enemy of `kind`. */
+function foe(kind: Kind, at: Hex, id: string): UnitSpec {
+  const { attack, still, ...rest } = ENEMIES[kind];
+  // Crit Damage 100: their damage is always the number you expect.
+  return { ...rest, id, kind, team: 'enemy', pos: at, facing: 3, stats: { critDamage: 100 }, skills: [...[attack].flat(), ...(still ? [] : [STEP])], flanks: true, closesIn: ['goblin', 'flailer', 'shieldbearer', 'duelist', 'glutton'].includes(kind) };
+}
+
+/**
+ * A free tile (in the arena, no unit, rock or keg) about `near` tiles from the hero, nearest the enemies among those:
+ * where a depth rule's extra enemy stands. Deterministic, so a fight looks the same every time.
+ */
+function freeTile(hero: Hex, taken: Hex[], enemies: Hex[], near: number): Hex | undefined {
+  const mid = { q: enemies.reduce((s, h) => s + h.q, 0) / enemies.length, r: enemies.reduce((s, h) => s + h.r, 0) / enemies.length };
+  const free = BOARD.filter((t) => !taken.some((h) => h.q === t.q && h.r === t.r));
+  const score = (t: Hex) => Math.abs(hexDistance(t, hero) - near) * 100 + hexDistance(t, mid);
+  return free.reduce<Hex | undefined>((best, t) => (!best || score(t) < score(best) ? t : best), undefined);
+}
+
+/**
+ * A fresh fight. Enemies haven't decided yet. In a run, the hero comes in with the run's HP and stats, and `foes`
+ * are the depth's rules for this room (`roomFoes`); practice fights have none.
+ */
+export function createBrawl(fight: Fight, builds: Build[], hero: { hp: number; stats: Stats; momentum?: number } = { hp: HERO_STATS.maxHp, stats: HERO_STATS }, foes: FoeRule[] = []): Battle {
   const added = builds.flatMap((b) => b.adds ?? []).sort((a, b) => ADDED.indexOf(a.id) - ADDED.indexOf(b.id));
   const skills = patchSkills([STEP, ...attacks(builds), ...added], builds);
   const you: UnitSpec = {
@@ -437,12 +487,12 @@ export function createBrawl(fight: Fight, builds: Build[], hero: { hp: number; s
     skills,
     triggers: [...INNATE, ...builds.flatMap((b) => b.triggers ?? [])],
   };
-  const enemies = (Object.keys(fight.enemies) as Kind[]).flatMap((kind) =>
-    fight.enemies[kind]!.map((at, i): UnitSpec => {
-      const { attack, still, ...rest } = ENEMIES[kind];
-      // Crit Damage 100: their damage is always the number you expect.
-      return { ...rest, id: `${kind} ${i + 1}`, kind, team: 'enemy', pos: hex(...at), facing: 3, stats: { critDamage: 100 }, skills: [...[attack].flat(), ...(still ? [] : [STEP])], flanks: true, closesIn: ['goblin', 'flailer', 'shieldbearer', 'duelist', 'glutton'].includes(kind) };
-    }),
-  );
-  return createBattle(BOARD, [you, ...enemies], [...fight.rocks.map((at) => ({ ...ROCK, pos: hex(...at) })), ...fight.kegs.map((at) => ({ ...KEG, pos: hex(...at) }))]);
+  const enemies = (Object.keys(fight.enemies) as Kind[]).flatMap((kind) => fight.enemies[kind]!.map((at, i) => foe(kind, hex(...at), `${kind} ${i + 1}`)));
+  const obstacles = [...fight.rocks.map((at) => ({ ...ROCK, pos: hex(...at) })), ...fight.kegs.map((at) => ({ ...KEG, pos: hex(...at) }))];
+  const own = enemies.map((e) => e.pos);
+  for (const r of foes) {
+    const at = r.add && freeTile(you.pos, [you.pos, ...enemies.map((e) => e.pos), ...obstacles.map((o) => o.pos)], own, r.near ?? 3);
+    if (at) enemies.push(foe(r.add as Kind, at, addedId(r.add!)));
+  }
+  return createBattle(BOARD, [you, ...(foes.length ? enemies.map((e) => hardened(e, foes)) : enemies)], obstacles);
 }

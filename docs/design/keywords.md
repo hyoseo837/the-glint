@@ -7,7 +7,7 @@ Three kinds of tags, all data:
 
 ## Telegraphs and interrupts (built)
 
-Every action has a windup, an active and a recovery part, counted in turns (ticks). The hero's actions land the turn they're tapped (0/1/0). Most enemy attacks land at once too (0/1/1). A few big ones are **telegraphed one turn ahead** (windup 1): the Brute's and the chief's stomp, the Glutton's bite, the Summoner's call. Their intent badge and danger tiles turn orange the turn before they land, red the turn they land (`battle-ui.md`).
+Every action has a windup, an active and a recovery part, counted in turns (ticks). The hero's actions land the turn they're tapped (0/1/0). Most enemy attacks land at once too (0/1/1). A few big ones are **telegraphed one turn ahead** (windup 1): the Brute's and the chief's stomp, the Glutton's bite, the Duelist's lunge, the Summoner's call. Their intent badge and danger tiles turn orange the turn before they land, red the turn they land (`battle-ui.md`).
 
 A hit on an enemy that's still winding up **interrupts** it: the attack is cancelled, goes on no cooldown, a combo starts over, and "interrupted!" pops up. Two keywords stop that:
 
@@ -18,7 +18,7 @@ A hit on an enemy that's still winding up **interrupts** it: the attack is cance
 | any | **chip** | no |
 
 - **chip** (on the hit): deals damage but never interrupts. All the hero's line attacks (Punch, Sword, Bow, Fire Blast, Arcane Bolt) and Dash are chip, so in practice **Kick, Unleash and a Sentry's reaction** are what interrupt.
-- **unflinching** (on the action being wound up): ordinary hits don't disturb it. Today only the chief's stomp.
+- **unflinching** (on the action being wound up): ordinary hits don't disturb it. The chief's stomp, and from depth 6 every wound-up attack in elite fights.
 - Dazed cancels any action, unflinching or not.
 - A hit on a unit that's winding up always crits (`stats.md` → Crits).
 

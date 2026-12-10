@@ -12,7 +12,7 @@ import { type Battle, type Obstacle, type Team, type TickEvent, type Unit, battl
 import { xpToNext } from './logic/growth.ts';
 import { type Hex, hexDistance } from './logic/hex.ts';
 import { hexKey } from './logic/path.ts';
-import { type Run, buyItem, priceOf, startMomentum, buyPotion, currentRoom, enterRoom, finishFight, heroStats, leaveShop, newRun, nextPick, nextRooms, pickAugment, statsIfWorn, takeDrop } from './logic/run.ts';
+import { type FoeRule, type Run, buyItem, priceOf, startMomentum, buyPotion, currentRoom, enterRoom, finishFight, heroStats, leaveShop, newRun, nextPick, nextRooms, pickAugment, roomFoes, statsIfWorn, takeDrop } from './logic/run.ts';
 import { type Character, type Tree, type TreeNode, canPick, canRefund, clearDepth, heroFrom, investment, isPicked, isReachable, lockPicks, makeTree, newCharacter, openDepth, pick, refund, runPay } from './logic/tree.ts';
 import { MAX_MOMENTUM } from './logic/triggers.ts';
 import { type Choice, type Outcome, choiceTile, enemiesDecide, legalChoices, preview, startChoices } from './logic/turn.ts';
@@ -261,9 +261,9 @@ function load(): void {
   }
 }
 
-function startFight(fight: Fight, builds: Build[], hero?: { hp: number; stats: Unit['stats']; momentum?: number }): void {
+function startFight(fight: Fight, builds: Build[], hero?: { hp: number; stats: Unit['stats']; momentum?: number }, foes: FoeRule[] = []): void {
   remember(SEEN_KEY, '1');
-  const battle = createBrawl(fight, builds, hero);
+  const battle = createBrawl(fight, builds, hero, foes);
   enemiesDecide(battle);
   session = { fight, builds, battle, hero: battle.units.find((u) => u.id === HERO_ID)!, lessons: fight.first ? [] : null };
   kicking = false;
@@ -288,12 +288,12 @@ function startRoomFight(): void {
   const r = run!;
   // Each brought major node not mastered yet carries its condition, counting toward mastery (D-125).
   const tracked = r.powers.filter((id) => masteryOf(id) && !isMastered(me(), id)).map(trackerId);
-  startFight(FIGHTS.find((f) => f.name === currentRoom(r)!.encounter)!, buildsOf([...r.powers, ...tracked]), { hp: r.hp, stats: heroStats(r), momentum: startMomentum(r) });
+  startFight(FIGHTS.find((f) => f.name === currentRoom(r)!.encounter)!, buildsOf([...r.powers, ...tracked]), { hp: r.hp, stats: heroStats(r), momentum: startMomentum(r) }, roomFoes(r));
 }
 
 /** A run is over: it pays meta points by its depth (D-098, D-103, D-144), and a win opens the next depth. */
 function payOut(r: Run, abandoned = false): string {
-  const first = clearDepth(me(), r);
+  const first = clearDepth(me(), r, DEPTHS.length);
   const pay = runPay(r, DEPTHS[r.depth - 1]!.points, first, abandoned);
   const total = pay.rooms + pay.win + pay.first;
   me().points += total;
@@ -567,7 +567,8 @@ function showCard(card: Card | null, keywords = false): void {
 function inspect(thing: Unit | Obstacle | null): void {
   if (playing) return;
   handles?.inspect(thing && 'id' in thing ? thing : null);
-  showCard(thing && cardFor(thing));
+  // In a run fight, an enemy's card names the depth rules that touch it.
+  showCard(thing && cardFor(thing, run?.state === 'fight' ? roomFoes(run) : []));
 }
 
 function render(): void {

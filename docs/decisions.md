@@ -139,7 +139,8 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 - D-148 · 2026-12-10 · The content phase starts with Rogue · Active
 - D-149 · 2026-12-10 · Each act has its own theme and enemies · Active
 - D-150 · 2026-12-10 · Old-combat leftovers removed; the docs describe only today's game · Active
-- D-151 · 2026-12-10 · After a first clear, the lobby picks the new depth; depth 6 reworded · Active
+- D-151 · 2026-12-10 · After a first clear, the lobby picks the new depth; depth 6 reworded · Active (the note on the Duelist's lunge corrected by D-152)
+- D-152 · 2026-12-10 · Depths 5-10 built; depth 6 covers the Duelist's lunge · Active
 
 ## Superseded and dropped
 
