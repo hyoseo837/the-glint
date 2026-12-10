@@ -90,9 +90,10 @@ function row(options: (Option & { pressed?: boolean })[]): HTMLElement {
 }
 
 /** A title, some lines and a choice: a level-up, the shop. */
-export function drawChoice(root: HTMLElement, title: string, lines: string[], options: Option[], leave?: Option): void {
+/** A choice screen; `shown`: something to see above the options (e.g. the gear slots). */
+export function drawChoice(root: HTMLElement, title: string, lines: string[], options: Option[], leave?: Option, shown?: HTMLElement): void {
   const page = make('div');
-  page.append(make('h2', title), ...lines.map((l) => make('p', l)), row(options));
+  page.append(make('h2', title), ...lines.map((l) => make('p', l)), ...(shown ? [shown] : []), row(options));
   if (leave) page.append(button({ ...leave, className: 'big' }));
   root.replaceChildren(page);
 }

@@ -358,3 +358,52 @@ button.celebrate {
     box-shadow: 0 0 0 18px #ffd23c00;
   }
 }
+
+/* Equipment as slots: a column on the map's left, a row on the drop and shop screens. */
+#side {
+  position: absolute;
+  top: 8px;
+  left: 14px;
+  width: 170px;
+}
+#side .gear {
+  grid-template-columns: 1fr;
+}
+.gear {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 170px));
+  gap: 8px;
+  margin: 10px 0;
+}
+.gear .lslot {
+  min-height: 64px;
+}
+.gear .lslot .empty {
+  display: block;
+  margin-top: 10px;
+  text-align: center;
+  opacity: 0.4;
+}
+.gear .lslot.marked {
+  border-style: solid;
+  border-color: #ffc94a;
+}
+.drop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.drop > .lcard {
+  border-color: #ffc94a;
+}
+@media (max-width: 760px) {
+  #side {
+    width: auto;
+    right: 14px;
+  }
+  #side .gear {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: 0;
+  }
+}

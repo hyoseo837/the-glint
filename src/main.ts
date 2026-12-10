@@ -26,6 +26,7 @@ import { BUTTON_CARDS, type Card, cardFor, keywordText, nodeCard, nodeName, node
 import { type Keyword, keywordsIn } from './content/keywords.ts';
 import { currentLesson, learn } from './ui/coach.ts';
 import { type MenuState, compareText, drawChoice, drawMenu, modifierText } from './ui/menu.ts';
+import { drawGear, itemCard } from './ui/gear.ts';
 import { type Beat, type Before, MAX_MS, advance, isBoom, lookBefore, plan } from './ui/playback.ts';
 
 /** How long the player's own action is shown, at least. */
@@ -564,6 +565,7 @@ function render(): void {
   el('momentum').style.visibility = fight && fight.hero.skills.some((a) => a.cost) ? '' : 'hidden';
   el('mana').style.display = fight && fight.hero.skills.some((a) => a.mana) ? '' : 'none';
   el('xp').style.display = !treeOpen && !session && run?.state === 'map' ? '' : 'none';
+  el('side').hidden = treeOpen || !!session || run?.state !== 'map';
   el('attacks').hidden = !fight;
   for (const id of ['kick', 'unleash', 'brace']) el(id).hidden = !has(id);
   // A mastered skill's button carries a gold mark (D-125).
@@ -582,7 +584,11 @@ function meter(hp: number, max: number): void {
 function renderMap(): void {
   const r = run!;
   const stats = heroStats(r);
-  drawMap(mapLayer, r, app.screen.width, app.screen.height, (id) => (showCard(null), pickRoom(id)), (room) => showCard(room && { title: `Elite: ${room.encounter}`, lines: [FIGHTS.find((f) => f.name === room.encounter)?.note ?? ''] }));
+  el('side').replaceChildren(drawGear(r.equipment));
+  // On a narrow screen the gear is a row across the top: the map starts below it.
+  const inset = app.screen.width < 760 ? el('side').offsetHeight + 8 : 0;
+  mapLayer.y = inset;
+  drawMap(mapLayer, r, app.screen.width, app.screen.height - inset, (id) => (showCard(null), pickRoom(id)), (room) => showCard(room && { title: `Elite: ${room.encounter}`, lines: [FIGHTS.find((f) => f.name === room.encounter)?.note ?? ''] }));
   meter(r.hp, stats.maxHp);
   const need = xpToNext(r.growth, r.level);
   el('xp').querySelector('div')!.style.width = `${(r.xp / need) * 100}%`;
@@ -590,8 +596,6 @@ function renderMap(): void {
   const potions = r.potions.map((a) => `${a.potion.name} (${a.fightsLeft})`);
   // The room key goes last: on a narrow screen it's the part that can be cut off.
   const augments = r.augments.length ? [`Augments: ${r.augments.map((a) => a.name).join(', ')}`] : [];
-  const gear = Object.values(r.equipment);
-  if (gear.length) augments.push(`Gear: ${gear.map((i) => i.name).join(', ')}`);
   el('info').textContent = [note, `Level ${r.level + 1}`, `${r.gold} gold`, ...potions, ...augments, note ? '' : 'Rooms: F fight, E elite, H rest, S shop, B boss'].filter(Boolean).join(' · ');
   el('coach').hidden = true;
 }
@@ -731,13 +735,18 @@ function show(): void {
     // The elite's drop, compared with what's worn in its slot (D-128).
     const item = r.drop!;
     const worn = r.equipment[item.slot];
-    drawChoice(el('menu'), `The elite dropped: ${item.name}`, [`${titleCase(item.slot)} · ${item.modifiers.map(modifierText).join(', ')}`, worn ? `You wear ${worn.name} (${worn.modifiers.map(modifierText).join(', ')}). Equipment lasts until the run ends.` : `Your ${item.slot} slot is empty. Equipment lasts until the run ends.`],
+    const shown = document.createElement('div');
+    shown.className = 'drop';
+    shown.append(itemCard(item), Object.assign(document.createElement('span'), { textContent: `→ ${titleCase(item.slot)}` }), drawGear(r.equipment, item.slot));
+    drawChoice(el('menu'), `The elite dropped: ${item.name}`, [worn ? `It goes on your ${item.slot}, where you wear ${worn.name}. Equipment lasts until the run ends.` : `Your ${item.slot} slot is empty. Equipment lasts until the run ends.`],
       worn
         ? [
             { name: 'Wear it', note: compareText(heroStats(r), statsIfWorn(r, item)), onClick: () => betweenFights(() => takeDrop(r, true)) },
             { name: `Keep ${worn.name}`, note: `${item.name} is left behind`, onClick: () => betweenFights(() => takeDrop(r, false)) },
           ]
-        : [{ name: 'Put it on', note: compareText(heroStats(r), statsIfWorn(r, item)), onClick: () => betweenFights(() => takeDrop(r, true)) }]);
+        : [{ name: 'Put it on', note: compareText(heroStats(r), statsIfWorn(r, item)), onClick: () => betweenFights(() => takeDrop(r, true)) }],
+      undefined,
+      shown);
   } else if (r?.state === 'shop') {
     const items = (r.growth.items ?? []).filter((i) => r.stock.includes(i.id));
     drawChoice(el('menu'), `Shop · ${r.gold} gold`, ['Potions are drunk at once and last 3 fights. Equipment is worn at once, for the rest of the run.'],
@@ -751,7 +760,8 @@ function show(): void {
           return { name: `${i.name} (${i.slot})`, note: `${compareText(heroStats(r), statsIfWorn(r, i))}${worn ? ` · replaces ${worn.name}` : ''} · ${i.price} gold`, disabled: r.gold < i.price, onClick: () => betweenFights(() => buyItem(r, i.id)) };
         }),
       ],
-      { name: 'Leave', note: '', onClick: () => betweenFights(() => leaveShop(r)) });
+      { name: 'Leave', note: '', onClick: () => betweenFights(() => leaveShop(r)) },
+      items.length ? drawGear(r.equipment) : undefined);
   } else return openMenu();
   el('menu').hidden = false;
 }

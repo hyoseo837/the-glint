@@ -947,3 +947,9 @@ Status: Active
   - The bots (a casual player / a careful one, from an empty tree): the trunk after 5 / 3 runs; the first new skill after 7-9 / 4-5; a whole route after 12 / 5-7. Before: 3 / 2, 4 / 2-3, 4-6 / 2-4. The run-sim gained a `campaign` mode that measures this.
 - **Why:** D-126: each node should feel earned; a rough pass until acts 2-3 and the real tree exist.
 
+### D-136 · 2026-12-09 · Equipment shown as slots
+
+Status: Active
+- **Decision:** worn gear is shown as three slots, Head, Body and Trinket, each with its item as a card (name and stats), like the loadout's slots; an empty slot is a dashed, empty box. The map shows them as a column on the left (a row across the top on a narrow screen, with the map below it); the elite's drop screen shows the dropped item's card, the slots, and the slot it goes into marked gold; the shop shows the slots above its wares. The map's top line no longer lists gear.
+- **Why:** the user's request: gear should read like the loadout, at a glance.
+

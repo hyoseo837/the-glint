@@ -24,7 +24,7 @@
 
 ## Small and big nodes
 
-- **What makes a node major: it has mastery** (D-125; below). A minor node has none. Usually majors are also bigger, cost more and change rules, but mastery is what defines them, and the tree draws nodes by this rule (Kick has mastery, so it's major). For now only Kick, Unleash and Arcane Bolt have mastery; the other skill nodes (Dash, Brace, Bow, Pierce, Bow aim, Reaper) keep their big-node price but are drawn small until they get one (D-134).
+- **What makes a node major: it has mastery** (D-125; below). A minor node has none. Usually majors are also bigger, cost more and change rules, but mastery is what defines them, and the tree draws nodes by this rule (Kick has mastery, so it's major). For now only Kick, Unleash and Arcane Bolt have mastery; the other skill nodes (Dash, Brace, Bow, Pierce, Bow aim, Reaper) keep their price but are drawn small until they get one (D-134).
 - **Power comes from many small nodes, each a small step** (D-097). A small node is either **stats** (through the shared modifiers, `stats.md`) or a **small change to one skill**. A **big node changes a rule** (through the triggered effects, `stats.md` → Effect system).
 - **Nodes never make other nodes useless.** Picks are permanent and passives always on, so every pick only adds.
 - Built placeholders, to prove each kind (`src/content/tree.ts`):
