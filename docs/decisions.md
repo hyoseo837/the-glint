@@ -150,6 +150,7 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 - D-159 · 2026-12-10 · Damage natures as tags · Active
 - D-160 · 2026-12-10 · The depth rework built: how the upgrades work · Active
 - D-161 · 2026-12-10 · Placeholder details are Claude's call · Active
+- D-162 · 2026-12-10 · Keeping manager mode's usage down · Active
 
 ## Superseded and dropped
 

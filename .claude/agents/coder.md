@@ -2,7 +2,7 @@
 name: coder
 description: Implements one backlog item for The Glint, handed over by the manager in manager mode. Changes code and tests only (src/, tests/, content data); never docs, decisions, commits or pushes. Returns a short report, or a design question with a recommended default when one comes up.
 tools: Read, Edit, Write, Grep, Glob, Bash, Skill
-model: inherit
+model: sonnet
 effort: high
 ---
 

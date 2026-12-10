@@ -28,6 +28,7 @@ Dev environment: WSL + nvm (`nvm use`), project on the WSL filesystem, dev serve
 | Term definitions | `docs/glossary.md` |
 | Why something was decided, or what was rejected | `docs/decisions.md` (index) → one entry in `docs/decisions/` |
 | What's still undecided | `docs/open-questions.md` |
+| Approved plans waiting to be built | `docs/plans/` |
 
 **Decisions:** never read the decision files whole. Find the number in the index `docs/decisions.md` (or grep `docs/decisions/`) and open only the entry you need. The current rules live in the design docs; the decision files are history.
 
