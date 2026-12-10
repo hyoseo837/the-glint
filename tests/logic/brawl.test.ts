@@ -9,7 +9,7 @@ import { type ActionDef, type Battle, type Obstacle, battleResult, createBattle,
 import { hexBoard, hexToward } from '../../src/logic/hex.ts';
 import { hexKey, walkDistances } from '../../src/logic/path.ts';
 import { createRng, pick } from '../../src/logic/random.ts';
-import { type Choice, enemiesDecide, legalChoices, preview, resolveTurn } from '../../src/logic/turn.ts';
+import { type Choice, endTurn, enemiesDecide, legalChoices, preview, resolveTurn } from '../../src/logic/turn.ts';
 import { MAX_MS, plan } from '../../src/ui/playback.ts';
 
 const at = (q: number, r: number) => ({ q, r });
@@ -414,6 +414,40 @@ test("netted: you can't step next turn, but can Dash; with nothing else to do, y
   assert.deepEqual(legalChoices(c, hero(c)).map((x) => x.action.id), ['wait']);
   resolveTurn(c, legalChoices(c, hero(c)));
   assert.ok(legalChoices(c, hero(c)).some((x) => x.action.id === 'step'), 'free again the turn after');
+});
+
+test('End Turn passes: the enemies act and nothing else happens, netted or not', () => {
+  // Nets every turn.
+  const net: ActionDef = { id: 'net', windup: 0, active: 1, recovery: 0, keywords: [], effect: { type: 'hit', powerPercent: 50, pattern: [2, 3, 4].map((n) => ({ q: n, r: 0 })), projectile: true, statuses: [{ id: 'rooted', ticks: 1 }] } };
+  const b = arena([[9, 4]], ['dash'], [net]);
+  enemiesDecide(b);
+  resolveTurn(b, [pickChoice(b, 'step', 0)]);
+  assert.ok(hero(b).statuses.some((s) => s.id === 'rooted'), 'netted');
+  assert.ok(legalChoices(b, hero(b)).some((c) => c.action.id === 'dash'), 'something else to do');
+  const [hp, pos, momentum, tick] = [hero(b).hp, { ...hero(b).pos }, hero(b).momentum, b.tick];
+  const foe = { ...getUnit(b, 'd0').pos };
+  const events = resolveTurn(b, [endTurn(hero(b))!]);
+  assert.equal(b.tick, tick + 1);
+  assert.deepEqual(hero(b).pos, pos);
+  assert.deepEqual(getUnit(b, 'd0').pos, foe);
+  assert.ok(!events.some((e) => e.unitId === HERO_ID), 'the hero does nothing');
+  assert.ok(hero(b).hp < hp, 'the net hit again');
+  assert.equal(hero(b).momentum, momentum + 1, 'only what being hit gives');
+});
+
+test('every damaging attack has exactly one nature', () => {
+  const NATURES = ['sharp', 'blunt', 'explosive'];
+  const hurts = (a: ActionDef) => a.effect?.type === 'hit' || a.effect?.type === 'line' || a.effect?.type === 'dash';
+  const all = new Map<string, ActionDef>();
+  const add = (a: ActionDef) => {
+    all.set(`${a.id} ${a.tags}`, a);
+    if (a.effect?.type === 'summon') a.effect.unit.skills?.forEach(add);
+  };
+  for (const fight of FIGHTS) for (const u of createBrawl(fight, [PUNCH_BUILD, ...BUILDS, ...RETIRED_BUILDS]).units) u.skills.forEach(add);
+  const attacks = [...all.values()].filter(hurts);
+  assert.ok(attacks.length > 15, `${attacks.length} attacks`);
+  for (const a of attacks) assert.equal(a.tags?.filter((t) => NATURES.includes(t)).length, 1, a.id);
+  for (const a of [...all.values()].filter((x) => !hurts(x))) assert.ok(!a.tags?.some((t) => NATURES.includes(t)), a.id);
 });
 
 test('a combo goes step by step; a kick sends it back to the first', () => {

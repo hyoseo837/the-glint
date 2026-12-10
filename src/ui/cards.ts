@@ -16,6 +16,7 @@ export const BUTTON_CARDS: Record<string, Card> = {
   kick: { title: 'Kick', lines: ['Push one enemy next to you back 2 tiles, for 10.', 'Into a rock or the edge: 20 more, and dazed. Into another enemy: both take 20. Into a keg: boom!', 'Kick a keg: it slides 2 tiles and explodes where it hits something.'] },
   unleash: { title: 'Unleash', lines: ['Spend all 6 Momentum: 30 to every enemy within 2 tiles.', 'White on their HP bars: what it would take off.'] },
   brace: { title: 'Brace', lines: ['Take half damage this turn.'] },
+  'end-turn': { title: 'End Turn', lines: ['Do nothing this turn: the enemies still act.'] },
 };
 
 /** An enemy's or a keg's card; `foes`: the depth rules of the room, so an enemy's card names the ones that touch it. */

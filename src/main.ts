@@ -15,7 +15,7 @@ import { hexKey } from './logic/path.ts';
 import { type FoeRule, type Run, buyItem, priceOf, startMomentum, buyPotion, currentRoom, enterRoom, finishFight, heroStats, leaveShop, newRun, nextPick, nextRooms, pickAugment, roomFoes, statsIfWorn, takeDrop } from './logic/run.ts';
 import { type Character, type Tree, type TreeNode, canPick, canRefund, clearDepth, heroFrom, investment, isPicked, isReachable, lockPicks, makeTree, newCharacter, openDepth, pick, refund, runPay } from './logic/tree.ts';
 import { MAX_MOMENTUM } from './logic/triggers.ts';
-import { type Choice, type Outcome, choiceTile, enemiesDecide, legalChoices, preview, startChoices } from './logic/turn.ts';
+import { type Choice, type Outcome, WAIT, choiceTile, endTurn, enemiesDecide, legalChoices, preview, startChoices } from './logic/turn.ts';
 import { boom, enemyStrike, heroStrike, impact, masteredBurst } from './render/brawlMotion.ts';
 import { type BrawlHandles, type Tap, drawBrawl } from './render/brawlView.ts';
 import { tileCenter } from './render/board.ts';
@@ -500,8 +500,9 @@ function taps(choices: Choice[]): Tap[] {
   const taken = new Set<string>();
   return [...choices].sort((a, b) => order(a) - order(b)).flatMap((choice): Tap[] => {
     const { id, effect } = choice.action;
-    if (kicking !== (id === 'kick')) return [];
-    const at = id === 'brace' || id === 'wait' ? hero.pos : choiceTile(hero, choice);
+    // Passing is the End Turn button's, not a tile's (D-158).
+    if (kicking !== (id === 'kick') || id === 'wait') return [];
+    const at = id === 'brace' ? hero.pos : choiceTile(hero, choice);
     // A straight shot can be tapped anywhere along its line; an aimed one (Free Aim) on its target.
     const all: Hex[] = effect?.type === 'line' && !choice.target ? lineTargets(battle, hero, effect, choice.dir!) : at ? [at] : [];
     const tiles = all.filter((t) => !taken.has(hexKey(t)));
@@ -509,7 +510,7 @@ function taps(choices: Choice[]): Tap[] {
     for (const t of tiles) taken.add(hexKey(t));
     const o = preview(battle, choice);
     const tap: Omit<Tap, 'tile'> = {
-      kind: id === 'brace' || id === 'wait' ? 'self' : id === 'dash' ? 'dash' : id === 'step' ? 'move' : 'attack',
+      kind: id === 'brace' ? 'self' : id === 'dash' ? 'dash' : id === 'step' ? 'move' : 'attack',
       cost: price(o),
       gain: gain(choice, o),
       dealt: o.dealt,
@@ -543,14 +544,16 @@ function describe(choice: Choice, o: Outcome): string {
     ...(o.dazed ? [`${o.dazed} dazed`] : []),
     ...(o.momentum ? [`${o.momentum > 0 ? '+' : ''}${o.momentum} Momentum`] : []),
   ];
-  return [titleCase(choice.action.id), parts.join(' · ')].filter(Boolean).join(': ');
+  return [choice.action === WAIT ? 'End Turn' : titleCase(choice.action.id), parts.join(' · ')].filter(Boolean).join(': ');
 }
 
 function hint(): string {
   if (!session) return '';
   if (kicking) return 'Pick an enemy to kick';
   const where = run ? `Floor ${currentRoom(run)!.floor + 1}: ` : '';
-  const netted = session.hero.statuses.some((s) => s.id === 'rooted') ? "Netted: you can't step this turn. " : '';
+  const rooted = session.hero.statuses.some((s) => s.id === 'rooted');
+  const stuck = rooted && legalChoices(session.battle, session.hero)[0]?.action === WAIT;
+  const netted = stuck ? 'Netted, nothing in reach: End Turn to pass. ' : rooted ? "Netted: you can't step this turn. " : '';
   return blame || `${netted}${where}${session.fight.name} · turn ${session.battle.tick + 1}`;
 }
 
@@ -586,6 +589,7 @@ function render(): void {
   el('side').hidden = treeOpen || !(fight || (run?.state === 'map' && !session));
   el('attacks').hidden = !fight;
   for (const id of ['kick', 'unleash', 'brace']) el(id).hidden = !has(id);
+  el('end-turn').hidden = !fight;
   // A mastered skill's button carries a gold mark (D-125).
   const gold = fight ? masteredSkills(fight.builds) : new Set<string>();
   for (const b of [...el('attacks').children, el('kick'), el('unleash'), el('brace')]) b.classList.toggle('mastered', gold.has(b.id));
@@ -679,6 +683,8 @@ function renderFight(): void {
   const [u, b] = [outcome(unleash), outcome(brace)];
   label('unleash', 'Unleash', u ? '30 to all within 2' : hero.momentum < MAX_MOMENTUM ? 'needs full Momentum' : 'nobody near', !!u, u && price(u));
   label('brace', 'Brace', 'half damage this turn', !!b, b && price(b));
+  const pass = free && endTurn(hero);
+  label('end-turn', 'End Turn', '', !!pass, pass ? price(preview(battle, pass)) : '');
 }
 
 /** A button per attack: which one a tap uses. */
@@ -731,6 +737,23 @@ for (const id of ['kick', 'unleash', 'brace']) {
     },
   });
 }
+// End Turn (D-158): pass without acting. Hovering it says what the enemies would do to you.
+hoverableElement(el('end-turn'), {
+  over: () => {
+    if (playing) return;
+    showCard(BUTTON_CARDS['end-turn']!);
+    const c = session && !battleResult(session.battle) && endTurn(session.hero);
+    if (c) el('info').textContent = describe(c, preview(session!.battle, c));
+  },
+  out: () => {
+    showCard(null);
+    el('info').textContent = hint();
+  },
+  tap: () => {
+    const c = !stray && session && !playing && !battleResult(session.battle) && endTurn(session.hero);
+    if (c) void take(c);
+  },
+});
 el('skip').onclick = () => {
   if (!session || playing) return;
   session.lessons = null;

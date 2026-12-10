@@ -3,7 +3,7 @@
 
 // How fights look and read: src/render/brawlView.ts and src/main.ts.
 
-import type { ActionDef, AttackTag, Battle, Effect, UnitSpec } from '../logic/battle.ts';
+import type { ActionDef, AttackTag, Battle, Effect, Nature, UnitSpec } from '../logic/battle.ts';
 import type { FightTier, FoeRule } from '../logic/run.ts';
 import { BASE_STATS, type Stats } from '../logic/stats.ts';
 import { createBattle } from '../logic/battle.ts';
@@ -33,13 +33,13 @@ export const HERO_STATS: Stats = { ...BASE_STATS, maxHp: 100, critDamage: 150 };
 const STEP: ActionDef = { id: 'step', ...INSTANT, effect: { type: 'move' } };
 
 /** An attack: tap an enemy to hit the first one in that direction. */
-const lineAttack = (id: string, tag: AttackTag, effect: Omit<Extract<Effect, { type: 'line' }>, 'type'>): ActionDef => ({ id, ...INSTANT, keywords: ['chip'], tags: [tag], effect: { type: 'line', ...effect } });
+const lineAttack = (id: string, tags: AttackTag[], effect: Omit<Extract<Effect, { type: 'line' }>, 'type'>): ActionDef => ({ id, ...INSTANT, keywords: ['chip'], tags, effect: { type: 'line', ...effect } });
 /** The basic attack, until a weapon replaces it. */
-const PUNCH = lineAttack('punch', 'melee', { powerPercent: 200, range: 1 });
-const SWORD_SLASH = lineAttack('sword slash', 'melee', { powerPercent: 400, range: 1 });
+const PUNCH = lineAttack('punch', ['melee', 'blunt'], { powerPercent: 200, range: 1 });
+const SWORD_SLASH = lineAttack('sword slash', ['melee', 'sharp'], { powerPercent: 400, range: 1 });
 // The player's Bow: 2 tiles along the six straight lines; tree nodes reach further and aim anywhere (D-112).
-const ARROW_SHOT = lineAttack('arrow shot', 'projectile', { powerPercent: 200, range: 2 });
-const FIRE_BLAST = lineAttack('fire blast', 'spell', { powerPercent: 200, range: 2, burstPercent: 100 });
+const ARROW_SHOT = lineAttack('arrow shot', ['projectile', 'sharp'], { powerPercent: 200, range: 2 });
+const FIRE_BLAST = lineAttack('fire blast', ['spell', 'explosive'], { powerPercent: 200, range: 2, burstPercent: 100 });
 const ATTACK_IDS = [PUNCH, SWORD_SLASH, ARROW_SHOT, FIRE_BLAST].map((a) => a.id);
 export const ATTACK_TEXT: Record<string, string> = {
   punch: '20 to an enemy next to you.',
@@ -49,14 +49,14 @@ export const ATTACK_TEXT: Record<string, string> = {
   'arcane bolt': 'Spend 3 Mana: 30 to any enemy within 3 tiles. Nothing on the way stops it.',
 };
 /** Through enemies, hurting nobody until tree nodes grow it. */
-const DASH: ActionDef = { id: 'dash', ...INSTANT, cost: 2, keywords: ['chip'], effect: { type: 'dash', range: 2, powerPercent: 0 } };
+const DASH: ActionDef = { id: 'dash', ...INSTANT, cost: 2, keywords: ['chip'], tags: ['sharp'], effect: { type: 'dash', range: 2, powerPercent: 0 } };
 /** Knockback. */
 // One enemy, pushed 2 tiles: the damage is in where it lands (D-104). 10 for the kick, 20 more for hitting something.
-const KICK: ActionDef = { id: 'kick', ...INSTANT, cooldown: 3, effect: { type: 'hit', powerPercent: 100, pattern: [hex(1, 0)], knockback: 2, collide: 200, wallStatuses: [{ id: 'dazed', ticks: 1 }] } };
-const UNLEASH: ActionDef = { id: 'unleash', ...INSTANT, cost: 6, effect: { type: 'hit', powerPercent: 300, pattern: AROUND, radial: true } };
+const KICK: ActionDef = { id: 'kick', ...INSTANT, cooldown: 3, tags: ['blunt'], effect: { type: 'hit', powerPercent: 100, pattern: [hex(1, 0)], knockback: 2, collide: 200, wallStatuses: [{ id: 'dazed', ticks: 1 }] } };
+const UNLEASH: ActionDef = { id: 'unleash', ...INSTANT, cost: 6, tags: ['blunt'], effect: { type: 'hit', powerPercent: 300, pattern: AROUND, radial: true } };
 const BRACE: ActionDef = { id: 'brace', ...INSTANT, effect: { type: 'brace' } };
 /** The placeholder Mana spender (D-116): any enemy within 3, nothing on the way stops it. */
-const ARCANE_BOLT: ActionDef = { ...lineAttack('arcane bolt', 'spell', { powerPercent: 300, range: 3, seeks: true }), mana: 3 };
+const ARCANE_BOLT: ActionDef = { ...lineAttack('arcane bolt', ['spell', 'blunt'], { powerPercent: 300, range: 3, seeks: true }), mana: 3 };
 
 /** What every hero has: fighting earns Momentum, kills heal. Step and Punch are the only skills everyone has. */
 const INNATE: Trigger[] = [
@@ -235,7 +235,7 @@ export function attackLines(attack: ActionDef, builds: Build[]): string[] {
 
 export type Kind = 'goblin' | 'flailer' | 'archer' | 'brute' | 'chief' | 'shieldbearer' | 'snarer' | 'duelist' | 'glutton' | 'sentry' | 'summoner';
 /** Attacks with no windup land the turn they're shown; with 1, the turn after. */
-const attack = (id: string, windup: number, effect: Omit<Extract<Effect, { type: 'hit' }>, 'type'>, keywords: ActionDef['keywords'] = []): ActionDef => ({ id, windup, active: 1, recovery: 1, keywords, effect: { type: 'hit', ...effect } });
+const attack = (id: string, nature: Nature, windup: number, effect: Omit<Extract<Effect, { type: 'hit' }>, 'type'>, keywords: ActionDef['keywords'] = []): ActionDef => ({ id, windup, active: 1, recovery: 1, keywords, tags: [nature], effect: { type: 'hit', ...effect } });
 
 /** What an enemy's info card says. */
 export const ENEMY_TEXT: Record<Kind, string> = {
@@ -252,26 +252,26 @@ export const ENEMY_TEXT: Record<Kind, string> = {
   glutton: 'Takes a turn to wind up, then bites the three tiles in front: 10, and 5 more for every turn it lives, up to 40. Kill it first.',
 };
 
-const GOBLIN_SWING = attack('swing wide', 0, { powerPercent: 150, pattern: CONE });
+const GOBLIN_SWING = attack('swing wide', 'blunt', 0, { powerPercent: 150, pattern: CONE });
 
 // Sturdy enough that small nodes take a kill from 3 hits to 2, never to 1 (D-114): with the whole trunk and one +2 Power
 // node (Power 15), nothing dies to one Punch or Arrow Shot, even a crit. One-hit kills need about Power 17-20 with crits.
 const ENEMIES: Record<Kind, Pick<UnitSpec, 'hp' | 'speed' | 'shield' | 'triggers' | 'guards'> & { attack: ActionDef | ActionDef[]; still?: true }> = {
   goblin: { hp: 60, speed: 3, attack: GOBLIN_SWING },
-  flailer: { hp: 55, speed: 2, attack: attack('flail', 0, { powerPercent: 150, pattern: AROUND }) },
-  archer: { hp: 50, speed: 1, attack: attack('shot', 0, { powerPercent: 100, pattern: LINE, projectile: true }) },
-  brute: { hp: 80, speed: 0, attack: attack('stomp', 1, { powerPercent: 250, pattern: AROUND }) },
+  flailer: { hp: 55, speed: 2, attack: attack('flail', 'blunt', 0, { powerPercent: 150, pattern: AROUND }) },
+  archer: { hp: 50, speed: 1, attack: attack('shot', 'sharp', 0, { powerPercent: 100, pattern: LINE, projectile: true }) },
+  brute: { hp: 80, speed: 0, attack: attack('stomp', 'blunt', 1, { powerPercent: 250, pattern: AROUND }) },
   // ponytail: a stand-in boss until the real ones (D-065).
-  chief: { hp: 200, speed: 0, attack: attack('stomp', 1, { powerPercent: 250, pattern: AROUND }, ['unflinching']) },
+  chief: { hp: 200, speed: 0, attack: attack('stomp', 'blunt', 1, { powerPercent: 250, pattern: AROUND }, ['unflinching']) },
   // Enemies with a personality (D-118): each asks for its own answer.
-  shieldbearer: { hp: 50, speed: 2, shield: 2, attack: attack('jab', 0, { powerPercent: 200, pattern: [hex(1, 0), hex(2, 0)] }) },
+  shieldbearer: { hp: 50, speed: 2, shield: 2, attack: attack('jab', 'sharp', 0, { powerPercent: 200, pattern: [hex(1, 0), hex(2, 0)] }) },
   duelist: {
     hp: 60,
     speed: 2,
     attack: [
-      { ...attack('jab', 0, { powerPercent: 100, pattern: [hex(1, 0)] }), recovery: 0, combo: [0, 3] },
-      { ...attack('sweep', 0, { powerPercent: 100, pattern: ARC }), recovery: 0, combo: [1, 3] },
-      { ...attack('lunge', 1, { powerPercent: 250, pattern: [hex(1, 0), hex(2, 0)] }), combo: [2, 3] },
+      { ...attack('jab', 'sharp', 0, { powerPercent: 100, pattern: [hex(1, 0)] }), recovery: 0, combo: [0, 3] },
+      { ...attack('sweep', 'sharp', 0, { powerPercent: 100, pattern: ARC }), recovery: 0, combo: [1, 3] },
+      { ...attack('lunge', 'sharp', 1, { powerPercent: 250, pattern: [hex(1, 0), hex(2, 0)] }), combo: [2, 3] },
     ],
   },
   // Calls goblins (D-121): the call warns a turn ahead and a kick interrupts it.
@@ -280,13 +280,13 @@ const ENEMIES: Record<Kind, Pick<UnitSpec, 'hp' | 'speed' | 'shield' | 'triggers
     speed: 1,
     attack: [
       { id: 'call', windup: 1, active: 1, recovery: 1, cooldown: 3, keywords: [], effect: { type: 'summon', max: 2, unit: { kind: 'goblin', hp: 60, speed: 3, stats: { critDamage: 100 }, skills: [GOBLIN_SWING, STEP], flanks: true, closesIn: true } } },
-      attack('poke', 0, { powerPercent: 100, pattern: [hex(1, 0)] }),
+      attack('poke', 'blunt', 0, { powerPercent: 100, pattern: [hex(1, 0)] }),
     ],
   },
   // Never moves (no Step): it guards the tiles around it (D-120).
-  sentry: { hp: 60, speed: 1, guards: true, still: true, attack: attack('guard', 0, { powerPercent: 200, pattern: [hex(1, 0), hex(1, -1), hex(0, -1), hex(-1, 0), hex(-1, 1), hex(0, 1)], radial: true }) },
-  glutton: { hp: 70, speed: 0, triggers: [{ on: 'turn', do: [{ type: 'grow', percent: 50, max: 300 }] }], attack: attack('bite', 1, { powerPercent: 100, pattern: ARC }) },
-  snarer: { hp: 50, speed: 1, attack: attack('net', 0, { powerPercent: 50, pattern: [2, 3, 4].map((n) => hex(n, 0)), projectile: true, statuses: [{ id: 'rooted', ticks: 1 }] }) },
+  sentry: { hp: 60, speed: 1, guards: true, still: true, attack: attack('guard', 'blunt', 0, { powerPercent: 200, pattern: [hex(1, 0), hex(1, -1), hex(0, -1), hex(-1, 0), hex(-1, 1), hex(0, 1)], radial: true }) },
+  glutton: { hp: 70, speed: 0, triggers: [{ on: 'turn', do: [{ type: 'grow', percent: 50, max: 300 }] }], attack: attack('bite', 'sharp', 1, { powerPercent: 100, pattern: ARC }) },
+  snarer: { hp: 50, speed: 1, attack: attack('net', 'blunt', 0, { powerPercent: 50, pattern: [2, 3, 4].map((n) => hex(n, 0)), projectile: true, statuses: [{ id: 'rooted', ticks: 1 }] }) },
 };
 
 // --- Fights -----------------------------------------------------------------------------------

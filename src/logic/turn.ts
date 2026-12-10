@@ -44,13 +44,17 @@ export function choiceTile(unit: Unit, c: Choice): Hex | null {
   return { q: unit.pos.q + d.q * n, r: unit.pos.r + d.r * n };
 }
 
-/** Everything the player can do now that isn't pointless (attacks have to hit someone). */
-/** Tap yourself and let the turn pass: offered only when nothing else is (e.g. netted with nobody in reach), so a turn never gets stuck. */
+/** Do nothing and let the turn pass: the End Turn button (D-158). */
 export const WAIT: ActionDef = { id: 'wait', windup: 0, active: 1, recovery: 0 };
 
+/** Ending the turn without acting. Always possible for a player free to act, so a turn never gets stuck. */
+export const endTurn = (unit: Unit): Choice | null => (unit.team === 'player' && isFreeToAct(unit) ? { unitId: unit.id, action: WAIT } : null);
+
+/** Everything the player can do now that isn't pointless (attacks have to hit someone). Passing is in it only when nothing else is (bots). */
 export function legalChoices(battle: Battle, unit: Unit): Choice[] {
   const all = choicesOf(battle, unit);
-  return all.length || unit.team !== 'player' || !isFreeToAct(unit) ? all : [{ unitId: unit.id, action: WAIT }];
+  const pass = all.length ? null : endTurn(unit);
+  return pass ? [pass] : all;
 }
 
 function choicesOf(battle: Battle, unit: Unit): Choice[] {

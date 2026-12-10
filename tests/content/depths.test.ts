@@ -152,12 +152,13 @@ test('ten depths; depth 10 has every rule: 9 lines, the enemy ones among them', 
 /** One of every kind. */
 const EVERY: Fight['enemies'] = { goblin: [[7, 3]], flailer: [[8, 2]], archer: [[10, 2]], brute: [[9, 3]], chief: [[9, 5]], shieldbearer: [[7, 6]], snarer: [[10, 4]], duelist: [[8, 6]], glutton: [[8, 4]], sentry: [[10, 3]], summoner: [[9, 6]] };
 
-test('depth 5: every kind but the archer gets its own upgrade, and only from depth 5', () => {
+test('depth 5: every kind gets its own upgrade, and only from depth 5', () => {
   const at = (depth: number) => staged(depth, EVERY).units;
   const [before, after] = [at(4), at(5)];
   const one = (units: Unit[], kind: Kind) => kindOf(units, kind)[0]!;
-  const checks: Record<Exclude<Kind, 'archer'>, (u: Unit) => unknown> = {
+  const checks: Record<Kind, (u: Unit) => unknown> = {
     goblin: (u) => [u.hp, u.stats.maxHp],
+    archer: (u) => (skill(u, 'shot').effect as { pattern: { q: number }[] }).pattern.map((h) => h.q),
     flailer: (u) => (skill(u, 'flail').effect as { knockback?: number }).knockback,
     brute: unflinching,
     chief: (u) => [u.hp, u.stats.maxHp],
@@ -168,8 +169,9 @@ test('depth 5: every kind but the archer gets its own upgrade, and only from dep
     sentry: (u) => skill(u, 'guard').recovery,
     summoner: (u) => (skill(u, 'call').effect as { max?: number }).max,
   };
-  const want: Record<Exclude<Kind, 'archer'>, [unknown, unknown]> = {
+  const want: Record<Kind, [unknown, unknown]> = {
     goblin: [[60, 60], [80, 80]],
+    archer: [[2, 3, 4, 5], [1, 2, 3, 4, 5]],
     flailer: [undefined, 1],
     brute: [[], ['stomp']],
     chief: [[200, 200], [250, 250]],
@@ -180,13 +182,11 @@ test('depth 5: every kind but the archer gets its own upgrade, and only from dep
     sentry: [1, 0],
     summoner: [2, 3],
   };
-  assert.deepEqual(one(after, 'archer'), one(before, 'archer'), 'the archer is unchanged');
-  for (const kind of Object.keys(want) as Exclude<Kind, 'archer'>[]) {
+  for (const kind of Object.keys(want) as Kind[]) {
     assert.deepEqual([checks[kind](one(before, kind)), checks[kind](one(after, kind))], want[kind], kind);
   }
   // Each upgrade names one kind, so it can't touch another.
   for (const r of depthAct(5).foes!) assert.equal(r.kinds?.length, 1, r.text);
-  assert.ok(!depthAct(5).foes!.some((r) => r.kinds!.includes('archer')));
   assert.equal(new Set(depthAct(5).foes!.map((r) => r.kinds![0])).size, depthAct(5).foes!.length, 'one upgrade per kind');
   // The chief's stomp was unflinching already: still once.
   assert.deepEqual(unflinching(one(after, 'chief')), ['stomp']);
@@ -247,6 +247,16 @@ test('the hero pushed into something takes the collision damage but is never daz
   assert.equal(brute.current?.action.id, 'shove');
   resolveTurn(b, []);
   assert.deepEqual([hero(b).pos, hero(b).hp, hero(b).statuses], [{ q: 5, r: 4 }, 70, []], '10 + 20, not dazed');
+});
+
+test('depth 5: an archer shoots a hero standing next to it', () => {
+  const shot = (depth: number) => {
+    const b = staged(depth, { archer: [[6, 4]] });
+    enemiesDecide(b);
+    return resolveTurn(b, []).some((e) => e.type === 'hit' && e.actionId === 'shot' && e.hits.some((h) => h.unitId === HERO_ID && h.damage > 0));
+  };
+  assert.equal(shot(4), false, 'safe up close before depth 5');
+  assert.equal(shot(5), true);
 });
 
 test('depth 5: nets hold 2 turns', () => {
@@ -357,7 +367,7 @@ test('an enemy\'s card names the rules that touch it: its own upgrade, the added
   assert.deepEqual(lines('sentry (depth)'), ['Depth 5:', 'Depth 7:', 'Depth 9:']);
   assert.deepEqual(lines('sentry 1'), ['Depth 5:', 'Depth 9:']);
   assert.deepEqual(lines('goblin 1'), ['Depth 5:', 'Depth 9:']);
-  assert.deepEqual(lines('archer 1'), ['Depth 9:']);
+  assert.deepEqual(lines('archer 1'), ['Depth 5:', 'Depth 9:']);
   const elite = fought('Brutes', 10, 'elite', 5);
   const brute = elite.foes.filter((r) => foeFits(r, elite.units.find((u) => u.id === 'brute 1')!)).map((r) => r.text);
   assert.deepEqual(brute, ["Depth 5: its stomp can't be interrupted; only a kick into something stops it.", 'Depth 9: hits 20% harder.']);

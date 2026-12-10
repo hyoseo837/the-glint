@@ -21,10 +21,11 @@ const foes = (...rules: FoeRule[]) => (act: ActConfig): ActConfig => ({ ...act, 
 const UNSTOPPABLE = "can't be interrupted; only a kick into something stops it.";
 /**
  * Depth 5 (D-154): every enemy kind gets one upgrade of its own, named on its card. Called goblins are goblins too.
- * ponytail: no archer upgrade yet (its arrows already pass its allies); one more line here when it's chosen.
  */
 const UPGRADES: FoeRule[] = [
   { text: 'Depth 5: 80 HP instead of 60.', kinds: ['goblin'], hp: 80 },
+  // Its shot's line starts next to it, not 2 tiles out (the archer's usual pattern in src/content/brawl.ts, plus one tile).
+  { text: 'Depth 5: shoots you up close too: its arrows also hit the tile next to it.', kinds: ['archer'], skills: { shot: { effect: { pattern: [1, 2, 3, 4, 5].map((q) => ({ q, r: 0 })) } } } },
   { text: 'Depth 5: its flail pushes you 1 tile away. Pushed into something, you take 20 more.', kinds: ['flailer'], skills: { flail: { effect: { knockback: 1, collide: 200, radial: true } } } },
   { text: `Depth 5: its stomp ${UNSTOPPABLE}`, kinds: ['brute'], unflinching: true },
   { text: 'Depth 5: carries 3 shields.', kinds: ['shieldbearer'], shield: 3 },

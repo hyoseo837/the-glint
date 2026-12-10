@@ -153,6 +153,11 @@ button.big {
   font-size: 20px;
   text-align: center;
 }
+/* End Turn (D-158): secondary, so it doesn't compete with the skills. */
+#end-turn {
+  flex: 0 0 auto;
+  background: none;
+}
 button.plain {
   min-height: 36px;
   border-color: transparent;

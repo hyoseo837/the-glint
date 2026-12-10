@@ -64,8 +64,10 @@ export type Effect =
       radial?: boolean;
     };
 
+/** What a hit is made of (D-159). Every attack has one. It does nothing by itself; nodes and enemies react to it. */
+export type Nature = 'sharp' | 'blunt' | 'explosive';
 /** An action: timing in ticks, effect, keywords. Content data. */
-export type AttackTag = 'melee' | 'projectile' | 'spell';
+export type AttackTag = 'melee' | 'projectile' | 'spell' | Nature;
 
 export interface ActionDef {
   id: string;
@@ -74,7 +76,7 @@ export interface ActionDef {
   recovery: number;
   effect?: Effect;
   keywords?: Keyword[];
-  /** What kind of attack it is. Nodes go by these. */
+  /** What kind of attack it is, its nature included. Nodes go by these. */
   tags?: AttackTag[];
   /** Ticks after it fires before it can be started again (0 = none). Shortened by Cooldown Reduction. */
   cooldown?: number;

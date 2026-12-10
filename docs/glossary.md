@@ -27,7 +27,8 @@ Use these terms consistently in code, docs and conversation.
 - **Triggered effect**: event → condition → effect (e.g. on a kill, gain Momentum). For one-off or conditional effects.
 - **Punch**: the classless basic attack every character starts with, until a weapon replaces it.
 - **Weapon**: a node that removes Punch and adds its own attack as a skill.
-- **Attack tag**: what kind of attack it is (melee, projectile, spell). Modifier nodes go by it.
+- **Attack tag**: what kind of attack it is (melee, projectile, spell) and its nature (Sharp, Blunt, Explosive). Modifier nodes go by it; a nature does nothing by itself.
+- **End Turn**: the button that passes the turn without acting.
 - **Kick**: the classless basic skill on the trunk: pushes one adjacent enemy 2 tiles, hurting more if it hits something.
 - **Momentum**: the resource earned by fighting and spent on dashes and Unleash.
 - **Shield**: one whole hit (or collision, or blast) an enemy blocks; it breaks for good. Shown as a shield icon with the count. **Netted**: rooted, on the hero.
