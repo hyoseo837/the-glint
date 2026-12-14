@@ -97,7 +97,7 @@ export const BUILDS: Build[] = [
   // Keyword terms (src/content/keywords.ts) are written exactly as listed there, so they link nodes.
   // ponytail: placeholder masteries (D-125), three kinds of condition: an event (slam), a condition (past cover), a plain count.
   { id: 'kick', name: 'Kick', text: 'Kicks one enemy next to you for 10, with Knockback 2. If it hits something, 20 more. Into a rock, a Keg or the edge: Dazed (a Keg also makes an Explosion). Into another enemy: that one takes 20 too. A kicked Keg slides 2 tiles and explodes where it hits something. Ready every fourth turn.', adds: KICK, mastery: { goal: 20, when: { on: 'slam', skills: ['kick'] }, counts: 'enemies kicked into something', gives: 'a kicked enemy that hits something takes 30 more, not 20', skills: { kick: { add: { collide: 100 } } } } },
-  { id: 'dash', name: 'Dash', text: 'Spend 2 Momentum: Dash 2 tiles in a straight line, through enemies. Hitting and being hit earn Momentum.', adds: DASH },
+  { id: 'dash', name: 'Dash', text: 'Spend 2 Momentum: Dash 2 tiles in a straight line, through enemies. Swift: your turn goes on. Hitting and being hit earn Momentum.', adds: DASH },
   { id: 'brace', name: 'Brace', text: 'Tap yourself: gain 20 Block (twice your Power) until the end of the turn.', adds: BRACE },
   { id: 'unleash', name: 'Unleash', text: 'Spend all 6 Momentum: 30 to every enemy within 2 tiles.', adds: UNLEASH, mastery: { goal: 40, when: { on: 'hit', skills: ['unleash'] }, counts: 'enemies hit with Unleash', gives: 'Unleash deals 40, not 30', skills: { unleash: { add: { powerPercent: 100 } } } } },
   { id: 'arcane', name: 'Arcane Bolt', text: 'A spell. Spend 3 Mana: 30 to any enemy within 3 tiles. Nothing on the way stops it.', placeholder: true, adds: ARCANE_BOLT, mastery: { goal: 15, when: { on: 'hit', skills: ['arcane bolt'], when: 'pastCover' }, counts: 'Arcane Bolts cast over a rock', gives: 'Arcane Bolt deals 40, not 30', skills: { 'arcane bolt': { add: { powerPercent: 100 } } } } },
@@ -123,7 +123,7 @@ export const AUGMENT_BUILDS: Build[] = [{ id: 'aug-spring', name: 'Mana Spring',
  */
 export const RETIRED_BUILDS: Build[] = [
   { id: 'sword', name: 'Sword', text: '', weapon: SWORD_SLASH },
-  { id: 'stun', name: 'Stunning Blow', text: 'Melee attacks daze: no attack this turn or next, and your hits on it deal half again as much.', modifies: { tag: 'melee', statuses: [{ id: 'dazed', ticks: 1 }] } },
+  { id: 'stun', name: 'Stunning Blow', text: 'Melee attacks daze: no attack this turn or next, and it is Vulnerable.', modifies: { tag: 'melee', statuses: [{ id: 'dazed', ticks: 1 }] } },
   {
     id: 'thorns',
     name: 'Thorns',

@@ -8,14 +8,14 @@ import { GROWTH } from './content/growth.ts';
 import { NODES, TREE } from './content/tree.ts';
 import { HOME, LAYOUT, type Spot } from './content/treeLayout.ts';
 import { stressTree } from './content/treeStress.ts';
-import { type Battle, type Obstacle, type Team, type TickEvent, type Unit, battleResult, cooldownLeft, endTick, lineTargets, teamSteps } from './logic/battle.ts';
+import { type ActionDef, endSwift, isReady, isSwift, type Battle, type Obstacle, type Team, type TickEvent, type Unit, battleResult, cooldownLeft, endTick, lineTargets, teamSteps } from './logic/battle.ts';
 import { xpToNext } from './logic/growth.ts';
 import { type Hex, hexDistance } from './logic/hex.ts';
 import { hexKey } from './logic/path.ts';
 import { type FoeRule, type Run, actName, nextAct, buyItem, priceOf, startMomentum, buyPotion, currentRoom, enterRoom, finishFight, heroStats, leaveShop, newRun, nextPick, nextRooms, pickAugment, roomFoes, statsIfWorn, takeDrop } from './logic/run.ts';
 import { type Character, type Tree, type TreeNode, canPick, canRefund, clearDepth, heroFrom, investment, isPicked, isReachable, lockPicks, makeTree, newCharacter, openDepth, pick, refund, runPay } from './logic/tree.ts';
 import { MAX_MOMENTUM } from './logic/triggers.ts';
-import { type Choice, type Outcome, WAIT, choiceTile, endTurn, enemiesDecide, legalChoices, preview, startChoices } from './logic/turn.ts';
+import { endsTurn, type Choice, type Outcome, WAIT, choiceTile, endTurn, enemiesDecide, legalChoices, preview, startChoices } from './logic/turn.ts';
 import { boom, enemyStrike, heroStrike, impact, masteredBurst } from './render/brawlMotion.ts';
 import { type BrawlHandles, type Tap, drawBrawl } from './render/brawlView.ts';
 import { tileCenter } from './render/board.ts';
@@ -45,7 +45,7 @@ const BOOM_FIRST_MS = 90;
 const SAVE_KEY = 'glint';
 const SEEN_KEY = 'glint-brawl-seen';
 /** Version 5 runs came from the power picker: they get the old basics (Kick, Dash, Brace, Unleash), which everyone had then. */
-const SAVE_VERSION = 13;
+const SAVE_VERSION = 14;
 /** The characters: each one a tree and its points, apart from the run save. */
 const CHARACTERS_KEY = 'glint-characters';
 const CHARACTERS_VERSION = 5;
@@ -256,6 +256,11 @@ function load(): void {
       const r = data.run as Run;
       Object.assign(r, { actNo: 1, roomsBefore: 0, ahead: depthActs(r.depth).slice(1), act: { ...r.act, rewards: { ...r.act.rewards, boss: r.act.rewards.elite } } });
     }
+    // Fights from before Swift and crits: the saved Dash turns Swift, and crits earn Momentum.
+    if (data.v < 14) for (const u of data.fight?.battle?.units ?? []) {
+      for (const a of u.skills) if (a.id === 'dash') a.tags = [...(a.tags ?? []), 'swift'];
+      if (u.id === HERO_ID) u.triggers.push({ on: 'crit', do: [{ type: 'momentum', amount: 1 }] });
+    }
     run = data.run;
     const fight = FIGHTS.find((f) => f.name === data.fight?.name);
     if (!fight) return;
@@ -347,14 +352,16 @@ async function take(choice: Choice): Promise<void> {
   showCard(null);
 
   // How the turn ends is known before it's shown: it's saved right away, and the playback is timed to fit.
+  const swift = !endsTurn([choice]); // the turn goes on: no enemies, no tick
   const done = structuredClone(battle);
   startChoices(done, [choice]);
-  const turn = { player: [...teamSteps(done, 'player')], enemy: [...teamSteps(done, 'enemy')] };
-  for (const _ of endTick(done));
+  const turn = { player: [...teamSteps(done, 'player')], enemy: swift ? [] : [...teamSteps(done, 'enemy')] };
+  if (swift) endSwift(done);
+  else for (const _ of endTick(done));
   // Mastery counts only in a run's fights (D-125); it applies from the next action.
   const mastered = run?.state === 'fight' ? collectMastery(battle, done) : [];
   if (session.lessons) session.lessons = learn(session.lessons, choice, [...turn.player, ...turn.enemy].flat());
-  if (!battleResult(done)) enemiesDecide(done);
+  if (!swift && !battleResult(done)) enemiesDecide(done);
   save(done);
 
   const { effect } = choice.action;
@@ -364,9 +371,10 @@ async function take(choice: Choice): Promise<void> {
   }
   startChoices(battle, [choice]);
   await play('player', plan(turn.player, MAX_MS.player));
-  await play('enemy', plan(turn.enemy, MAX_MS.enemy));
+  if (!swift) await play('enemy', plan(turn.enemy, MAX_MS.enemy));
   acting = null;
-  shown = [...endTick(battle)];
+  if (swift) endSwift(battle);
+  shown = swift ? [] : [...endTick(battle)];
   feedback(shown);
   mastered.forEach(celebrate);
   render();
@@ -374,7 +382,7 @@ async function take(choice: Choice): Promise<void> {
   if (over) {
     hurry = false; // skipping to the end still shows the end
     await until(performance.now() + END_MS);
-  } else {
+  } else if (!swift) {
     await until(performance.now() + AFTER_MS);
     enemiesDecide(battle);
   }
@@ -555,7 +563,8 @@ function describe(choice: Choice, o: Outcome): string {
     ...(o.dazed ? [`${o.dazed} dazed`] : []),
     ...(o.momentum ? [`${o.momentum > 0 ? '+' : ''}${o.momentum} Momentum`] : []),
   ];
-  return [choice.action === WAIT ? 'End Turn' : titleCase(choice.action.id), parts.join(' · ')].filter(Boolean).join(': ');
+  const name = choice.action === WAIT ? 'End Turn' : titleCase(choice.action.id) + (isSwift(choice.action) ? ' (Swift)' : '');
+  return [name, parts.join(' · ')].filter(Boolean).join(': ');
 }
 
 function hint(): string {
@@ -565,7 +574,8 @@ function hint(): string {
   const rooted = session.hero.statuses.some((s) => s.id === 'rooted');
   const stuck = rooted && legalChoices(session.battle, session.hero)[0]?.action === WAIT;
   const netted = stuck ? 'Netted, nothing in reach: End Turn to pass. ' : rooted ? "Netted: you can't step this turn. " : '';
-  return blame || `${netted}${where}${session.fight.name} · turn ${session.battle.tick + 1}`;
+  const goesOn = session.hero.used ? 'Your turn goes on: act again or End Turn. ' : '';
+  return blame || `${goesOn}${netted}${where}${session.fight.name} · turn ${session.battle.tick + 1}`;
 }
 
 /** The info card. `keywords`: highlight keyword terms (tree nodes). */
@@ -653,6 +663,8 @@ function sideInset(): { x: number; y: number } {
 
 function renderFight(): void {
   const { battle, hero } = session!;
+  // PP shows only when a skill has more than one.
+  const pp = (a: ActionDef) => ((a.pp ?? 1) > 1 ? `${a.pp! - (hero.used?.[a.id] ?? 0)}/${a.pp} PP` : '');
   el('side').replaceChildren(statPanel());
   const inset = sideInset();
   const free = !playing && !battleResult(battle);
@@ -677,18 +689,21 @@ function renderFight(): void {
     b.setAttribute('aria-pressed', String(!kicking && b.id === chosen));
     const a = hero.skills.find((s) => s.id === b.id);
     if (a?.mana) b.setAttribute('aria-disabled', String(a.mana > hero.mana));
+    if (a) b.querySelector('small')!.textContent = [a.tags?.join(', '), a.mana && `${a.mana} Mana`, pp(a)].filter(Boolean).join(' · ');
   }
 
   const label = (id: string, name: string, note: string, usable: boolean, cost = '') => {
     const b = el(id);
-    b.innerHTML = `${name}${cost ? ` <b class="cost">${cost}</b>` : ''}<small>${note}</small>`;
+    const a = hero.skills.find((s) => s.id === id);
+    const small = [a && isSwift(a) && 'swift', note, a && pp(a)].filter(Boolean).join(' · ');
+    b.innerHTML = `${name}${cost ? ` <b class="cost">${cost}</b>` : ''}<small>${small}</small>`;
     b.setAttribute('aria-disabled', String(!usable));
   };
   const find = (id: string) => choices.find((c) => c.action.id === id);
   const outcome = (c: Choice | undefined) => (c ? preview(battle, c) : undefined);
   const kick = hero.skills.find((a) => a.id === 'kick');
   const wait = kick ? cooldownLeft(battle, hero, kick) : 0;
-  label('kick', 'Kick', wait ? `ready in ${wait}` : 'push one into things', !!find('kick'));
+  label('kick', 'Kick', wait && !(kick && isReady(battle, hero, kick)) ? `ready in ${wait}` : 'push one into things', !!find('kick'));
   el('kick').setAttribute('aria-pressed', String(kicking));
   const [unleash, brace] = [find('unleash'), find('brace')];
   const [u, b] = [outcome(unleash), outcome(brace)];

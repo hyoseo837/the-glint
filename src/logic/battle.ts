@@ -817,8 +817,13 @@ export function* teamSteps(battle: Battle, team: Team): Generator<TickEvent[], v
 /** A Swift action: it happens and the player is free again. Time doesn't move and enemies don't act. */
 export function swiftAct(battle: Battle): TickEvent[] {
   const events = [...teamSteps(battle, 'player')].flat();
-  for (const u of battle.units) if (u.current && isSwift(u.current.action)) u.current = null;
+  endSwift(battle);
   return events;
+}
+
+/** Frees whoever just did something Swift. */
+export function endSwift(battle: Battle): void {
+  for (const u of battle.units) if (u.current && isSwift(u.current.action)) u.current = null;
 }
 
 /** The last part of a tick: statuses, then time moves on. */
