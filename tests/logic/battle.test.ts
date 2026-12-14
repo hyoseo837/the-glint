@@ -346,11 +346,12 @@ test('back attacks deal more without critting; a wind-up is a normal hit; only V
 
 test('a crit that would be fully soaked is none: Vulnerable stays', () => {
   for (const soak of [{ shield: 1 }, { block: 50 }]) {
-    const b = statDuel(soak, { stats: { critDamage: 150 } });
+    const b = statDuel(soak, { stats: { critDamage: 150 }, triggers: [{ on: 'crit', do: [{ type: 'momentum', amount: 1 }] }] });
     getUnit(b, 'goblin').statuses.push({ id: 'vulnerable', ticks: 999, potency: 0, appliedTick: 0 });
     startAction(b, 'hero', jab(10));
     assert.equal(hitDealt(tick(b))?.crit, false);
     assert.equal(getUnit(b, 'goblin').statuses[0]?.id, 'vulnerable');
+    assert.equal(getUnit(b, 'hero').momentum, 0);
   }
 });
 
