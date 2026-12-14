@@ -34,6 +34,7 @@ The parking lot (`process.md`): one line each.
 - Mastery for the other skill nodes (Dash, Brace, Bow, Pierce, Bow aim, Reaper).
 - Augments revisited per direction (D-138); once-per-run saves *(idea)*.
 - Real items (D-128, D-130); loadout slots from nodes *(idea)*.
+- Augments that raise skill numbers.
 - More enemy kinds (`add-content` skill); a bomber that explodes on death *(idea)*; real bosses.
 - Acts 2-3's own enemies, fights, elites, boss crews and names (D-149, D-153).
 
@@ -51,6 +52,9 @@ The parking lot (`process.md`): one line each.
 - Per-act board colour and map tint (D-153).
 - Does the Brute's "Block 20" badge read clearly?
 - Enemy markers are hard to read on an upright phone.
+- Keg explosion position bug.
+- Equipment drag and drop.
+- Potion and augment display.
 - Art (D-066).
 
 ## Open questions
