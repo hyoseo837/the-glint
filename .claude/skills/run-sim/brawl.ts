@@ -20,7 +20,7 @@ const MAX_TURNS = 60;
 /** How often every bot does something random instead. */
 const SLIP = 0.08;
 
-const copyOf = (b: Battle): Battle => ({ ...b, obstacles: [...b.obstacles], units: b.units.map((u) => ({ ...u, statuses: u.statuses.map((s) => ({ ...s })), cooldowns: { ...u.cooldowns }, current: u.current && { ...u.current } })) });
+const copyOf = (b: Battle): Battle => ({ ...b, obstacles: [...b.obstacles], units: b.units.map((u) => ({ ...u, statuses: u.statuses.map((s) => ({ ...s })), cooldowns: { ...u.cooldowns }, used: u.used && { ...u.used }, current: u.current && { ...u.current } })) });
 const heroOf = (b: Battle): Unit | undefined => b.units.find((u) => u.id === HERO_ID);
 const after = (b: Battle, c: Choice): Battle => {
   const copy = copyOf(b);
