@@ -70,7 +70,7 @@ export type Effect =
 /** What a hit is made of (D-159). Every attack has one. It does nothing by itself; nodes and enemies react to it. */
 export type Nature = 'sharp' | 'blunt' | 'explosive';
 /** An action: timing in ticks, effect, keywords. Content data. */
-export type AttackTag = 'melee' | 'projectile' | 'spell' | Nature;
+export type AttackTag = 'melee' | 'projectile' | 'spell' | 'swift' | Nature;
 
 export interface ActionDef {
   id: string;
@@ -83,6 +83,8 @@ export interface ActionDef {
   tags?: AttackTag[];
   /** Ticks after it fires before it can be started again (0 = none). Shortened by Cooldown Reduction. */
   cooldown?: number;
+  /** Times it can be used in one turn (1 if missing). Only a Swift skill can use more than one. */
+  pp?: number;
   /** Momentum spent when it fires. */
   cost?: number;
   /** Mana spent when it fires (D-116). */
@@ -124,6 +126,8 @@ export interface Unit {
   current: RunningAction | null;
   /** Action id → the tick it can be started again. */
   cooldowns: Record<string, number>;
+  /** Uses of each action this turn (PP). Missing = none. */
+  used?: Record<string, number>;
   /** Earned by fighting (see triggers), spent on actions with a cost. */
   momentum: number;
   /** Refills 1 a turn up to stats.maxMana, spent on actions with a mana cost (D-116). */
@@ -372,6 +376,15 @@ function startCooldown(battle: Battle, unit: Unit, action: ActionDef): void {
   if (action.cooldown) unit.cooldowns[action.id] = battle.tick + 1 + reduceByPercent(action.cooldown, unit.stats.cooldownReduction);
 }
 
+/** A Swift action doesn't end the turn: the player acts again before time moves on. */
+export const isSwift = (action: ActionDef) => !!action.tags?.includes('swift');
+
+/** PP left this turn, and off cooldown: one that starts this turn doesn't stop the uses left in it. */
+export function isReady(battle: Battle, unit: Unit, action: ActionDef): boolean {
+  const used = unit.used?.[action.id] ?? 0;
+  return used < (action.pp ?? 1) && (used > 0 || cooldownLeft(battle, unit, action) === 0);
+}
+
 /** True if a step from the unit's tile in `dir` is allowed right now. */
 export function canStep(battle: Battle, unit: Unit, dir: Direction): boolean {
   return !hasRule(unit.statuses, 'preventsMoving') && isFree(battle, hexAdd(unit.pos, HEX_DIRECTIONS[dir]!));
@@ -389,7 +402,8 @@ export function startAction(battle: Battle, unitId: string, action: ActionDef, d
   if (!phases.every((n) => Number.isInteger(n) && n >= 0) || action.active < 1) {
     throw new Error(`Invalid timing for action ${action.id}`);
   }
-  if (cooldownLeft(battle, unit, action) > 0) throw new Error(`${action.id} is on cooldown`);
+  if (!isReady(battle, unit, action)) throw new Error(`${action.id} is on cooldown or out of PP`);
+  if (isSwift(action) && (action.windup > 0 || action.recovery > 0)) throw new Error(`A Swift action fires at once: ${action.id}`);
   if ((action.cost ?? 0) > unit.momentum) throw new Error(`Not enough Momentum for ${action.id}`);
   if ((action.mana ?? 0) > (unit.mana ?? 0)) throw new Error(`Not enough Mana for ${action.id}`);
   const facing = dir ?? unit.facing;
@@ -712,6 +726,7 @@ function resolveEffect(battle: Battle, unit: Unit): TickEvent[] {
   const run = unit.current!;
   const effect = run.action.effect;
   startCooldown(battle, unit, run.action); // the action fires now
+  (unit.used ??= {})[run.action.id] = (unit.used[run.action.id] ?? 0) + 1;
   unit.momentum -= run.action.cost ?? 0;
   if (run.action.mana) unit.mana -= run.action.mana;
   if (run.action.combo) unit.combo = (run.action.combo[0] + 1) % run.action.combo[1];
@@ -799,6 +814,13 @@ export function* teamSteps(battle: Battle, team: Team): Generator<TickEvent[], v
   }
 }
 
+/** A Swift action: it happens and the player is free again. Time doesn't move and enemies don't act. */
+export function swiftAct(battle: Battle): TickEvent[] {
+  const events = [...teamSteps(battle, 'player')].flat();
+  for (const u of battle.units) if (u.current && isSwift(u.current.action)) u.current = null;
+  return events;
+}
+
 /** The last part of a tick: statuses, then time moves on. */
 export function* endTick(battle: Battle): Generator<TickEvent, void, void> {
   clearBlock(battle, 'player'); // before the 'turn' triggers, so a new turn's Block stays
@@ -810,6 +832,7 @@ export function* endTick(battle: Battle): Generator<TickEvent, void, void> {
     yield* out;
   }
   for (const unit of battle.units) {
+    delete unit.used; // PP refills
     if (!unit.current) continue;
     unit.current.elapsed++;
     if (unit.current.elapsed >= totalTicks(unit.current.action)) unit.current = null;

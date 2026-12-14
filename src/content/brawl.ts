@@ -49,7 +49,7 @@ export const ATTACK_TEXT: Record<string, string> = {
   'arcane bolt': 'Spend 3 Mana: 30 to any enemy within 3 tiles. Nothing on the way stops it.',
 };
 /** Through enemies, hurting nobody until tree nodes grow it. */
-const DASH: ActionDef = { id: 'dash', ...INSTANT, cost: 2, keywords: ['chip'], tags: ['sharp'], effect: { type: 'dash', range: 2, powerPercent: 0 } };
+const DASH: ActionDef = { id: 'dash', ...INSTANT, cost: 2, keywords: ['chip'], tags: ['sharp', 'swift'], effect: { type: 'dash', range: 2, powerPercent: 0 } };
 /** Knockback. */
 // One enemy, pushed 2 tiles: the damage is in where it lands (D-104). 10 for the kick, 20 more for hitting something.
 const KICK: ActionDef = { id: 'kick', ...INSTANT, cooldown: 3, tags: ['blunt'], effect: { type: 'hit', powerPercent: 100, pattern: [hex(1, 0)], knockback: 2, collide: 200, wallStatuses: [{ id: 'dazed', ticks: 1 }] } };

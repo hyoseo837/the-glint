@@ -373,6 +373,41 @@ test('a kick into a rock dazes without critting; the next hit crits, gives 1 mor
   assert.ok(!getUnit(b, 'd0').statuses.some((s) => s.id === 'vulnerable'));
 });
 
+test('Swift: after a Dash time stands still, and you act again; anything else ends the turn', () => {
+  const smash: ActionDef = { id: 'smash', windup: 1, active: 1, recovery: 0, effect: { type: 'hit', powerPercent: 100, pattern: [at(-1, 0)] } };
+  const b = arena([[6, 4]], ['dash'], [smash]);
+  enemiesDecide(b);
+  const dash = legalChoices(b, hero(b)).find((c) => c.action.id === 'dash')!;
+  const enemy = () => JSON.stringify([b.tick, getUnit(b, 'd0')]);
+  const before = enemy();
+  assert.deepEqual(preview(b, dash).dealt, {});
+  resolveTurn(b, [dash]);
+  assert.equal(enemy(), before, 'enemies did nothing');
+  const after = legalChoices(b, hero(b)).map((c) => c.action.id);
+  assert.ok(after.includes('step') && !after.includes('dash'), 'free to act, Dash out of PP');
+  resolveTurn(b, [endTurn(hero(b))!]);
+  assert.equal(b.tick, 1);
+  assert.equal(hero(b).used, undefined, 'PP is back');
+});
+
+test('PP: a skill with 2 is used twice in its ready turn, then waits its cooldown', () => {
+  const twice: ActionDef = { id: 'twice', windup: 0, active: 1, recovery: 0, pp: 2, cooldown: 2, tags: ['swift'], effect: { type: 'block', powerPercent: 100, pattern: [at(0, 0)] } };
+  const b = arena([[9, 4]]);
+  hero(b).skills = [...hero(b).skills, twice];
+  const can = () => legalChoices(b, hero(b)).some((c) => c.action.id === 'twice');
+  resolveTurn(b, [pickChoice(b, 'twice')]);
+  resolveTurn(b, [pickChoice(b, 'twice')]);
+  assert.ok(!can());
+  resolveTurn(b, [endTurn(hero(b))!]);
+  assert.ok(!can(), 'cooling down');
+});
+
+test('no movement skill (Step) is ever Swift', () => {
+  const skills = [...getUnit(createBrawl(FIGHTS[0]!, ALL), HERO_ID).skills];
+  assert.ok(skills.some((a) => a.effect?.type === 'move'));
+  assert.ok(skills.every((a) => a.effect?.type !== 'move' || !a.tags?.includes('swift')));
+});
+
 test('Mana: starts full, a bolt spends 3, it refills 1 a turn; nothing on the way stops a bolt', () => {
   const b = arena([[7, 3], [2, 2]], ['arcane'], [], [rock(6, 3), rock(6, 4)]);
   const me = hero(b);

@@ -2,7 +2,7 @@
 // Works for any number of players: wait for a choice from each, then resolve them together.
 
 import { chooseAction } from './ai.ts';
-import { type ActionDef, type Battle, type TickEvent, type Unit, battleResult, canStep, cooldownLeft, hitTiles, inArena, isFree, isFreeToAct, kegAt, lineTargets, obstacleAt, shotTarget, startAction, tick, unitAt } from './battle.ts';
+import { type ActionDef, type Battle, type TickEvent, type Unit, battleResult, canStep, hitTiles, inArena, isFree, isFreeToAct, isReady, isSwift, kegAt, lineTargets, obstacleAt, shotTarget, startAction, swiftAct, tick, unitAt } from './battle.ts';
 import { type Direction, HEX_DIRECTIONS, type Hex, hexAdd, hexDistance, hexEquals, hexStraight, hexToward } from './hex.ts';
 
 export interface Choice {
@@ -28,8 +28,12 @@ export function startChoices(battle: Battle, choices: Choice[]): void {
   for (const c of choices) startAction(battle, c.unitId, c.action, c.dir, c.distance, c.target);
 }
 
+/** Only if every player chose something Swift does the turn go on. */
+export const endsTurn = (choices: Choice[]) => choices.length === 0 || choices.some((c) => !isSwift(c.action));
+
 export function resolveTurn(battle: Battle, choices: Choice[]): TickEvent[] {
   startChoices(battle, choices);
+  if (!endsTurn(choices)) return swiftAct(battle);
   const events = tick(battle);
   if (!battleResult(battle)) enemiesDecide(battle);
   return events;
@@ -67,7 +71,7 @@ function choicesOf(battle: Battle, unit: Unit): Choice[] {
   return unit.skills.flatMap((action): Choice[] => {
     const effect = action.effect;
     const base = { unitId: unit.id, action };
-    if ((action.cost ?? 0) > unit.momentum || (action.mana ?? 0) > (unit.mana ?? 0) || cooldownLeft(battle, unit, action) > 0) return [];
+    if ((action.cost ?? 0) > unit.momentum || (action.mana ?? 0) > (unit.mana ?? 0) || !isReady(battle, unit, action)) return [];
     if (effect?.type === 'block') return [base];
     if (effect?.type === 'move') return DIRECTIONS.filter((dir) => canStep(battle, unit, dir)).map((dir) => ({ ...base, dir }));
     if (effect?.type === 'hit' && effect.radial) return hitTiles(battle, unit.pos, action, 0).some(foeOn) ? [base] : [];
