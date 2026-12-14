@@ -9,9 +9,9 @@ The biggest unknown goes first. Don't build around something that hasn't been sh
 | Order | Milestone | Type |
 |---|---|---|
 | 1 | Acts 2-3 (done) | build |
-| 2 | Rogue direction, with the back-attack bonus | prove |
-| 3 | Rogue direction (D-148), the template for the others | build |
-| 4 | Each other direction | short prove, then build |
+| 2 | Combat core: Swift, PP, the crit rework (done) | build |
+| 3 | Tree rebuild toward the master design (D-178) | build |
+| 4 | Each direction, Rogue first (D-148) | short prove, then build |
 | 5 | Balance: numbers, prices, pacing, difficulty | build |
 | 6 | Polish: art, animation, sound, feel, text | build |
 | 7 | Co-op | later |

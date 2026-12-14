@@ -36,10 +36,14 @@ Use these terms consistently in code, docs and conversation.
 - **Mana**: the second resource: starts each fight full, refills 1 a turn, spent by direction skills (Arcane Bolt).
 - **Intent**: what an enemy will do next, shown above its head.
 - **Learning aid**: a menu switch, off by default, that shows the HP every tap would cost you.
-- **Dazed**: can't act, and every hit on it crits. **Rage**: deals more damage; the Glutton's grows each turn. **Marked**: explodes the next time it's hurt. **Keg**: an obstacle that anything hitting it sets off (attacks, arrows, kicks, explosions), hurting everyone next to it, the hero too; kicked, it slides and explodes where it hits something.
-- **Crit**: a hit that deals Crit Damage % of its damage (base 120%). Never random: only from conditions (a dazed target, a back attack, a target winding up). Only the hero crits.
+- **Dazed**: can't act, and becomes Vulnerable. **Rage**: deals more damage; the Glutton's grows each turn. **Marked**: explodes the next time it's hurt. **Keg**: an obstacle that anything hitting it sets off (attacks, arrows, kicks, explosions), hurting everyone next to it, the hero too; kicked, it slides and explodes where it hits something.
+- **Crit**: a hit that deals Crit Damage % of its damage (base 120%). Never random: only on a Vulnerable target. Only the hero crits.
+- **Vulnerable**: the status that makes the next hit on a unit a crit.
+- **Back attack**: a hit from behind; deals more damage. Not a crit.
+- **Swift**: a skill that doesn't end the turn when used.
+- **PP**: how many times a skill can be used in one turn.
 - **Interrupt**: a hit on an enemy winding up a telegraphed attack, which cancels it. Keywords decide whether it happens.
-- **Status**: a lasting condition on a unit with a duration in ticks (rooted, dazed, marked, rage). See `design/keywords.md`.
+- **Status**: a lasting condition on a unit with a duration in ticks (rooted, dazed, vulnerable, marked, rage). See `design/keywords.md`.
 - **Obstacle**: terrain on a tile that blocks movement and/or projectiles (rocks and kegs block both).
 - **Projectile**: a hit that flies to its target and is stopped by rocks; a keg in its way is hit and explodes. Along the six straight lines unless Free Aim lets it aim anywhere in reach. Other hits ignore obstacles.
 - **Keyword**: a tag on an action with a rule attached (unflinching, chip). See `design/keywords.md`.

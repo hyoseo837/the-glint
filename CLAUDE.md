@@ -1,6 +1,6 @@
 # The Glint: A Turn-Based Roguelike (working title)
 
-A hobby turn-based roguelike for the web, in TypeScript + PixiJS. Placeholder content throughout; art is postponed. Current state: `docs/open-questions.md` → Where things stand.
+A hobby turn-based roguelike for the web, in TypeScript + PixiJS. Placeholder content throughout; art is postponed. The direction is the master design (D-178): a 6-direction tree, a 4-slot loadout, augments from tree-unlocked pools; today's tree and enemies are placeholders. Current state: `docs/open-questions.md` → Where things stand.
 
 **Before planning or starting work, follow `docs/process.md`** (order of work, prove and build milestones). How we work: `docs/workflow.md`.
 

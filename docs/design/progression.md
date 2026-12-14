@@ -68,7 +68,8 @@ Placeholders; names and details will change (D-096): **Warrior, Rogue, Archer, M
   - *(idea)* **Multi-step skills:** one skill does several things in a turn, e.g. "move up to 3 tiles, then one melee hit" or "hit the same target 3 times"; nodes can grow them. One consistent input for all: pick the tile, then the target, cancel any time before the last click, the final result previewed.
   - *(idea)* **Conditional chains** as major nodes, e.g. "the turn you Dash, one attack doesn't end your turn".
   - *(idea)* **Spending Momentum** so an action doesn't end the turn.
-  - *(idea)* **Swift N:** a skill that can be used N times per turn without ending it.
+  - Built: **Swift** (doesn't end the turn) and **PP** (uses per turn), as two separate things (`combat.md`, D-172).
+- **The direction** (D-178): a tree of 6 directions, a 4-slot loadout, and level-up augments drawn from pools the tree unlocks. Today's tree and enemies are placeholders to be replaced.
 
 ## Ideas tried
 

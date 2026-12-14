@@ -1,17 +1,18 @@
 # Combat
 
-The Momentum brawl (D-088): you against a crowd, one tap per turn. Its goals are in `overview.md`. All numbers are data in `src/content/brawl.ts`. Controls, playback and what's on screen: `battle-ui.md`.
+The Momentum brawl (D-088): you against a crowd, one tap per action, and most actions end your turn. Its goals are in `overview.md`. All numbers are data in `src/content/brawl.ts`. Controls, playback and what's on screen: `battle-ui.md`.
 
 ## A turn
 
-- One tap. The player acts at once, then every enemy acts, then enemies decide what they'll do next and wait. Several players would choose at the same time and resolve together (`src/logic/turn.ts`).
+- One tap is one action. The player acts at once. Unless the action was Swift, every enemy then acts, then enemies decide what they'll do next and wait. Several players would choose at the same time and resolve together; the turn goes on only if everyone chose something Swift (`src/logic/turn.ts`).
+- **Swift and PP** (D-172, D-173): a **Swift** skill doesn't end the turn, so you act again before enemies move; only reactions (a Sentry, interrupts) happen in between. **PP** is how many times a skill can be used in one turn (1 unless it says more) and refills when the turn ends. A skill used this turn starts its cooldown with that turn, and its PP left can still be used. Dash is the only Swift skill for now; Step never is.
 - Deterministic: no chance anywhere. A tap's result can be looked up before tapping, but only on request (`battle-ui.md` → Looking things up); working out the incoming damage is the player's job.
 - **Mana** (D-116, 0 until the trunk's Mana node gives 3): every fight starts full, and it refills 1 at the end of every turn, whatever you do. Never earned by hits; a full bar wastes the refill, so it asks you to pick your moment and spend it. Only directions spend it: **Arcane Bolt** (Mage, placeholder), 3 Mana, 30 to any enemy within 3 tiles, nothing on the way stops it (a keg it hits explodes). Shown only once something spends it.
-- **Momentum** (0-6, start at 4): +1 per enemy hit by an attack or Kick, +1 per hit taken. Only shown once the tree gives something that spends it (Dash, Unleash). Kills heal 3.
+- **Momentum** (0-6, start at 4): +1 per enemy hit by an attack or Kick, +1 per hit taken, +1 more per crit (D-177). Only shown once the tree gives something that spends it (Dash, Unleash). Kills heal 3.
 - **Block** (D-157, D-163): like Slay the Spire's Block. A unit gains Block, which soaks that much damage after a shield and before HP: hits, collisions, blasts, marks and Sentry strikes. Interrupts, daze and Momentum still happen on a fully soaked hit; Lifesteal counts only HP lost. Enemy Block lasts through your next tap; yours ends with the turn. A silver plate with the count on the HP bar's left end (D-133); "+N Block" pops when gained, a silver "-N" when it soaks. Previews count it (the top bar adds "Block soaks N"). Shields favour many small hits; Block favours big single hits.
   - **Brace** (Warrior): gain 20 Block (200% of Power).
   - **Enemy patterns** (amounts are % of Power): the Brute hunkers every 4th turn with you within 3 tiles (Block 20); the Duelist's combo ends with a parry (Block 15) instead of a rest; the Shieldbearer covers each adjacent ally every 3rd turn if one is there (15 each); the Chief rallies every 4th turn (10 to itself and allies within 2). Badges read "Block N" or "+N"; hovering lights the tiles in silver.
-- **End Turn** (D-158): a button that ends the turn without acting, so you can always pass (e.g. netted with nothing in reach). Every other action still ends the turn on its own, so ordinary play gets no extra click.
+- **End Turn** (D-158): a button that ends the turn without acting, so you can always pass (e.g. netted with nothing in reach). Every other action that isn't Swift still ends the turn on its own, so ordinary play gets no extra click.
 - **The hero pushed into something** (a rock, a keg, the edge, a unit) takes the collision damage, 200% of the pusher's Power, but is never dazed (D-156). Each attack hits a unit at most once, even if a push moves it onto another of its tiles.
 - A fight is won when no enemies are left, lost when the hero falls. In a run the hero comes in with the run's HP and stats (`run.md`).
 
@@ -25,7 +26,7 @@ What the hero can do comes from the character's tree (`progression.md`). Passive
   - **Dash** (Rogue): 2 Momentum, 2 tiles in a line through enemies, hurting nobody. The Dash chain grows it: 10 to each enemy passed, 10 more, 3 tiles, 1 Momentum per enemy hit.
   - **Unleash** (Mage, a placeholder to be redesigned as a Momentum spender): 6 Momentum, 30 to everything within 2.
   - **Brace** (Warrior): gain 20 Block.
-- Back attacks and hits on dazed enemies deal 150%.
+- A back attack deals 150%; it isn't a crit (D-176). A hit on a Vulnerable enemy is a crit (`stats.md` → Crits). Both together multiply.
 - **No easing:** fights are the same from a character's first run (D-104). The first fight teaches the basics.
 
 ## What nodes do in a fight
@@ -45,7 +46,7 @@ Attacks resolve in one fixed order: damage (setting off marks) → kegs explode 
 
 ## Combos
 
-- **Dazed:** kicked into a rock, a keg or the edge. Can't act this turn or next, and takes 150%.
+- **Dazed:** kicked into a rock, a keg or the edge. Can't act this turn or next, and is left **Vulnerable**: your next hit on it crits.
 - **Keg** (D-108, D-113): **anything that hits it sets it off**, with no exceptions: attacks and arrows from either side, something kicked into it, an explosion reaching it. It deals 300% of the Power of whoever set it off (30 for the hero) to **everyone** next to it, the hero included.
   - **Kicked,** a keg slides 2 tiles like a unit and explodes where it hits something (a rock, the edge, a unit, another keg). With nothing in the way it comes to rest, still a keg: kicking one is also how you move it next to enemies, or away from you.
 - **Marked:** the next thing that hurts it makes it explode for 20.
@@ -68,7 +69,7 @@ Attacks resolve in one fixed order: damage (setting off marks) → kegs explode 
 | Glutton (D-119) | 70 | a turn's warning, then bites the three tiles in front: 10, +5 every turn it lives, up to 40 | kill it first; don't leave it for last |
 | Snarer (D-118) | 50 | nets in straight lines 2-4 tiles away, 5, and you can't step next turn (Dash and Kick still work) | break its line with rocks, kill it before the goblins reach you |
 
-Each recovers for a turn after attacking. Enemies have no crits.
+Each recovers for a turn after attacking. Enemies have no crits and no back-attack bonus.
 
 - **Sturdiness rule (D-114):** small nodes (+Power and the like) cut the hits a kill takes gradually, never suddenly into one-hit kills. One-hit kills come only from builds made for big single hits, and take some effort. Checked at Power 10 (no tree), 13 (the whole trunk) and 15 (the trunk and one +2 Power node, e.g. with Bow): Punch and Arrow Shot deal 20 / 26 / 30, or 30 / 39 / 45 as a crit (back attacks, dazed).
 
@@ -97,4 +98,4 @@ Each recovers for a turn after attacking. Enemies have no crits.
 
 ## Engine underneath
 
-The rules engine (`src/logic/battle.ts`) runs the brawl on a clock of ticks, one tick per turn. Each action has windup, active and recovery ticks: the hero's are 0/1/0, enemy attacks 0/1/1, and the telegraphed ones 1/1/1. Hits use tile patterns rotated to the action's direction; units face the way of their last action (back attacks crit). Interrupts and statuses: `keywords.md`; stats, crits and cooldowns: `stats.md`.
+The rules engine (`src/logic/battle.ts`) runs the brawl on a clock of ticks, one tick per turn (a Swift action resolves without moving the clock). Each action has windup, active and recovery ticks: the hero's are 0/1/0, enemy attacks 0/1/1, and the telegraphed ones 1/1/1. Hits use tile patterns rotated to the action's direction; units face the way of their last action (back attacks crit). Interrupts and statuses: `keywords.md`; stats, crits and cooldowns: `stats.md`.

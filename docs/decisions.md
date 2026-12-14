@@ -103,7 +103,7 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 - D-112 · 2026-12-09 · The player's Bow: 2 tiles on the straight lines, nodes to reach further and aim anywhere · Active
 - D-113 · 2026-12-09 · Anything that hits a keg sets it off; rocks are the cover · Active
 - D-114 · 2026-12-09 · Enemies are sturdy enough that small nodes never make one-hit kills · Active
-- D-115 · 2026-12-09 · Crits are visible before you hit · Active
+- D-115 · 2026-12-09 · Crits are visible before you hit · Active (crit rules superseded by D-174)
 - D-116 · 2026-12-09 · Mana: the patient resource · Active (Mana dots superseded by D-133)
 - D-117 · 2026-12-09 · Augments: the system, with placeholders · Active (where augments come from superseded by D-128, D-138; the placeholders replaced by D-138)
 - D-118 · 2026-12-09 · Enemies with personality, step 1: the Shieldbearer and the Snarer · Active (shield pips superseded by D-133)
@@ -188,3 +188,10 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 - D-100 · 2026-12-09 · First runs: a tutorial, then a ramp per trunk node · Superseded by D-104
 - D-141 · 2026-12-10 · Manager mode is on · Superseded by D-171
 - D-142 · 2026-12-10 · The `coder` subagent does all coding in manager mode · Superseded by D-171
+- D-172 · 2026-12-14 · Swift skills and PP · Active
+- D-173 · 2026-12-14 · Step is never Swift · Active
+- D-174 · 2026-12-14 · Crits come only from Vulnerable · Active
+- D-175 · 2026-12-14 · Dazed always brings Vulnerable · Active
+- D-176 · 2026-12-14 · A back attack is its own bonus · Active
+- D-177 · 2026-12-14 · Momentum +1 per crit · Active
+- D-178 · 2026-12-14 · Direction: the master design · Active

@@ -2,7 +2,7 @@
 
 Three kinds of tags, all data:
 - **Keywords** are flags on an action (unflinching, chip) with a rule attached.
-- **Statuses** are lasting conditions a hit puts on a unit (rooted, dazed, marked, rage).
+- **Statuses** are lasting conditions a hit puts on a unit (rooted, dazed, vulnerable, marked, rage).
 - **Effect parameters** are one-off extras on a hit (knockback).
 
 ## Telegraphs and interrupts (built)
@@ -20,7 +20,6 @@ A hit on an enemy that's still winding up **interrupts** it: the attack is cance
 - **chip** (on the hit): deals damage but never interrupts. All the hero's line attacks (Punch, Sword, Bow, Fire Blast, Arcane Bolt) and Dash are chip, so in practice **Kick, Unleash and a Sentry's reaction** are what interrupt.
 - **unflinching** (on the action being wound up): ordinary hits don't disturb it. The chief's stomp, and from depth 6 every wound-up attack in elite fights.
 - Dazed cancels any action, unflinching or not.
-- A hit on a unit that's winding up always crits (`stats.md` → Crits).
 
 ## Statuses (built)
 
@@ -29,7 +28,8 @@ A hit can apply any number of statuses, each with a duration in turns and a pote
 | Status | Effect |
 |---|---|
 | **rooted** | can't step (forced movement and Dash still work); a step already under way is blocked. On the hero it's "netted": a net at your feet and a line in the top bar. With nothing else to do, you can **Wait** (tap yourself) so the turn passes (D-118). |
-| **dazed** | can't act, and every hit on it crits. Applying it cancels the current action. Kicking an enemy into a rock, a keg or the edge dazes it; Stunning Blow's melee hits daze. |
+| **dazed** | can't act. Applying it cancels the current action, and also makes the unit **Vulnerable**, after the hit or collision that dazed it (that hit doesn't crit). Kicking an enemy into a rock, a keg or the edge dazes it; Stunning Blow's melee hits daze. |
+| **vulnerable** | the next hit on the unit crits, which uses it up (`stats.md` → Crits). No timer, no stacking. Dazed is its only source for now. |
 | **marked** | explodes the next time it's hurt (Arcane Mark). |
 | **rage** | deals *potency* % more damage; the Glutton's grows every turn it lives (D-119). |
 
