@@ -62,6 +62,7 @@ const ARCANE_BOLT: ActionDef = { ...lineAttack('arcane bolt', ['spell', 'blunt']
 /** What every hero has: fighting earns Momentum, kills heal. Step and Punch are the only skills everyone has. */
 const INNATE: Trigger[] = [
   { on: 'hit', skills: [...ATTACK_IDS, 'kick'], do: [{ type: 'momentum', amount: 1 }] },
+  { on: 'crit', do: [{ type: 'momentum', amount: 1 }] },
   { on: 'hurt', do: [{ type: 'momentum', amount: 1 }] },
   { on: 'kill', do: [{ type: 'heal', amount: 3 }] },
 ];

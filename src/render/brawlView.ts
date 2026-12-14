@@ -1,7 +1,7 @@
 // Draws a fight. Reads state only, and redraws from scratch on every change; hovering changes what's shown without a redraw.
 
 import { Container, Graphics, Rectangle, Text } from 'pixi.js';
-import { type Battle, type Effect, type Obstacle, type TickEvent, type Unit, blastArea, critState, guardReady, kegAt, phaseOf, ticksToStrike } from '../logic/battle.ts';
+import { type Battle, type Effect, type Obstacle, type TickEvent, type Unit, blastArea, isVulnerable, guardReady, kegAt, phaseOf, ticksToStrike } from '../logic/battle.ts';
 import { HEX_DIRECTIONS, type Hex, hexEquals, hexNeighbors } from '../logic/hex.ts';
 import { hexKey } from '../logic/path.ts';
 import { hitDamage } from '../logic/stats.ts';
@@ -454,8 +454,8 @@ function drawUnit(unit: Unit, battle: Battle, size: number, show: BrawlShow, her
 
   const base = new Graphics();
   if (show.blamed.has(unit.id)) base.ellipse(0, 0, 0.7 * size, 0.7 * SQUASH * size).stroke({ width: 0.09 * size, color: 0xff4a36 });
-  // Any hit on it crits now (dazed, winding up, ...): a gold ring at its feet (D-115).
-  if (show.waiting && unit.team === 'enemy' && critState(unit)) base.ellipse(0, 0, 0.62 * size, 0.62 * SQUASH * size).stroke({ width: 0.08 * size, color: CRIT });
+  // Vulnerable (the next hit on it crits): a gold ring at its feet (D-115).
+  if (show.waiting && unit.team === 'enemy' && isVulnerable(unit)) base.ellipse(0, 0, 0.62 * size, 0.62 * SQUASH * size).stroke({ width: 0.08 * size, color: CRIT });
   if (show.acting === unit.id) base.ellipse(0, 0, 0.75 * size, 0.75 * SQUASH * size).fill({ color: 0xffffff, alpha: 0.25 }).stroke({ width: 0.07 * size, color: 0xffffff });
   base
     .ellipse(0, 0, look.radius * size, look.radius * SQUASH * size)

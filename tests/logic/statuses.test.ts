@@ -6,7 +6,7 @@ test('rage raises damage dealt by a percentage; dazed makes hits against the uni
   const rage = (potency: number): Status => ({ id: 'rage', ticks: 2, potency, appliedTick: 0 });
   assert.equal(dealtPercent([]), 100);
   assert.equal(dealtPercent([rage(50)]), 150);
-  assert.ok(hasRule([{ id: 'dazed', ticks: 2, potency: 1, appliedTick: 0 }], 'critsAgainst'));
+  assert.ok(hasRule([{ id: 'vulnerable', ticks: 2, potency: 1, appliedTick: 0 }], 'critsAgainst'));
   assert.ok(!hasRule([rage(50)], 'critsAgainst'));
 });
 

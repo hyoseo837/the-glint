@@ -1,7 +1,7 @@
 // Status effects: lasting conditions on a unit. See docs/design/keywords.md.
 // To add one: add its id to StatusId and a rule to STATUS_RULES. Hits apply them as data.
 
-export type StatusId = 'rooted' | 'dazed' | 'marked' | 'rage';
+export type StatusId = 'rooted' | 'dazed' | 'marked' | 'rage' | 'vulnerable';
 
 /** A status on a unit. */
 export interface Status {
@@ -25,8 +25,10 @@ export interface StatusApplication {
 interface StatusRule {
   /** Damage this unit deals, as a % of normal (100 = unchanged). */
   dealtPct?: (s: Status) => number;
-  /** Hits against this unit are crits. */
+  /** A hit on this unit crits, which uses the status up. */
   critsAgainst?: boolean;
+  /** Applying this also puts that on the unit, with no timer. */
+  brings?: StatusId;
   /** Can't start actions; applying it cancels the current action. */
   preventsActions?: boolean;
   /** Can't step (forced movement like knockback still works). */
@@ -35,7 +37,8 @@ interface StatusRule {
 
 export const STATUS_RULES: Record<StatusId, StatusRule> = {
   rooted: { preventsMoving: true },
-  dazed: { preventsActions: true, critsAgainst: true },
+  dazed: { preventsActions: true, brings: 'vulnerable' },
+  vulnerable: { critsAgainst: true },
   marked: {}, // goes off when the unit is next hurt (triggers.ts)
   rage: { dealtPct: (s) => 100 + s.potency }, // grows every turn (the Glutton, D-119); potency = % added
 };

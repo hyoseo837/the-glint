@@ -2,7 +2,7 @@
 
 import { BUILDS, type Build, ENEMY_TEXT, type Kind, foeFits, powerText } from '../content/brawl.ts';
 import type { FoeRule } from '../logic/run.ts';
-import { type Obstacle, type Unit, critState, ticksToStrike } from '../logic/battle.ts';
+import { type Obstacle, type Unit, isVulnerable, ticksToStrike } from '../logic/battle.ts';
 import type { TreeNode } from '../logic/tree.ts';
 import { type Keyword, splitKeywords } from '../content/keywords.ts';
 import { modifierText } from './menu.ts';
@@ -36,7 +36,7 @@ export function cardFor(thing: Unit | Obstacle, foes: FoeRule[] = []): Card {
       ...(thing.skills.some((a) => a.combo) ? [`Next in its combo: ${thing.skills.find((a) => a.combo?.[0] === (thing.combo ?? 0))?.id ?? ''}. The gold dot.`] : []),
       ...(rage ? [kind === 'glutton' ? `Grown: its bite deals ${rage / 10} more now, and it keeps growing.` : `Grown: hits ${rage}% harder now.`] : []),
       ...(has('dazed') ? ["Dazed: can't act."] : []),
-      ...(critState(thing) ? [`Your hits crit now (${critState(thing)}): half again as much. Gold ring.`] : []),
+      ...(isVulnerable(thing) ? ['Vulnerable: your next hit crits. Gold ring.'] : []),
       ...(has('marked') ? ['Marked: the next thing that hurts it makes it explode.'] : []),
       ...(ticks === 0 ? ['Hits the red tiles this turn, for the number on them.'] : ticks === 1 ? ['Hits the orange tiles next turn, for the number on them.'] : []),
     ],

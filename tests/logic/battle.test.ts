@@ -217,7 +217,7 @@ test('tick reports each effect in resolution order, with state updated step by s
     unitId: 'hero',
     actionId: 'jab',
     tiles: [{ q: 3, r: 3 }],
-    hits: [{ unitId: 'goblin', pos: { q: 3, r: 3 }, damage: 2, crit: false, why: null, interrupted: false, killed: true, statuses: [], knockedTo: null }],
+    hits: [{ unitId: 'goblin', pos: { q: 3, r: 3 }, damage: 2, crit: false, back: false, interrupted: false, killed: true, statuses: [], knockedTo: null }],
     healed: 0,
   });
   assert.equal(b.tick, 0); // mid-tick: goblin already gone, archer not yet moved
@@ -296,10 +296,10 @@ test('knockback pushes along the hit direction and stops at the board edge', () 
   assert.deepEqual(event?.type === 'hit' && event.hits[0]?.knockedTo, { q: 6, r: 3 });
 });
 
-test('raging attacker (+50%) and dazed victim (crit, 120%) change hit damage', () => {
+test('raging attacker (+50%) and Vulnerable victim (crit) change hit damage', () => {
   const b = faceOff(100);
   getUnit(b, 'hero').statuses.push({ id: 'rage', ticks: 5, potency: 50, appliedTick: 0 });
-  getUnit(b, 'goblin').statuses.push({ id: 'dazed', ticks: 5, potency: 1, appliedTick: 0 });
+  getUnit(b, 'goblin').statuses.push({ id: 'vulnerable', ticks: 5, potency: 1, appliedTick: 0 });
   startAction(b, 'hero', jab(10)); // 10 x 150% x 120% = 18
   const [event] = tick(b);
   assert.equal(getUnit(b, 'goblin').hp, 82);
@@ -326,19 +326,32 @@ test('damage = skill % of Power, reduced by Defense', () => {
   assert.equal(hitDealt(tick(b))?.damage, 24);
 });
 
-test('crits: back attacks and mid-windup targets; never a frontal hit on an idle foe', () => {
-  const front = statDuel();
-  startAction(front, 'hero', jab(10));
-  assert.deepEqual([hitDealt(tick(front))?.crit, getUnit(front, 'goblin').hp], [false, 90]);
-
-  const back = statDuel({ facing: 0 }); // the goblin faces away
-  startAction(back, 'hero', jab(10));
-  assert.deepEqual([hitDealt(tick(back))?.crit, getUnit(back, 'goblin').hp], [true, 88]);
-
-  const windup = statDuel();
+test('back attacks deal more without critting; a wind-up is a normal hit; only Vulnerable crits', () => {
+  const duel = (goblin: Partial<UnitSpec> = {}) => statDuel(goblin, { stats: { critDamage: 150 } });
+  const result = (b: ReturnType<typeof duel>) => {
+    startAction(b, 'hero', jab(10, 0, ['chip']));
+    const h = hitDealt(tick(b))!;
+    return [h.crit, h.back, h.damage > 10];
+  };
+  assert.deepEqual(result(duel()), [false, false, false]);
+  assert.deepEqual(result(duel({ facing: 0 })), [false, true, true]);
+  const windup = duel();
   startAction(windup, 'goblin', strike);
-  startAction(windup, 'hero', jab(10, 0, ['chip'])); // chip: no interrupt, still a crit
-  assert.equal(hitDealt(tick(windup))?.crit, true);
+  assert.deepEqual(result(windup), [false, false, false]);
+  const open = duel();
+  getUnit(open, 'goblin').statuses.push({ id: 'vulnerable', ticks: 999, potency: 0, appliedTick: 0 });
+  assert.deepEqual(result(open), [true, false, true]);
+  assert.deepEqual(getUnit(open, 'goblin').statuses, [], 'used up');
+});
+
+test('a crit that would be fully soaked is none: Vulnerable stays', () => {
+  for (const soak of [{ shield: 1 }, { block: 50 }]) {
+    const b = statDuel(soak, { stats: { critDamage: 150 } });
+    getUnit(b, 'goblin').statuses.push({ id: 'vulnerable', ticks: 999, potency: 0, appliedTick: 0 });
+    startAction(b, 'hero', jab(10));
+    assert.equal(hitDealt(tick(b))?.crit, false);
+    assert.equal(getUnit(b, 'goblin').statuses[0]?.id, 'vulnerable');
+  }
 });
 
 test('ticksToStrike counts down to the tick the hit lands, then stops', () => {

@@ -12,11 +12,11 @@ const MAX_MINES = 2;
 
 export interface Trigger {
   /**
-   * hit: per unit its attack hits. kill: per unit it kills, however. hurt: per hit it takes and survives. block: it
+   * hit: per unit its attack hits. crit: per unit its attack crits. kill: per unit it kills, however. hurt: per hit it takes and survives. block: it
    * uses a skill that gives Block (Brace). move: it leaves a tile. turn: every turn. slam: a unit it knocked back hits
    * something (D-125).
    */
-  on: 'hit' | 'kill' | 'hurt' | 'block' | 'move' | 'turn' | 'slam';
+  on: 'hit' | 'crit' | 'kill' | 'hurt' | 'block' | 'move' | 'turn' | 'slam';
   /** Only for these actions (by id). */
   skills?: string[];
   /** Only if this also holds. pastCover: a rock (anything that stops arrows) lies between it and where it happened. */

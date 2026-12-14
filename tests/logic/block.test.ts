@@ -110,7 +110,7 @@ test('a hit Block soaks entirely still interrupts a wind-up, and still hurts tri
   startAction(b, 'goblin', { id: 'smash', windup: 2, active: 1, recovery: 1, effect: { type: 'hit', powerPercent: 100, pattern: [{ q: -1, r: 0 }] } });
   startAction(b, 'hero', jab(10));
   const result = hit(heroActs(b));
-  assert.deepEqual([result?.damage, result?.absorbed, result?.interrupted], [0, 12, true], 'a crit on a wind-up: 12, all of it soaked');
+  assert.deepEqual([result?.damage, result?.absorbed, result?.interrupted], [0, 10, true], 'all of it soaked');
   assert.equal(getUnit(b, 'goblin').current, null);
 });
 
@@ -127,10 +127,10 @@ test('a wide hit judges "from behind" for each victim by where it stands, not by
   const [e] = tick(b);
   assert.ok(e?.type === 'hit');
   const by = (id: string) => e.hits.find((h) => h.unitId === id)!;
-  assert.deepEqual([by('behind').crit, by('behind').why, by('behind').damage], [true, 'from behind', 15]);
+  assert.deepEqual([by('behind').crit, by('behind').back, by('behind').damage], [false, true, 15]);
   assert.deepEqual([by('side').crit, by('side').damage], [false, 10]);
   // The preview agrees: it plays the same turn.
-  assert.deepEqual(preview(createBattle(hexBoard(4, 4, 4), [{ id: 'hero', team: 'player', pos: { q: 3, r: 3 }, hp: 100, stats: { critDamage: 150 }, skills: [jab(10, { effect: { type: 'hit', powerPercent: 100, pattern: arc } })] }, { id: 'behind', team: 'enemy', pos: { q: 4, r: 2 }, hp: 100, facing: 2 }]), { unitId: 'hero', action: jab(10, { effect: { type: 'hit', powerPercent: 100, pattern: arc } }), dir: 0 }).crits, ['from behind']);
+  assert.deepEqual(preview(createBattle(hexBoard(4, 4, 4), [{ id: 'hero', team: 'player', pos: { q: 3, r: 3 }, hp: 100, stats: { critDamage: 150 }, skills: [jab(10, { effect: { type: 'hit', powerPercent: 100, pattern: arc } })] }, { id: 'behind', team: 'enemy', pos: { q: 4, r: 2 }, hp: 100, facing: 2 }]), { unitId: 'hero', action: jab(10, { effect: { type: 'hit', powerPercent: 100, pattern: arc } }), dir: 0 }).back, true);
 });
 
 /** The enemies' choices over `turns` turns against a hero who only ends turns: what each shows, and its Block, as the hero taps. */

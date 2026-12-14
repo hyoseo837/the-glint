@@ -412,9 +412,10 @@ export interface HitResult {
   /** Where the unit stood when hit (it is gone from the board if killed). */
   pos: Hex;
   damage: number;
+  /** The target was Vulnerable. */
   crit: boolean;
-  /** Why it crit (null: it didn't). */
-  why: CritReason | null;
+  /** A back attack: its own damage bonus, not a crit. */
+  back: boolean;
   interrupted: boolean;
   killed: boolean;
   /** Statuses applied by this hit. */
@@ -454,19 +455,11 @@ function isBackAttack(victim: Unit, dir: Direction): boolean {
   return d === 0 || d === 1 || d === 5;
 }
 
-/** Why a hit crits. Crits come only from conditions, never chance. */
-export type CritReason = 'dazed' | 'winding up' | 'from behind';
+/** A back attack's damage, as a % of normal. */
+const BACK_ATTACK_PERCENT = 150;
 
-/** Why any hit on this unit crits right now, wherever it comes from (a status, or mid-windup); null if none does. */
-export function critState(victim: Unit): CritReason | null {
-  if (hasRule(victim.statuses, 'critsAgainst')) return 'dazed'; // the only status that makes hits crit
-  return phaseOf(victim) === 'windup' ? 'winding up' : null;
-}
-
-/** Why this hit crits: a status or windup on the victim, or hitting it from behind. Null: no crit. */
-function critReason(victim: Unit, dir: Direction): CritReason | null {
-  return critState(victim) ?? (isBackAttack(victim, dir) ? 'from behind' : null);
-}
+/** The next hit on this unit crits. Crits come only from this, never chance. */
+export const isVulnerable = (victim: Unit) => hasRule(victim.statuses, 'critsAgainst');
 
 /** Cancels the victim's action (it goes on no cooldown). */
 function cancelAction(unit: Unit): void {
@@ -480,6 +473,8 @@ function afflict(battle: Battle, victim: Unit, apps: StatusApplication[]): Statu
     // ponytail: every status today is a debuff, so Tenacity shortens all of them; mark debuffs once buffs exist.
     applyStatus(victim.statuses, { ...app, ticks: reduceByPercent(app.ticks, victim.stats.tenacity) }, battle.tick);
     if (STATUS_RULES[app.id].preventsActions && victim.current) cancelAction(victim); // e.g. dazed cancels any action, unflinching or not
+    const also = STATUS_RULES[app.id].brings;
+    if (also) applyStatus(victim.statuses, { id: also, ticks: 999 }, battle.tick); // ponytail: 999 = no timer; Infinity wouldn't survive JSON
   }
   return apps.map((a) => a.id);
 }
@@ -487,16 +482,19 @@ function afflict(battle: Battle, victim: Unit, apps: StatusApplication[]): Statu
 function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, dir: Direction, out: TickEvent[]): HitResult {
   const from = effect.radial ? hexToward(attacker.pos, victim.pos) : dir;
   // A wide hit (D-164) judges "from behind" by where each victim stands; a single-tile one goes by its direction.
-  const why = attacker.stats.critDamage > 100 ? critReason(victim, effect.radial || effect.pattern.length > 1 ? hexToward(attacker.pos, victim.pos) : dir) : null;
-  const crit = !!why;
-  const full = hitDamage(effect.powerPercent, attacker.stats, victim.stats, crit, dealtPercent(attacker.statuses));
+  const back = attacker.team === 'player' && isBackAttack(victim, effect.radial || effect.pattern.length > 1 ? hexToward(attacker.pos, victim.pos) : dir);
+  const damageOf = (crit: boolean) => hitDamage(effect.powerPercent, attacker.stats, victim.stats, crit, (dealtPercent(attacker.statuses) * (back ? BACK_ATTACK_PERCENT : 100)) / 100);
+  // Only the hero crits. A crit that would be fully soaked isn't one, so Block can't be farmed for Momentum.
+  const crit = attacker.stats.critDamage > 100 && isVulnerable(victim) && !victim.shield && damageOf(true) > (victim.block ?? 0);
+  if (crit) victim.statuses = victim.statuses.filter((s) => !STATUS_RULES[s.id].critsAgainst); // used up
+  const full = damageOf(crit);
   const { damage, ...soaked } = absorb(victim, full);
   const result: HitResult = {
     unitId: victim.id,
     pos: { ...victim.pos },
     damage,
     crit,
-    why,
+    back,
     interrupted: false,
     killed: victim.hp === 0,
     statuses: [],
@@ -701,6 +699,7 @@ function resolveHit(battle: Battle, unit: Unit, effect: HitEffect, tiles: Hex[])
   unit.hp += healed;
   for (const h of hits) {
     fire(battle, unit, 'hit', { skill: run.action.id, pos: h.pos }, after);
+    if (h.crit) fire(battle, unit, 'crit', { skill: run.action.id, pos: h.pos }, after);
     if (h.killed) fire(battle, unit, 'kill', { skill: run.action.id, pos: h.pos }, after);
     const victim = battle.units.find((u) => u.id === h.unitId);
     if (victim) fire(battle, victim, 'hurt', { pos: h.pos, other: unit }, after);

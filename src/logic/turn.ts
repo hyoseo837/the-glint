@@ -2,7 +2,7 @@
 // Works for any number of players: wait for a choice from each, then resolve them together.
 
 import { chooseAction } from './ai.ts';
-import { type ActionDef, type Battle, type CritReason, type TickEvent, type Unit, battleResult, canStep, cooldownLeft, hitTiles, inArena, isFree, isFreeToAct, kegAt, lineTargets, obstacleAt, shotTarget, startAction, tick, unitAt } from './battle.ts';
+import { type ActionDef, type Battle, type TickEvent, type Unit, battleResult, canStep, cooldownLeft, hitTiles, inArena, isFree, isFreeToAct, kegAt, lineTargets, obstacleAt, shotTarget, startAction, tick, unitAt } from './battle.ts';
 import { type Direction, HEX_DIRECTIONS, type Hex, hexAdd, hexDistance, hexEquals, hexStraight, hexToward } from './hex.ts';
 
 export interface Choice {
@@ -118,8 +118,9 @@ export interface Outcome {
   momentum: number;
   /** Tiles a keg it sets off would blast (the hero too, if standing there). */
   blast: Hex[];
-  /** Why its hits crit, one entry per different reason (dazed, from behind, ...). */
-  crits: CritReason[];
+  /** One of its hits crits; one is a back attack. */
+  crit: boolean;
+  back: boolean;
   /** Its hits a shield pip takes instead (D-118). */
   blocked: number;
   /** Sentries it makes strike, on anyone (D-120). */
@@ -131,11 +132,14 @@ export function preview(battle: Battle, choice: Choice): Outcome {
   const copy = structuredClone(battle);
   const before = copy.units.find((u) => u.id === choice.unitId)!;
   const momentum = before.momentum;
-  const out: Outcome = { hpLost: 0, healed: 0, hit: 0, dealt: {}, absorbed: {}, dazed: 0, booms: 0, momentum: 0, blast: [], crits: [], blocked: 0, guarded: 0 };
+  const out: Outcome = { hpLost: 0, healed: 0, hit: 0, dealt: {}, absorbed: {}, dazed: 0, booms: 0, momentum: 0, blast: [], crit: false, back: false, blocked: 0, guarded: 0 };
   for (const e of resolveTurn(copy, [choice])) {
     if (e.type === 'heal' && e.unitId === choice.unitId) out.healed += e.amount;
     if (e.type === 'hit' && e.unitId === choice.unitId) out.healed += e.healed;
-    if (e.type === 'hit' && e.unitId === choice.unitId) for (const h of e.hits) if (h.why && !out.crits.includes(h.why)) out.crits.push(h.why);
+    if (e.type === 'hit' && e.unitId === choice.unitId) for (const h of e.hits) {
+      out.crit ||= h.crit;
+      out.back ||= h.back;
+    }
     if (e.type === 'hit' && e.actionId === 'guard') out.guarded++;
     if (e.type !== 'hit' && e.type !== 'strike') continue;
     if (e.type === 'strike' && (e.kind === 'blast' || e.kind === 'mark')) out.booms++;

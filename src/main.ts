@@ -538,7 +538,7 @@ const price = (o: Outcome) => (numbers && o.hpLost ? `-${o.hpLost}` : '');
 function gain({ action: { id } }: Choice, o: Outcome): string {
   if (id === 'brace') return '';
   const boom = o.booms ? (o.booms > 1 ? `${o.booms} BOOM` : 'BOOM') : o.dazed ? 'DAZE' : '';
-  return [o.guarded ? 'GUARD' : '', o.blocked ? 'SHIELD' : '', o.crits.length ? 'CRIT' : '', boom].filter(Boolean).join(' ');
+  return [o.guarded ? 'GUARD' : '', o.blocked ? 'SHIELD' : '', o.crit ? 'CRIT' : '', boom].filter(Boolean).join(' ');
 }
 
 /** The top bar while a tile is hovered: no exact numbers, except your own HP with the learning aid on. */
@@ -550,7 +550,8 @@ function describe(choice: Choice, o: Outcome): string {
     ...(o.guarded ? [`a sentry strikes ${o.guarded > 1 ? `${o.guarded} times` : ''}`.trim()] : []),
     ...(o.blocked ? [`${o.blocked} stopped by a shield`] : []),
     ...(soaked ? [`Block soaks ${soaked}`] : []),
-    ...(o.crits.length ? [`crit: ${o.crits.join(', ')}`] : []),
+    ...(o.crit ? ['crit'] : []),
+    ...(o.back ? ['from behind'] : []),
     ...(o.dazed ? [`${o.dazed} dazed`] : []),
     ...(o.momentum ? [`${o.momentum > 0 ? '+' : ''}${o.momentum} Momentum`] : []),
   ];

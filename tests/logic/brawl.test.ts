@@ -5,7 +5,7 @@ import { BUILDS, FIGHTS, HERO_ID, HERO_STATS, MASTERY_BUILDS, PUNCH_BUILD, RETIR
 /** The skills the tree can give, for fights that test them all. */
 const BASICS = ['kick', 'dash', 'brace', 'unleash'];
 import { KEG, ROCK } from '../../src/content/obstacles.ts';
-import { type ActionDef, type Battle, type Obstacle, battleResult, createBattle, critState, getUnit, phaseOf, startAction, tick } from '../../src/logic/battle.ts';
+import { type ActionDef, type Battle, type Obstacle, battleResult, createBattle, getUnit, phaseOf, startAction, tick } from '../../src/logic/battle.ts';
 import { hexBoard, hexToward } from '../../src/logic/hex.ts';
 import { hexKey, walkDistances } from '../../src/logic/path.ts';
 import { createRng, pick } from '../../src/logic/random.ts';
@@ -359,16 +359,18 @@ test('hexToward picks the nearest of the six directions', () => {
   assert.equal(hexToward(at(0, 0), at(1, -3)), 2);
 });
 
-test('a crit says why: dazed shows on the board, from behind only in the preview', () => {
-  const b = arena([[6, 4]]);
-  // The dummy faces the hero (direction 3): a punch from the front doesn't crit.
-  assert.deepEqual(preview(b, pickChoice(b, 'punch', 0)).crits, []);
-  getUnit(b, 'd0').facing = 0;
-  assert.deepEqual(preview(b, pickChoice(b, 'punch', 0)).crits, ['from behind']);
-  assert.equal(critState(getUnit(b, 'd0')), null);
-  getUnit(b, 'd0').statuses.push({ id: 'dazed', ticks: 1, potency: 0, appliedTick: 0 });
-  assert.equal(critState(getUnit(b, 'd0')), 'dazed');
-  assert.deepEqual(preview(b, pickChoice(b, 'punch', 0)).crits, ['dazed']);
+test('a kick into a rock dazes without critting; the next hit crits, gives 1 more Momentum and uses up Vulnerable', () => {
+  const b = arena([[6, 4]], [], [], [rock(7, 4)]);
+  const kick = pickChoice(b, 'kick', 0);
+  assert.equal(preview(b, kick).crit, false);
+  resolveTurn(b, [kick]);
+  assert.ok(getUnit(b, 'd0').statuses.some((s) => s.id === 'vulnerable'));
+  hero(b).momentum = 0; // below the cap
+  const punch = pickChoice(b, 'punch', 0);
+  const seen = preview(b, punch);
+  assert.deepEqual([seen.crit, seen.momentum], [true, 2]);
+  resolveTurn(b, [punch]);
+  assert.ok(!getUnit(b, 'd0').statuses.some((s) => s.id === 'vulnerable'));
 });
 
 test('Mana: starts full, a bolt spends 3, it refills 1 a turn; nothing on the way stops a bolt', () => {
@@ -403,7 +405,7 @@ test('shields: each pip blocks one whole hit; a kick into a rock breaks two and 
   getUnit(c, 'd0').shield = 2;
   resolveTurn(c, [pickChoice(c, 'kick', 0)]);
   const d = getUnit(c, 'd0');
-  assert.deepEqual([d.hp, d.shield, d.statuses.map((s) => s.id)], [100, 0, ['dazed']]);
+  assert.deepEqual([d.hp, d.shield, d.statuses.map((s) => s.id)], [100, 0, ['dazed', 'vulnerable']]);
 });
 
 test("netted: you can't step next turn, but can Dash; with nothing else to do, you can Wait", () => {
