@@ -11,6 +11,7 @@ A hobby turn-based roguelike for the web, in TypeScript + PixiJS. Placeholder co
 | When you need... | Read |
 |---|---|
 | Pitch, pillars, and which design doc covers what | `docs/design/overview.md` |
+| The target direction (what the game is heading toward; not built yet) | `docs/design/master.md` |
 | Design rules: `combat`, `stats`, `keywords`, `battle-ui`, `run`, `progression`, `coop`, `world-art` | `docs/design/<name>.md` |
 | Stack, dev setup, code map, architecture, saves, testing, hosting, releases | `docs/tech.md` |
 | Order of work, milestone types, the parking lot, the spec format | `docs/process.md` |
