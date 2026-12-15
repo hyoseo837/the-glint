@@ -55,6 +55,10 @@ export type Effect =
       burstPercent?: number;
       /** Statuses on each foe hit directly. They go on after the bursts. */
       statuses?: StatusApplication[];
+      /** As on a 'hit': pushes each foe along the line, with what happens when something stops it. */
+      knockback?: number;
+      collide?: number;
+      wallStatuses?: StatusApplication[];
     }
   /**
    * Gives Block (D-157): `powerPercent` of the user's Power to each of its own team standing on the pattern's tiles (offsets
@@ -101,7 +105,7 @@ export type Effect =
 export type Nature = 'sharp' | 'blunt' | 'internal';
 const isNature = (t: AttackTag): t is Nature => t === 'sharp' || t === 'blunt' || t === 'internal';
 /** Rules of the hero's that change how hits are worked out, by amount. Builds add them up. */
-export type PerkId = 'sawFlat' | 'sawCrit' | 'vitalPoint' | 'pressurePoint' | 'burstEvery' | 'burstPenalty' | 'singleHitPenalty' | 'noDefense' | 'blockGain' | 'knockbackResist' | 'grit' | 'echoRadius';
+export type PerkId = 'sawFlat' | 'sawCrit' | 'vitalPoint' | 'pressurePoint' | 'burstEvery' | 'burstPenalty' | 'singleHitPenalty' | 'noDefense' | 'blockGain' | 'knockbackResist' | 'grit' | 'echoRadius' | 'plantFeet' | 'monster' | 'boneBreaker' | 'guillotine';
 export type Perks = Partial<Record<PerkId, number>>;
 /** An action: timing in ticks, effect, keywords. Content data. */
 export type AttackTag = 'melee' | 'projectile' | 'spell' | 'swift' | Nature;
@@ -119,6 +123,10 @@ export interface ActionDef {
   cooldown?: number;
   /** Times it can be used in one turn (1 if missing). Only a Swift skill can use more than one. */
   pp?: number;
+  /** Only if you didn't Step last turn. */
+  planted?: boolean;
+  /** The turn after: no Swift skills, and half Defense. */
+  winded?: boolean;
   /** Momentum spent when it fires. */
   cost?: number;
   /** Mana spent when it fires (D-116). */
@@ -160,6 +168,8 @@ export interface Unit {
   current: RunningAction | null;
   /** Action id → the tick it can be started again. */
   cooldowns: Record<string, number>;
+  /** The turn (tick) of its last Step. */
+  stepped?: number;
   /** Uses of each action this turn (PP). Missing = none. */
   used?: Record<string, number>;
   /** Earned by fighting (see triggers), spent on actions with a cost. */
@@ -426,6 +436,8 @@ export const isSwift = (action: ActionDef) => !!action.tags?.includes('swift');
 /** PP left this turn, and off cooldown: one that starts this turn doesn't stop the uses left in it. */
 export function isReady(battle: Battle, unit: Unit, action: ActionDef): boolean {
   const used = unit.used?.[action.id] ?? 0;
+  if (action.planted && (unit.stepped ?? -2) >= battle.tick - 1) return false;
+  if (isSwift(action) && unit.tally?.winded === battle.tick) return false;
   return used < (action.pp ?? 1) + (unit.turn?.[`pp:${action.id}`] ?? 0) && (used > 0 || cooldownLeft(battle, unit, action) === 0);
 }
 
@@ -553,33 +565,49 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
   const tags = effect.tags ?? attacker.current?.action.tags ?? [];
   const perk = (id: PerkId) => attacker.perks?.[id] ?? 0;
   let nature = effect.nature ?? tags.find(isNature);
+  const melee = tags.includes('melee');
   let pct = (dealtPercent(attacker.statuses) * (back ? 100 + attacker.stats.backAttack : 100)) / 100;
+  if (melee) {
+    // Plant Feet: holding your ground. Monster Strength: the more HP lost, the harder.
+    if ((attacker.stepped ?? -2) < battle.tick - 1) pct = (pct * (100 + perk('plantFeet'))) / 100;
+    if (perk('monster')) pct = (pct * (100 + perk('monster') * Math.floor(((attacker.stats.maxHp - attacker.hp) * 10) / attacker.stats.maxHp))) / 100;
+  }
+  const breaks = melee && !!perk('boneBreaker') && isVulnerable(victim);
+  // The Guillotine: a crit on a Dazed enemy goes past Block, and finishes a low one.
+  const axe = melee && !!perk('guillotine') && isVulnerable(victim) && victim.statuses.some((s) => s.id === 'dazed');
   // Vital Point: the last hit of a melee attack goes past Defense and Block.
-  const pierce = !!perk('vitalPoint') && (effect.last ?? true) && tags.includes('melee');
+  const pierce = !!perk('vitalPoint') && (effect.last ?? true) && melee;
   if (pierce) {
     nature = 'internal';
     pct = (pct * (100 + perk('vitalPoint'))) / 100;
   }
   // Pressure Point: badly hurt, the first hit is Internal too.
   if (perk('pressurePoint') && (effect.first ?? true) && attacker.hp * 2 <= attacker.stats.maxHp) nature = 'internal';
+  if (breaks) nature = 'internal';
   if (nature === 'sharp' || nature === 'blunt') pct = (pct * (100 - perk('burstPenalty'))) / 100;
   if ((effect.of ?? 1) === 1) pct = (pct * (100 - perk('singleHitPenalty'))) / 100;
   // Saw Blade: each hit already landed on it this turn makes the next one bigger.
   const sawn = attacker.turn?.[`hit:${victim.id}`] ?? 0;
   const tripped = victim.statuses.some((s) => s.id === 'tripped');
-  const critUp = sawn * perk('sawCrit') + (tripped ? 50 : 0);
+  const critUp = sawn * perk('sawCrit') + (tripped ? 50 : 0) + (breaks ? perk('boneBreaker') : 0);
   const by = critUp ? { ...attacker.stats, critDamage: attacker.stats.critDamage + critUp } : attacker.stats;
-  const on = pierce ? { ...victim.stats, defense: 0 } : victim.stats;
+  const winded = victim.tally?.winded === battle.tick;
+  const on = pierce || breaks || axe ? { ...victim.stats, defense: 0 } : winded ? { ...victim.stats, defense: Math.floor(victim.stats.defense / 2) } : victim.stats;
   // Grit: what was blocked last goes into the next melee hit.
-  const grit = perk('grit') && tags.includes('melee') ? (attacker.tally?.grit ?? 0) : 0;
+  const grit = perk('grit') && melee ? (attacker.tally?.grit ?? 0) : 0;
   if (grit) delete attacker.tally!.grit;
   const damageOf = (crit: boolean) => hitDamage(effect.powerPercent, by, on, crit, pct, sawn * perk('sawFlat') + grit);
   // Only the hero crits. A crit that would be fully soaked isn't one, so Block can't be farmed for Momentum.
-  const crit = by.critDamage > 100 && isVulnerable(victim) && !victim.shield && damageOf(true) > (pierce ? 0 : (victim.block ?? 0));
+  const crit = by.critDamage > 100 && isVulnerable(victim) && !victim.shield && damageOf(true) > (pierce || axe ? 0 : (victim.block ?? 0));
   if (crit && !effect.keepsVulnerable) victim.statuses = victim.statuses.filter((s) => !STATUS_RULES[s.id].critsAgainst); // used up
   if (crit && tripped) victim.statuses = victim.statuses.filter((s) => s.id !== 'tripped');
   const full = damageOf(crit);
-  const { damage, ...soaked } = absorb(victim, full, pierce);
+  let { damage, ...soaked } = absorb(victim, full, pierce || axe);
+  const executed = axe && crit && victim.hp > 0 && victim.hp * 100 <= victim.stats.maxHp * (perk('guillotine') / (victim.boss ? 2 : 1));
+  if (executed) {
+    damage += victim.hp;
+    victim.hp = 0;
+  }
   const landed = !soaked.blocked;
   if (landed && attacker.team === 'player') {
     bump(attacker, 'turn', 'hits');
@@ -600,6 +628,7 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
   };
   if (result.killed) {
     removeUnit(battle, victim);
+    if (executed) fire(battle, attacker, 'execute', { pos: result.pos }, out);
     return result;
   }
   if (phaseOf(victim) === 'windup' && interrupts(attacker.current?.action.keywords, victim.current?.action.keywords)) {
@@ -626,7 +655,7 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
       const wall = !other && onWall.length ? afflict(battle, victim, onWall) : [];
       const at = out.length;
       if (effect.collide) strike(battle, attacker, 'slam', slammed, (v) => hitDamage(effect.collide!, attacker.stats, v.stats, false), [], out);
-      fire(battle, attacker, 'slam', { skill: attacker.current?.action.id, pos: victim.pos }, out);
+      fire(battle, attacker, 'slam', { skill: attacker.current?.action.id, pos: victim.pos, other: victim, hit: { wall: wall.includes('dazed') } }, out);
       // Statuses from hitting something belong to the impact, so they show after the slide.
       const slam = out[at];
       if (slam?.type === 'strike') slam.statuses = wall;
@@ -738,7 +767,8 @@ function lineAttack(battle: Battle, unit: Unit, effect: Extract<Effect, { type: 
   const hits = effect.hits ?? 1;
   const alive = () => struck.some((u) => u.hp > 0);
   const exposed = !!struck[0] && isVulnerable(struck[0]);
-  const swing = (more: Partial<HitEffect>) => out.push(...resolveHit(battle, unit, { type: 'hit', powerPercent: effect.powerPercent, pattern: [], of: hits, ...more }, targets));
+  const { knockback, collide, wallStatuses } = effect;
+  const swing = (more: Partial<HitEffect>) => out.push(...resolveHit(battle, unit, { type: 'hit', powerPercent: effect.powerPercent, pattern: [], of: hits, ...(knockback && { knockback, collide, wallStatuses }), ...more }, targets));
   for (let i = 0; i < hits && (i === 0 || alive()); i++) swing({ first: i === 0, last: i === hits - 1, keepsVulnerable: !!effect.storm && i === hits - 1 });
   if (effect.storm) {
     // Counted before the extra hits, which don't count themselves.
@@ -922,7 +952,12 @@ function resolveEffect(battle: Battle, unit: Unit): TickEvent[] {
     const foe = unit.team === 'enemy' && battle.units.find((u) => u.team === 'player');
     if (foe) explodeAt(battle, foe, unit.pos, out);
   };
-  if (effect?.type === 'move') go(ahead(1));
+  if (run.action.winded) (unit.tally ??= {}).winded = battle.tick + 1;
+  if (effect?.type === 'move') {
+    const from = unit.pos;
+    go(ahead(1));
+    if (unit.pos !== from) unit.stepped = battle.tick;
+  }
   if (effect?.type === 'line') out.push(...lineAttack(battle, unit, effect, run.dir));
   if (effect?.type === 'block') {
     if (effect.stance) (unit.turn ??= {}).stance = effect.stance;

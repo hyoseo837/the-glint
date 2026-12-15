@@ -8,6 +8,10 @@ import type { Build } from './brawl.ts';
 const VULNERABLE: StatusApplication = { id: 'vulnerable', ticks: 999 };
 const DAZED: StatusApplication = { id: 'dazed', ticks: 1 };
 
+export const LIFT_SLAM: ActionDef = { id: 'lift slam', windup: 0, active: 1, recovery: 0, keywords: ['chip'], tags: ['melee', 'blunt'], effect: { type: 'line', powerPercent: 200, range: 1, knockback: 1, collide: 100, wallStatuses: [DAZED] } };
+/** The finisher: only standing your ground, and it leaves you slow the turn after. */
+export const OVERLORD_SLAM: ActionDef = { id: 'overlord slam', windup: 0, active: 1, recovery: 0, cooldown: 2, planted: true, winded: true, keywords: ['chip'], tags: ['melee', 'blunt'], effect: { type: 'line', powerPercent: 840, range: 1, knockback: 3, collide: 100, wallStatuses: [DAZED] } };
+
 /** Swift: less damage, a little Block and no pushes until the turn ends. */
 export const GRIP_STANCE: ActionDef = { id: 'grip stance', windup: 0, active: 1, recovery: 0, cooldown: 2, tags: ['swift'], effect: { type: 'block', powerPercent: 60, pattern: [{ q: 0, r: 0 }], stance: 20 } };
 
@@ -23,4 +27,15 @@ export const WARRIOR_BUILDS: Build[] = [
   { id: 'w-reversal', name: 'Inner Trip', text: 'A melee hit your Block or a shield stops leaves the attacker Dazed and Vulnerable, and your next crit on it gets 50% more Crit Damage.', triggers: [{ on: 'blocked', do: [{ type: 'status', status: DAZED }, { type: 'status', status: { id: 'tripped', ticks: 999 } }] }], mastery: { goal: 20, when: { on: 'crit' }, counts: 'crits', gives: 'each reversal gives 5 Block', triggers: [{ on: 'blocked', do: [{ type: 'block', amount: 5 }] }] } },
   { id: 'w-grudge', name: 'Grit', text: 'Damage you reduced or Blocked in a turn is added to your next melee hit.', perks: { grit: 1 } },
   { id: 'w-shockwave-body', name: 'Echoing Body', text: 'When you are hit, every enemy next to you takes the whole hit as Internal damage, double with half your HP or less. Your attacks have 30% less Crit Damage.', triggers: [{ on: 'hurt', do: [{ type: 'echo' }] }], mastery: { goal: 15, when: { on: 'kill', skills: ['echo'] }, counts: 'kills with the echo', gives: 'the echo reaches 2 tiles', perks: { echoRadius: 1 } } },
+
+  // --- Axis 2: Lift and Slam ---
+  { id: 'w-slam', name: 'Lift Slam', text: '', weapon: LIFT_SLAM, mastery: { goal: 20, when: { on: 'slam', skills: ['lift slam'] }, counts: 'enemies Lift Slam pushed into something', gives: 'Lift Slam deals 26', skills: { 'lift slam': { add: { powerPercent: 60 } } } } },
+  { id: 'w-heavy-slam', name: 'Hurl Down', text: 'Lift Slam deals 6 more, has Knockback 2 and deals twice as much when stopped.', skills: { 'lift slam': { add: { powerPercent: 60, knockback: 1, collide: 100 } } } },
+  { id: 'w-aftershock', name: 'Tremor', text: 'An enemy Dazed by being pushed into something: every enemy next to it takes 10 Internal damage and is Vulnerable.', triggers: [{ on: 'slam', when: 'wall', do: [{ type: 'around', powerPercent: 100, statuses: [VULNERABLE] }] }] },
+  { id: 'w-earthquake', name: 'Earthquake', text: 'Each crit Dazes the enemy and those next to it, and lowers their Defense by 2 for the fight.', triggers: [{ on: 'crit', do: [{ type: 'around', powerPercent: 0, statuses: [DAZED], centre: true, shred: 2 }] }], mastery: { goal: 25, when: { on: 'crit' }, counts: 'crits', gives: 'each crit also deals 16 Internal damage to enemies next to the one hit', triggers: [{ on: 'crit', do: [{ type: 'around', powerPercent: 160 }] }] } },
+  { id: 'w-bone-breaker', name: 'Bone Breaker', text: 'Melee attacks on Vulnerable enemies are Internal, ignore Defense, and have 40% more Crit Damage.', perks: { boneBreaker: 40 } },
+  { id: 'w-execution-slam', name: "Champion's Guillotine", text: 'A melee crit on a Dazed enemy ignores Defense and Block. If it leaves 30% HP or less, the enemy dies (a boss: half that).', perks: { guillotine: 30 }, mastery: { goal: 15, when: { on: 'execute' }, counts: 'executions', gives: 'it dies at 40% HP or less', perks: { guillotine: 10 } } },
+  { id: 'w-plant-feet', name: 'Plant Feet', text: "If you didn't Step last turn: melee attacks deal 35% more.", perks: { plantFeet: 35 } },
+  { id: 'w-last-stand', name: 'Monster Strength', text: 'Melee attacks deal 10% more for every 10% HP you have lost. Block you gain is 40% less.', perks: { monster: 10, blockGain: -40 } },
+  { id: 'w-one-blow', name: "Overlord's Slam", text: "A skill: 84 Blunt damage to an enemy next to you, with Knockback 3. Only if you didn't Step last turn. Ready every third turn. The turn after: no Swift skills, and your Defense is halved.", adds: OVERLORD_SLAM, mastery: { goal: 15, when: { on: 'crit', skills: ['overlord slam'] }, counts: "crits with Overlord's Slam", gives: 'it is ready every other turn', skills: { 'overlord slam': { cooldown: 1 } } } },
 ];

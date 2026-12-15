@@ -18,15 +18,15 @@ export interface Trigger {
    * something (D-125). pass: it ends its turn without having done anything. shielded: its shield stopped a hit.
    * use: it uses a skill. burst: it burst an enemy (Burst Vein). blocked: its Block or a shield stopped some of a melee hit.
    */
-  on: 'blocked' | 'hit' | 'crit' | 'kill' | 'hurt' | 'block' | 'move' | 'turn' | 'slam' | 'pass' | 'shielded' | 'use' | 'burst';
+  on: 'execute' | 'blocked' | 'hit' | 'crit' | 'kill' | 'hurt' | 'block' | 'move' | 'turn' | 'slam' | 'pass' | 'shielded' | 'use' | 'burst';
   /** Only for these actions (by id). */
   skills?: string[];
   /**
    * Only if this also holds. pastCover: a rock (anything that stops arrows) lies between it and where it happened.
    * back: it was a back attack. melee: the attack was a melee one. first: the first hit of its attack on that enemy.
-   * stance: the unit was in its stance when hit.
+   * stance: the unit was in its stance when hit. wall: the unit pushed into something was Dazed by it.
    */
-  when?: 'pastCover' | 'back' | 'melee' | 'first' | 'stance';
+  when?: 'pastCover' | 'back' | 'melee' | 'first' | 'stance' | 'wall';
   /** Only on the skill's nth use this turn. */
   nth?: number;
   /** Only at this % of Max HP or less. */
@@ -46,6 +46,11 @@ export type TriggerEffect =
   | { type: 'blast'; powerPercent: number; radius: number }
   /** Hurts whoever attacked: a % of Power, or of Defense. */
   | { type: 'strikeBack'; powerPercent?: number; defensePercent?: number }
+  /**
+   * On foes next to the other unit (it too, with `centre`, which takes no damage): damage, statuses, and Defense lowered
+   * for the fight.
+   */
+  | { type: 'around'; powerPercent: number; statuses?: StatusApplication[]; centre?: boolean; shred?: number }
   /** Pushes the other unit 1 tile away. */
   | { type: 'push' }
   /** The hit taken, again, as damage to every foe next to the unit; double at half HP or less (Echoing Body). */
@@ -67,7 +72,7 @@ export type TriggerEffect =
   /** One step toward a node's mastery (D-125), counted on the battle for the run to collect. */
   | { type: 'progress'; node: string };
 
-export type StrikeKind = 'echo' | 'blast' | 'mark' | 'strikeBack' | 'slam' | 'turncoat' | 'drain' | 'burst';
+export type StrikeKind = 'tremor' | 'echo' | 'blast' | 'mark' | 'strikeBack' | 'slam' | 'turncoat' | 'drain' | 'burst';
 
 export interface Struck {
   unitId: string;
@@ -136,7 +141,7 @@ export interface Occasion {
   skill?: string;
   pos: Hex;
   other?: Unit;
-  hit?: { back?: boolean; melee?: boolean; first?: boolean; stance?: boolean };
+  hit?: { back?: boolean; melee?: boolean; first?: boolean; stance?: boolean; wall?: boolean };
   /** What the hit taken would have done with nothing in its way. */
   raw?: number;
 }
@@ -172,6 +177,13 @@ export function fire(battle: Battle, unit: Unit, on: Trigger['on'], at: Occasion
         const flat = e.defensePercent ? Math.round((unit.stats.defense * e.defensePercent) / 100) : 0;
         const damage = (v: Unit) => (e.defensePercent ? flat : hitDamage(e.powerPercent!, unit.stats, v.stats, false));
         if (at.other && at.other.hp > 0 && (!e.defensePercent || flat > 0)) strike(battle, unit, 'strikeBack', [at.other], damage, [], out);
+      } else if (e.type === 'around') {
+        const centre = at.other?.pos ?? at.pos;
+        const next = battle.units.filter((u) => u.team !== unit.team && u !== at.other && hexDistance(u.pos, centre) === 1);
+        const all = e.centre && at.other && at.other.hp > 0 ? [at.other, ...next] : next;
+        for (const u of all) if (e.shred) u.stats.defense = Math.max(0, u.stats.defense - e.shred);
+        if (e.powerPercent && next.length) strike(battle, unit, 'tremor', next, (v) => hitDamage(e.powerPercent, unit.stats, v.stats, false), battle.tiles.filter((h) => hexDistance(h, centre) === 1), out);
+        for (const u of all) if (u.hp > 0 && e.statuses) afflict(battle, u, e.statuses);
       } else if (e.type === 'push') {
         if (at.other && at.other.hp > 0) nudge(battle, at.other, hexToward(unit.pos, at.other.pos), out);
       } else if (e.type === 'echo') {

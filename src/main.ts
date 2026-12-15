@@ -660,8 +660,11 @@ function renderFight(): void {
   for (const b of el('attacks').children) {
     b.setAttribute('aria-pressed', String(!kicking && b.id === chosen));
     const a = hero.skills.find((s) => s.id === b.id);
-    if (a?.mana) b.setAttribute('aria-disabled', String(a.mana > hero.mana));
-    if (a) b.querySelector('small')!.textContent = [a.tags?.join(', '), a.mana && `${a.mana} Mana`, pp(a)].filter(Boolean).join(' · ');
+    if (!a) continue;
+    b.setAttribute('aria-disabled', String((a.mana ?? 0) > hero.mana || !isReady(battle, hero, a)));
+    const down = cooldownLeft(battle, hero, a);
+    const held = a.planted && (hero.stepped ?? -2) >= battle.tick - 1;
+    b.querySelector('small')!.textContent = [a.tags?.join(', '), a.mana && `${a.mana} Mana`, pp(a), !isReady(battle, hero, a) && (held ? 'you Stepped last turn' : down ? `ready in ${down}` : '')].filter(Boolean).join(' · ');
   }
 
   const label = (id: string, name: string, note: string, usable: boolean, cost = '') => {

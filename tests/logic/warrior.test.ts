@@ -114,3 +114,50 @@ test('Immovable King: Step is ready only every other turn', () => {
   wait(b);
   assert.ok(choose(b, 'step'));
 });
+
+test('Lift Slam pushes; into a rock it Dazes, and Tremor spreads Vulnerable', () => {
+  const b = arena([[6, 4], [6, 3]], ['w-slam', 'w-aftershock'], [], [[7, 4]]);
+  play(b, 'lift slam', 0);
+  assert.ok(has(b, 'dazed'));
+  assert.ok(has(b, 'vulnerable', 1) && foe(b, 1).hp < 500);
+});
+
+test('Earthquake: a crit Dazes the target and its neighbour, and never twice running', () => {
+  const b = arena([[6, 4], [6, 3]], ['w-earthquake']);
+  foe(b).statuses.push({ id: 'vulnerable', ticks: 999, potency: 1, appliedTick: 0 });
+  play(b, 'punch', 0);
+  assert.ok(has(b, 'dazed') && has(b, 'dazed', 1));
+  play(b, 'punch', 0); // it crits again while Dazed
+  assert.ok(has(b, 'steadied') && !has(b, 'dazed'));
+});
+
+test('Bone Breaker and the Guillotine: a crit on a Dazed enemy passes Block and finishes a low one', () => {
+  const b = arena([[6, 4]], ['w-bone-breaker', 'w-execution-slam']);
+  Object.assign(foe(b), { hp: 100, block: 50 });
+  foe(b).statuses.push({ id: 'dazed', ticks: 1, potency: 1, appliedTick: 0 }, { id: 'vulnerable', ticks: 999, potency: 1, appliedTick: 0 });
+  play(b, 'punch', 0);
+  assert.equal(b.units.some((u) => u.id === 'd0'), false);
+});
+
+test('Plant Feet and Monster Strength make melee hits bigger', () => {
+  const dealt = (ids: string[], hp = 100) => {
+    const b = arena([[6, 4]], ids);
+    hero(b).hp = hp;
+    play(b, 'punch', 0);
+    return 500 - foe(b).hp;
+  };
+  assert.ok(dealt(['w-plant-feet']) > dealt([]));
+  assert.ok(dealt(['w-last-stand'], 50) > dealt([]));
+});
+
+test("Overlord's Slam: not after a Step, and no Swift skills the turn after", () => {
+  const b = arena([[6, 4]], ['w-one-blow', 'w-stance']);
+  play(b, 'step', 3);
+  play(b, 'step', 0);
+  assert.equal(choose(b, 'overlord slam'), undefined);
+  wait(b);
+  play(b, 'overlord slam', 0);
+  assert.equal(choose(b, 'grip stance'), undefined);
+  wait(b);
+  assert.ok(choose(b, 'grip stance'));
+});

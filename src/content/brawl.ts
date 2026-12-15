@@ -11,7 +11,7 @@ import { type Hex, hexBoard, hexDistance } from '../logic/hex.ts';
 import type { StatusApplication } from '../logic/statuses.ts';
 import type { Trigger } from '../logic/triggers.ts';
 import { KEG, ROCK } from './obstacles.ts';
-import { GRIP_STANCE, WARRIOR_BUILDS } from './warrior.ts';
+import { GRIP_STANCE, LIFT_SLAM, OVERLORD_SLAM, WARRIOR_BUILDS } from './warrior.ts';
 
 export const HERO_ID = 'hero';
 
@@ -45,7 +45,7 @@ const FIRE_BLAST = lineAttack('fire blast', ['spell', 'internal'], { powerPercen
 const FLURRY = lineAttack('flurry', ['melee', 'sharp'], { powerPercent: 100, range: 1, hits: 2 });
 /** Rogue: a skill that attacks. Reaches any enemy within range. */
 const KNIFE: ActionDef = { ...lineAttack('throwing knife', ['projectile', 'internal', 'swift'], { powerPercent: 120, range: 4, seeks: true }), pp: 2 };
-const ATTACK_IDS = [PUNCH, SWORD_SLASH, ARROW_SHOT, FIRE_BLAST, FLURRY, KNIFE].map((a) => a.id);
+const ATTACK_IDS = [PUNCH, SWORD_SLASH, ARROW_SHOT, FIRE_BLAST, FLURRY, KNIFE, LIFT_SLAM, OVERLORD_SLAM].map((a) => a.id);
 export const ATTACK_TEXT: Record<string, string> = {
   punch: '20 to an enemy next to you.',
   'sword slash': '40 to an enemy next to you.',
@@ -53,6 +53,8 @@ export const ATTACK_TEXT: Record<string, string> = {
   'fire blast': '20 to the first enemy within 2 tiles, in a straight line, and 10 to every enemy around it.',
   'arcane bolt': 'Spend 3 Mana: 30 to any enemy within 3 tiles. Nothing on the way stops it.',
   flurry: '2 hits of 10 on an enemy next to you.',
+  'lift slam': '20 to an enemy next to you, with Knockback 1. Stopped by something, 10 more; into a rock, a Keg or the edge it is Dazed.',
+  'overlord slam': "84 to an enemy next to you, with Knockback 3. Only if you didn't Step last turn; ready every third turn.",
   'throwing knife': 'Swift, 2 PP: 12 to any enemy within 4 tiles.',
 };
 /** Rogue: through enemies, cutting each one passed. */
@@ -430,7 +432,7 @@ export const FIGHTS: Fight[] = [
 const BOARD = hexBoard(8, 5, 5);
 
 /** Skills a build can add, in the order their buttons and taps are tried. */
-const ADDED = [KNIFE, ARCANE_BOLT, SHADOW_LEAP, DASH, KICK, UNLEASH, BRACE, GRIP_STANCE].map((a) => a.id);
+const ADDED = [KNIFE, ARCANE_BOLT, SHADOW_LEAP, DASH, KICK, UNLEASH, BRACE, GRIP_STANCE, OVERLORD_SLAM].map((a) => a.id);
 
 /**
  * A fresh fight. Enemies haven't decided yet. In a run, the hero comes in with the run's HP and stats.

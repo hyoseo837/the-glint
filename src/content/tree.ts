@@ -54,6 +54,16 @@ export const NODES: TreeNode[] = [
   warrior('w-reversal', 'capstone', 'w-counter-trip'),
   warrior('w-grudge', 'minor', 'w-thorns'),
   warrior('w-shockwave-body', 'capstone', 'w-grudge', COST.capstone, { modifiers: [{ stat: 'critDamage', add: -30 }] }),
+  // Axis 2, Lift and Slam: the earth slam, which branches, and all on one blow.
+  warrior('w-slam', 'major', 'w-1'),
+  warrior('w-heavy-slam', 'minor', 'w-slam', COST.minor, { modifiers: [{ stat: 'critDamage', add: 25 }] }),
+  warrior('w-aftershock', 'minor', 'w-heavy-slam'),
+  warrior('w-earthquake', 'capstone', 'w-aftershock'),
+  warrior('w-bone-breaker', 'minor', 'w-heavy-slam'),
+  warrior('w-execution-slam', 'capstone', 'w-bone-breaker'),
+  warrior('w-plant-feet', 'minor', 'w-slam'),
+  warrior('w-last-stand', 'minor', 'w-plant-feet'),
+  warrior('w-one-blow', 'capstone', 'w-last-stand'),
 
   // Rogue. Entry:
   rogue('r-1', 'minor', 't-4', COST.free, { name: 'Light Feet', modifiers: [{ stat: 'backAttack', add: 15 }, { stat: 'critDamage', add: 15 }] }),
