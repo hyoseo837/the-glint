@@ -462,6 +462,8 @@ function drawUnit(unit: Unit, battle: Battle, size: number, show: BrawlShow, her
     .fill({ color: 0x000000, alpha: 0.4 })
     .poly([...px(0.95, 0, 0), ...px(0.5, 0.15, 0), ...px(0.5, -0.15, 0)])
     .fill({ color: unit.team === 'player' ? 0x9cc4ff : 0xe05a47, alpha: 0.9 });
+  // Grip Stance: a planted ring until the turn ends.
+  if (unit.turn?.stance) base.ellipse(0, 0, 0.66 * size, 0.66 * SQUASH * size).stroke({ width: 0.11 * size, color: 0xc9a46a });
   view.addChild(base, body);
 
   const posture = lookOf(unit);

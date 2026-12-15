@@ -53,3 +53,64 @@ test('after Dazed ends, a unit cannot be Dazed on its next turn: it is only made
   assert.ok(!has(b, 'dazed') && has(b, 'vulnerable'));
   assert.ok(!has(b, 'steadied'), 'gone after that turn');
 });
+
+/** One enemy turn against the hero with a club in front of him. */
+const clubbed = (ids: string[], before: (b: Battle) => void = () => {}) => {
+  const b = arena([[6, 4]], ids, [club]);
+  before(b);
+  enemiesDecide(b);
+  const events = wait(b);
+  return { b, events };
+};
+
+test('Grip Stance is Swift and cuts the damage taken for that turn', () => {
+  const plain = clubbed([]).b;
+  const b = arena([[6, 4]], ['w-stance'], [club]);
+  enemiesDecide(b);
+  play(b, 'grip stance');
+  assert.equal(b.tick, 0);
+  wait(b);
+  assert.ok(100 - hero(b).hp < 100 - hero(plain).hp);
+  assert.equal(choose(b, 'grip stance'), undefined, 'cooling down');
+});
+
+test('Rebound hurts a melee attacker by Defense; Echoing Body hurts it by the whole hit', () => {
+  const rebound = clubbed(['w-thorns'], (b) => (hero(b).stats.defense = 30)).b;
+  assert.ok(foe(rebound).hp < 500);
+  assert.ok(foe(clubbed(['w-shockwave-body']).b).hp < 500);
+});
+
+test('Outer Trip pushes an attacker blocked in Grip Stance; Inner Trip Dazes any blocked one', () => {
+  const b = arena([[6, 4]], ['w-stance', 'w-counter-trip'], [club]);
+  enemiesDecide(b);
+  play(b, 'grip stance');
+  wait(b);
+  assert.deepEqual(foe(b).pos, at(7, 4));
+  assert.ok(has(b, 'vulnerable'));
+  const inner = clubbed(['w-reversal'], (x) => (hero(x).block = 5)).b;
+  assert.ok(has(inner, 'dazed') && has(inner, 'tripped'));
+});
+
+test('Grit: blocked damage goes into the next melee hit', () => {
+  const b = arena([[6, 4]], ['w-grudge'], [club]);
+  enemiesDecide(b);
+  hero(b).block = 100;
+  wait(b);
+  const grit = hero(b).tally?.grit ?? 0;
+  assert.ok(grit > 0);
+  const [hit] = play(b, 'punch', 0);
+  assert.ok(hit?.type === 'hit' && hit.hits[0]!.damage > (hero(b).stats.power * 200) / 100);
+  assert.equal(hero(b).tally?.grit, undefined);
+});
+
+test('Breathing gives back part of the HP lost in the turn', () => {
+  assert.ok(hero(clubbed(['w-breathe']).b).hp > hero(clubbed([]).b).hp);
+});
+
+test('Immovable King: Step is ready only every other turn', () => {
+  const b = arena([[9, 4]], ['w-immovable']);
+  play(b, 'step', 3);
+  assert.equal(choose(b, 'step'), undefined);
+  wait(b);
+  assert.ok(choose(b, 'step'));
+});

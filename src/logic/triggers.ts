@@ -1,8 +1,8 @@
 // Triggered effects: when something happens to a unit or because of it, something else follows. Builds are made of these.
 // Data on the unit. See docs/design/stats.md (Effect system).
 
-import { type Battle, type TickEvent, type Unit, absorb, afflict, bump, counter, gainBlock } from './battle.ts';
-import { type Hex, hexDistance, hexEquals, hexLine } from './hex.ts';
+import { type Battle, type TickEvent, type Unit, absorb, afflict, bump, counter, gainBlock, nudge } from './battle.ts';
+import { type Hex, hexDistance, hexEquals, hexLine, hexToward } from './hex.ts';
 import { hitDamage } from './stats.ts';
 import type { StatusApplication } from './statuses.ts';
 
@@ -16,16 +16,17 @@ export interface Trigger {
    * hit: per unit its attack hits. crit: per unit its attack crits. kill: per unit it kills, however. hurt: per hit it takes and survives. block: it
    * uses a skill that gives Block (Brace). move: it leaves a tile. turn: every turn. slam: a unit it knocked back hits
    * something (D-125). pass: it ends its turn without having done anything. shielded: its shield stopped a hit.
-   * use: it uses a skill. burst: it burst an enemy (Burst Vein).
+   * use: it uses a skill. burst: it burst an enemy (Burst Vein). blocked: its Block or a shield stopped some of a melee hit.
    */
-  on: 'hit' | 'crit' | 'kill' | 'hurt' | 'block' | 'move' | 'turn' | 'slam' | 'pass' | 'shielded' | 'use' | 'burst';
+  on: 'blocked' | 'hit' | 'crit' | 'kill' | 'hurt' | 'block' | 'move' | 'turn' | 'slam' | 'pass' | 'shielded' | 'use' | 'burst';
   /** Only for these actions (by id). */
   skills?: string[];
   /**
    * Only if this also holds. pastCover: a rock (anything that stops arrows) lies between it and where it happened.
    * back: it was a back attack. melee: the attack was a melee one. first: the first hit of its attack on that enemy.
+   * stance: the unit was in its stance when hit.
    */
-  when?: 'pastCover' | 'back' | 'melee' | 'first';
+  when?: 'pastCover' | 'back' | 'melee' | 'first' | 'stance';
   /** Only on the skill's nth use this turn. */
   nth?: number;
   /** Only at this % of Max HP or less. */
@@ -43,8 +44,14 @@ export type TriggerEffect =
   | { type: 'momentum' | 'heal' | 'mana' | 'block'; amount: number }
   /** Hurts every foe near where it happened. */
   | { type: 'blast'; powerPercent: number; radius: number }
-  /** Hurts whoever attacked. */
-  | { type: 'strikeBack'; powerPercent: number }
+  /** Hurts whoever attacked: a % of Power, or of Defense. */
+  | { type: 'strikeBack'; powerPercent?: number; defensePercent?: number }
+  /** Pushes the other unit 1 tile away. */
+  | { type: 'push' }
+  /** The hit taken, again, as damage to every foe next to the unit; double at half HP or less (Echoing Body). */
+  | { type: 'echo' }
+  /** Heals this % of the HP lost this turn. */
+  | { type: 'recover'; percent: number }
   /** Leaves a mine where it happened. */
   | { type: 'mine'; powerPercent: number }
   /** Its damage grows by `percent` (as rage), up to `max` (D-119). */
@@ -60,7 +67,7 @@ export type TriggerEffect =
   /** One step toward a node's mastery (D-125), counted on the battle for the run to collect. */
   | { type: 'progress'; node: string };
 
-export type StrikeKind = 'blast' | 'mark' | 'strikeBack' | 'slam' | 'turncoat' | 'drain' | 'burst';
+export type StrikeKind = 'echo' | 'blast' | 'mark' | 'strikeBack' | 'slam' | 'turncoat' | 'drain' | 'burst';
 
 export interface Struck {
   unitId: string;
@@ -86,7 +93,7 @@ export function strike(battle: Battle, by: Unit, kind: StrikeKind, victims: Unit
     return { unitId: v.id, pos: { ...v.pos }, damage: dealt, killed: v.hp === 0, ...soaked };
   });
   out.push({ type: 'strike', unitId: by.id, kind, tiles, hits, ...(pos ? { pos: { ...pos } } : {}) });
-  for (const h of hits) if (h.killed) fire(battle, by, 'kill', { pos: h.pos }, out);
+  for (const h of hits) if (h.killed) fire(battle, by, 'kill', { skill: kind, pos: h.pos }, out);
   setOffMarks(battle, by, lit, out);
 }
 
@@ -129,7 +136,9 @@ export interface Occasion {
   skill?: string;
   pos: Hex;
   other?: Unit;
-  hit?: { back?: boolean; melee?: boolean; first?: boolean };
+  hit?: { back?: boolean; melee?: boolean; first?: boolean; stance?: boolean };
+  /** What the hit taken would have done with nothing in its way. */
+  raw?: number;
 }
 
 function holds(battle: Battle, when: NonNullable<Trigger['when']>, unit: Unit, at: Occasion): boolean {
@@ -160,7 +169,17 @@ export function fire(battle: Battle, unit: Unit, on: Trigger['on'], at: Occasion
     for (const e of t.do) {
       if (e.type === 'blast') blast(battle, unit, 'blast', at.pos, e.powerPercent, e.radius, out);
       else if (e.type === 'strikeBack') {
-        if (at.other && at.other.hp > 0) strike(battle, unit, 'strikeBack', [at.other], (v) => hitDamage(e.powerPercent, unit.stats, v.stats, false), [], out);
+        const flat = e.defensePercent ? Math.round((unit.stats.defense * e.defensePercent) / 100) : 0;
+        const damage = (v: Unit) => (e.defensePercent ? flat : hitDamage(e.powerPercent!, unit.stats, v.stats, false));
+        if (at.other && at.other.hp > 0 && (!e.defensePercent || flat > 0)) strike(battle, unit, 'strikeBack', [at.other], damage, [], out);
+      } else if (e.type === 'push') {
+        if (at.other && at.other.hp > 0) nudge(battle, at.other, hexToward(unit.pos, at.other.pos), out);
+      } else if (e.type === 'echo') {
+        const amount = (at.raw ?? 0) * (unit.hp * 2 <= unit.stats.maxHp ? 2 : 1);
+        const radius = 1 + (unit.perks?.echoRadius ?? 0);
+        const near = (h: Hex) => hexDistance(h, unit.pos) <= radius;
+        const foes = battle.units.filter((u) => u.team !== unit.team && near(u.pos));
+        if (amount > 0 && foes.length) strike(battle, unit, 'echo', foes, () => amount, battle.tiles.filter(near), out);
       } else if (e.type === 'mine') {
         if (battle.obstacles.some((o) => hexDistance(o.pos, at.pos) === 0)) continue;
         const mines = battle.obstacles.filter((o) => o.kind === 'mine');
@@ -185,7 +204,8 @@ export function fire(battle: Battle, unit: Unit, on: Trigger['on'], at: Occasion
       else if (e.type === 'mana') unit.mana = Math.min(unit.stats.maxMana, unit.mana + e.amount);
       else if (e.type === 'momentum') unit.momentum = Math.min(MAX_MOMENTUM, unit.momentum + e.amount);
       else {
-        const amount = Math.min(e.amount, unit.stats.maxHp - unit.hp);
+        const heals = e.type === 'recover' ? Math.floor(((unit.turn?.lost ?? 0) * e.percent) / 100) : e.amount;
+        const amount = Math.min(heals, unit.stats.maxHp - unit.hp);
         unit.hp += amount;
         if (amount > 0) out.push({ type: 'heal', unitId: unit.id, pos: { ...unit.pos }, amount });
       }

@@ -44,6 +44,16 @@ export const NODES: TreeNode[] = [
   // Warrior. Entry:
   warrior('w-1', 'minor', 't-4', COST.free, { name: "Wrestler's Build", build: undefined, modifiers: [{ stat: 'maxHp', add: 15 }, { stat: 'critDamage', add: 15 }] }),
   warrior('w-2', 'minor', 'w-1', COST.minor, { modifiers: [{ stat: 'defense', add: 10 }] }),
+  // Axis 1, Hold the Line: the diamond body, then the counters, which branch.
+  warrior('w-stance', 'major', 'w-1'),
+  warrior('w-iron-skin', 'minor', 'w-stance', COST.minor, { name: 'Iron Skin', build: undefined, modifiers: [{ stat: 'maxHp', add: 20 }, { stat: 'defense', add: 20 }] }),
+  warrior('w-breathe', 'minor', 'w-iron-skin'),
+  warrior('w-immovable', 'capstone', 'w-breathe', COST.capstone, { modifiers: [{ stat: 'damageTaken', add: -15 }] }),
+  warrior('w-thorns', 'minor', 'w-stance'),
+  warrior('w-counter-trip', 'minor', 'w-thorns'),
+  warrior('w-reversal', 'capstone', 'w-counter-trip'),
+  warrior('w-grudge', 'minor', 'w-thorns'),
+  warrior('w-shockwave-body', 'capstone', 'w-grudge', COST.capstone, { modifiers: [{ stat: 'critDamage', add: -30 }] }),
 
   // Rogue. Entry:
   rogue('r-1', 'minor', 't-4', COST.free, { name: 'Light Feet', modifiers: [{ stat: 'backAttack', add: 15 }, { stat: 'critDamage', add: 15 }] }),

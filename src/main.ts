@@ -34,6 +34,8 @@ import { type Beat, type Before, MAX_MS, advance, isBoom, lookBefore, plan } fro
 
 /** How long the player's own action is shown, at least. */
 const PLAYER_MS = 140;
+/** Skills with a button of their own, by id; attacks get theirs as they're brought. */
+const SKILL_BUTTONS = ['kick', 'unleash', 'brace', 'grip stance'];
 const AFTER_MS = 100;
 /** Taps this soon after a turn has played were probably meant to skip it. */
 const STRAY_MS = 150;
@@ -487,7 +489,7 @@ function taps(choices: Choice[]): Tap[] {
     const { id, effect } = choice.action;
     // Passing is the End Turn button's, not a tile's (D-158).
     if (kicking !== (id === 'kick') || id === 'wait') return [];
-    const at = id === 'brace' ? hero.pos : choiceTile(hero, choice);
+    const at = effect?.type === 'block' ? hero.pos : choiceTile(hero, choice);
     // A straight shot can be tapped anywhere along its line; an aimed one (Free Aim) on its target.
     const all: Hex[] = effect?.type === 'line' && !choice.target ? lineTargets(battle, hero, effect, choice.dir!) : at ? [at] : [];
     const tiles = all.filter((t) => !taken.has(hexKey(t)));
@@ -495,7 +497,7 @@ function taps(choices: Choice[]): Tap[] {
     for (const t of tiles) taken.add(hexKey(t));
     const o = preview(battle, choice);
     const tap: Omit<Tap, 'tile'> = {
-      kind: id === 'brace' ? 'self' : effect?.type === 'dash' ? 'dash' : id === 'step' ? 'move' : 'attack',
+      kind: effect?.type === 'block' ? 'self' : effect?.type === 'dash' ? 'dash' : id === 'step' ? 'move' : 'attack',
       cost: price(o),
       gain: gain(choice, o),
       dealt: o.dealt,
@@ -514,7 +516,7 @@ const price = (o: Outcome) => (numbers && o.hpLost ? `-${o.hpLost}` : '');
 
 /** What else a tap does, in a word, shown while its tile is hovered. Damage shows on the HP bars instead. */
 function gain({ action: { id } }: Choice, o: Outcome): string {
-  if (id === 'brace') return '';
+  if (id === 'brace' || id === 'grip stance') return '';
   const boom = o.booms ? (o.booms > 1 ? `${o.booms} BOOM` : 'BOOM') : o.dazed ? 'DAZE' : '';
   return [o.guarded ? 'GUARD' : '', o.blocked ? 'SHIELD' : '', o.crit ? 'CRIT' : '', boom].filter(Boolean).join(' ');
 }
@@ -579,11 +581,11 @@ function render(): void {
   el('xp').style.display = !treeOpen && !session && run?.state === 'map' ? '' : 'none';
   el('side').hidden = treeOpen || !(fight || (run?.state === 'map' && !session));
   el('attacks').hidden = !fight;
-  for (const id of ['kick', 'unleash', 'brace']) el(id).hidden = !has(id);
+  for (const id of SKILL_BUTTONS) el(id).hidden = !has(id);
   el('end-turn').hidden = !fight;
   // A mastered skill's button carries a gold mark (D-125).
   const gold = fight ? masteredSkills(fight.builds) : new Set<string>();
-  for (const b of [...el('attacks').children, el('kick'), el('unleash'), el('brace')]) b.classList.toggle('mastered', gold.has(b.id));
+  for (const b of [...el('attacks').children, ...SKILL_BUTTONS.map((id) => el(id))]) b.classList.toggle('mastered', gold.has(b.id));
   if (treeOpen) renderTree();
   else if (session) renderFight();
   else if (run?.state === 'map') renderMap();
@@ -680,6 +682,11 @@ function renderFight(): void {
   label('unleash', 'Unleash', u ? '30 to all within 2' : hero.momentum < MAX_MOMENTUM ? 'needs full Momentum' : 'nobody near', !!u, u && price(u));
   const gives = hero.skills.find((a) => a.id === 'brace')?.effect;
   label('brace', 'Brace', `gain ${gives?.type === 'block' ? Math.round((hero.stats.power * gives.powerPercent) / 100) : 0} Block`, !!b, b && price(b));
+  const stance = hero.skills.find((a) => a.id === 'grip stance');
+  if (stance?.effect?.type === 'block') {
+    const down = cooldownLeft(battle, hero, stance);
+    label('grip stance', 'Grip Stance', down ? `ready in ${down}` : `${stance.effect.stance}% less damage, Block`, !!find('grip stance'));
+  }
   const pass = free && endTurn(hero);
   label('end-turn', 'End Turn', '', !!pass, pass ? price(preview(battle, pass)) : '');
 }
@@ -710,7 +717,7 @@ function choose(id: string): void {
   render();
 }
 
-for (const id of ['kick', 'unleash', 'brace']) {
+for (const id of SKILL_BUTTONS) {
   const choice = () => session && !playing && !battleResult(session.battle) && legalChoices(session.battle, session.hero).find((c) => c.action.id === id);
   hoverableElement(el(id), {
     over: () => {

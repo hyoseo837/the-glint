@@ -60,7 +60,8 @@ export type Effect =
    * Gives Block (D-157): `powerPercent` of the user's Power to each of its own team standing on the pattern's tiles (offsets
    * from the user, rotated to the action's direction; [0,0] is the user itself). Tile-locked, like a hit's.
    */
-  | { type: 'block'; powerPercent: number; pattern: Hex[] }
+  /** `stance`: the user also takes this % less damage and can't be pushed until the turn ends (Grip Stance). */
+  | { type: 'block'; powerPercent: number; pattern: Hex[]; stance?: number }
   /** Calls a new unit onto a free tile next to the user, fixed when it starts; at most `max` of its own alive (D-121). */
   | { type: 'summon'; unit: Omit<UnitSpec, 'id' | 'pos' | 'team'>; max: number }
   | {
@@ -100,7 +101,7 @@ export type Effect =
 export type Nature = 'sharp' | 'blunt' | 'internal';
 const isNature = (t: AttackTag): t is Nature => t === 'sharp' || t === 'blunt' || t === 'internal';
 /** Rules of the hero's that change how hits are worked out, by amount. Builds add them up. */
-export type PerkId = 'sawFlat' | 'sawCrit' | 'vitalPoint' | 'pressurePoint' | 'burstEvery' | 'burstPenalty' | 'singleHitPenalty' | 'noDefense' | 'blockGain' | 'knockbackResist';
+export type PerkId = 'sawFlat' | 'sawCrit' | 'vitalPoint' | 'pressurePoint' | 'burstEvery' | 'burstPenalty' | 'singleHitPenalty' | 'noDefense' | 'blockGain' | 'knockbackResist' | 'grit' | 'echoRadius';
 export type Perks = Partial<Record<PerkId, number>>;
 /** An action: timing in ticks, effect, keywords. Content data. */
 export type AttackTag = 'melee' | 'projectile' | 'spell' | 'swift' | Nature;
@@ -428,10 +429,10 @@ export function isReady(battle: Battle, unit: Unit, action: ActionDef): boolean 
   return used < (action.pp ?? 1) + (unit.turn?.[`pp:${action.id}`] ?? 0) && (used > 0 || cooldownLeft(battle, unit, action) === 0);
 }
 
-/** Adds one to a unit's count for this turn or this fight; returns the new count. */
-export function bump(unit: Unit, bag: 'turn' | 'tally', key: string): number {
+/** Adds to a unit's count for this turn or this fight; returns the new count. */
+export function bump(unit: Unit, bag: 'turn' | 'tally', key: string, by = 1): number {
   const counts = (unit[bag] ??= {});
-  return (counts[key] = (counts[key] ?? 0) + 1);
+  return (counts[key] = (counts[key] ?? 0) + by);
 }
 
 /** True if a step from the unit's tile in `dir` is allowed right now. */
@@ -489,6 +490,8 @@ export interface HitResult {
   blocked?: boolean;
   /** Damage Block soaked (D-157); `damage` is only what reached HP. */
   absorbed?: number;
+  /** What the hit would have done with nothing in its way. */
+  raw: number;
 }
 
 /** One step of a tick, in order. Views play these one by one (later: animations). */
@@ -563,12 +566,18 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
   if ((effect.of ?? 1) === 1) pct = (pct * (100 - perk('singleHitPenalty'))) / 100;
   // Saw Blade: each hit already landed on it this turn makes the next one bigger.
   const sawn = attacker.turn?.[`hit:${victim.id}`] ?? 0;
-  const by = sawn && perk('sawCrit') ? { ...attacker.stats, critDamage: attacker.stats.critDamage + sawn * perk('sawCrit') } : attacker.stats;
+  const tripped = victim.statuses.some((s) => s.id === 'tripped');
+  const critUp = sawn * perk('sawCrit') + (tripped ? 50 : 0);
+  const by = critUp ? { ...attacker.stats, critDamage: attacker.stats.critDamage + critUp } : attacker.stats;
   const on = pierce ? { ...victim.stats, defense: 0 } : victim.stats;
-  const damageOf = (crit: boolean) => hitDamage(effect.powerPercent, by, on, crit, pct, sawn * perk('sawFlat'));
+  // Grit: what was blocked last goes into the next melee hit.
+  const grit = perk('grit') && tags.includes('melee') ? (attacker.tally?.grit ?? 0) : 0;
+  if (grit) delete attacker.tally!.grit;
+  const damageOf = (crit: boolean) => hitDamage(effect.powerPercent, by, on, crit, pct, sawn * perk('sawFlat') + grit);
   // Only the hero crits. A crit that would be fully soaked isn't one, so Block can't be farmed for Momentum.
   const crit = by.critDamage > 100 && isVulnerable(victim) && !victim.shield && damageOf(true) > (pierce ? 0 : (victim.block ?? 0));
   if (crit && !effect.keepsVulnerable) victim.statuses = victim.statuses.filter((s) => !STATUS_RULES[s.id].critsAgainst); // used up
+  if (crit && tripped) victim.statuses = victim.statuses.filter((s) => s.id !== 'tripped');
   const full = damageOf(crit);
   const { damage, ...soaked } = absorb(victim, full, pierce);
   const landed = !soaked.blocked;
@@ -580,6 +589,7 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
     unitId: victim.id,
     pos: { ...victim.pos },
     damage,
+    raw: full,
     crit,
     back,
     interrupted: false,
@@ -602,7 +612,7 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
   const internal = landed && nature === 'internal';
   if (internal && perk('pressurePoint')) result.statuses.push(...afflict(battle, victim, [{ id: 'brittle', ticks: 2 }]));
   const bursts = internal && !!perk('burstEvery') && bump(victim, 'tally', 'internal') % perk('burstEvery') === 0;
-  const reach = Math.max(0, (effect.knockback ?? 0) - (victim.perks?.knockbackResist ?? 0));
+  const reach = victim.turn?.stance ? 0 : Math.max(0, (effect.knockback ?? 0) - (victim.perks?.knockbackResist ?? 0));
   if (reach && victim.combo) victim.combo = 0; // pushed: its combo starts over (D-119)
   let pushed = 0;
   while (pushed < reach) {
@@ -671,6 +681,25 @@ export function counter(battle: Battle, unit: Unit, foe: Unit, powerPercent: num
   out.push(...resolveHit(battle, unit, { type: 'hit', powerPercent, pattern: [], of: 0, nature: 'sharp', tags: ['sharp'] }, [foe.pos], dir, 'phantom counter'));
 }
 
+/** A unit moved one tile by an effect, not by itself: no damage, and nothing happens if it can't. */
+export function nudge(battle: Battle, unit: Unit, dir: Direction, out: TickEvent[]): void {
+  const to = hexAdd(unit.pos, HEX_DIRECTIONS[dir]!);
+  if (!isFree(battle, to)) return;
+  const from = { ...unit.pos };
+  unit.pos = to;
+  if (unit.combo) unit.combo = 0;
+  if (unit.current) unit.current.tiles = hitTiles(battle, unit.pos, unit.current.action, unit.current.dir);
+  out.push({ type: 'move', unitId: unit.id, actionId: 'push', from, to: { ...to }, moved: true });
+  guardReact(battle, unit, from, out);
+}
+
+/** What being hit sets off on the unit hit (still standing): a melee hit its Block or a shield stopped, then being hurt. */
+function hurt(battle: Battle, victim: Unit, by: Unit, result: HitResult, melee: boolean, out: TickEvent[]): void {
+  const at = { pos: result.pos, other: by, raw: result.raw, hit: { melee, stance: !!victim.turn?.stance } };
+  if (melee && (result.blocked || result.absorbed)) fire(battle, victim, 'blocked', at, out);
+  fire(battle, victim, 'hurt', at, out);
+}
+
 /** A sentry is ready: idle and able to act. */
 export const guardReady = (s: Unit) => !!s.guards && !s.current && !hasRule(s.statuses, 'preventsActions');
 
@@ -687,7 +716,7 @@ function guardReact(battle: Battle, unit: Unit, from: Hex, out: TickEvent[]): vo
     s.facing = dir;
     const result = hit(battle, s, unit, { ...(action.effect as HitEffect), statuses: [] }, dir, out);
     out.push({ type: 'hit', unitId: s.id, actionId: 'guard', tiles: [{ ...result.pos }], hits: [result], healed: 0 });
-    if (!result.killed) fire(battle, unit, 'hurt', { pos: result.pos, other: s }, out);
+    if (!result.killed) hurt(battle, unit, s, result, !!action.tags?.includes('melee'), out);
     // Its recovery, then a turn's rest; an upgraded sentry with no recovery rests only the turn it reacted in.
     s.current = { action: { ...action, recovery: action.recovery + 1 }, elapsed: action.windup + action.active, dir, tiles: [] };
   }
@@ -804,10 +833,13 @@ export function breakShield(unit: Unit): boolean {
  */
 export function absorb(unit: Unit, full: number, pastBlock = false): { damage: number; blocked?: true; absorbed?: number } {
   if (breakShield(unit)) return { damage: 0, blocked: true };
-  const absorbed = pastBlock ? 0 : Math.min(unit.block ?? 0, full);
+  const cut = Math.round((full * (unit.turn?.stance ?? 0)) / 100);
+  const absorbed = pastBlock ? 0 : Math.min(unit.block ?? 0, full - cut);
   if (absorbed) unit.block! -= absorbed;
-  const damage = Math.min(unit.hp, full - absorbed);
+  const damage = Math.min(unit.hp, full - cut - absorbed);
   unit.hp -= damage;
+  if (damage) bump(unit, 'turn', 'lost', damage);
+  if (unit.perks?.grit && cut + absorbed) (unit.tally ??= {}).grit = bump(unit, 'turn', 'reduced', cut + absorbed);
   return { damage, ...(absorbed ? { absorbed } : {}) };
 }
 
@@ -862,7 +894,7 @@ function resolveHit(battle: Battle, unit: Unit, effect: HitEffect, tiles: Hex[],
     if (h.killed) fire(battle, unit, 'kill', at, after);
     const victim = battle.units.find((u) => u.id === h.unitId);
     if (victim && h.blocked) fire(battle, victim, 'shielded', { pos: h.pos, other: unit, hit: { melee } }, after);
-    if (victim) fire(battle, victim, 'hurt', { pos: h.pos, other: unit }, after);
+    if (victim) hurt(battle, victim, unit, h, melee, after);
   }
   setOffMarks(battle, unit, lit, after);
   return [{ type: 'hit', unitId: unit.id, actionId: skill, tiles: tiles.map((t) => ({ ...t })), hits, healed }, ...after];
@@ -893,6 +925,7 @@ function resolveEffect(battle: Battle, unit: Unit): TickEvent[] {
   if (effect?.type === 'move') go(ahead(1));
   if (effect?.type === 'line') out.push(...lineAttack(battle, unit, effect, run.dir));
   if (effect?.type === 'block') {
+    if (effect.stance) (unit.turn ??= {}).stance = effect.stance;
     const amount = Math.round((unit.stats.power * effect.powerPercent) / 100);
     for (const tile of run.tiles) {
       const ally = unitAt(battle, tile);

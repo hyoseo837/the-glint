@@ -16,6 +16,7 @@ export const BUTTON_CARDS: Record<string, Card> = {
   kick: { title: 'Kick', lines: ['Push one enemy next to you back 2 tiles, for 10.', 'Into a rock or the edge: 20 more, and dazed. Into another enemy: both take 20. Into a keg: boom!', 'Kick a keg: it slides 2 tiles and explodes where it hits something.'] },
   unleash: { title: 'Unleash', lines: ['Spend all 6 Momentum: 30 to every enemy within 2 tiles.', 'White on their HP bars: what it would take off.'] },
   brace: { title: 'Brace', lines: ['Gain Block worth twice your Power (20 now) until the end of the turn.', 'Block soaks damage before your HP, after shields. Enemies still hit you; you take less.'] },
+  'grip stance': { title: 'Grip Stance', lines: ['Swift. Until the turn ends: take less damage, gain a little Block, and nothing pushes you.', 'Ready every third turn.'] },
   'end-turn': { title: 'End Turn', lines: ['Do nothing this turn: the enemies still act.'] },
 };
 
@@ -36,6 +37,7 @@ export function cardFor(thing: Unit | Obstacle, foes: FoeRule[] = []): Card {
       ...(thing.skills.some((a) => a.combo) ? [`Next in its combo: ${thing.skills.find((a) => a.combo?.[0] === (thing.combo ?? 0))?.id ?? ''}. The gold dot.`] : []),
       ...(rage ? [kind === 'glutton' ? `Grown: its bite deals ${rage / 10} more now, and it keeps growing.` : `Grown: hits ${rage}% harder now.`] : []),
       ...(has('dazed') ? ["Dazed: can't act."] : []),
+      ...(has('tripped') ? ['Tripped: your next crit on it deals 50% more Crit Damage.'] : []),
       ...(has('steadied') ? ["Steady: just got over Dazed, so it can't be Dazed this turn (only made Vulnerable). White chevrons."] : []),
       ...(has('brittle') ? ['Brittle: it gains half Block.'] : []),
       ...(isVulnerable(thing) ? ['Vulnerable: your next hit crits. Gold ring.'] : []),
