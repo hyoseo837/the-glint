@@ -4,7 +4,7 @@ The six directions of the meta tree, adopted 2026-12-14 (source: the director's 
 
 ## Shared rules
 
-- **Three layers:** (1) the skeleton: each direction has 3 axes ending in 8 capstones ("conclusions"; Warrior, Archer, Mage and Cleric have 9, Rogue 10). Paths only split, never merge, and every path ends in its own capstone (D-196); (2) the glue: Cross-Hook minors that reward a second direction, and 10 hidden nodes unlocked by owning two builds; (3) the flesh: clusters of minor nodes spread through the tree, added later (Layer 3, about 300-400 nodes in total).
+- **Three layers:** (1) the skeleton: each direction has 3 axes ending in 8 capstones ("conclusions"; Warrior, Archer, Mage and Cleric have 9, Rogue 10; Engineer has 8 on two axes until its third is designed). Paths only split, never merge, and every path ends in its own capstone (D-196); (2) the glue: Cross-Hook minors that reward a second direction, and 10 hidden nodes unlocked by owning two builds; (3) the flesh: clusters of minor nodes spread through the tree, added later (Layer 3, about 300-400 nodes in total).
 - **No forced splash:** no build needs a toll node from another direction; other directions are attractive alternatives.
 - **Majors open, minors strengthen** (reaffirms D-097): a major adds a mechanic and starts roughly at par with the basic option it replaces (e.g. Flurry ≈ Punch); the minors around it make that mechanic strong.
 - **Measured trade-offs:** ordinary growth and alternative-nature nodes are pure upgrades; only keystones, main branches and rule-breaking capstones carry a clear cost.
@@ -674,44 +674,111 @@ c-1 → [M13] Smite
 
 ## 6. Engineer: Scrap, field forging, beacon circuits
 
+*Not built yet. Two axes for now (about 96 nodes); it needs a third (candidate: Barricades and Mines, below) before it's built.*
+
 Collects Scrap in the fight and spends it on forging the weapon or building turrets and beacons. The one direction allowed to add skill slots. Minors add Scrap gain, construct HP, flat weapon damage and Block.
 
-- **Scrap:** gained by breaking obstacles or an enemy's Block; spent on either axis.
-- **Module swap:** Field Tempering can change the weapon's nature in the fight (saw = Sharp, vibration = Blunt, heat = Internal).
+- **Scrap:** start each fight with 2 (cap 6). +1 when you break an obstacle or fully break an enemy's Block (once per target per turn). Spent on forging or on building and upgrading constructs.
+- **Modules:** Field Tempering fits a weapon module for some turns: Saw (Sharp), Vibration (Blunt), Heat (Internal).
 
-**Entry**
-- `e-1` Scrap and Workbench (Minor): start fights with 2 Scrap; +1 Scrap per obstacle broken or enemy Block fully broken. Once a turn, an attack that breaks an obstacle is Swift.
-- `e-2` Spare Parts (Minor, e-1): Scrap cap 6 → 10; each Scrap spent gives Block 3.
+**Structure:** paths only split, never merge; every path ends in its own capstone (8). Every path passes at least 3 majors before its capstone. Two axes for now (about 96 nodes); a **third axis is still to be designed** (see the end). Brought skills: the free attack plus two actives (Field Tempering, Deploy); Vent, Teardown and Throw-type actions are transformed versions of these, not extra slots. Tool Belt and Mobile Fortress add up to 2 skill slots.
 
-**Axis 1: Field Forging** (weapon modules, overheat)
-- `e-forge` Field Tempering (Major skill, e-1): Swift, 1 Scrap. Fit one module for 3 turns (or swap): **Saw** (Sharp, back attacks +25%), **Vibration** (Blunt, knockback 1), **Heat** (Internal, +1 heat per hit). *Mastery (40 swaps):* 4 turns.
-- *1-A Modding (branches at the end)*
-  - `e-multi-mod` Splitting Wedge (Minor): +1 Scrap to also fit multi-hit: the basic melee attack becomes 3 hits of 40%.
-  - 1-A-1: `e-dual-alloy` Dual Plating (Minor): two different modules at once.
-    - **★1 `e-omni-arsenal` Universal Armoury (Capstone):** Tempering costs no Scrap once a turn; with 2+ modules, attacks take whichever nature the target reacts to worst and make it Vulnerable. *Mastery (30):* three modules.
-  - 1-A-2: `e-shock-coil` Shock Coil (Minor): with multi-hit, melee hits the 3 tiles in front; the last hit sends a Blunt tremor around.
-    - **★2 `e-quake-hammer` Quake Hammer (Capstone):** 4 hits; all 4 on one target Daze it on the 4th (so it's Vulnerable). *Cost:* -15% base weapon damage per attack. *Mastery (20):* +4 per hit.
-- *1-B Battle Tempering (branches at the end)*
-  - `e-reactive-temper` Hit Tempering (Minor): with a module fitted, hits on you are 25% weaker and give +2 heat.
-  - 1-B-1: `e-heat-build` Preheat (Minor): at 3 heat the weapon Overheats: +80% Internal on every attack, ignoring defence.
-    - **★3 `e-furnace-lord` Furnace Smith (Capstone):** while Overheated, Vent (Swift) spends it: 260% Internal along 3 tiles in a line, melting obstacles and enemy Block. *Cost:* Overheated for more than 2 turns without venting: you take 12% of Max HP as Burn and can't temper next turn. *Mastery (20):* +110%.
-  - 1-B-2: `e-scrap-graft` Steel Graft (Minor): Hit Tempering or breaking Block or obstacles adds weight (max 5): +12% melee damage and +2 Block gained per stack.
-    - **★4 `e-juggernaut-smith` Steel Juggernaut (Capstone):** at max weight, melee ignores half of Defense and pushes 2; slamming into a wall or obstacle breaks it, gives 1 Scrap and refills weight. *Mastery (20):* max at 4.
+### Paths
 
-**Axis 2: Turrets and Beacons** (circuits)
-- `e-deploy` Deploy (Major skill, e-1): Swift, 1 Scrap. Place a **turret** (20 HP; fires 85% Sharp or Blunt at the nearest enemy within 4 when a beacon within 3 pulses) or a **beacon** (15 HP; pulses when you hit it or an explosion hits it) on an empty tile within 2; up to 2 of each. *Mastery (50 volleys):* 105%.
-- *2-A Signal Circuits (branches at the end)*
-  - `e-signal-amp` Signal Amp (Minor): pulse radius 4; hitting a beacon with a fitted weapon gives every turret shot that module's effects.
-  - 2-A-1: `e-signal-relay` Relay (Minor): a beacon in another's pulse pulses too (once per chain).
-    - **★5 `e-chain-grid` Chain Grid (Capstone):** each relay doubles the volley (2 shots); with 2+ beacons, one pulse happens at turn start. *Mastery (30):* 3 beacons.
-  - 2-A-2: `e-impact-sensor` Impact Sensor (Minor): beacons also pulse when hit by enemy area attacks, collisions or any multi-hit (up to 4 times a turn each).
-    - **★6 `e-gatling-turret` Resonant Gatling (Capstone):** a turret firing 2+ times in a turn gains +25% per shot, compounding, and its shots make targets Vulnerable. *Cost:* beacons have 8 HP. *Mastery (20):* +30% armour pierce.
-- *2-B Upgrades and Recycling (branches at the end)*
-  - `e-field-upgrade` Field Upgrade (Minor): Swift, 1 Scrap: upgrade an adjacent turret or beacon to level 2.
-  - 2-B-1: `e-modular-belt` Tool Belt (Trade-off minor): +1 skill slot. *Cost:* Max Mana -1.
-    - **★7 `e-mobile-fortress` Mobile Fortress (Capstone):** +1 more skill slot (+2 total); constructs can reach level 3. *Cost:* Step cooldown +1. *Mastery (20):* +6 Block per upgrade.
-  - 2-B-2: `e-scrap-recycle` Teardown (Minor): a skill: Swift. Take back one construct for all its Scrap, dealing Blunt shrapnel around it.
-    - **★8 `e-demolition-expert` Demolition Expert (Capstone):** a construct destroyed or torn down blasts radius 2 for 180% Internal and makes enemies Vulnerable; its Scrap is collected and your next Deploy is free. *Mastery (25):* radius 3.
+```
+Entry (7 minors): e-1 Scrap and Workbench (start of both axes); side branches e-2 .. e-7
+
+Axis 1 Field Forging (45)
+e-1 → [M1] Field Tempering
+  ├ 1-A Weapon Mods: [M2] Module Rack
+  │    ├ 1-A-1 Juggler: [M3] Quick Swap → e-cross-1 → ★1 Module Juggler
+  │    └ 1-A-2 Nails:   [M4] Nail Driver → e-cross-4 → [Oath] Heavy Magazine → ★2 Rivet Storm
+  └ 1-B Battle Forging: [M5] Hit Tempering
+       ├ 1-B-1 Furnace: [M6] Preheat → e-cross-5 → [Oath] Critical Warning → ★3 Furnace Smith
+       └ 1-B-2 Magnet:  [M7] Magnetic Core → e-cross-2 → ★4 Electromagnet
+
+Axis 2 Turrets and Beacons (44)
+e-1 → [M8] Deploy
+  ├ 2-A Circuits: [M9] Signal Amp
+  │    ├ 2-A-1 Grid:    [M10] Relay → e-cross-3 → ★5 Chain Grid
+  │    └ 2-A-2 Gatling: [M11] Impact Sensor → e-cross-6 → [Oath] Light Beacons → ★6 Resonant Gatling
+  └ 2-B Upgrades: [M12] Field Upgrade
+       ├ 2-B-1 Fortress: [Oath] Mana Rewiring → [M13] Tool Belt → [Oath] Heavy Frame → ★7 Mobile Fortress
+       └ 2-B-2 Demolition: [M14] Teardown → ★8 Demolition Expert
+```
+
+### Majors and capstones
+
+**Axis 1: Field Forging**
+- **[M1] Field Tempering** (kept): active, Swift, 1 Scrap. Fit or swap one module for 3 turns; it starts at par with the plain weapon and adds a trait. Saw: the free attack is Sharp, back attacks +25%. Vibration: Blunt, pushes 1. Heat: Internal, +1 Heat per hit (max 3). *Mastery (40):* 4 turns.
+- **[M2] Module Rack** (new, replaces Splitting Wedge as the branch start): you can hold two different modules at once; both traits apply. *Mastery (35):* Block 7 when your action ends while holding two.
+- **[M3] Quick Swap** (new): the first module swap each turn costs no Scrap; swapping a module out fires its **parting shot** on your next hit (Saw: +1 Bleed; Vibration: push 1 more; Heat: +2 Heat). *Mastery (30):* +1 Momentum on a turn you swap twice (once per turn).
+- **★1 Module Juggler** (new, replaces Universal Armoury): you can hold all three modules; each swap in a turn adds +20% to your next hit (stacking until you hit), and a hit right after swapping makes its target Vulnerable just before it lands (once per enemy per turn). Module pairs held together unlock their resonance (the minors below) for free. *Mastery (30):* swaps are Swift and cost nothing twice a turn.
+- **[M4] Nail Driver** (new, replaces Shock Coil): +1 Scrap when tempering turns the free attack into a nail gun: 3 nails of 35% at range 2 in a straight line. A target with a wall, obstacle or unit behind it is **pinned** (rooted 1 turn). *Mastery (35):* +3 per nail.
+- **[Oath] Heavy Magazine:** nails deal -15% each. *Mastery (20 pins that kill):* -5%.
+- **★2 Rivet Storm** (new, replaces Quake Hammer): the nail gun fires 4 nails; all 4 on one pinned target Daze it (so Vulnerable) and fix it in place (can't be pushed, can't move) for 1 turn; nails passing a pinned target continue to the next one in line. *Mastery (20):* +5 per nail.
+- **[M5] Hit Tempering** (promoted): while holding a module, take 25% less damage, and each hit on you adds 2 Heat (once per enemy per turn). *Mastery (30):* each hit adds +4 to the Block you gain when your action ends.
+- **[M6] Preheat** (promoted): at 3 Heat you Overheat: melee hits add 80% Internal ignoring defence and make their target Vulnerable just before they land (once per enemy per turn). *Mastery (30):* Overheating gives Block 10 when your action ends.
+- **[Oath] Critical Warning:** staying Overheated for more than 2 turns without venting deals 12% of Max HP as Burn at turn end and blocks tempering next turn. *Mastery (20 vent kills):* 6%.
+- **★3 Furnace Smith** (reworked): while Overheated, Field Tempering becomes **Vent** (Swift, no Scrap): spend all Heat to blast 3 tiles in a straight line for 260% Internal ignoring defence, melting obstacles and enemy Block. *Mastery (20):* 340%, and it Burns for 2 turns.
+- **[M7] Magnetic Core** (new, replaces Steel Graft): Hit Tempering and breaking obstacles or Block add Charge (max 5). Your Kick and Vibration hits can **pull** instead of push (toward you), 1 tile per 2 Charge. *Mastery (25):* at 3+ Charge you can't be pushed or Dazed.
+- **★4 Electromagnet** (new, replaces Steel Juggernaut): at 5 Charge, once per turn you can spend it (Swift) to pull every enemy that has Block or a shield, and every Scrap on the board, 2 tiles toward you; pulled enemies that collide with each other or you take collision damage and lose their Block. *Mastery (20):* every enemy within 3 is pulled, not only armoured ones.
+
+**Axis 2: Turrets and Beacons**
+- **[M8] Deploy** (kept): active, Swift, 1 Scrap. Place on an empty tile within 2 (up to 2 of each): a **turret** (20 HP; when a beacon within 3 pulses, fires 85% Sharp or Blunt at the nearest enemy within 4, ties clockwise from its front) or a **beacon** (15 HP; pulses when your attack or an explosion hits it, up to 3 times a turn). *Mastery (50 volleys):* 105%.
+- **[M9] Signal Amp** (promoted): pulse radius 4; hitting a beacon with a moduled weapon gives every turret answering it that module's nature and trait. *Mastery (30):* that hit is Swift (once per turn).
+- **[M10] Relay** (promoted): a beacon in another's pulse pulses too (once per chain). *Mastery (30):* each relay gives Block 6 when your action ends.
+- **★5 Chain Grid** (reworked): relayed pulses make turrets fire twice; with 2+ beacons, the oldest pulses once at your turn start; enemies inside a pulse are Vulnerable for 1 turn (once per enemy per turn). *Mastery (30):* 3 beacons and 3 turrets.
+- **[M11] Impact Sensor** (promoted): beacons also pulse when hit by enemy area attacks, colliding units or any multi-hit (each hit counts; up to 4 per beacon per turn). *Mastery (40):* every 3rd sensor pulse gives 1 Scrap (once per turn).
+- **[Oath] Light Beacons:** beacons have 8 HP. *Mastery (20 triple volleys):* 12.
+- **★6 Resonant Gatling** (reworked): a turret firing 2+ times in one turn deals +25% per shot, compounding; its hits make targets Vulnerable just before they land (once per enemy per turn). *Mastery (20):* turret shots pierce 30% of Defense and get +35% Crit Damage.
+- **[M12] Field Upgrade** (promoted): Deploy next to your construct upgrades it to level 2 (Swift, 1 Scrap): +15 Max HP and full repair; turrets +35%; beacons also discharge 40% Internal on pulse. *Mastery (25):* a level-2 construct destroyed drops 1 Scrap.
+- **[Oath] Mana Rewiring:** Max Mana -1. *Mastery (20 fights won with 5 skills brought):* the penalty goes.
+- **[M13] Tool Belt** (promoted): **+1 skill slot.** Using 2+ different active skills in a turn gives Block 7 when your action ends. *Mastery (30):* using 3+ gives 1 Momentum (once per turn).
+- **[Oath] Heavy Frame:** Step cooldown +1. *Mastery (15 level-3 constructs):* the penalty goes.
+- **★7 Mobile Fortress** (reworked): **+1 more skill slot** (+2 total); constructs reach level 3 (+30 HP; turrets fire twice; beacon radius 5). Next to your construct, take 25% less damage and can't be pushed. *Mastery (20):* each upgrade adds +6 to the Block you gain when your action ends, for the fight.
+- **[M14] Teardown** (promoted): Field Tempering aimed at your construct tears it down (Swift, no Scrap): all its Scrap back, 80% Blunt shrapnel and push 1 to adjacent enemies. *Mastery (25):* Block 8 when your action ends.
+- **★8 Demolition Expert** (reworked): a construct destroyed or torn down explodes in radius 2 for 180% Internal ignoring defence and makes enemies Vulnerable for 1 turn; its Scrap is collected and your next Deploy is free. *Mastery (25):* radius 3, and Burn 2 turns.
+
+### Minors
+
+**Entry (7):** e-1 Scrap and Workbench: start fights with 2 Scrap; +1 per obstacle or enemy Block broken (once per target per turn); once a turn, an attack that breaks an obstacle is Swift. e-2 Spare Parts: Scrap cap 10; each Scrap spent gives Block 3 when your action ends. e-3 Demolition Sight: +40% against obstacles and Block. e-4 Reinforced Tools: constructs +8 Max HP; +3 weapon damage while holding a module. e-5 Circuit Tuning: your first Scrap skill each fight costs 1 less. e-6 Gilded Tinker: +1 weapon and turret damage per 50 gold held (max +12). e-7 Piston Kick: Kick +40% (Blunt); kicking an enemy into your construct or a wall gives 1 Scrap (once per turn).
+
+**Axis 1 (28)**
+- M1 Field Tempering: Keen Saw (Saw: +35% Crit Damage, crits add 1 Bleed); High-Output Vibration (Vibration pushes 1 further and Chills next turn); Hot Weld (Heat: +3 Internal per Heat); Practised Tempering (each swap gives Block 6 when your action ends).
+- M2 Module Rack: Saw-Vibration Resonance (a back-attack push into a wall Dazes); Vibration-Heat Resonance (pushed enemies release 50% Internal around them); Heat-Saw Resonance (+40% Crit Damage on Bleeding or Burning enemies); Alloy Synergy (+20% free attack with two modules).
+- M3 Quick Swap: Hot Swap (swapping into Heat gives 2 Heat); Clean Change (a swap removes your most recent debuff, once per turn); Rhythm (+15% per swap this turn, max +45%); Ready Rack (start fights with one module of your choice fitted).
+- M4 Nail Driver: Long Barrel (range 3); Armour Nails (nails break Block at 1.5×); Nail Wall (pinned enemies block movement and shots like a rock for 1 turn); Last Nail (the last nail ignores Defense).
+- M5 Hit Tempering: Reactive Armour (hits on you take 30% Internal back per Heat); Heat Keep (Heat doesn't vanish at turn end); Heat Coating (take 75% less Burn and gain 1 Heat each turn while Burning); Tempered Body (Max HP +20, Defense +1 while holding a module).
+- M6 Preheat: Rapid Preheat (tempering gives 2 Heat); Incandescent (+45% Crit Damage while Overheated); Melt Strike (Overheated hits lower Defense by 2 for the fight); Heat Shield (ending your action Overheated gives Block 9).
+- M7 Magnetic Core: Lodestone (pulled enemies are Chilled next turn); Scrap Magnet (Scrap within 2 comes to you at your turn start); Polarity (+1 Charge when an enemy collides with you); Attract and Strike (+30% on your next hit against an enemy you pulled this turn).
+
+**Axis 2 (28)**
+- M8 Deploy: Emergency Drop (the first Deploy each fight is free); Long Barrel (turret range 5, +25% Crit Damage); Dug In (Block 4 per adjacent construct when your action ends); Proximity Pulse (an enemy ending its move next to a beacon makes it pulse, once per turn).
+- M9 Signal Amp: Wide Broadcast (pulse radius 5); Interference (enemies in a pulse lose 2 Defense for 1 turn); Amplified Fire (+25% pulse shots); Backflow (pulsing a beacon by hitting it gives Block 6 when your action ends, once per turn).
+- M10 Relay: Efficient Relay (relayed pulses don't count toward a beacon's limit); Field Lines (enemies on the straight line between two beacons take 60% Internal per pulse); Synced Aim (a relay makes turrets aim at the lowest-HP enemy and make it Vulnerable, once per turn); Overcharge (2+ relays in a turn: +1 Scrap next turn).
+- M11 Impact Sensor: Hypersensitive (6 pulses per beacon per turn); Shock Return (an enemy hitting your construct takes 70% Blunt back and the nearest beacon pulses); Combo Sync (landing 3+ hits on one enemy makes the nearest beacon pulse once more, once per turn); Cooling (a turret firing 3+ times in a turn gives it and you Block 7 when your action ends).
+- M12 Field Upgrade: Remote Mod (upgrade constructs within 3); Repair Drone (constructs repair 5 at turn end); Shield Generator (upgrading to level 2+ gives that construct and you 1 shield, twice per fight); Heavy Turret (level 2+ turrets deal 40% to units next to their target).
+- M13 Tool Belt: Multitask (using 2+ different skills makes your next skill cost 1 less Scrap or Mana, once per turn); Tactical Belt (your first Step on a fight's first turn is Swift); Gear Mastery (+6% damage and +6% Crit Damage per skill brought); Mobile Maintenance (each active skill used adds +3 to the Block you gain when your action ends).
+- M14 Teardown: Salvage (+1 extra Scrap per teardown, once per turn); Shrapnel Spray (120% and 2 Bleed); Tactical Retreat (a free Swift Step backward after a teardown, once per turn); Unstable Core (constructs at half HP or less when your action ends deal double damage when destroyed).
+
+**Cross-Hooks (6)**
+- e-cross-1 [Elemental Alloy] (1-A-1; Mage, Cleric): while holding a module and either carrying a debuff or standing on a talisman, melee hits set off the talisman and add 1 Burn and 1 Bleed (once per enemy per turn).
+- e-cross-2 [Impact Imprint] (1-B-2; Warrior, Rogue): an enemy you pushed or pulled, or pushed this turn by anyone, colliding with an obstacle, wall or construct explodes for 90% Internal in radius 1 and gives 1 Scrap and 1 Momentum (once per target per turn).
+- e-cross-3 [Mana Line] (2-A-1; Mage, Archer): a pulse sets off talismans and snares inside it and gives 1 Mana (once per device per turn).
+- e-cross-4 [Shatter Resonance] (1-A-2; Warrior): nails on a Dazed enemy ignore Defense and each sends a 30% Blunt shockwave.
+- e-cross-5 [Firestorm Chain] (1-B-1; Mage, Rogue): Overheated hits or Vent hitting a Burning or Bleeding enemy, or one on smoke, ignite for 120% Internal and set off its damage-over-time once more (once per enemy per turn).
+- e-cross-6 [Guided Barrage] (2-A-2; Rogue, Archer): turret hits on impaled, Bleeding or Vulnerable enemies get +45% Crit Damage and add 1 impaled or Bleed (whichever it already has; once per enemy per turn).
+
+### New systems this Engineer needs
+- **Scrap:** a per-fight resource from breaking obstacles and enemy Block (needs **breakable obstacles**, shared with Warrior).
+- **Weapon modules and Heat:** up to three timed modules; a Heat counter (0-3) that turns Field Tempering into Vent when Overheated.
+- **Constructs:** turrets and beacons with HP and levels 1-3; pulses that spread to turrets and relay between beacons.
+- **Bonus skill slots** (Tool Belt, Mobile Fortress) in the loadout and the battle screen.
+- **Pinning** (Nail Driver) and **pulling** (Magnetic Core, Electromagnet).
+
+### To design: a third axis
+The source design had only two axes (the other directions have three, about 115 nodes). A candidate third axis: **Barricades and Mines** (the parked "created obstacles" item, `open-questions.md` → Later): build walls that block movement and shots, plant mines, and turn the board into a maze that feeds collisions for Kick and pushes. To be designed before Engineer is built.
 
 ---
 

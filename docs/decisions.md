@@ -216,3 +216,4 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 - D-197 · 2026-12-14 · Warrior target redesign · Active
 - D-198 · 2026-12-14 · Builds reviewed for distinct feel · Active
 - D-199 · 2026-12-14 · Archer and Cleric target redesigns · Active
+- D-200 · 2026-12-14 · Engineer target redesign, two axes for now · Active

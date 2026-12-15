@@ -24,7 +24,7 @@ The parking lot (`process.md`): one line each.
 ### When content needs it
 - Character slots.
 - More sources of Vulnerable (with the directions).
-- Created obstacles (e.g. a barricade) and other statuses or obstacles a direction needs; friendly fire for Engineer.
+- Created obstacles (e.g. a barricade) and other statuses or obstacles a direction needs; friendly fire for Engineer. Created obstacles also feed the Engineer's missing third axis, Barricades and Mines (candidate, `design/tree.md` → Engineer; to design before Engineer is built, D-200).
 - Natures (D-159): should a reapplied status add up instead of refreshing, e.g. Bleed from Sharp?
 - Enemy resistances (`design/stats.md`).
 - Event rooms, or the user drops them.
