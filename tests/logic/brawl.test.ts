@@ -440,7 +440,7 @@ test('shields: each pip blocks one whole hit; a kick into a rock breaks two and 
   getUnit(c, 'd0').shield = 2;
   resolveTurn(c, [pickChoice(c, 'kick', 0)]);
   const d = getUnit(c, 'd0');
-  assert.deepEqual([d.hp, d.shield, d.statuses.map((s) => s.id)], [100, 0, ['dazed', 'vulnerable']]);
+  assert.deepEqual([d.hp, d.shield, d.statuses.map((s) => s.id)], [100, 0, ['dazed', 'vulnerable', 'pushed']]);
 });
 
 test("netted: you can't step next turn, but can Dash; with nothing else to do, you can Wait", () => {
@@ -482,7 +482,7 @@ test('End Turn passes: the enemies act and nothing else happens, netted or not',
 test('every damaging attack has exactly one nature', () => {
   const NATURES = ['sharp', 'blunt', 'internal'];
   // Throw Loot takes the nature of whatever is thrown.
-  const hurts = (a: ActionDef) => a.effect?.type === 'hit' || (a.effect?.type === 'line' && !a.effect.loot) || a.effect?.type === 'dash';
+  const hurts = (a: ActionDef) => a.effect?.type === 'hit' || (a.effect?.type === 'line' && !a.effect.loot) || a.effect?.type === 'dash' || a.effect?.type === 'throw';
   const all = new Map<string, ActionDef>();
   const add = (a: ActionDef) => {
     all.set(`${a.id} ${a.tags}`, a);

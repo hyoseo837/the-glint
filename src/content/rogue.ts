@@ -58,7 +58,7 @@ export const ROGUE_BUILDS: Build[] = [
   { id: 'r-lingering', name: 'Lingering Image', text: '1 more of the Evasion Charges you can hold.', perks: { evadeMax: 1 } },
   { id: 'r-quick-reset', name: 'Quick Reset', text: 'Every 2 crits bring the next of your Evasion Charges back 1 turn sooner, once a turn.', triggers: [{ on: 'crit', every: 2, perTurn: 1, do: [{ type: 'hasten' }] }] },
   { id: 'r-keen', name: 'Keen Sense', text: 'Evasion Charges answer a hit of 5 or more.', perks: { evadeAt: -3 } },
-  { id: 'r-taunt', name: 'Taunting Feet', text: 'While you hold one of your Evasion Charges, the attacks of enemies next to you turn toward you when your action ends.', triggers: [{ on: 'end', do: [{ type: 'taunt' }] }] },
+  { id: 'r-taunt', name: 'Taunting Feet', text: 'While you hold one of your Evasion Charges, the attacks of enemies next to you turn toward you when your action ends.', triggers: [{ on: 'end', do: [{ type: 'taunt', evading: true }] }] },
 
   // Mirage → Decoy.
   { id: 'r-decoy', name: 'Phantom Decoy', text: 'A skill. Swift, spend 1 Momentum: leave a Decoy (1 HP, 2 turns) on your tile and Step 1 tile. When you attack in melee, it also hits an enemy next to it for 10 Sharp. Ready every fourth turn.', adds: DECOY, mastery: { goal: 25, when: { on: 'hit', skills: ['phantom decoy'] }, counts: "the Decoy's hits", gives: "the Decoy's hits count as from behind", perks: { decoyBack: 1 } } },

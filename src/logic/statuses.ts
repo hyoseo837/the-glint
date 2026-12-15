@@ -1,7 +1,7 @@
 // Status effects: lasting conditions on a unit. See docs/design/keywords.md.
 // To add one: add its id to StatusId and a rule to STATUS_RULES. Hits apply them as data.
 
-export type StatusId = 'rooted' | 'dazed' | 'marked' | 'rage' | 'vulnerable' | 'brittle' | 'steadied' | 'tripped' | 'bleed' | 'chilled' | 'sealed' | 'afterimage';
+export type StatusId = 'rooted' | 'dazed' | 'marked' | 'rage' | 'vulnerable' | 'brittle' | 'steadied' | 'tripped' | 'bleed' | 'chilled' | 'sealed' | 'afterimage' | 'pushed' | 'floored' | 'weakened';
 
 /** A status on a unit. */
 export interface Status {
@@ -47,7 +47,10 @@ export const STATUS_RULES: Record<StatusId, StatusRule> = {
   vulnerable: { critsAgainst: true },
   brittle: { halvesBlock: true },
   steadied: {}, // just over Dazed: a new Daze only leaves it Vulnerable (battle.ts)
-  tripped: {}, // your next crit on it deals more (Inner Trip)
+  tripped: {}, // made Vulnerable by a trip (Exploit, Off Balance)
+  floored: {}, // tripped by Inner Trip: your next melee hit makes it Vulnerable again
+  pushed: {}, // recently pushed: until the end of your next turn
+  weakened: { dealtPct: (s) => 100 - s.potency },
   bleed: {}, // stacks, ticking at turn end (bleed.ts)
   chilled: { preventsMoving: true },
   sealed: { noBlock: true }, // Meridian Block

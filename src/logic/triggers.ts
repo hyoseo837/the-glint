@@ -1,10 +1,12 @@
 // Triggered effects: when something happens to a unit or because of it, something else follows. Builds are made of these.
 // Data on the unit. See docs/design/stats.md (Effect system).
 
-import { type Battle, type TickEvent, type Unit, absorb, addCharge, afflict, bump, counter, gainBlock, isSwift, nudge, turnToward } from './battle.ts';
+import { type Battle, type TickEvent, type Unit, absorb, addCharge, afflict, bump, counter, gainBlock, isSwift, turnToward } from './battle.ts';
 import { bleed } from './bleed.ts';
+import { planted } from './guard.ts';
 import { decoyGone } from './decoy.ts';
 import { steal } from './loot.ts';
+import { perk, shoveOne, shred } from './push.ts';
 import { type Hex, hexDistance, hexEquals, hexLine, hexToward } from './hex.ts';
 import { hitDamage } from './stats.ts';
 import type { StatusApplication } from './statuses.ts';
@@ -24,7 +26,7 @@ export interface Trigger {
    * added a stack of Bleed. attack: an attack of its landed `atLeast` hits. mark: it set off an afterimage mark.
    * sprint: a Sprint hit. bounce: its knife bounced. steal: it took a weapon.
    */
-  on: 'execute' | 'blocked' | 'hit' | 'crit' | 'kill' | 'hurt' | 'block' | 'move' | 'turn' | 'slam' | 'pass' | 'shielded' | 'use' | 'burst' | 'end' | 'avoided' | 'bleed' | 'attack' | 'mark' | 'sprint' | 'bounce' | 'steal';
+  on: 'execute' | 'blocked' | 'hit' | 'crit' | 'kill' | 'hurt' | 'block' | 'move' | 'turn' | 'slam' | 'pass' | 'shielded' | 'use' | 'burst' | 'end' | 'avoided' | 'bleed' | 'attack' | 'mark' | 'sprint' | 'bounce' | 'steal' | 'clinch' | 'throw' | 'chain' | 'break' | 'vanguard' | 'combo';
   /** Only for these actions (by id). */
   skills?: string[];
   /**
@@ -34,7 +36,12 @@ export interface Trigger {
    * side: from the side. sharp: a Sharp hit. last: its attack's last hit. low: the enemy was at half HP or less.
    * moved: it moved this turn. thrown: a thrown weapon.
    */
-  when?: 'pastCover' | 'back' | 'side' | 'melee' | 'sharp' | 'first' | 'last' | 'low' | 'stance' | 'wall' | 'moved';
+  when?: 'pastCover' | 'back' | 'side' | 'melee' | 'sharp' | 'first' | 'last' | 'low' | 'stance' | 'wall' | 'moved'
+    // The Warrior's: about the hit (the enemy was Dazed or recently pushed; Grudge or Bone Breaker went into it; a wall
+    // stopped the push; Block stopped all of it), or about the unit.
+    | 'dazed' | 'pushed' | 'grudge' | 'broke' | 'solid' | 'whole' | 'planted' | 'still' | 'bloodied' | 'bulwark' | 'bulwarkMelee' | 'holding' | 'farMoved' | 'hitTwo' | 'bothCharge' | 'afterStance';
+  /** At most this many times a fight. */
+  perFight?: number;
   /** Only the nth hit on that enemy this turn; only the unit's nth hit this turn; only attacks of this many hits. */
   nthOn?: number;
   nthHit?: number;
@@ -57,13 +64,15 @@ export interface Trigger {
 export type TriggerEffect =
   | { type: 'momentum' | 'heal' | 'mana'; amount: number }
   /** `per`: the amount, times what was counted this turn (or the Momentum left). */
-  | { type: 'block'; amount: number; per?: 'spent' | 'momentum' | 'setoffs' | 'harm' }
+  | { type: 'block'; amount: number; per?: 'spent' | 'momentum' | 'setoffs' | 'harm' | 'adjacent' | 'defense' | 'maxHp' | 'gold' }
+  /** A Shoulder Ram Charge back. */
+  | { type: 'ramCharge' }
   /** Bleed on the other unit. */
   | { type: 'bleed'; stacks: number }
   /** The next Evasion Charge comes back a turn sooner. */
   | { type: 'hasten' }
-  /** Adjacent enemies' shown attacks turn toward the unit, while it holds an Evasion Charge. */
-  | { type: 'taunt' }
+  /** Adjacent enemies' shown attacks turn toward the unit (`evading`: only while it holds an Evasion Charge). */
+  | { type: 'taunt'; evading?: boolean }
   /** Takes the other unit's weapon. */
   | { type: 'steal' }
   /** The next Swift skill this turn doesn't use up PP. */
@@ -80,7 +89,8 @@ export type TriggerEffect =
    * On foes next to the other unit (it too, with `centre`, which takes no damage): damage, statuses, and Defense lowered
    * for the fight.
    */
-  | { type: 'around'; powerPercent: number; statuses?: StatusApplication[]; centre?: boolean; shred?: number }
+  /** `noDefense`: past Defense. `kind`: Tremor's and Shrapnel's own nodes grow theirs. */
+  | { type: 'around'; powerPercent: number; statuses?: StatusApplication[]; centre?: boolean; shred?: number; noDefense?: boolean; kind?: 'quake' | 'shrapnel' }
   /** Gives back the charge of the skill used, once per enemy per turn (Unstoppable). */
   | { type: 'refund' }
   /** Relentless Stride now goes for the other unit. */
@@ -186,7 +196,7 @@ export interface Occasion {
   skill?: string;
   pos: Hex;
   other?: Unit;
-  hit?: { back?: boolean; side?: boolean; melee?: boolean; sharp?: boolean; first?: boolean; last?: boolean; low?: boolean; stance?: boolean; wall?: boolean };
+  hit?: { back?: boolean; side?: boolean; melee?: boolean; sharp?: boolean; first?: boolean; last?: boolean; low?: boolean; stance?: boolean; wall?: boolean; dazed?: boolean; pushed?: boolean; grudge?: boolean; broke?: boolean; solid?: boolean; whole?: boolean };
   /** How many hits the attack landed. */
   count?: number;
   /** What the hit taken would have done with nothing in its way. */
@@ -194,7 +204,18 @@ export interface Occasion {
 }
 
 function holds(battle: Battle, when: NonNullable<Trigger['when']>, unit: Unit, at: Occasion): boolean {
+  const beside = () => battle.units.filter((u) => u.team !== unit.team && hexDistance(u.pos, unit.pos) === 1);
   if (when === 'moved') return !!unit.turn?.moved;
+  if (when === 'planted') return planted(battle, unit);
+  if (when === 'still') return unit.stepped !== battle.tick;
+  if (when === 'bloodied') return (unit.tally?.struckAt ?? -2) >= battle.tick - 1;
+  if (when === 'bulwark') return !!unit.tally?.armed;
+  if (when === 'bulwarkMelee') return !!unit.tally?.armed && !!at.hit?.melee;
+  if (when === 'holding') return beside().some((u) => u.statuses.some((s) => s.id === 'rooted'));
+  if (when === 'farMoved') return (unit.turn?.moved ?? 0) >= 3;
+  if (when === 'hitTwo') return Object.keys(unit.turn ?? {}).filter((k) => k.startsWith('hit:')).length >= 2;
+  if (when === 'bothCharge') return !!unit.turn?.ramHit && !!unit.turn?.slamHit;
+  if (when === 'afterStance') return unit.tally?.stanceAt === battle.tick - 1;
   if (when !== 'pastCover') return !!at.hit?.[when];
   const between = hexLine(unit.pos, at.pos).slice(1, -1);
   return battle.obstacles.some((o) => o.blocksProjectiles && between.some((h) => hexEquals(h, o.pos)));
@@ -214,6 +235,10 @@ function ready(battle: Battle, unit: Unit, t: Trigger, key: string, at: Occasion
   if (t.hpBelow && unit.hp * 100 > unit.stats.maxHp * t.hpBelow) return false;
   if (t.cooldown && (unit.cooldowns[key] ?? 0) > battle.tick) return false;
   if (t.every && bump(unit, 'tally', key) % t.every) return false;
+  if (t.perFight) {
+    if ((unit.tally?.[key] ?? 0) >= t.perFight) return false;
+    bump(unit, 'tally', key);
+  }
   if (t.perTurn) {
     if ((unit.turn?.[key] ?? 0) >= t.perTurn) return false;
     bump(unit, 'turn', key);
@@ -229,16 +254,31 @@ export function fire(battle: Battle, unit: Unit, on: Trigger['on'], at: Occasion
     for (const e of t.do) {
       if (e.type === 'blast') blast(battle, unit, 'blast', at.pos, e.powerPercent, e.radius, out);
       else if (e.type === 'strikeBack') {
-        const flat = e.defensePercent ? Math.round((unit.stats.defense * e.defensePercent) / 100) : 0;
+        const flat = e.defensePercent ? Math.round((unit.stats.defense * e.defensePercent * (100 + perk(unit, 'thornsPlus'))) / 10000) : 0;
         const damage = (v: Unit) => (e.defensePercent ? flat : hitDamage(e.powerPercent!, unit.stats, v.stats, false));
         if (at.other && at.other.hp > 0 && (!e.defensePercent || flat > 0)) strike(battle, unit, 'strikeBack', [at.other], damage, [], out);
       } else if (e.type === 'around') {
         const centre = at.other?.pos ?? at.pos;
-        const next = battle.units.filter((u) => u.team !== unit.team && u !== at.other && hexDistance(u.pos, centre) === 1);
+        const quake = e.kind === 'quake';
+        const shrapnel = e.kind === 'shrapnel';
+        const foes = battle.units.filter((u) => u.team !== unit.team && u !== at.other);
+        // Earth's Roar: the 3 nearest within 2, not the ones next to it.
+        const next = quake && perk(unit, 'roar') ? foes.filter((u) => hexDistance(u.pos, centre) <= 2).sort((a, b) => hexDistance(a.pos, centre) - hexDistance(b.pos, centre)).slice(0, 3) : foes.filter((u) => hexDistance(u.pos, centre) === 1);
         const all = e.centre && at.other && at.other.hp > 0 ? [at.other, ...next] : next;
-        for (const u of all) if (e.shred) u.stats.defense = Math.max(0, u.stats.defense - e.shred);
-        if (e.powerPercent && next.length) strike(battle, unit, 'tremor', next, (v) => hitDamage(e.powerPercent, unit.stats, v.stats, false), battle.tiles.filter((h) => hexDistance(h, centre) === 1), out);
-        for (const u of all) if (u.hp > 0 && e.statuses) afflict(battle, u, e.statuses);
+        const less = (e.shred ?? 0) + (quake && perk(unit, 'tremorPlus') ? 10 : 0) + (shrapnel ? perk(unit, 'shrapnelShred') : 0);
+        for (const u of all) if (less) shred(u, less);
+        const percent = e.powerPercent + (quake ? perk(unit, 'tremorPlus') : shrapnel ? perk(unit, 'shrapnelPlus') : 0);
+        const targets = e.centre ? all : next;
+        if (e.powerPercent && targets.length) strike(battle, unit, 'tremor', targets, (v) => hitDamage(percent, unit.stats, e.noDefense ? { ...v.stats, defense: 0 } : v.stats, false), battle.tiles.filter((h) => hexDistance(h, centre) === 1), out);
+        const extra: StatusApplication[] = [
+          ...((quake && perk(unit, 'tremorChill')) || (shrapnel && perk(unit, 'shrapnelStun')) ? [{ id: 'chilled' as const, ticks: 1 }] : []),
+          ...(shrapnel && perk(unit, 'shrapnelPlus') ? [{ id: 'vulnerable' as const, ticks: 999 }] : []),
+        ];
+        for (const u of all) if (u.hp > 0 && (e.statuses || extra.length)) afflict(battle, u, [...(e.statuses ?? []), ...extra]);
+        if (quake && next.length >= 2 && perk(unit, 'tremorGain') && !unit.turn?.tremor) unit.momentum = Math.min(MAX_MOMENTUM, unit.momentum + bump(unit, 'turn', 'tremor'));
+      } else if (e.type === 'ramCharge') {
+        const ram = unit.skills.find((a) => a.id === 'shoulder ram');
+        if (ram?.charges) addCharge(unit, ram, 1);
       } else if (e.type === 'refund') {
         const action = unit.skills.find((a) => a.id === at.skill);
         const key = `storm:${at.other?.id}`;
@@ -248,14 +288,27 @@ export function fire(battle: Battle, unit: Unit, on: Trigger['on'], at: Occasion
         }
       } else if (e.type === 'stride') {
         if (at.other && at.other.hp > 0) unit.stride = at.other.id;
+        delete unit.tally?.strode;
       } else if (e.type === 'push') {
-        if (at.other && at.other.hp > 0) nudge(battle, at.other, hexToward(unit.pos, at.other.pos), out);
+        if (at.other && at.other.hp > 0 && !at.other.perks?.knockbackResist) shoveOne(battle, unit, at.other, hexToward(unit.pos, at.other.pos), out);
       } else if (e.type === 'echo') {
         const amount = (at.raw ?? 0) * (unit.hp * 2 <= unit.stats.maxHp ? 2 : 1);
         const radius = 1 + (unit.perks?.echoRadius ?? 0);
         const near = (h: Hex) => hexDistance(h, unit.pos) <= radius;
         const foes = battle.units.filter((u) => u.team !== unit.team && near(u.pos));
-        if (amount > 0 && foes.length) strike(battle, unit, 'echo', foes, () => amount, battle.tiles.filter(near), out);
+        if (amount > 0 && foes.length) {
+          const from = out.length;
+          strike(battle, unit, 'echo', foes, () => amount, battle.tiles.filter(near), out);
+          // At half HP or less it heals a share of what it dealt, once a turn.
+          const echo = out[from];
+          const dealt = echo?.type === 'strike' ? echo.hits.reduce((n, h) => n + h.damage, 0) : 0;
+          const back = Math.min(unit.stats.maxHp - unit.hp, Math.floor((dealt * perk(unit, 'echoHeal')) / 100));
+          if (unit.hp * 2 <= unit.stats.maxHp && back > 0 && !unit.turn?.echoed) {
+            bump(unit, 'turn', 'echoed');
+            unit.hp += back;
+            out.push({ type: 'heal', unitId: unit.id, pos: { ...unit.pos }, amount: back });
+          }
+        }
       } else if (e.type === 'mine') {
         if (battle.obstacles.some((o) => hexDistance(o.pos, at.pos) === 0)) continue;
         const mines = battle.obstacles.filter((o) => o.kind === 'mine');
@@ -284,7 +337,7 @@ export function fire(battle: Battle, unit: Unit, on: Trigger['on'], at: Occasion
       } else if (e.type === 'hasten') {
         if (unit.evadeDue) unit.evadeDue--;
       } else if (e.type === 'taunt') {
-        if (unit.evade) for (const u of battle.units) if (u.team !== unit.team && hexDistance(u.pos, unit.pos) === 1 && u.current?.action.effect?.type === 'hit' && u.current.elapsed <= u.current.action.windup) turnToward(battle, u, hexToward(u.pos, unit.pos));
+        if (!e.evading || unit.evade) for (const u of battle.units) if (u.team !== unit.team && hexDistance(u.pos, unit.pos) === 1 && u.current?.action.effect?.type === 'hit' && u.current.elapsed <= u.current.action.windup) turnToward(battle, u, hexToward(u.pos, unit.pos));
       } else if (e.type === 'steal') {
         if (at.other && steal(battle, unit, at.other)) fire(battle, unit, 'steal', { pos: at.other.pos, other: at.other }, out);
       } else if (e.type === 'freeUse') (unit.turn ??= {}).freeUse = 1;
@@ -294,7 +347,13 @@ export function fire(battle: Battle, unit: Unit, on: Trigger['on'], at: Occasion
         if (at.other && at.other.hp > 0) counter(battle, unit, at.other, e.powerPercent, out);
       } else if (e.type === 'progress') (battle.progress ??= {})[e.node] = (battle.progress[e.node] ?? 0) + 1;
       else if (e.type === 'block') {
-        const count = e.per === 'momentum' ? unit.momentum : e.per === 'harm' ? (unit.tally?.harmAt === battle.tick ? unit.tally.harm! : 0) : e.per ? (unit.turn?.[e.per] ?? 0) : 1;
+        const count = e.per === 'momentum' ? unit.momentum
+          : e.per === 'harm' ? (unit.tally?.harmAt === battle.tick ? unit.tally.harm! : 0)
+          : e.per === 'adjacent' ? battle.units.filter((u) => u.team !== unit.team && hexDistance(u.pos, unit.pos) === 1).length
+          : e.per === 'defense' ? Math.floor(unit.stats.defense / 10)
+          : e.per === 'maxHp' ? unit.stats.maxHp
+          : e.per === 'gold' ? Math.min(6, Math.floor((unit.gold ?? 0) / 50))
+          : e.per ? (unit.turn?.[e.per] ?? 0) : 1;
         if (Math.round(e.amount * count) > 0) gainBlock(unit, Math.round(e.amount * count), out);
       }
       else if (e.type === 'mana') unit.mana = Math.min(unit.stats.maxMana, unit.mana + e.amount);

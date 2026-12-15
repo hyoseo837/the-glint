@@ -15,6 +15,8 @@ export const UNIT_LIFT = 0.55;
 /** How each obstacle kind looks. Tall ones are drawn as blocks, depth-sorted with units. */
 const OBSTACLE_LOOK: Record<string, { top: number; side: number; height: number }> = {
   rock: { top: 0x7a7f8c, side: 0x4a4e58, height: 0.45 },
+  /** Stand-in (enemy redesign): a lower, browner rock with a crack across its top. */
+  cracked: { top: 0x8a7a66, side: 0x55483a, height: 0.3 },
 };
 function obstacleLook(o: Obstacle) {
   return OBSTACLE_LOOK[o.kind] ?? { top: 0x666666, side: 0x444444, height: o.blocksProjectiles ? 0.45 : 0 };
@@ -73,5 +75,11 @@ export function drawBlock(o: Obstacle): Graphics {
   const pt = (pts: number[], i: number) => [pts[i * 2]!, pts[i * 2 + 1]!];
   // Corners go -30°, 30°, 90°, 150°, 210°, 270°; 0, 4, 5 are the back half.
   const silhouette = [4, 5, 0].flatMap((i) => pt(top, i)).concat([0, 1, 2, 3, 4].flatMap((i) => pt(bottom, i)));
-  return new Graphics().poly(silhouette).fill(look.side).poly(top).fill(look.top).stroke({ width: 0.03, color: look.side });
+  const block = new Graphics().poly(silhouette).fill(look.side).poly(top).fill(look.top).stroke({ width: 0.03, color: look.side });
+  if (o.breakable) {
+    const c = tileCenter(o.pos);
+    const y = c.y - look.height;
+    block.moveTo(c.x - 0.45, y - 0.12).lineTo(c.x - 0.08, y + 0.03).lineTo(c.x - 0.16, y + 0.24).moveTo(c.x - 0.08, y + 0.03).lineTo(c.x + 0.2, y - 0.09).lineTo(c.x + 0.45, y + 0.11).stroke({ width: 0.07, color: 0x2a2018 });
+  }
+  return block;
 }

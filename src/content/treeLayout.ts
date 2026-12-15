@@ -23,6 +23,12 @@ export function polar(deg: number, out: number, side = 0): Spot {
   return { x: Math.round(Math.sin(a) * out + Math.cos(a) * side), y: Math.round(-Math.cos(a) * out + Math.sin(a) * side) };
 }
 
+/** A hub and its minors around it: two beside it, two further out, one straight out. */
+function fan(id: string, deg: number, out: number, minors: string[] = []): [string, Spot][] {
+  const at = [[-52, 8], [52, 8], [-36, 62], [36, 62], [0, 96]] as const;
+  return [[id, polar(deg, out)], ...minors.map((m, i): [string, Spot] => [m, polar(deg, out + at[i]![1], at[i]![0])])];
+}
+
 export const LAYOUT = new Map<string, Spot>([
   // The trunk: a short straight line up from the root to Training in the middle, where every direction starts.
   ['root', { x: 0, y: 2 * TRUNK_STEP }],
@@ -31,37 +37,48 @@ export const LAYOUT = new Map<string, Spot>([
   // Kick and Catch Your Breath branch off its side.
   ['t-kick', { x: -60, y: TRUNK_STEP + 10 }],
   ['t-3', { x: -115, y: TRUNK_STEP + 25 }],
-  // Warrior, by angle and distance: Hold the Line on the Engineer side, then Lift and Slam, then Ram and Charge
-  // next to Rogue. Spaced wider than Rogue, leaving room for clusters between them.
+  // Warrior: its hubs by angle and distance, Hold the Line on the Engineer side, then Lift and Slam, then Ram and
+  // Charge next to Rogue. Each hub's minors sit around it; the gaps between hubs are for clusters.
+  ['w-1', polar(325, 130)],
   ...(
     [
-      ['w-1', 325, 130],
-      ['w-2', 316, 175],
-      ['w-stance', 301, 230],
-      ['w-iron-skin', 293, 310],
-      ['w-breathe', 292, 385],
-      ['w-immovable', 291, 460],
-      ['w-thorns', 305, 310],
-      ['w-counter-trip', 300, 385],
-      ['w-reversal', 299, 465],
-      ['w-grudge', 309, 390],
-      ['w-shockwave-body', 308, 475],
-      ['w-slam', 322, 240],
-      ['w-heavy-slam', 318, 320],
-      ['w-aftershock', 315, 400],
-      ['w-earthquake', 315, 500],
-      ['w-bone-breaker', 325, 420],
-      ['w-execution-slam', 322, 525],
-      ['w-plant-feet', 332, 310],
-      ['w-last-stand', 333, 385],
-      ['w-one-blow', 333, 465],
-      ['w-ram', 347, 225],
-      ['w-shatter-rock', 343, 300],
-      ['w-boulder-storm', 342, 400],
-      ['w-bulldoze', 354, 305],
-      ['w-bull-charge', 353, 400],
+      ['w-2', 314, 160], ['w-3', 307, 205], ['w-4', 339, 150], ['w-5', 350, 190], ['w-6', 357, 135],
     ] as const
   ).map(([id, deg, out]): [string, Spot] => [id, polar(deg, out)]),
+  // Axis 1.
+  ...fan('w-stance', 285, 400, ['w-practised', 'w-steel-muscle', 'w-low-centre', 'w-glare']),
+  ...fan('w-iron-skin', 272, 690, ['w-stone-body', 'w-unbroken', 'w-iron-jaw', 'w-heavy-armour']),
+  ...fan('w-bulwark', 269, 990, ['w-firm-line', 'w-raise-shields', 'w-focused-guard', 'w-unmoving', 'w-hold-gate']),
+  ...fan('w-oath-still', 268, 1240),
+  ...fan('w-gatekeeper', 268, 1380),
+  ...fan('w-thorns', 286, 760, ['w-sharp-studs', 'w-shock-absorb', 'w-draw-fire', 'w-spiked-wall']),
+  ...fan('w-counter-trip', 281, 1170, ['w-gap-kick', 'w-off-balance', 'w-ready-guard', 'w-exploit']),
+  ...fan('w-reversal', 280, 1440),
+  ...fan('w-grudge', 293, 1030, ['w-boiling-blood', 'w-price-pain', 'w-overwhelming', 'w-unyielding']),
+  ...fan('w-oath-reckless', 291, 1310),
+  ...fan('w-shockwave-body', 290, 1440),
+  // Axis 2.
+  ...fan('w-slam', 310, 460, ['w-strong-back', 'w-big-throw', 'w-crushing-impact', 'w-repeat-slam']),
+  ...fan('w-heavy-slam', 304, 760, ['w-footlock', 'w-domino', 'w-takedown', 'w-battle-surge']),
+  ...fan('w-aftershock', 301, 1080, ['w-spreading', 'w-resonance-tremor', 'w-collapse', 'w-roar']),
+  ...fan('w-earthquake', 300, 1360),
+  ...fan('w-bone-breaker', 311, 1080, ['w-armour-crush', 'w-vital-blow', 'w-bloodlust', 'w-crushing-blow']),
+  ...fan('w-execution-slam', 310, 1360),
+  ...fan('w-plant-feet', 319, 800, ['w-mountain', 'w-gather', 'w-unshaken', 'w-heavy-guard']),
+  ...fan('w-clinch', 319, 1080, ['w-bear-hug', 'w-tight-grip', 'w-lever', 'w-brace-against']),
+  ...fan('w-oath-open', 319, 1350),
+  ...fan('w-heavenly', 319, 1480),
+  // Axis 3.
+  ...fan('w-ram', 336, 400, ['w-steel-shoulder', 'w-quick-breath', 'w-reserve', 'w-shockwave']),
+  ...fan('w-shatter-rock', 330, 700, ['w-accelerated', 'w-shattered', 'w-bank-off', 'w-impact-stun']),
+  ...fan('w-breaker-lines', 329, 1010, ['w-chasing', 'w-disable', 'w-rubble', 'w-breakthrough']),
+  ...fan('w-billiards', 328, 1280),
+  ...fan('w-bulldoze', 345, 680, ['w-unstoppable-stride', 'w-charge-momentum', 'w-kick-follow', 'w-advance']),
+  ...fan('w-vanguard', 338, 970, ['w-impact-armour', 'w-line-pressure', 'w-momentum-guard', 'w-crushing-advance']),
+  ...fan('w-siege', 337, 1240),
+  ...fan('w-frenzied', 348, 970, ['w-double-ram', 'w-raging', 'w-bloody-charge', 'w-endless-drive']),
+  ...fan('w-oath-charge', 347, 1240),
+  ...fan('w-bull-charge', 347, 1380),
   // Rogue, by angle and distance from the middle: Shadow Leap on the Warrior side, Flurry and Blood on the Archer side,
   // the middle left for the Smoke axis. Minors sit around their major, with room between for clusters.
   ...(

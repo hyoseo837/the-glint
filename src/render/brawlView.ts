@@ -179,7 +179,7 @@ export function drawBrawl(root: Container, battle: Battle, width: number, height
   }
   // Enemies and kegs out of reach can be hovered too.
   if (show.waiting) {
-    for (const thing of [...battle.units.filter((u) => u.team === 'enemy'), ...battle.obstacles.filter((o) => o.kind === 'keg')]) {
+    for (const thing of [...battle.units.filter((u) => u.team === 'enemy'), ...battle.obstacles.filter((o) => o.kind === 'keg' || o.breakable)]) {
       if (show.taps.some((t) => hexEquals(t.tile, thing.pos))) continue;
       const target = new Graphics().poly(tileCorners(thing.pos, 0.95)).fill({ color: 0xffffff, alpha: 0.001 });
       hoverable(target, { over: () => show.onInspect(thing), out: () => show.onInspect(null) });
@@ -595,10 +595,12 @@ function drawUnit(unit: Unit, battle: Battle, size: number, show: BrawlShow, her
   if (unit.team === 'player' && unit.skills.some((a) => a.mana)) bar.addChild(counted(new Graphics().circle(0, 0, 0.14 * size).fill(MANA).stroke({ width: 0.03 * size, color: 0x0c0c12 }), String(unit.mana), size, w / 2 + 0.2 * size, top + h / 2));
   // Evasion Charges: a violet count, right of the HP bar (past Mana, if shown).
   if (unit.evade) bar.addChild(counted(diamond(size, 0xb98cff), String(unit.evade), size, w / 2 + (unit.skills.some((a) => a.mana) ? 0.65 : 0.2) * size, top + h / 2));
+  // Grudge: what's stored for the next melee hit, an orange count at the right.
+  if (unit.grudge) bar.addChild(counted(new Graphics().circle(0, 0, 0.15 * size).fill(0xe08a2a).stroke({ width: 0.03 * size, color: 0x0c0c12 }), String(unit.grudge), size, w / 2 + (unit.evade ? 0.65 : 0.2) * size, top + h / 2));
   // Bleed: its stacks, a red count at the right.
   const stacks = unit.statuses.find((s) => s.id === 'bleed')?.potency;
   if (stacks) bar.addChild(counted(new Graphics().circle(0, 0, 0.15 * size).fill(0xc0283c).stroke({ width: 0.03 * size, color: 0x0c0c12 }), String(stacks), size, w / 2 + 0.2 * size, top + h / 2));
-  bar.visible = restingBar(unit) || hp < unit.stats.maxHp || !!stacks;
+  bar.visible = restingBar(unit) || hp < unit.stats.maxHp || !!stacks || !!unit.grudge;
   // Lasting states sit just left of the intent badge, level with it, so the two never cover each other.
   const BADGE_Y = -(UNIT_LIFT + look.radius + 0.5) * size;
   const SIDE_MARK = -0.62 * size;

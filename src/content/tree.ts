@@ -1,4 +1,4 @@
-// The meta tree's nodes. The trunk and the Rogue direction are built from docs/design/tree.md; the other five
+// The meta tree's nodes. The trunk, the Warrior and the Rogue are built from docs/design/tree.md; the other four
 // directions are empty until their turn. A node is one line of data. Where it's drawn is in treeLayout.ts. Rules:
 // src/logic/tree.ts. What it says (and so its keywords, src/content/keywords.ts) comes from its stats or its build's text.
 
@@ -24,9 +24,16 @@ export const TRUNK = ['t-1', 't-kick', 't-3', 't-4'];
 const node = (id: string, kind: TreeNode['kind'], parent: string, cost: number, extra: Partial<TreeNode> = {}): TreeNode => ({ id, kind, parents: [parent], cost, ...extra });
 const stats = (maxHp: number, power = 0): Modifier[] => [...(power ? [{ stat: 'power' as const, add: power }] : []), { stat: 'maxHp' as const, add: maxHp }];
 
-/** A Warrior node: its build has its id (w-1 and Iron Skin are only stats). */
-const warrior = (id: string, kind: 'minor' | 'major' | 'capstone', parent: string, cost = COST[kind], extra: Partial<TreeNode> = {}) =>
-  node(id, kind, parent, cost, { direction: 'Warrior', build: id, ...extra });
+/** A Warrior node: its build has its id (w-1 is only stats). */
+const warrior = (id: string, kind: 'minor' | 'major' | 'capstone' | 'oath', parent: string, cost = COST[kind], extra: Partial<TreeNode> = {}) =>
+  node(id, kind, parent, cost, { direction: 'Warrior', ...(id !== 'w-1' && { build: id }), ...extra });
+/** A major (or a big node) and the minors that hang off it. */
+const hub = (id: string, kind: 'major' | 'capstone' | 'oath', parent: string, minors: (string | [string, Modifier[]])[] = [], extra: Partial<TreeNode> = {}) => [
+  warrior(id, kind, parent, COST[kind], extra),
+  ...minors.map((m) => (typeof m === 'string' ? warrior(m, 'minor', id) : warrior(m[0], 'minor', id, COST.minor, { modifiers: m[1] }))),
+];
+const defense = (add: number): Modifier => ({ stat: 'defense', add });
+const maxHp = (add: number): Modifier => ({ stat: 'maxHp', add });
 
 /** A Rogue node: its build has its id. */
 const rogue = (id: string, kind: 'minor' | 'major' | 'capstone' | 'oath', parent: string, cost = COST[kind], extra: Partial<TreeNode> = {}) =>
@@ -42,34 +49,43 @@ export const NODES: TreeNode[] = [
   node('t-4', 'minor', 't-1', COST.free, { name: 'Training', modifiers: stats(10, 1) }),
 
   // Warrior. Entry:
-  warrior('w-1', 'minor', 't-4', COST.free, { name: "Wrestler's Build", build: undefined, modifiers: [{ stat: 'maxHp', add: 15 }, { stat: 'critDamage', add: 15 }] }),
-  warrior('w-2', 'minor', 'w-1', COST.minor, { modifiers: [{ stat: 'defense', add: 10 }] }),
-  // Axis 1, Hold the Line: the diamond body, then the counters, which branch.
-  warrior('w-stance', 'major', 'w-1'),
-  warrior('w-iron-skin', 'minor', 'w-stance', COST.minor, { name: 'Iron Skin', build: undefined, modifiers: [{ stat: 'maxHp', add: 20 }, { stat: 'defense', add: 20 }] }),
-  warrior('w-breathe', 'minor', 'w-iron-skin'),
-  warrior('w-immovable', 'capstone', 'w-breathe', COST.capstone, { modifiers: [{ stat: 'damageTaken', add: -15 }] }),
-  warrior('w-thorns', 'minor', 'w-stance'),
-  warrior('w-counter-trip', 'minor', 'w-thorns'),
-  warrior('w-reversal', 'capstone', 'w-counter-trip'),
-  warrior('w-grudge', 'minor', 'w-thorns'),
-  warrior('w-shockwave-body', 'capstone', 'w-grudge', COST.capstone, { modifiers: [{ stat: 'critDamage', add: -30 }] }),
-  // Axis 2, Lift and Slam: the earth slam, which branches, and all on one blow.
-  warrior('w-slam', 'major', 'w-1'),
-  warrior('w-heavy-slam', 'minor', 'w-slam', COST.minor, { modifiers: [{ stat: 'critDamage', add: 25 }] }),
-  warrior('w-aftershock', 'minor', 'w-heavy-slam'),
-  warrior('w-earthquake', 'capstone', 'w-aftershock'),
-  warrior('w-bone-breaker', 'minor', 'w-heavy-slam'),
-  warrior('w-execution-slam', 'capstone', 'w-bone-breaker'),
-  warrior('w-plant-feet', 'minor', 'w-slam'),
-  warrior('w-last-stand', 'minor', 'w-plant-feet'),
-  warrior('w-one-blow', 'capstone', 'w-last-stand'),
-  // Axis 3, Ram and Charge: the collisions, and the charge.
-  warrior('w-ram', 'major', 'w-1'),
-  warrior('w-shatter-rock', 'minor', 'w-ram'),
-  warrior('w-boulder-storm', 'capstone', 'w-shatter-rock'),
-  warrior('w-bulldoze', 'minor', 'w-ram'),
-  warrior('w-bull-charge', 'capstone', 'w-bulldoze'),
+  warrior('w-1', 'minor', 't-4', COST.free, { name: "Wrestler's Build", modifiers: [maxHp(15), { stat: 'critDamage', add: 15 }] }),
+  warrior('w-2', 'minor', 'w-1', COST.minor, { modifiers: [defense(10)] }),
+  ...['w-3', 'w-4', 'w-5', 'w-6'].map((id) => warrior(id, 'minor', 'w-1')),
+  // Axis 1, Hold the Line.
+  ...hub('w-stance', 'major', 'w-1', ['w-practised', 'w-steel-muscle', 'w-low-centre', 'w-glare']),
+  ...hub('w-iron-skin', 'major', 'w-stance', [['w-stone-body', [defense(20)]], 'w-unbroken', 'w-iron-jaw', ['w-heavy-armour', [maxHp(25)]]], { modifiers: [maxHp(20), defense(20)] }),
+  ...hub('w-bulwark', 'major', 'w-iron-skin', ['w-firm-line', 'w-raise-shields', 'w-focused-guard', 'w-unmoving', 'w-hold-gate']),
+  ...hub('w-oath-still', 'oath', 'w-bulwark'),
+  ...hub('w-gatekeeper', 'capstone', 'w-oath-still'),
+  ...hub('w-thorns', 'major', 'w-stance', ['w-sharp-studs', 'w-shock-absorb', 'w-draw-fire', 'w-spiked-wall'], { modifiers: [defense(20)] }),
+  ...hub('w-counter-trip', 'major', 'w-thorns', ['w-gap-kick', 'w-off-balance', 'w-ready-guard', 'w-exploit']),
+  ...hub('w-reversal', 'capstone', 'w-counter-trip'),
+  ...hub('w-grudge', 'major', 'w-thorns', ['w-boiling-blood', 'w-price-pain', 'w-overwhelming', 'w-unyielding']),
+  ...hub('w-oath-reckless', 'oath', 'w-grudge'),
+  ...hub('w-shockwave-body', 'capstone', 'w-oath-reckless'),
+  // Axis 2, Lift and Slam.
+  ...hub('w-slam', 'major', 'w-1', ['w-strong-back', 'w-big-throw', 'w-crushing-impact', 'w-repeat-slam']),
+  ...hub('w-heavy-slam', 'major', 'w-slam', ['w-footlock', 'w-domino', 'w-takedown', 'w-battle-surge']),
+  ...hub('w-aftershock', 'major', 'w-heavy-slam', ['w-spreading', 'w-resonance-tremor', 'w-collapse', 'w-roar']),
+  ...hub('w-earthquake', 'capstone', 'w-aftershock'),
+  ...hub('w-bone-breaker', 'major', 'w-heavy-slam', ['w-armour-crush', 'w-vital-blow', 'w-bloodlust', 'w-crushing-blow']),
+  ...hub('w-execution-slam', 'capstone', 'w-bone-breaker'),
+  ...hub('w-plant-feet', 'major', 'w-slam', ['w-mountain', 'w-gather', 'w-unshaken', 'w-heavy-guard']),
+  ...hub('w-clinch', 'major', 'w-plant-feet', ['w-bear-hug', 'w-tight-grip', 'w-lever', 'w-brace-against']),
+  ...hub('w-oath-open', 'oath', 'w-clinch'),
+  ...hub('w-heavenly', 'capstone', 'w-oath-open'),
+  // Axis 3, Ram and Charge.
+  ...hub('w-ram', 'major', 'w-1', ['w-steel-shoulder', 'w-quick-breath', 'w-reserve', 'w-shockwave']),
+  ...hub('w-shatter-rock', 'major', 'w-ram', ['w-accelerated', 'w-shattered', 'w-bank-off', 'w-impact-stun']),
+  ...hub('w-breaker-lines', 'major', 'w-shatter-rock', ['w-chasing', 'w-disable', 'w-rubble', 'w-breakthrough']),
+  ...hub('w-billiards', 'capstone', 'w-breaker-lines'),
+  ...hub('w-bulldoze', 'major', 'w-ram', ['w-unstoppable-stride', 'w-charge-momentum', 'w-kick-follow', 'w-advance']),
+  ...hub('w-vanguard', 'major', 'w-bulldoze', ['w-impact-armour', 'w-line-pressure', 'w-momentum-guard', 'w-crushing-advance']),
+  ...hub('w-siege', 'capstone', 'w-vanguard'),
+  ...hub('w-frenzied', 'major', 'w-bulldoze', ['w-double-ram', 'w-raging', 'w-bloody-charge', 'w-endless-drive']),
+  ...hub('w-oath-charge', 'oath', 'w-frenzied'),
+  ...hub('w-bull-charge', 'capstone', 'w-oath-charge'),
 
   // Rogue. Entry: Light Feet, the side minors, and the two axes built (Smoke comes in the second rework).
   rogue('r-1', 'minor', 't-4', COST.free, { name: 'Light Feet', modifiers: [{ stat: 'backAttack', add: 15 }, { stat: 'critDamage', add: 15 }] }),
@@ -163,4 +179,12 @@ export const oldCost = (id: string) => OLD_COSTS[id] ?? 4;
 export const REWORKED_COSTS: Record<string, number> = {
   'r-afterimage': 4, 'r-crit-momentum': 4, 'r-chi-strike': 4, 'r-rupture': 4, 'r-dart': 4,
   'r-endless-shadow': 10, 'r-phantom-counter': 10, 'r-blood-storm': 10, 'r-heart-piercer': 10, 'r-shadow-needle': 10,
+};
+
+/** The Warrior nodes that changed or left in its rework (version 8): what they cost. Their points come back. */
+export const WARRIOR_COSTS: Record<string, number> = {
+  'w-iron-skin': 4, 'w-breathe': 4, 'w-thorns': 4, 'w-counter-trip': 4, 'w-grudge': 4, 'w-heavy-slam': 4,
+  'w-aftershock': 4, 'w-bone-breaker': 4, 'w-plant-feet': 4, 'w-last-stand': 4, 'w-shatter-rock': 4, 'w-bulldoze': 4,
+  'w-immovable': 10, 'w-reversal': 10, 'w-shockwave-body': 10, 'w-earthquake': 10, 'w-execution-slam': 10,
+  'w-one-blow': 10, 'w-boulder-storm': 10, 'w-bull-charge': 10,
 };

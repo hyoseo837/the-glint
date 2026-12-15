@@ -5,7 +5,7 @@ import { ACT_1 } from './content/acts.ts';
 import { DEPTHS, depthActs, depthRules } from './content/depths.ts';
 import { BUILDS, type Build, FIGHTS, type Fight, HERO_ID, HERO_STATS, AUGMENT_BUILDS, ATTACK_TEXT, MASTERY_BUILDS, PUNCH_BUILD, RETIRED_BUILDS, SLOTS, applyBuild, attackLines, brought, createBrawl, isActive, masteredId, masteredSkills, placeCard, titleCase, trackerId } from './content/brawl.ts';
 import { GROWTH } from './content/growth.ts';
-import { NODES, REWORKED_COSTS, TREE, TUTORIAL_POINTS, oldCost } from './content/tree.ts';
+import { NODES, REWORKED_COSTS, WARRIOR_COSTS, TREE, TUTORIAL_POINTS, oldCost } from './content/tree.ts';
 import { HOME, LAYOUT, type Spot, TITLES } from './content/treeLayout.ts';
 import { stressTree } from './content/treeStress.ts';
 import { type ActionDef, endSwift, isReady, isSwift, chargesLeft, type Battle, type Obstacle, type Team, type TickEvent, type Unit, battleResult, cooldownLeft, endTick, lineTargets, teamSteps } from './logic/battle.ts';
@@ -44,11 +44,11 @@ const SHAKE_MS = 200;
 const BOOM_FIRST_MS = 90;
 const SAVE_KEY = 'glint';
 const SEEN_KEY = 'glint-brawl-seen';
-/** A run save from another version is dropped: 15 replaced the tree and its skills (D-180). */
-const SAVE_VERSION = 16;
+/** A run save from another version is dropped: 17 reworked the Warrior. */
+const SAVE_VERSION = 17;
 /** The characters: each one a tree and its points, apart from the run save. */
 const CHARACTERS_KEY = 'glint-characters';
-const CHARACTERS_VERSION = 7;
+const CHARACTERS_VERSION = 8;
 /** What version 1's picks cost (the trunk of D-096), to pay them back. */
 const V1_COST = (id: string) => (['bow', 'pierce', 'reaper'].includes(id) ? 5 : 2);
 /** Test tools (20 points to start, a reset, the thousand-node tree) when the address has ?dev. */
@@ -219,8 +219,12 @@ function load(): void {
     if (saved?.v >= 1 && saved.v <= 4) for (const c of saved.list as Character[]) Object.assign(c, { cleared: 0, depth: 1 });
     // The placeholder tree is gone (D-180): everything spent on it comes back.
     if (saved?.v >= 1 && saved.v <= 5) for (const c of saved.list as Character[]) refundAll(c, saved.v === 1 ? () => 0 : oldCost);
-    // The Rogue rework: points back for the nodes that changed or left, and whatever no longer connects.
-    if (saved?.v >= 1 && saved.v <= 6) for (const c of saved.list as Character[]) refundGone(TREE, c, Object.keys(REWORKED_COSTS), (id) => REWORKED_COSTS[id]!);
+    // The Rogue (version 7) and Warrior (version 8) reworks: points back for the nodes that changed or left, and
+    // whatever no longer connects.
+    if (saved?.v >= 1 && saved.v <= 7) {
+      const costs = { ...(saved.v <= 6 && REWORKED_COSTS), ...WARRIOR_COSTS };
+      for (const c of saved.list as Character[]) refundGone(TREE, c, Object.keys(costs), (id) => costs[id] ?? oldCost(id));
+    }
     if (saved?.v >= 1 && saved.v <= CHARACTERS_VERSION) characters = { ...saved, v: CHARACTERS_VERSION };
   } catch {
     // unreadable: a fresh character
@@ -670,10 +674,9 @@ function renderFight(): void {
     b.setAttribute('aria-pressed', String(a.id === armed));
     if (free && a.extra) b.hidden = !mine;
     const down = cooldownLeft(battle, hero, a);
-    const planted = a.planted && (hero.stepped ?? -2) >= battle.tick - 1;
     // What Throw Loot would throw next.
     const held = a.effect?.type === 'line' && a.effect.loot ? (hero.loot ?? []).map((l) => titleCase(l.nature)).join(', ') : '';
-    const notes = [held, isSwift(a) && 'Swift', a.cost && `${a.cost} Momentum`, a.mana && `${a.mana} Mana`, pp(a), !isReady(battle, hero, a) && (planted ? 'you Stepped' : down && !a.charges ? `ready in ${down}` : '')];
+    const notes = [held, isSwift(a) && 'Swift', a.cost && `${a.cost} Momentum`, a.mana && `${a.mana} Mana`, pp(a), !isReady(battle, hero, a) && down && !a.charges && `ready in ${down}`];
     b.innerHTML = `<kbd>${b.dataset.key}</kbd><span>${actionName(a.id)}</span>${notes.filter(Boolean).map((n) => `<small>${n}</small>`).join('')}`;
   }
 

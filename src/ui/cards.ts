@@ -15,11 +15,13 @@ export interface Card {
 export const BUTTON_CARDS: Record<string, Card> = {
   kick: { title: 'Kick', lines: ['Push one enemy next to you back 2 tiles, for 10.', 'Into a rock or the edge: 20 more, and dazed. Into another enemy: both take 20. Into a keg: boom!', 'Kick a keg: it slides 2 tiles and explodes where it hits something.'] },
   'grip stance': { title: 'Grip Stance', lines: ['Swift. Until the turn ends: take less damage, gain a little Block, and nothing pushes you.', 'Ready every third turn.'] },
+  'heavenly throw': { title: 'Heavenly Throw', lines: ['Spend 2 Momentum: tap where to throw an enemy next to you, straight away from you, over others.', 'Onto a unit: both take 40 and are Dazed. Against a wall or rock: 40 and Dazed.', 'Ready every third turn.'] },
   'end-turn': { title: 'End Turn', lines: ['Do nothing this turn: the enemies still act.'] },
 };
 
 /** An enemy's or a keg's card; `foes`: the depth rules of the room, so an enemy's card names the ones that touch it. */
 export function cardFor(thing: Unit | Obstacle, foes: FoeRule[] = []): Card {
+  if (!('id' in thing) && thing.breakable) return { title: 'Cracked rock', lines: ['A rock that breaks when you push an enemy into it.'] };
   if (!('id' in thing)) return { title: 'Keg', lines: ['Anything that hits it sets it off, arrows and enemies too: 30 to everyone around it, you included. Rocks are the cover.', 'Kick it to slide it 2 tiles: it explodes where it hits something, or stops if nothing is in the way.'] };
   const ticks = ticksToStrike(thing);
   const has = (id: string) => thing.statuses.some((s) => s.id === id);
@@ -35,7 +37,10 @@ export function cardFor(thing: Unit | Obstacle, foes: FoeRule[] = []): Card {
       ...(thing.skills.some((a) => a.combo) ? [`Next in its combo: ${thing.skills.find((a) => a.combo?.[0] === (thing.combo ?? 0))?.id ?? ''}. The gold dot.`] : []),
       ...(rage ? [kind === 'glutton' ? `Grown: its bite deals ${rage / 10} more now, and it keeps growing.` : `Grown: hits ${rage}% harder now.`] : []),
       ...(has('dazed') ? ["Dazed: can't act."] : []),
-      ...(has('tripped') ? ['Tripped: your next crit on it deals 50% more Crit Damage.'] : []),
+      ...(has('floored') ? ['Floored: your next melee hit on it makes it Vulnerable, with 50% more Crit Damage.'] : []),
+      ...(has('rooted') ? ["Rooted: it can't Step. Pushes still move it."] : []),
+      ...(has('pushed') ? ['Recently pushed: until your next turn ends.'] : []),
+      ...(has('weakened') ? [`Weakened: its next attack deals ${thing.statuses.find((s) => s.id === 'weakened')!.potency}% less.`] : []),
       ...(has('steadied') ? ["Steady: just got over Dazed, so it can't be Dazed this turn (only made Vulnerable). White chevrons."] : []),
       ...(has('brittle') ? ['Brittle: it gains half Block.'] : []),
       ...(has('bleed') ? [`Bleed ${thing.statuses.find((s) => s.id === 'bleed')!.potency}: it takes damage for each at the end of the enemy turn. The red drop.`] : []),

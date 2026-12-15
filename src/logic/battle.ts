@@ -15,7 +15,12 @@ import {
 import { bleed, chill, setOffBleed, stacksOf } from './bleed.ts';
 import { behind, decoyGone, decoyOf, decoyStrike, spawnDecoy, swapDecoy } from './decoy.ts';
 import { evade, refillEvasion, slip } from './evasion.ts';
+import { armBulwark, guarded, planted, storeGrudge } from './guard.ts';
 import { type Loot, steal } from './loot.ts';
+import { might } from './might.ts';
+import { breakRock, push, shoveOne } from './push.ts';
+import { throwFoe } from './throw.ts';
+import { zoneStops } from './zone.ts';
 import { MAX_MOMENTUM, type StrikeKind, type Struck, type Trigger, explodeAt, fire, setOffMarks, strike, takeMark } from './triggers.ts';
 
 export type Team = 'player' | 'enemy';
@@ -103,7 +108,11 @@ export type Effect =
       knockback?: number;
       collide?: number;
       wallStatuses?: StatusApplication[];
+      /** The wall statuses go on even when a unit stops it (Lift Slam). */
+      dazeUnits?: boolean;
     }
+  /** Heavenly Throw: an adjacent enemy, up to `range` tiles on; `powerPercent` is its collision damage. */
+  | { type: 'throw'; range: number; powerPercent: number }
   /**
    * Gives Block (D-157): `powerPercent` of the user's Power to each of its own team standing on the pattern's tiles (offsets
    * from the user, rotated to the action's direction; [0,0] is the user itself). Tile-locked, like a hit's.
@@ -148,6 +157,7 @@ export type Effect =
       bleedBonus?: number;
       /** Each further unit this hit reaches takes this % more. */
       ramp?: number;
+      dazeUnits?: boolean;
       /** Instead of the current action's nature and tags. */
       nature?: Nature;
       tags?: AttackTag[];
@@ -157,7 +167,14 @@ export type Effect =
 export type Nature = 'sharp' | 'blunt' | 'internal';
 const isNature = (t: AttackTag): t is Nature => t === 'sharp' || t === 'blunt' || t === 'internal';
 /** Rules of the hero's that change how hits are worked out, by amount. Builds add them up. */
-export type PerkId = 'sawFlat' | 'sawCrit' | 'vitalPoint' | 'pressurePoint' | 'burstEvery' | 'burstPenalty' | 'singleHitPenalty' | 'noDefense' | 'blockGain' | 'knockbackResist' | 'grit' | 'echoRadius' | 'plantFeet' | 'monster' | 'boneBreaker' | 'guillotine' | 'rangedTaken' | 'chargeExposes'
+export type PerkId = 'burstEvery' | 'burstPenalty' | 'sawFlat' | 'sawCrit' | 'vitalPoint' | 'pressurePoint' | 'singleHitPenalty' | 'noDefense'
+  // Warrior (content/warrior.ts)
+  | 'blockGain' | 'knockbackResist' | 'echoRadius' | 'plantFeet' | 'boneBreaker' | 'guillotine' | 'rangedTaken' | 'chargeExposes'
+  | 'golden' | 'ironSkin' | 'defenseUp' | 'stoneBody' | 'ironJaw' | 'bulwark' | 'bulwarkDef' | 'firmLine' | 'focused' | 'gate' | 'zone' | 'thornsPlus' | 'offBalance' | 'exploit' | 'grudge' | 'boiling' | 'overwhelm' | 'echoHeal'
+  | 'collidePct' | 'hurlDown' | 'hurlCrit' | 'hurlSplash' | 'footlock' | 'domino' | 'tremorPlus' | 'tremorChill' | 'tremorGain' | 'collapse' | 'roar' | 'boneDefense' | 'armourCrush' | 'vitalBlow' | 'crushingBlow'
+  | 'anchor' | 'plantExpose' | 'mountain' | 'gather' | 'unshaken' | 'clinch' | 'clinchShred' | 'bearHug' | 'tight' | 'lever' | 'wideOpen' | 'winded' | 'throwRefund'
+  | 'shockwave' | 'accel' | 'shrapnelPlus' | 'shrapnelShred' | 'shrapnelStun' | 'bankOff' | 'linebreak' | 'chasing' | 'disable' | 'rubble' | 'breakthrough' | 'billiards' | 'chainExpose'
+  | 'chargeMomentum' | 'kickFollow' | 'advance' | 'vanguard' | 'vanguardExpose' | 'linePressure' | 'crushAdvance' | 'siege' | 'openStep' | 'frenzy' | 'doubleRam' | 'raging'
   // Rogue (content/rogue.ts)
   | 'taken' | 'drain' | 'weakness' | 'backCrit' | 'gold' | 'overbleed' | 'bleedPierce' | 'bloodTrail' | 'clot' | 'release' | 'sublimation' | 'resonance' | 'doOrDie' | 'lowInternal' | 'meridian' | 'backflow' | 'chainWound' | 'stiffen' | 'sprint' | 'sprintDaze' | 'thrust' | 'deadlyExit' | 'quickStep' | 'rock' | 'lootMax' | 'fence' | 'heavyLoot' | 'thief' | 'evadeMax' | 'evadeAt' | 'doubleImage' | 'decoyBurst' | 'decoyBack';
 export type Perks = Partial<Record<PerkId, number>>;
@@ -182,10 +199,8 @@ export interface ActionDef {
   /** Stored uses: each use takes one, and one comes back every `recharge` turns. These, not PP or a cooldown, limit it. */
   charges?: number;
   recharge?: number;
-  /** Only if you didn't Step last turn. */
-  planted?: boolean;
-  /** The turn after: no Swift skills, and half Defense. */
-  winded?: boolean;
+  /** Cooldown Reduction never takes its cooldown below this. */
+  minCooldown?: number;
   /** Momentum spent when it fires. */
   cost?: number;
   /** Mana spent when it fires (D-116). */
@@ -232,6 +247,8 @@ export interface Unit {
   refills?: Record<string, number>;
   /** The enemy Relentless Stride is after: the next Step toward it is Swift, or the next melee hit is bigger. */
   stride?: string;
+  /** Grudge: damage taken and Blocked, waiting for the next melee hit. */
+  grudge?: number;
   /** The turn (tick) of its last Step. */
   stepped?: number;
   /** Uses of each action this turn (PP). Missing = none. */
@@ -316,6 +333,8 @@ export interface Obstacle {
   blocksProjectiles: boolean;
   /** It explodes for this % of the Power of whoever set it off, within 1 tile: when hit, when something is knocked into it, when an explosion reaches it, or when an enemy stands on it. */
   blastPercent?: number;
+  /** A cracked rock: a collision of the hero's breaks it. */
+  breakable?: boolean;
   /** Its explosion hurts everyone in it, the hero too (a keg). Without it, only the foes of whoever set it off (a mine). */
   hurtsAll?: boolean;
 }
@@ -492,12 +511,12 @@ export function lineTargets(battle: Battle, unit: Unit, effect: Extract<Effect, 
   for (let n = 0; n < effect.range + run; n++) {
     h = hexAdd(h, HEX_DIRECTIONS[dir]!);
     const block = obstacleAt(battle, h);
-    if (!inArena(battle, h) || (block?.blocksMovement && !block.blastPercent)) break;
+    if (!inArena(battle, h) || (block?.blocksMovement && !block.blastPercent && !(run && block.breakable && unit.perks?.siege))) break;
     const foe = unitAt(battle, h);
     if (block?.blocksMovement || (foe && foe.team !== unit.team)) {
       out.push(h);
       if (!effect.pierce) break;
-    } else if (run && !isFree(battle, h)) break;
+    } else if (run && !canEnter(battle, unit, h)) break;
   }
   return out;
 }
@@ -509,7 +528,7 @@ export function cooldownLeft(battle: Battle, unit: Unit, action: ActionDef): num
 
 /** Puts the action on cooldown, counted in tick ends after the current tick. */
 function startCooldown(battle: Battle, unit: Unit, action: ActionDef): void {
-  if (action.cooldown) unit.cooldowns[action.id] = battle.tick + 1 + reduceByPercent(action.cooldown, unit.stats.cooldownReduction);
+  if (action.cooldown) unit.cooldowns[action.id] = battle.tick + 1 + Math.max(action.minCooldown ?? 0, reduceByPercent(action.cooldown, unit.stats.cooldownReduction));
 }
 
 /** A Swift action doesn't end the turn: the player acts again before time moves on. */
@@ -542,7 +561,6 @@ function refill(battle: Battle, unit: Unit): void {
 /** PP left this turn, and off cooldown: one that starts this turn doesn't stop the uses left in it. */
 export function isReady(battle: Battle, unit: Unit, action: ActionDef): boolean {
   const used = unit.used?.[action.id] ?? 0;
-  if (action.planted && (unit.stepped ?? -2) >= battle.tick - 1) return false;
   if (isSwift(action) && unit.tally?.winded === battle.tick) return false;
   if (action.charges) return chargesLeft(unit, action) > 0;
   const free = isSwift(action) ? (unit.turn?.freeUse ?? 0) : 0;
@@ -557,8 +575,11 @@ export function bump(unit: Unit, bag: 'turn' | 'tally', key: string, by = 1): nu
 
 /** True if a step from the unit's tile in `dir` is allowed right now. */
 export function canStep(battle: Battle, unit: Unit, dir: Direction): boolean {
-  return !hasRule(unit.statuses, 'preventsMoving') && isFree(battle, hexAdd(unit.pos, HEX_DIRECTIONS[dir]!));
+  return !hasRule(unit.statuses, 'preventsMoving') && canEnter(battle, unit, hexAdd(unit.pos, HEX_DIRECTIONS[dir]!));
 }
+
+/** A free tile, or for Siege Juggernaut a cracked rock it can break through. */
+export const canEnter = (battle: Battle, unit: Unit, h: Hex) => isFree(battle, h) || (!!unit.perks?.siege && !!obstacleAt(battle, h)?.breakable);
 
 /**
  * The action begins in the current tick, facing `dir` (default: current facing).
@@ -618,6 +639,16 @@ export interface HitResult {
   side?: boolean;
   /** The unit was at half HP or less when hit. */
   low?: boolean;
+  /** Before the hit, it was Dazed, or recently pushed. */
+  dazed?: boolean;
+  pushed?: boolean;
+  /** Grudge went into it; Bone Breaker did. */
+  grudge?: boolean;
+  broke?: boolean;
+  /** A guard of the victim's own took some of it. */
+  stopped?: boolean;
+  /** A Vanguard Breach. */
+  breach?: boolean;
 }
 
 /** One step of a tick, in order. Views play these one by one (later: animations). */
@@ -706,15 +737,12 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
   let pct = (dealtPercent(attacker.statuses) * (back ? 100 + attacker.stats.backAttack : 100)) / 100;
   const up = (more: number) => (pct = (pct * (100 + more)) / 100);
   if (!melee) up(victim.perks?.rangedTaken ?? 0);
-  if (melee && attacker.stride) {
-    up(30);
-    delete attacker.stride;
-  }
-  if (melee) {
-    // Plant Feet: holding your ground. Monster Strength: the more HP lost, the harder.
-    if ((attacker.stepped ?? -2) < battle.tick - 1) up(perk('plantFeet'));
-    if (perk('monster')) up(perk('monster') * Math.floor(((attacker.stats.maxHp - attacker.hp) * 10) / attacker.stats.maxHp));
-  }
+  const skill = attacker.current?.action.id ?? '';
+  const dazed = victim.statuses.some((s) => s.id === 'dazed');
+  const pushedBefore = victim.statuses.some((s) => s.id === 'pushed');
+  const war = might(battle, attacker, victim, skill, melee, out);
+  for (const more of war.more) up(more);
+  if (perk('crushingBlow') && skill === 'lift slam' && isVulnerable(victim)) breakShield(victim);
   if (isVulnerable(victim)) up(perk('weakness'));
   up(perk('fence') * (attacker.loot?.length ?? 0));
   if (melee || tags.includes('projectile')) up(perk('thrust') * (attacker.turn?.moved ?? 0));
@@ -747,27 +775,24 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
   const sawn = attacker.turn?.[`hit:${victim.id}`] ?? 0;
   const tripped = victim.statuses.some((s) => s.id === 'tripped');
   const release = attacker.momentum >= MAX_MOMENTUM ? perk('release') : 0;
-  const critUp = sawn * perk('sawCrit') + (tripped ? 50 : 0) + (breaks ? perk('boneBreaker') : 0) + (back ? perk('backCrit') : 0) + release;
+  const critUp = sawn * perk('sawCrit') + war.critDamage + perk('hurlCrit') + (breaks ? perk('boneBreaker') : 0) + (back ? perk('backCrit') : 0) + release;
   const by = critUp ? { ...attacker.stats, critDamage: attacker.stats.critDamage + critUp } : attacker.stats;
-  const winded = victim.tally?.winded === battle.tick;
-  let defense = winded ? Math.floor(victim.stats.defense / 2) : victim.stats.defense;
+  let defense = Math.max(0, victim.stats.defense - war.ignore);
   if (stacksOf(victim) >= 3) defense = Math.max(0, defense - perk('bleedPierce'));
   if (pierce || breaks || axe || effect.noDefense) defense = 0;
   const on = { ...victim.stats, defense };
-  // Grit: what was blocked last goes into the next melee hit.
-  const grit = perk('grit') && melee ? (attacker.tally?.grit ?? 0) : 0;
-  if (grit) delete attacker.tally!.grit;
   const gold = perk('gold') * Math.min(12, Math.floor((attacker.gold ?? 0) / 50));
-  const damageOf = (crit: boolean) => hitDamage(effect.powerPercent, by, on, crit, pct, sawn * perk('sawFlat') + grit + gold);
+  const damageOf = (crit: boolean) => hitDamage(effect.powerPercent, by, on, crit, pct, sawn * perk('sawFlat') + war.flat + gold);
   // Only the hero crits. A crit that would be fully soaked isn't one, so Block can't be farmed for Momentum.
   const crit = by.critDamage > 100 && isVulnerable(victim) && !victim.shield && damageOf(true) > (pierce || axe ? 0 : (victim.block ?? 0));
   if (crit && !effect.keepsVulnerable) victim.statuses = victim.statuses.filter((s) => !STATUS_RULES[s.id].critsAgainst); // used up
-  if (crit && tripped) victim.statuses = victim.statuses.filter((s) => s.id !== 'tripped');
-  const full = damageOf(crit);
-  const base = { unitId: victim.id, pos: { ...victim.pos }, raw: full, crit, back, ...(side && { side }), ...(low && { low }), ...(nature && { nature }), interrupted: false, statuses: [] as StatusId[], knockedTo: null };
+  const { full, stopped } = guarded(victim, attacker, damageOf(crit));
+  const base = { unitId: victim.id, pos: { ...victim.pos }, raw: damageOf(crit), crit, back, ...(dazed && { dazed }), ...(pushedBefore && { pushed: true }), ...(war.grudge && { grudge: true }), ...(breaks && { broke: true }), ...(stopped && { stopped }), ...(war.breach && { breach: true }), ...(side && { side }), ...(low && { low }), ...(nature && { nature }), interrupted: false, statuses: [] as StatusId[], knockedTo: null };
   // A big enough hit on a unit with an Evasion Charge does nothing at all.
   if (evade(battle, victim, full)) return { ...base, damage: 0, crit: false, killed: false, blocked: true, evaded: true };
-  const guarded = victim.block ?? 0;
+  const blocking = victim.block ?? 0;
+  // Armour Crush: Bone Breaker takes the Block off twice as fast.
+  if (breaks && perk('armourCrush') && victim.block) victim.block = Math.max(0, victim.block - Math.min(victim.block, full));
   let { damage, ...soaked } = absorb(victim, full, pierce || axe);
   const executed = axe && crit && victim.hp > 0 && victim.hp * 100 <= victim.stats.maxHp * (perk('guillotine') / (victim.boss ? 2 : 1));
   if (executed) {
@@ -796,43 +821,29 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
   const internal = landed && nature === 'internal';
   if (internal && perk('pressurePoint')) result.statuses.push(...afflict(battle, victim, [{ id: 'brittle', ticks: 2 }, ...(perk('meridian') ? [{ id: 'sealed' as const, ticks: 2 }] : [])]));
   // Chain Wound: Internal damage that breaks its Block. Stiffen: the second Internal hit this turn.
-  if (internal && perk('chainWound') && guarded && !victim.block) result.statuses.push(...afflict(battle, victim, [VULNERABLE]));
+  if (internal && perk('chainWound') && blocking && !victim.block) result.statuses.push(...afflict(battle, victim, [VULNERABLE]));
   if (internal && perk('stiffen') && bump(attacker, 'turn', `int:${victim.id}`) === 2) chill(battle, victim);
   const bursts = internal && !!perk('burstEvery') && bump(victim, 'tally', 'internal') % perk('burstEvery') === 0;
-  const reach = victim.turn?.stance ? 0 : Math.max(0, (effect.knockback ?? 0) + (sprinting ? 1 : 0) - (victim.perks?.knockbackResist ?? 0));
+  const rooted = victim.statuses.some((s) => s.id === 'rooted');
+  const held = planted(battle, attacker);
+  const kickRun = skill === 'kick' && (attacker.turn?.straight ?? 0) >= 2 ? perk('crushAdvance') : 0;
+  // Nothing pushes Grip Stance, or Plant Feet holding its ground.
+  const anchored = !!victim.turn?.stance || (!!victim.perks?.anchor && planted(battle, victim));
+  const more = effect.knockback ? kickRun + (held ? perk('unshaken') : 0) + (rooted ? perk('lever') : 0) : 0;
+  const reach = anchored ? 0 : Math.max(0, (effect.knockback ?? 0) + more + (sprinting ? 1 : 0) - (victim.perks?.knockbackResist ?? 0));
+  // Clinch: the melee hit holds it where the push leaves it.
+  if (melee && perk('clinch') && attacker.team === 'player') {
+    result.statuses.push(...afflict(battle, victim, [{ id: 'rooted', ticks: perk('tight') && !victim.boss ? 2 : 1 }]));
+    fire(battle, attacker, 'clinch', { pos: victim.pos, other: victim }, out);
+  }
   if (sprinting) delete attacker.turn![`sprint:${victim.id}`];
   if (reach && victim.combo) victim.combo = 0; // pushed: its combo starts over (D-119)
-  let pushed = 0;
-  while (pushed < reach) {
-    // A radial hit (the upgraded flail) pushes away from the attacker; any other, along its own direction.
-    const next = hexAdd(victim.pos, HEX_DIRECTIONS[from]!);
-    if (!isFree(battle, next)) {
-      const other = unitAt(battle, next);
-      const slammed = other?.team === victim.team ? [victim, other] : [victim];
-      // The hero is never dazed by a push: losing a whole turn feels unfair (D-154).
-      const onWall = (effect.wallStatuses ?? []).filter((a) => victim.team !== 'player' || a.id !== 'dazed');
-      // Sprint's mastery: its push Dazes on anything it runs into.
-      const sprintDaze = sprinting && !!perk('sprintDaze');
-      const wall = sprintDaze ? afflict(battle, victim, [{ id: 'dazed', ticks: 1 }]) : !other && onWall.length ? afflict(battle, victim, onWall) : [];
-      const at = out.length;
-      if (effect.collide) strike(battle, attacker, 'slam', slammed, (v) => hitDamage(effect.collide!, attacker.stats, v.stats, false), [], out);
-      fire(battle, attacker, 'slam', { skill: attacker.current?.action.id, pos: victim.pos, other: victim, hit: { wall: wall.includes('dazed') } }, out);
-      // Statuses from hitting something belong to the impact, so they show after the slide.
-      const slam = out[at];
-      if (slam?.type === 'strike') slam.statuses = wall;
-      else result.statuses.push(...wall);
-      explodeAt(battle, attacker, next, out);
-      break;
-    }
-    victim.pos = next;
-    pushed++;
-    if (explodeAt(battle, attacker, next, out)) break;
-  }
+  const before = victim.pos;
+  // A radial hit (the upgraded flail) pushes away from the attacker; any other, along its own direction.
+  result.statuses.push(...push(battle, attacker, victim, from, reach, { collide: effect.collide, wallStatuses: effect.wallStatuses, dazeUnits: effect.dazeUnits, skill: attacker.current?.action.id, daze: sprinting && !!perk('sprintDaze') }, out));
   if (effect.turncoat && victim.hp > 0) victim.turned = { tick: battle.tick, by: attacker.id };
-  if (pushed > 0) {
+  if (!hexEquals(before, victim.pos)) {
     result.knockedTo = { ...victim.pos };
-    // Its attack moves with it, so it lands where the unit is seen swinging.
-    if (victim.current) victim.current.tiles = hitTiles(battle, victim.pos, victim.current.action, victim.current.dir);
     guardReact(battle, victim, result.pos, out);
   }
   // Last, so a unit that dies of it has already been pushed.
@@ -882,21 +893,28 @@ export function counter(battle: Battle, unit: Unit, foe: Unit, powerPercent: num
 }
 
 /** A unit moved one tile by an effect, not by itself: no damage, and nothing happens if it can't. */
-export function nudge(battle: Battle, unit: Unit, dir: Direction, out: TickEvent[]): void {
+export function nudge(battle: Battle, unit: Unit, dir: Direction, out: TickEvent[]): boolean {
   const to = hexAdd(unit.pos, HEX_DIRECTIONS[dir]!);
-  if (!isFree(battle, to)) return;
+  if (!isFree(battle, to)) return false;
   const from = { ...unit.pos };
   unit.pos = to;
   if (unit.combo) unit.combo = 0;
   if (unit.current) unit.current.tiles = hitTiles(battle, unit.pos, unit.current.action, unit.current.dir);
   out.push({ type: 'move', unitId: unit.id, actionId: 'push', from, to: { ...to }, moved: true });
   guardReact(battle, unit, from, out);
+  return true;
 }
 
 /** What being hit sets off on the unit hit (still standing): a melee hit its Block or a shield stopped, then being hurt. */
 function hurt(battle: Battle, victim: Unit, by: Unit, result: HitResult, melee: boolean, out: TickEvent[]): void {
-  const at = { pos: result.pos, other: by, raw: result.raw, hit: { melee, stance: !!victim.turn?.stance } };
-  if (melee && (result.blocked || result.absorbed)) fire(battle, victim, 'blocked', at, out);
+  // Block, or a shield, that stopped all of it.
+  const whole = !!result.blocked || (!result.damage && !!result.absorbed);
+  const at = { pos: result.pos, other: by, raw: result.raw, hit: { melee, stance: !!victim.turn?.stance, whole } };
+  if (by.team !== victim.team) {
+    storeGrudge(victim, result.damage + (result.absorbed ?? 0));
+    (victim.tally ??= {}).struckAt = battle.tick;
+  }
+  if (melee && (result.blocked || result.absorbed || result.stopped)) fire(battle, victim, 'blocked', at, out);
   fire(battle, victim, 'hurt', at, out);
 }
 
@@ -961,15 +979,15 @@ function lineAttack(battle: Battle, unit: Unit, effect: Extract<Effect, { type: 
   if (main && effect.finisher && main.hp * 100 <= main.stats.maxHp * effect.finisher) expose();
   if (main && effect.vital && isBackAttack(main, dir)) expose();
   const exposed = !!main && isVulnerable(main);
-  const { knockback, collide, wallStatuses } = effect;
-  const swing = (more: Partial<HitEffect>) => out.push(...resolveHit(battle, unit, { type: 'hit', powerPercent: effect.powerPercent, pattern: [], of: hits, ...(knockback && { knockback, collide, wallStatuses }), ...(effect.bleedBonus && { bleedBonus: effect.bleedBonus }), ...thrown, ...more }, targets));
+  const { knockback, collide, wallStatuses, dazeUnits } = effect;
+  const swing = (more: Partial<HitEffect>) => out.push(...resolveHit(battle, unit, { type: 'hit', powerPercent: effect.powerPercent, pattern: [], of: hits, ...(knockback && { knockback, collide, wallStatuses, dazeUnits }), ...(effect.bleedBonus && { bleedBonus: effect.bleedBonus }), ...thrown, ...more }, targets));
   const landed = () => out.reduce((n, e) => n + (e.type === 'hit' ? e.hits.filter((h) => !h.blocked).length : 0), 0);
   for (let i = 0; i < hits && (i === 0 || alive()); i++) {
     if (effect.gap && i === hits - 1) expose();
     swing({ first: i === 0, last: i === hits - 1, keepsVulnerable: !!effect.storm && i === hits - 1 });
   }
-  // A Ram made Swift by Bull Charge ends the turn after all if it hits nobody.
-  if (effect.runUp !== undefined && isSwift(unit.current!.action) && !out.some((e) => e.type === 'hit' && e.hits.some((h) => !h.blocked))) (unit.turn ??= {}).miss = 1;
+  // A Ram made Swift (Bull Charge, Frenzied Charge) ends the turn after all if it hits nobody.
+  if (unit.current!.action.id === 'shoulder ram' && isSwift(unit.current!.action) && !out.some((e) => e.type === 'hit' && e.hits.some((h) => !h.blocked))) (unit.turn ??= {}).miss = 1;
   if (effect.storm) {
     // Counted before the extra hits, which don't count themselves.
     const before = unit.turn?.hits ?? 0;
@@ -1126,7 +1144,6 @@ export function absorb(unit: Unit, full: number, pastBlock = false): { damage: n
   const damage = Math.min(unit.hp, full - cut - absorbed);
   unit.hp -= damage;
   if (damage) bump(unit, 'turn', 'lost', damage);
-  if (unit.perks?.grit && cut + absorbed) (unit.tally ??= {}).grit = bump(unit, 'turn', 'reduced', cut + absorbed);
   return { damage, ...(absorbed ? { absorbed } : {}) };
 }
 
@@ -1177,7 +1194,12 @@ export function resolveHit(battle: Battle, unit: Unit, effect: HitEffect, tiles:
   const healed = battle.units.includes(unit) ? Math.min(unit.stats.maxHp - unit.hp, healing((dealt * unit.stats.lifesteal) / 100, unit.stats)) : 0;
   unit.hp += healed;
   for (const [i, h] of hits.entries()) {
-    const at = { skill, pos: h.pos, other: victims[i], hit: { back: h.back, side: h.side, low: h.low, sharp: h.nature === 'sharp', melee, first: effect.first ?? true, last: effect.last ?? true } };
+    const at = { skill, pos: h.pos, other: victims[i], hit: { back: h.back, side: h.side, low: h.low, sharp: h.nature === 'sharp', melee, first: effect.first ?? true, last: effect.last ?? true, dazed: h.dazed, pushed: h.pushed, grudge: h.grudge, broke: h.broke } };
+    if (unit.team === 'player' && !h.blocked && skill === 'shoulder ram') Object.assign((unit.turn ??= {}), { ramHit: 1, [`rammed:${h.unitId}`]: 1 });
+    if (unit.team === 'player' && !h.blocked && skill === 'lift slam') {
+      (unit.turn ??= {}).slamHit = 1;
+      if (unit.turn[`rammed:${h.unitId}`]) fire(battle, unit, 'combo', at, after);
+    }
     if (!h.evaded) fire(battle, unit, 'hit', at, after);
     if (h.crit) fire(battle, unit, 'crit', at, after);
     if (h.killed) fire(battle, unit, 'kill', at, after);
@@ -1185,6 +1207,13 @@ export function resolveHit(battle: Battle, unit: Unit, effect: HitEffect, tiles:
     if (victim) struck(battle, unit, victim, h, melee, after);
   }
   setOffMarks(battle, unit, lit, after);
+  if (hits.some((h) => h.breach)) {
+    // Vanguard Breach: everyone else next to the hero is pushed off.
+    for (const u of battle.units.filter((u) => u.team !== unit.team && !hits.some((h) => h.unitId === u.id) && hexDistance(u.pos, unit.pos) === 1)) {
+      if (shoveOne(battle, unit, u, hexToward(unit.pos, u.pos), after) && unit.perks?.linePressure) afflict(battle, u, [{ id: 'chilled', ticks: 1 }]);
+    }
+    fire(battle, unit, 'vanguard', { skill, pos: unit.pos }, after);
+  }
   return [{ type: 'hit', unitId: unit.id, actionId: skill, tiles: tiles.map((t) => ({ ...t })), hits, healed }, ...after];
 }
 
@@ -1210,7 +1239,19 @@ function resolveEffect(battle: Battle, unit: Unit): TickEvent[] {
   fire(battle, unit, 'use', { skill: run.action.id, pos: unit.pos }, out);
   // Ending the turn having done nothing: Swift uses this turn are doing something.
   if (!effect && Object.keys(unit.used).length === 1) fire(battle, unit, 'pass', { pos: unit.pos }, out);
+  // Siege Juggernaut: a cracked rock in its way breaks and powers the next attack.
+  const crash = (tile: Hex) => {
+    const rock = unit.perks?.siege ? obstacleAt(battle, tile) : undefined;
+    if (!rock?.breakable) return;
+    breakRock(battle, unit, rock, out);
+    bump(unit, 'tally', 'boost', 40);
+    if (!unit.turn?.sieged) unit.momentum = Math.min(MAX_MOMENTUM, unit.momentum + bump(unit, 'turn', 'sieged'));
+  };
   const go = (to: Hex) => {
+    const stepping = run.action.effect?.type === 'move';
+    // Gatekeeper: an enemy can't Step away from the hero.
+    if (stepping && unit.team === 'enemy' && zoneStops(battle, unit, out)) return;
+    crash(to);
     const move = moveTo(battle, unit, to);
     out.push(move);
     if (move.type !== 'move' || !move.moved) return;
@@ -1221,19 +1262,34 @@ function resolveEffect(battle: Battle, unit: Unit): TickEvent[] {
     const foe = unit.team === 'enemy' && battle.units.find((u) => u.team === 'player' && !u.decoy);
     if (foe) explodeAt(battle, foe, unit.pos, out);
   };
-  if (run.action.winded) (unit.tally ??= {}).winded = battle.tick + 1;
   /** Tiles covered on its own feet: two in a turn arm Sprint. */
   const moved = (n: number) => {
+    // Tiles in one straight line, for Vanguard Breach.
+    const turn = (unit.turn ??= {});
+    turn.straight = turn.heading === run.dir + 1 ? (turn.straight ?? 0) + n : n;
+    turn.heading = run.dir + 1;
     if (bump(unit, 'turn', 'moved', n) >= 2 && unit.perks?.sprint) (unit.tally ??= {}).sprint = 1;
   };
+  // Kick Follow-up: whether the last action was a Ram.
+  if (unit.team === 'player') {
+    if (run.action.id === 'shoulder ram') (unit.tally ??= {}).afterRam = 1;
+    else {
+      if (run.action.id === 'kick' && unit.tally?.afterRam && isSwift(run.action)) (unit.turn ??= {}).followed = 1;
+      delete unit.tally?.afterRam;
+    }
+  }
   if (effect?.type === 'move') {
-    const from = unit.pos;
-    go(ahead(1));
-    if (unit.pos !== from) {
+    // A stride runs straight on; any other Step is one tile.
+    for (let i = 0; i < (run.distance ?? 1) && unit.hp > 0; i++) {
+      const from = unit.pos;
+      go(ahead(1));
+      if (unit.pos === from) break;
       unit.stepped = battle.tick;
       moved(1);
+      delete unit.tally?.armed;
+      if (unit.perks?.advance && (unit.tally?.[`left:${unit.pos.q},${unit.pos.r}`] ?? -2) >= battle.tick - 1) gainBlock(unit, unit.perks.advance, out);
     }
-    if (run.action.id === 'stride') delete unit.stride;
+    if (run.action.id === 'stride') (unit.tally ??= {}).strode = 1;
   }
   if (effect?.type === 'decoy') {
     const from = unit.pos;
@@ -1241,20 +1297,37 @@ function resolveEffect(battle: Battle, unit: Unit): TickEvent[] {
     if (unit.hp > 0 && unit.pos !== from) {
       unit.stepped = battle.tick;
       moved(1);
+      delete unit.tally?.armed;
       const old = decoyOf(battle);
       if (old) decoyGone(battle, old, out);
       if (isFree(battle, from)) spawnDecoy(battle, unit, from, out);
     }
   }
   if (effect?.type === 'swap') swapDecoy(battle, unit, out);
+  if (effect?.type === 'throw') throwFoe(battle, unit, run.dir, run.distance!, effect.powerPercent, out);
   if (effect?.type === 'line') {
     // Bull Charge: run up to the enemy first. A sentry can cut the run short.
     const target = effect.runUp && lineTargets(battle, unit, effect, run.dir)[0];
     const far = target ? hexDistance(unit.pos, target) : 1;
-    if (far > 1) go(ahead(far - 1));
+    if (far > 1) {
+      const from = unit.pos;
+      for (let i = 1; i < far - 1; i++) crash(ahead(i));
+      go(ahead(far - 1));
+      if (unit.pos !== from) {
+        moved(hexDistance(from, unit.pos));
+        (unit.turn ??= {}).ranUp = 1;
+      }
+    }
     if (unit.hp > 0) {
+      // Frenzied Charge: the free attack after a Ram was the Swift one.
+      if (run.action.id === 'lift slam' || run.action.id === 'punch') delete unit.turn?.frenzy;
       const prey = effect.loot ? undefined : unitAt(battle, run.target ?? lineTargets(battle, unit, effect, run.dir)[0] ?? unit.pos);
       out.push(...lineAttack(battle, unit, effect, run.dir));
+      if (run.action.id === 'shoulder ram' && unit.turn?.ramHit) {
+        if (unit.perks?.frenzy && unit.used![run.action.id] === 1) (unit.turn ??= {}).frenzy = 1;
+        // Shockwave: the other enemies next to the hero are pushed too.
+        if (unit.perks?.shockwave) for (const u of battle.units.filter((u) => u.team !== unit.team && !unit.turn![`rammed:${u.id}`] && hexDistance(u.pos, unit.pos) === 1)) shoveOne(battle, unit, u, hexToward(unit.pos, u.pos), out);
+      }
       if (run.action.tags?.includes('melee') && unit.team === 'player') {
         decoyStrike(battle, unit, prey, out);
         // Deadly Exit: after a Sprint hit, a step straight back.
@@ -1266,7 +1339,10 @@ function resolveEffect(battle: Battle, unit: Unit): TickEvent[] {
     }
   }
   if (effect?.type === 'block') {
-    if (effect.stance) (unit.turn ??= {}).stance = effect.stance;
+    if (effect.stance) {
+      (unit.turn ??= {}).stance = effect.stance;
+      (unit.tally ??= {}).stanceAt = battle.tick;
+    }
     const amount = Math.round((unit.stats.power * effect.powerPercent) / 100);
     for (const tile of run.tiles) {
       const ally = unitAt(battle, tile);
@@ -1388,7 +1464,11 @@ export function* teamSteps(battle: Battle, team: Team): Generator<TickEvent[], v
     clearBlock(battle, 'enemy'); // it lasted through the hero's tap
     // "When your action ends": the turn goes to the enemies.
     const out: TickEvent[] = [];
-    for (const u of battle.units) if (u.team === 'player') fire(battle, u, 'end', { pos: u.pos }, out);
+    for (const u of battle.units) {
+      if (u.team !== 'player' || u.decoy) continue;
+      armBulwark(battle, u, out);
+      fire(battle, u, 'end', { pos: u.pos }, out);
+    }
     if (out.length) yield out;
   }
   for (const unit of resolutionOrder(battle)) {

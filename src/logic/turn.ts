@@ -2,7 +2,9 @@
 // Works for any number of players: wait for a choice from each, then resolve them together.
 
 import { chooseAction } from './ai.ts';
-import { type ActionDef, type Battle, type TickEvent, type Unit, battleResult, canStep, hitTiles, inArena, isFree, isFreeToAct, isReady, isSwift, kegAt, lineTargets, obstacleAt, shotTarget, startAction, swiftAct, tick, unitAt } from './battle.ts';
+import { type ActionDef, type Battle, type TickEvent, type Unit, battleResult, canEnter, canStep, hitTiles, inArena, isFree, isFreeToAct, isReady, isSwift, kegAt, lineTargets, obstacleAt, shotTarget, startAction, swiftAct, tick, unitAt } from './battle.ts';
+import { hasRule } from './statuses.ts';
+import { throwDistances } from './throw.ts';
 import { type Direction, HEX_DIRECTIONS, type Hex, hexAdd, hexDistance, hexEquals, hexStraight, hexToward } from './hex.ts';
 
 export interface Choice {
@@ -73,13 +75,16 @@ function choicesOf(battle: Battle, unit: Unit): Choice[] {
     return (!!u && u.team !== unit.team) || (unit.team === 'player' && !!kegAt(battle, h));
   };
   // Relentless Stride: a Step toward its enemy is Swift.
-  const prey = battle.units.find((u) => u.id === unit.stride);
-  // Quick Step: the first Step of a turn is Swift. Rhythm Step: that, on the turn after a Flurry.
-  const quick = (!!unit.perks?.quickStep || unit.tally?.swiftStep === battle.tick) && unit.stepped !== battle.tick && unit.tally?.winded !== battle.tick;
+  const prey = unit.tally?.strode ? undefined : battle.units.find((u) => u.id === unit.stride);
+  // Quick Step: the first Step of a turn is Swift. Rhythm Step: that, on the turn after a Flurry. Siege's mastery: every
+  // Step on the first turn.
+  const open = !!unit.perks?.openStep && battle.tick === 0;
+  const quick = open || ((!!unit.perks?.quickStep || unit.tally?.swiftStep === battle.tick) && unit.stepped !== battle.tick && unit.tally?.winded !== battle.tick);
   return unit.skills.flatMap((action): Choice[] => {
     const effect = action.effect;
-    const base = { unitId: unit.id, action };
-    if ((action.cost ?? 0) > unit.momentum || (action.mana ?? 0) > (unit.mana ?? 0) || !isReady(battle, unit, action)) return [];
+    const swift = swiftNow(battle, unit, action);
+    const base = { unitId: unit.id, action: swift ?? action };
+    if ((action.cost ?? 0) > unit.momentum || (action.mana ?? 0) > (unit.mana ?? 0) || !isReady(battle, unit, base.action)) return [];
     if (effect?.type === 'block') return [base];
     if (effect?.type === 'decoy') return DIRECTIONS.filter((dir) => canStep(battle, unit, dir)).map((dir) => ({ ...base, dir }));
     if (effect?.type === 'swap') return battle.units.some((u) => u.decoy) ? [base] : [];
@@ -87,13 +92,27 @@ function choicesOf(battle: Battle, unit: Unit): Choice[] {
     if (effect?.type === 'move') {
       const closer = (dir: Direction) => !!prey && hexDistance(hexAdd(unit.pos, HEX_DIRECTIONS[dir]!), prey.pos) < hexDistance(unit.pos, prey.pos);
       const swiftAs = (id: string) => isReady(battle, unit, { ...action, id }) && { action: { ...action, id, tags: ['swift' as const] } };
-      return DIRECTIONS.filter((dir) => canStep(battle, unit, dir)).map((dir) => ({
+      const free = unit.tally?.winded !== battle.tick;
+      const steps = DIRECTIONS.filter((dir) => canStep(battle, unit, dir)).map((dir): Choice => ({
         ...base,
         dir,
         ...(action.id === 'step' && quick && swiftAs('quick step')),
-        ...(action.id === 'step' && closer(dir) && unit.tally?.winded !== battle.tick && swiftAs('stride')),
+        ...(action.id === 'step' && closer(dir) && free && swiftAs('stride')),
       }));
+      // Relentless Stride: a straight run that stops next to its enemy, up to 3 tiles.
+      const stride = action.id === 'step' && !!prey && free && !hasRule(unit.statuses, 'preventsMoving') && swiftAs('stride');
+      const runs = stride ? DIRECTIONS.flatMap((dir): Choice[] => {
+        let h = unit.pos;
+        for (let distance = 1; distance <= 3; distance++) {
+          h = hexAdd(h, HEX_DIRECTIONS[dir]!);
+          if (!canEnter(battle, unit, h)) return [];
+          if (hexDistance(h, prey.pos) === 1) return distance > 1 ? [{ ...base, ...stride, dir, distance }] : [];
+        }
+        return [];
+      }) : [];
+      return [...steps, ...runs];
     }
+    if (effect?.type === 'throw') return DIRECTIONS.flatMap((dir) => throwDistances(battle, unit, dir, effect.range).map((distance) => ({ ...base, dir, distance })));
     if (effect?.type === 'hit' && effect.radial) return hitTiles(battle, unit.pos, action, 0).some(foeOn) ? [base] : [];
     if (effect?.type === 'hit') return DIRECTIONS.filter((dir) => inArena(battle, hexAdd(unit.pos, HEX_DIRECTIONS[dir]!)) && hitTiles(battle, unit.pos, action, dir).some(foeOn)).map((dir) => ({ ...base, dir }));
     if (effect?.type === 'line' && effect.seeks) {
@@ -125,6 +144,19 @@ function choicesOf(battle: Battle, unit: Unit): Choice[] {
     }
     return [];
   });
+}
+
+/**
+ * The Swift version of an action that's only Swift right now: the first Ram and the free attack after it (Frenzied
+ * Charge), a Kick right after a Ram (Kick Follow-up).
+ */
+function swiftNow(battle: Battle, unit: Unit, action: ActionDef): ActionDef | undefined {
+  if (isSwift(action)) return;
+  const frenzy = action.id === 'shoulder ram' ? !!unit.perks?.frenzy && !unit.used?.[action.id] : !!unit.turn?.frenzy && (action.id === 'lift slam' || action.id === 'punch');
+  const follow = action.id === 'kick' && !!unit.perks?.kickFollow && !!unit.tally?.afterRam && !unit.turn?.followed;
+  if (!frenzy && !follow) return;
+  const swift: ActionDef = { ...action, tags: [...(action.tags ?? []), 'swift'] };
+  return isReady(battle, unit, swift) ? swift : undefined;
 }
 
 export interface Outcome {

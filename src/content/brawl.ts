@@ -11,9 +11,9 @@ import { type Hex, hexBoard, hexDistance } from '../logic/hex.ts';
 import type { StatusApplication } from '../logic/statuses.ts';
 import type { Trigger } from '../logic/triggers.ts';
 import { INSTANT, lineAttack } from './actions.ts';
-import { KEG, ROCK } from './obstacles.ts';
+import { CRACKED, KEG, ROCK } from './obstacles.ts';
 import { DECOY, FLURRY, KNIFE, ROGUE_BUILDS, SHADOW_LEAP, THROW_LOOT } from './rogue.ts';
-import { GRIP_STANCE, LIFT_SLAM, OVERLORD_SLAM, SHOULDER_RAM, WARRIOR_BUILDS } from './warrior.ts';
+import { GRIP_STANCE, HEAVENLY_THROW, LIFT_SLAM, SHOULDER_RAM, WARRIOR_BUILDS } from './warrior.ts';
 
 export const HERO_ID = 'hero';
 
@@ -40,7 +40,7 @@ const SWORD_SLASH = lineAttack('sword slash', ['melee', 'sharp'], { powerPercent
 // The player's Bow: 2 tiles along the six straight lines; tree nodes reach further and aim anywhere (D-112).
 const ARROW_SHOT = lineAttack('arrow shot', ['projectile', 'sharp'], { powerPercent: 200, range: 2 });
 const FIRE_BLAST = lineAttack('fire blast', ['spell', 'internal'], { powerPercent: 200, range: 2, burstPercent: 100 });
-const ATTACK_IDS = [PUNCH, SWORD_SLASH, ARROW_SHOT, FIRE_BLAST, FLURRY, KNIFE, LIFT_SLAM, OVERLORD_SLAM, SHOULDER_RAM, THROW_LOOT].map((a) => a.id);
+const ATTACK_IDS = [PUNCH, SWORD_SLASH, ARROW_SHOT, FIRE_BLAST, FLURRY, KNIFE, LIFT_SLAM, SHOULDER_RAM, THROW_LOOT].map((a) => a.id);
 export const ATTACK_TEXT: Record<string, string> = {
   punch: '20 to an enemy next to you.',
   'sword slash': '40 to an enemy next to you.',
@@ -48,9 +48,8 @@ export const ATTACK_TEXT: Record<string, string> = {
   'fire blast': '20 to the first enemy within 2 tiles, in a straight line, and 10 to every enemy around it.',
   'arcane bolt': 'Spend 3 Mana: 30 to any enemy within 3 tiles. Nothing on the way stops it.',
   flurry: '2 hits of 10 on an enemy next to you.',
-  'lift slam': '20 to an enemy next to you, with Knockback 1. Stopped by something, 10 more; into a rock, a Keg or the edge it is Dazed.',
+  'lift slam': '20 to an enemy next to you, with Knockback 1. Stopped by something, 10 more, and it is Dazed.',
   'shoulder ram': '20 to an enemy next to you, with Knockback 3. 2 Charges; one comes back every 3 turns.',
-  'overlord slam': "84 to an enemy next to you, with Knockback 3. Only if you didn't Step last turn; ready every third turn.",
   'throwing knife': 'Swift, 2 PP: 12 to any enemy within 4 tiles.',
   'throw loot': 'Throws the oldest Loot you hold at an enemy within reach, for 24.',
 };
@@ -84,7 +83,7 @@ export interface Build {
   /** Rules that change how hits are worked out (see PerkId). They add up. */
   perks?: Perks;
   /** Changes to the hero's skills, by id: `effect` sets fields, `add` adds to number fields (so small steps stack). */
-  skills?: Record<string, { cooldown?: number; charges?: number; pp?: number; tags?: AttackTag[]; effect?: object; add?: Record<string, number> }>;
+  skills?: Record<string, { cooldown?: number; minCooldown?: number; charges?: number; recharge?: number; pp?: number; tags?: AttackTag[]; effect?: object; add?: Record<string, number> }>;
   /** The first weapon takes Punch's place; each one adds its own attack. */
   weapon?: ActionDef;
   /** A skill that isn't an attack (Kick, Dash, ...). */
@@ -331,12 +330,13 @@ export interface Fight {
   enemies: Partial<Record<Kind, At[]>>;
   rocks: At[];
   kegs: At[];
+  cracked?: At[];
 }
 
-const CENTER: Pick<Fight, 'hero' | 'rocks' | 'kegs'> = { hero: [5, 4], rocks: [[4, 3], [6, 5], [7, 3]], kegs: [[7, 4]] };
+const CENTER: Pick<Fight, 'hero' | 'rocks' | 'kegs' | 'cracked'> = { hero: [5, 4], rocks: [[4, 3], [7, 3]], kegs: [[7, 4]], cracked: [[6, 5]] };
 
 /** Hero on the left, enemies on the right. */
-const SIDE: Pick<Fight, 'hero' | 'rocks' | 'kegs'> = { hero: [3, 4], rocks: [[5, 3], [6, 6], [8, 3]], kegs: [[5, 4]] };
+const SIDE: Pick<Fight, 'hero' | 'rocks' | 'kegs' | 'cracked'> = { hero: [3, 4], rocks: [[5, 3], [8, 3]], kegs: [[5, 4]], cracked: [[6, 6]] };
 const AMBUSH: Fight['enemies'] = { goblin: [[8, 3], [2, 5], [7, 1], [4, 7]], archer: [[10, 2], [1, 7]] };
 
 export const FIGHTS: Fight[] = [
@@ -412,7 +412,7 @@ export const FIGHTS: Fight[] = [
 const BOARD = hexBoard(8, 5, 5);
 
 /** Skills a build can add, in the order their buttons and taps are tried. */
-const ADDED = [KNIFE, ARCANE_BOLT, SHADOW_LEAP, DECOY, DASH, KICK, UNLEASH, BRACE, GRIP_STANCE, OVERLORD_SLAM, SHOULDER_RAM].map((a) => a.id);
+const ADDED = [KNIFE, ARCANE_BOLT, SHADOW_LEAP, DECOY, DASH, KICK, UNLEASH, BRACE, GRIP_STANCE, SHOULDER_RAM, HEAVENLY_THROW].map((a) => a.id);
 
 /**
  * A fresh fight. Enemies haven't decided yet. In a run, the hero comes in with the run's HP and stats.
@@ -459,7 +459,7 @@ export function applyBuild(hero: Unit, b: Build): void {
   hero.skills = patchSkills(hero.skills, [b]);
   hero.triggers = [...hero.triggers, ...(b.triggers ?? [])];
   hero.perks = perksOf([hero, b]);
-  hero.stats = { ...hero.stats, damageTaken: hero.stats.damageTaken + (b.perks?.taken ?? 0) };
+  hero.stats = { ...hero.stats, defense: hero.stats.defense + (b.perks?.defenseUp ?? 0), damageTaken: hero.stats.damageTaken + (b.perks?.taken ?? 0) };
 }
 
 export const masteredSkills = (builds: Build[]) => new Set(builds.filter((b) => MASTERY_BUILDS.includes(b) && b.id.endsWith('+mastered')).flatMap((b) => Object.keys(b.skills ?? {})));
@@ -522,12 +522,14 @@ export function createBrawl(fight: Fight, builds: Build[], hero: { hp: number; s
   const added = builds.flatMap((b) => b.adds ?? []).sort((a, b) => ADDED.indexOf(a.id) - ADDED.indexOf(b.id));
   const skills = patchSkills([STEP, ...attacks(builds), ...added, ...builds.flatMap((b) => b.grants ?? [])], builds);
   const perks = perksOf(builds);
+  // Golden Armour: more Max HP for the gold held.
+  const gilded = Math.min(30, (perks.golden ?? 0) * Math.floor((hero.gold ?? 0) / 50));
   const you: UnitSpec = {
     id: HERO_ID,
     team: 'player',
     pos: hex(...fight.hero),
     hp: hero.hp,
-    stats: { ...hero.stats, damageTaken: hero.stats.damageTaken + (perks.taken ?? 0) },
+    stats: { ...hero.stats, maxHp: hero.stats.maxHp + gilded, defense: hero.stats.defense + (perks.defenseUp ?? 0), damageTaken: hero.stats.damageTaken + (perks.taken ?? 0) },
     ...(hero.gold && { gold: hero.gold }),
     ...(perks.evadeMax && { evade: 1 }),
     ...(perks.rock && { loot: [{ nature: 'blunt' as const, from: '' }] }),
@@ -537,7 +539,7 @@ export function createBrawl(fight: Fight, builds: Build[], hero: { hp: number; s
     triggers: [...INNATE, ...builds.flatMap((b) => b.triggers ?? [])],
   };
   const enemies = (Object.keys(fight.enemies) as Kind[]).flatMap((kind) => fight.enemies[kind]!.map((at, i) => foe(kind, hex(...at), `${kind} ${i + 1}`)));
-  const obstacles = [...fight.rocks.map((at) => ({ ...ROCK, pos: hex(...at) })), ...fight.kegs.map((at) => ({ ...KEG, pos: hex(...at) }))];
+  const obstacles = [...fight.rocks.map((at) => ({ ...ROCK, pos: hex(...at) })), ...fight.kegs.map((at) => ({ ...KEG, pos: hex(...at) })), ...(fight.cracked ?? []).map((at) => ({ ...CRACKED, pos: hex(...at) }))];
   const own = enemies.map((e) => e.pos);
   for (const r of foes) {
     const at = r.add && freeTile(you.pos, [you.pos, ...enemies.map((e) => e.pos), ...obstacles.map((o) => o.pos)], own, r.near ?? 3);

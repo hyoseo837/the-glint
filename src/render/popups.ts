@@ -45,6 +45,9 @@ const STATUS_TEXT: Record<StatusId, string> = {
   afterimage: 'marked!',
   steadied: 'steady',
   tripped: 'tripped!',
+  floored: 'floored!',
+  pushed: '',
+  weakened: 'weakened!',
 };
 
 const STRIKE_TEXT: Record<StrikeKind, string> = { echo: '-# echo', tremor: '-# tremor', blast: '-# boom', mark: '-# BOOM', strikeBack: '-# thorns', slam: '-# slam!', turncoat: '-# oops!', drain: '-# blood', burst: '-# burst!', bleed: '-# bleed', overkill: '-# overkill' };
@@ -61,7 +64,7 @@ function popupsFor(event: TickEvent, actorPos: Hex | undefined): Popup[] {
       ...(h.blocked ? [['shield!', h.pos, 'status'] as Popup] : h.damage || !h.absorbed ? [[STRIKE_TEXT[event.kind].replace('#', String(h.damage)), h.pos, 'damage'] as Popup] : []),
       ...(h.absorbed ? [[`-${h.absorbed}`, h.pos, 'block'] as Popup] : []),
       ...(h.killed ? [['KO', h.pos, 'status'] as Popup] : []),
-      ...(i === 0 && !h.killed ? (event.statuses ?? []).map((s): Popup => [STATUS_TEXT[s], h.pos, 'status']) : []),
+      ...(i === 0 && !h.killed ? (event.statuses ?? []).filter((s) => STATUS_TEXT[s]).map((s): Popup => [STATUS_TEXT[s], h.pos, 'status']) : []),
     ]);
   }
   if (event.hits.length === 0) return actorPos ? [['miss', actorPos, 'quiet']] : [];
