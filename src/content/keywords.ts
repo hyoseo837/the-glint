@@ -14,7 +14,7 @@ export const KEYWORDS: Keyword[] = [
   { term: 'Block', text: 'The silver plate by the HP bar. Soaks damage before HP, after shields. Yours ends with the turn; an enemy\'s lasts through your next tap.' },
   { term: 'Dash', text: 'A move in a straight line, through enemies. Rooted units can still do it.' },
   { term: 'Knockback', text: 'Pushes enemies back. Stopped by something, they take extra damage.' },
-  { term: 'Dazed', text: "Can't act this turn or next, and is Vulnerable." },
+  { term: 'Dazed', text: "Can't act this turn or next, and is Vulnerable. It can't be Dazed again on its next turn after." },
   { term: 'Vulnerable', text: 'Your next hit on it is a crit, which uses it up. A hit Block or a shield stops completely doesn\'t count.' },
   { term: 'Swift', text: 'Using it doesn\'t end your turn: enemies wait until you do something else or press End Turn.' },
   { term: 'Keg', text: 'Anything that hits it sets it off: attacks, arrows, kicks, explosions. Kicked, it slides and explodes where it hits something.' },

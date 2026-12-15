@@ -100,7 +100,7 @@ export type Effect =
 export type Nature = 'sharp' | 'blunt' | 'internal';
 const isNature = (t: AttackTag): t is Nature => t === 'sharp' || t === 'blunt' || t === 'internal';
 /** Rules of the hero's that change how hits are worked out, by amount. Builds add them up. */
-export type PerkId = 'sawFlat' | 'sawCrit' | 'vitalPoint' | 'pressurePoint' | 'burstEvery' | 'burstPenalty' | 'singleHitPenalty' | 'noDefense';
+export type PerkId = 'sawFlat' | 'sawCrit' | 'vitalPoint' | 'pressurePoint' | 'burstEvery' | 'burstPenalty' | 'singleHitPenalty' | 'noDefense' | 'blockGain' | 'knockbackResist';
 export type Perks = Partial<Record<PerkId, number>>;
 /** An action: timing in ticks, effect, keywords. Content data. */
 export type AttackTag = 'melee' | 'projectile' | 'spell' | 'swift' | Nature;
@@ -531,14 +531,16 @@ function cancelAction(unit: Unit): void {
 
 /** Puts statuses on a unit. */
 export function afflict(battle: Battle, victim: Unit, apps: StatusApplication[]): StatusId[] {
-  for (const app of apps) {
+  return apps.map((wanted) => {
+    // Dazed never chains: still dazed, or just over it, a new Daze only leaves the unit Vulnerable.
+    const app = wanted.id === 'dazed' && victim.statuses.some((s) => s.id === 'dazed' || s.id === 'steadied') ? VULNERABLE : wanted;
     // ponytail: every status today is a debuff, so Tenacity shortens all of them; mark debuffs once buffs exist.
     applyStatus(victim.statuses, { ...app, ticks: reduceByPercent(app.ticks, victim.stats.tenacity) }, battle.tick);
     if (STATUS_RULES[app.id].preventsActions && victim.current) cancelAction(victim); // e.g. dazed cancels any action, unflinching or not
     const also = STATUS_RULES[app.id].brings;
     if (also) applyStatus(victim.statuses, { id: also, ticks: 999 }, battle.tick); // ponytail: 999 = no timer; Infinity wouldn't survive JSON
-  }
-  return apps.map((a) => a.id);
+    return app.id;
+  });
 }
 
 function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, dir: Direction, out: TickEvent[]): HitResult {
@@ -600,9 +602,10 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
   const internal = landed && nature === 'internal';
   if (internal && perk('pressurePoint')) result.statuses.push(...afflict(battle, victim, [{ id: 'brittle', ticks: 2 }]));
   const bursts = internal && !!perk('burstEvery') && bump(victim, 'tally', 'internal') % perk('burstEvery') === 0;
-  if (effect.knockback && victim.combo) victim.combo = 0; // pushed: its combo starts over (D-119)
+  const reach = Math.max(0, (effect.knockback ?? 0) - (victim.perks?.knockbackResist ?? 0));
+  if (reach && victim.combo) victim.combo = 0; // pushed: its combo starts over (D-119)
   let pushed = 0;
-  while (pushed < (effect.knockback ?? 0)) {
+  while (pushed < reach) {
     // A radial hit (the upgraded flail) pushes away from the attacker; any other, along its own direction.
     const next = hexAdd(victim.pos, HEX_DIRECTIONS[from]!);
     if (!isFree(battle, next)) {
@@ -810,7 +813,8 @@ export function absorb(unit: Unit, full: number, pastBlock = false): { damage: n
 
 /** Gives `unit` Block, with the event for the view. */
 export function gainBlock(unit: Unit, gain: number, out: TickEvent[]): void {
-  const amount = hasRule(unit.statuses, 'halvesBlock') ? Math.floor(gain / 2) : gain;
+  const more = Math.floor((gain * (100 + (unit.perks?.blockGain ?? 0))) / 100);
+  const amount = hasRule(unit.statuses, 'halvesBlock') ? Math.floor(more / 2) : more;
   unit.block = (unit.block ?? 0) + amount;
   out.push({ type: 'block', unitId: unit.id, pos: { ...unit.pos }, amount });
 }
@@ -950,8 +954,12 @@ function resolveEffect(battle: Battle, unit: Unit): TickEvent[] {
 
 /** Tick end for one unit's statuses: count down (skipping the tick they were applied in). */
 function tickStatuses(battle: Battle, unit: Unit): void {
+  const dazed = () => unit.statuses.some((s) => s.id === 'dazed');
+  const was = dazed();
   for (const s of unit.statuses) if (s.appliedTick < battle.tick) s.ticks--;
   unit.statuses = unit.statuses.filter((s) => s.ticks > 0);
+  // Lasts through the unit's next turn. Not through applyStatus: Tenacity shortens debuffs, and this isn't one.
+  if (was && !dazed()) unit.statuses.push({ id: 'steadied', ticks: 1, potency: 1, appliedTick: battle.tick });
 }
 
 /**

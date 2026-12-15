@@ -24,6 +24,10 @@ export const TRUNK = ['t-1', 't-kick', 't-3', 't-4'];
 const node = (id: string, kind: TreeNode['kind'], parent: string, cost: number, extra: Partial<TreeNode> = {}): TreeNode => ({ id, kind, parents: [parent], cost, ...extra });
 const stats = (maxHp: number, power = 0): Modifier[] => [...(power ? [{ stat: 'power' as const, add: power }] : []), { stat: 'maxHp' as const, add: maxHp }];
 
+/** A Warrior node: its build has its id (w-1 and Iron Skin are only stats). */
+const warrior = (id: string, kind: 'minor' | 'major' | 'capstone', parent: string, cost = COST[kind], extra: Partial<TreeNode> = {}) =>
+  node(id, kind, parent, cost, { direction: 'Warrior', build: id, ...extra });
+
 /** A Rogue node: its build has its id. */
 const rogue = (id: string, kind: 'minor' | 'major' | 'capstone', parent: string, cost = COST[kind], extra: Partial<TreeNode> = {}) =>
   node(id, kind, parent, cost, { direction: 'Rogue', ...(id !== 'r-1' && { build: id }), ...extra });
@@ -36,6 +40,10 @@ export const NODES: TreeNode[] = [
   node('t-3', 'minor', 't-kick', COST.minor, { build: 't-3' }),
   // The ring opens here.
   node('t-4', 'minor', 't-1', COST.free, { name: 'Training', modifiers: stats(10, 1) }),
+
+  // Warrior. Entry:
+  warrior('w-1', 'minor', 't-4', COST.free, { name: "Wrestler's Build", build: undefined, modifiers: [{ stat: 'maxHp', add: 15 }, { stat: 'critDamage', add: 15 }] }),
+  warrior('w-2', 'minor', 'w-1', COST.minor, { modifiers: [{ stat: 'defense', add: 10 }] }),
 
   // Rogue. Entry:
   rogue('r-1', 'minor', 't-4', COST.free, { name: 'Light Feet', modifiers: [{ stat: 'backAttack', add: 15 }, { stat: 'critDamage', add: 15 }] }),

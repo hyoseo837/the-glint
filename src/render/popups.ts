@@ -39,6 +39,7 @@ const STATUS_TEXT: Record<StatusId, string> = {
   rage: 'grows',
   vulnerable: 'vulnerable!',
   brittle: 'brittle!',
+  steadied: 'steady',
 };
 
 const STRIKE_TEXT: Record<StrikeKind, string> = { blast: '-# boom', mark: '-# BOOM', strikeBack: '-# thorns', slam: '-# slam!', turncoat: '-# oops!', drain: '-# blood', burst: '-# burst!' };

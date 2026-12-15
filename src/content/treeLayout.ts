@@ -31,6 +31,14 @@ export const LAYOUT = new Map<string, Spot>([
   // Kick and Catch Your Breath branch off its side.
   ['t-kick', { x: -60, y: TRUNK_STEP + 10 }],
   ['t-3', { x: -115, y: TRUNK_STEP + 25 }],
+  // Warrior, by angle and distance: Hold the Line on the Engineer side, then Lift and Slam, then Boulders and Charge
+  // next to Rogue. Spaced wider than Rogue, leaving room for clusters between them.
+  ...(
+    [
+      ['w-1', 325, 130],
+      ['w-2', 316, 175],
+    ] as const
+  ).map(([id, deg, out]): [string, Spot] => [id, polar(deg, out)]),
   // Rogue, by angle and distance from the middle: Shadow Leap on the Warrior side, Flurry and Blood on the Archer side,
   // room between them for the Smoke axis.
   ...(
@@ -57,8 +65,8 @@ export const LAYOUT = new Map<string, Spot>([
 ]);
 
 /** Each direction's name, just out from the middle, so the empty ones still read as slices. */
-// Rogue has nodes there, so its name sits closer in, beside the link.
-export const TITLES = (Object.keys(ANGLE) as (keyof typeof ANGLE)[]).map((text) => ({ text, ...(text === 'Rogue' ? polar(ANGLE[text], 90, -40) : polar(ANGLE[text], TITLE_OUT)) }));
+// A direction with nodes there has its name closer in, beside the link.
+export const TITLES = (Object.keys(ANGLE) as (keyof typeof ANGLE)[]).map((text) => ({ text, ...(text === 'Rogue' || text === 'Warrior' ? polar(ANGLE[text], 90, -40) : polar(ANGLE[text], TITLE_OUT)) }));
 
 /** Where the tree screen opens and the Center button goes: between the trunk and the Rogue capstones. */
 export const HOME: Spot = { x: 0, y: -140 };

@@ -540,6 +540,14 @@ function drawUnit(unit: Unit, battle: Battle, size: number, show: BrawlShow, her
     stars.onRender = spin;
     view.addChild(stars);
   }
+  // Just over Dazed: it can't be Dazed this turn. White chevrons where the stars were.
+  if (unit.statuses.some((s) => s.id === 'steadied')) {
+    const steady = new Graphics();
+    const top = -up - (look.radius + 0.18) * size;
+    for (const y of [0, 0.14]) steady.moveTo(-0.18 * size, top + y * size).lineTo(0, top + (y - 0.09) * size).lineTo(0.18 * size, top + y * size);
+    steady.stroke({ width: 0.06 * size, color: 0xffffff });
+    view.addChild(steady);
+  }
   // Netted: can't step this turn (D-118). A net over its feet.
   if (unit.statuses.some((s) => s.id === 'rooted')) {
     const net = new Graphics();

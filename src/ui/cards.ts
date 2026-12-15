@@ -36,6 +36,7 @@ export function cardFor(thing: Unit | Obstacle, foes: FoeRule[] = []): Card {
       ...(thing.skills.some((a) => a.combo) ? [`Next in its combo: ${thing.skills.find((a) => a.combo?.[0] === (thing.combo ?? 0))?.id ?? ''}. The gold dot.`] : []),
       ...(rage ? [kind === 'glutton' ? `Grown: its bite deals ${rage / 10} more now, and it keeps growing.` : `Grown: hits ${rage}% harder now.`] : []),
       ...(has('dazed') ? ["Dazed: can't act."] : []),
+      ...(has('steadied') ? ["Steady: just got over Dazed, so it can't be Dazed this turn (only made Vulnerable). White chevrons."] : []),
       ...(has('brittle') ? ['Brittle: it gains half Block.'] : []),
       ...(isVulnerable(thing) ? ['Vulnerable: your next hit crits. Gold ring.'] : []),
       ...(has('marked') ? ['Marked: the next thing that hurts it makes it explode.'] : []),

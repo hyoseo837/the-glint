@@ -11,6 +11,7 @@ import { type Hex, hexBoard, hexDistance } from '../logic/hex.ts';
 import type { StatusApplication } from '../logic/statuses.ts';
 import type { Trigger } from '../logic/triggers.ts';
 import { KEG, ROCK } from './obstacles.ts';
+import { WARRIOR_BUILDS } from './warrior.ts';
 
 export const HERO_ID = 'hero';
 
@@ -107,6 +108,8 @@ export const BUILDS: Build[] = [
   // Keyword terms (src/content/keywords.ts) are written exactly as listed there, so they link nodes.
   { id: 'kick', name: 'Kick', text: 'Kicks one enemy next to you for 10, with Knockback 2. If it hits something, 20 more. Into a rock, a Keg or the edge: Dazed (a Keg also makes an Explosion). Into another enemy: that one takes 20 too. A kicked Keg slides 2 tiles and explodes where it hits something. Ready every fourth turn.', adds: KICK, mastery: { goal: 20, when: { on: 'slam', skills: ['kick'] }, counts: 'enemies kicked into something', gives: 'a kicked enemy that hits something takes 30 more, not 20', skills: { kick: { add: { collide: 100 } } } } },
   { id: 't-3', name: 'Catch Your Breath', text: 'End Turn without having acted this turn: gain 10 Block. A Swift skill counts as acting.', triggers: [{ on: 'pass', do: [{ type: 'block', amount: 10 }] }] },
+
+  ...WARRIOR_BUILDS,
 
   // --- Rogue (docs/design/tree.md) ---
   { id: 'r-2', name: 'Weak Spot, Pommel Strike', text: 'Back attacks make the enemy Vulnerable. Kick deals 4 more.', triggers: [{ on: 'hit', when: 'back', do: [{ type: 'status', status: VULNERABLE }] }], skills: { kick: { add: { powerPercent: 40 } } } },

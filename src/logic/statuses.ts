@@ -1,7 +1,7 @@
 // Status effects: lasting conditions on a unit. See docs/design/keywords.md.
 // To add one: add its id to StatusId and a rule to STATUS_RULES. Hits apply them as data.
 
-export type StatusId = 'rooted' | 'dazed' | 'marked' | 'rage' | 'vulnerable' | 'brittle';
+export type StatusId = 'rooted' | 'dazed' | 'marked' | 'rage' | 'vulnerable' | 'brittle' | 'steadied';
 
 /** A status on a unit. */
 export interface Status {
@@ -42,6 +42,7 @@ export const STATUS_RULES: Record<StatusId, StatusRule> = {
   dazed: { preventsActions: true, brings: 'vulnerable' },
   vulnerable: { critsAgainst: true },
   brittle: { halvesBlock: true },
+  steadied: {}, // just over Dazed: a new Daze only leaves it Vulnerable (battle.ts)
   marked: {}, // goes off when the unit is next hurt (triggers.ts)
   rage: { dealtPct: (s) => 100 + s.potency }, // grows every turn (the Glutton, D-119); potency = % added
 };
