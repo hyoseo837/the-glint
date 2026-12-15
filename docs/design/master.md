@@ -18,9 +18,9 @@ Built in Combat core (`combat.md`, `stats.md`, `keywords.md`): the hex board, Sw
 
 - **Swift** is a skill tag: using the skill doesn't end your turn. **PP** is how many times a skill can be used in one turn; **cooldown** is how many turns between uses. Step is never Swift; few skills are.
 - **The crit chain:** set up Dazed (or another direction's Vulnerable source) → Vulnerable → your next hit crits. Each direction should have its own way to apply Vulnerable, so builds don't all reduce to "kick into a rock".
-- **Natures (Sharp / Blunt / Explosive)** never change damage by themselves. Only nodes, augments and enemies react to them. Intended leanings: Sharp with multi-hit, Bleed and back attacks; Blunt with breaking Block, collisions and Dazed; Explosive with area and kegs.
-- **Damage over time (Bleed, poison)** is a status, not a nature.
-- **HP is the scarce resource.** Healing and lifesteal are rare: no generic lifesteal stat nodes; lifesteal or healing is the identity of one or two builds (e.g. Cleric). Healing outside fights stays augment-only. Block prevents; healing restores.
+- **Natures (Sharp / Blunt / Internal)** never change damage by themselves; Internal replaces Explosive. Only nodes, augments and enemies react to them; "ignores Defense/Block" is always a node's effect. Leanings: Sharp with multi-hit, Bleed and back attacks; Blunt with breaking Block, collisions and Dazed; Internal with armour-piercing nodes, explosions and status damage.
+- **Damage over time (Bleed, poison, Burn)** is a status.
+- **HP is the scarce resource.** Healing is rare: it lives in Cleric (the healing direction) and Warrior (getting hit is its game); elsewhere the same effects give Block. No generic lifesteal stat nodes. Healing outside fights stays augment-only.
 
 ## The meta tree
 
@@ -33,6 +33,10 @@ Built in Combat core (`combat.md`, `stats.md`, `keywords.md`): the hex board, Sw
 - Right after the tutorial the player can afford at least one major, so the first run already has an identity.
 - The tree is edited between runs only, with little or no respec cost.
 - The tree gives skills, rules and their numbers. Equipment gives stats. Augments are the run's engine.
+
+## Directions and builds
+
+The full tree (six directions, 8 capstones each, Cross-Hooks and 10 hidden nodes) is in `tree.md`.
 
 ## Loadout
 
@@ -56,7 +60,7 @@ A reference list, not a build list: each is built when its direction is built. R
 |---|---|
 | Keen Edge | Sharp attacks deal +N. |
 | Crushing Weight | Blunt attacks deal +N to a target with Block. |
-| Deep Wounds | Bleed deals +N per tick. |
+| Deep Wounds | Internal hits deal +N. |
 | Quick Hands | Your highest-cooldown skill has 1 less cooldown. |
 | Light Footwork | If you moved earlier this turn or last turn, your next attack deals +N%. |
 | Weak Spot | A crit gives 1 more Momentum. |
@@ -98,6 +102,7 @@ A reference list, not a build list: each is built when its direction is built. R
 ## Open
 
 - Does the kill heal (3 HP) stay, given healing should be rare?
+- Mage's Rewind (replacing "stop time") is a stand-in.
 - How many nodes in total: Path of Exile scale needs many minor nodes, while the identity goal wants few minors and strong majors.
 - Run-to-run variety: the tree and loadout are fixed per run, so most variety should come from encounters (enemy mixes, elites, bosses) once enemies are redesigned.
 - Each common augment should help every build somewhere; a build with no matching commons is a soft trap. Each build gets at least one augment made for it.

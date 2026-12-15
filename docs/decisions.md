@@ -145,7 +145,7 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 - D-156 · 2026-12-10 · Depth rework details: two spares, depths 3 and 10 kept, the hero never dazed by a push · Active
 - D-157 · 2026-12-10 · Block, for both sides; enemies with more than attacks · Active
 - D-158 · 2026-12-10 · An End Turn button · Active
-- D-159 · 2026-12-10 · Damage natures as tags · Active
+- D-159 · 2026-12-10 · Damage natures as tags · Active (Explosive replaced by D-179, not built yet)
 - D-160 · 2026-12-10 · The depth rework built: how the upgrades work · Active
 - D-161 · 2026-12-10 · Placeholder details are Claude's call · Active
 - D-162 · 2026-12-10 · Keeping manager mode's usage down · Active (manager mode and models superseded by D-168, D-171)
@@ -195,3 +195,4 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 - D-176 · 2026-12-14 · A back attack is its own bonus · Active
 - D-177 · 2026-12-14 · Momentum +1 per crit · Active
 - D-178 · 2026-12-14 · Direction: the master design · Active
+- D-179 · 2026-12-14 · The target tree's rule changes · Active
