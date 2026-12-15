@@ -158,6 +158,36 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 - D-169 · 2026-12-10 · Phases; acts 2-3 are systems only · Active (phases and the phase list superseded by D-171)
 - D-170 · 2026-12-10 · Three acts built: how they work · Active
 - D-171 · 2026-12-10 · One session, prove and build milestones, docs once · Active
+- D-172 · 2026-12-14 · Swift skills and PP · Active
+- D-173 · 2026-12-14 · Step isn't Swift unless a node or augment makes it so · Active
+- D-174 · 2026-12-14 · Crits come only from Vulnerable · Active
+- D-175 · 2026-12-14 · Dazed always brings Vulnerable · Active
+- D-176 · 2026-12-14 · A back attack is its own bonus · Active
+- D-177 · 2026-12-14 · Momentum +1 per crit · Active
+- D-178 · 2026-12-14 · Direction: the master design · Active
+- D-179 · 2026-12-14 · The target tree's rule changes · Active
+- D-180 · 2026-12-14 · Tree rebuild: new trunk, Rogue first · Active
+- D-181 · 2026-12-14 · Kills don't heal · Active
+- D-182 · 2026-12-14 · Mastery may add new effects · Active
+- D-183 · 2026-12-14 · Refunds work once per enemy per turn · Active
+- D-184 · 2026-12-14 · Readings of the Rogue rules · Active
+- D-185 · 2026-12-14 · About 300 nodes; what Layer 3 adds · Active (the node count superseded by D-187)
+- D-186 · 2026-12-14 · Flurry starts at 2 hits · Active
+- D-187 · 2026-12-14 · Majors open at par, minors make them strong; 300-400 nodes · Active
+- D-188 · 2026-12-14 · Charges: stored uses of a skill · Active
+- D-189 · 2026-12-14 · A Daze never chains · Active
+- D-191 · 2026-12-14 · Holding your ground · Active
+- D-192 · 2026-12-14 · Warrior majors open at par · Active
+- D-193 · 2026-12-14 · Readings of the Warrior rules · Active
+- D-194 · 2026-12-14 · Skills are squares you press, then tap · Active
+- D-195 · 2026-12-14 · Warrior's third axis is melee · Active
+- D-196 · 2026-12-14 · The tree only splits, never merges · Active
+- D-197 · 2026-12-14 · Warrior target redesign · Active
+- D-198 · 2026-12-14 · Builds reviewed for distinct feel · Active
+- D-199 · 2026-12-14 · Archer and Cleric target redesigns · Active
+- D-200 · 2026-12-14 · Engineer target redesign, two axes for now · Active
+- D-201 · 2026-12-14 · Vulnerable on the hero · Active
+- D-202 · 2026-12-14 · Engineer's third axis, and the hidden nodes checked · Active
 
 ## Superseded and dropped
 
@@ -188,32 +218,4 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 - D-100 · 2026-12-09 · First runs: a tutorial, then a ramp per trunk node · Superseded by D-104
 - D-141 · 2026-12-10 · Manager mode is on · Superseded by D-171
 - D-142 · 2026-12-10 · The `coder` subagent does all coding in manager mode · Superseded by D-171
-- D-172 · 2026-12-14 · Swift skills and PP · Active
-- D-173 · 2026-12-14 · Step isn't Swift unless a node or augment makes it so · Active
-- D-174 · 2026-12-14 · Crits come only from Vulnerable · Active
-- D-175 · 2026-12-14 · Dazed always brings Vulnerable · Active
-- D-176 · 2026-12-14 · A back attack is its own bonus · Active
-- D-177 · 2026-12-14 · Momentum +1 per crit · Active
-- D-178 · 2026-12-14 · Direction: the master design · Active
-- D-179 · 2026-12-14 · The target tree's rule changes · Active
-- D-180 · 2026-12-14 · Tree rebuild: new trunk, Rogue first · Active
-- D-181 · 2026-12-14 · Kills don't heal · Active
-- D-182 · 2026-12-14 · Mastery may add new effects · Active
-- D-183 · 2026-12-14 · Refunds work once per enemy per turn · Active
-- D-184 · 2026-12-14 · Readings of the Rogue rules · Active
-- D-185 · 2026-12-14 · About 300 nodes; what Layer 3 adds · Active (the node count superseded by D-187)
-- D-186 · 2026-12-14 · Flurry starts at 2 hits · Active
-- D-187 · 2026-12-14 · Majors open at par, minors make them strong; 300-400 nodes · Active
-- D-188 · 2026-12-14 · Charges: stored uses of a skill · Active
-- D-189 · 2026-12-14 · A Daze never chains · Active
 - D-190 · 2026-12-14 · Bull Charge stays in one turn · Superseded by D-195
-- D-191 · 2026-12-14 · Holding your ground · Active
-- D-192 · 2026-12-14 · Warrior majors open at par · Active
-- D-193 · 2026-12-14 · Readings of the Warrior rules · Active
-- D-194 · 2026-12-14 · Skills are squares you press, then tap · Active
-- D-195 · 2026-12-14 · Warrior's third axis is melee · Active
-- D-196 · 2026-12-14 · The tree only splits, never merges · Active
-- D-197 · 2026-12-14 · Warrior target redesign · Active
-- D-198 · 2026-12-14 · Builds reviewed for distinct feel · Active
-- D-199 · 2026-12-14 · Archer and Cleric target redesigns · Active
-- D-200 · 2026-12-14 · Engineer target redesign, two axes for now · Active

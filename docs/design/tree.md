@@ -4,7 +4,7 @@ The six directions of the meta tree, adopted 2026-12-14 (source: the director's 
 
 ## Shared rules
 
-- **Three layers:** (1) the skeleton: each direction has 3 axes ending in 8 capstones ("conclusions"; Warrior, Archer, Mage and Cleric have 9, Rogue 10; Engineer has 8 on two axes until its third is designed). Paths only split, never merge, and every path ends in its own capstone (D-196); (2) the glue: Cross-Hook minors that reward a second direction, and 10 hidden nodes unlocked by owning two builds; (3) the flesh: clusters of minor nodes spread through the tree, added later (Layer 3, about 300-400 nodes in total).
+- **Three layers:** (1) the skeleton: each direction has 3 axes ending in 8 capstones ("conclusions"; Warrior, Archer, Mage and Cleric have 9, Rogue 10, Engineer 11). Paths only split, never merge, and every path ends in its own capstone (D-196); (2) the glue: Cross-Hook minors that reward a second direction, and 10 hidden nodes unlocked by owning two builds; (3) the flesh: clusters of minor nodes spread through the tree, added later (Layer 3, about 300-400 nodes in total).
 - **No forced splash:** no build needs a toll node from another direction; other directions are attractive alternatives.
 - **Majors open, minors strengthen** (reaffirms D-097): a major adds a mechanic and starts roughly at par with the basic option it replaces (e.g. Flurry ≈ Punch); the minors around it make that mechanic strong.
 - **Measured trade-offs:** ordinary growth and alternative-nature nodes are pure upgrades; only keystones, main branches and rule-breaking capstones carry a clear cost.
@@ -666,6 +666,7 @@ c-1 → [M13] Smite
 - **Per-fight totals:** HP healed and HP lost this fight.
 - **Soul Link brand:** mirroring damage you take onto one enemy.
 - **Guard** on allies (co-op allies, decoys, turrets).
+- **Vulnerable on the hero** (D-201): the next hit you take deals +50%, and that hit consumes it. Add it to `keywords.md` when Cleric is built.
 
 ### Watch item
 - Self-harm builds now exist in three directions (Rogue Vital Point, Mage Blood Chant, Cleric Mad Martyr). Each works differently (turn-start tax, HP as Mana, HP per melee hit), but check in play that they feel distinct.
@@ -674,19 +675,19 @@ c-1 → [M13] Smite
 
 ## 6. Engineer: Scrap, field forging, beacon circuits
 
-*Not built yet. Two axes for now (about 96 nodes); it needs a third (candidate: Barricades and Mines, below) before it's built.*
+*Not built yet.*
 
 Collects Scrap in the fight and spends it on forging the weapon or building turrets and beacons. The one direction allowed to add skill slots. Minors add Scrap gain, construct HP, flat weapon damage and Block.
 
 - **Scrap:** start each fight with 2 (cap 6). +1 when you break an obstacle or fully break an enemy's Block (once per target per turn). Spent on forging or on building and upgrading constructs.
 - **Modules:** Field Tempering fits a weapon module for some turns: Saw (Sharp), Vibration (Blunt), Heat (Internal).
 
-**Structure:** paths only split, never merge; every path ends in its own capstone (8). Every path passes at least 3 majors before its capstone. Two axes for now (about 96 nodes); a **third axis is still to be designed** (see the end). Brought skills: the free attack plus two actives (Field Tempering, Deploy); Vent, Teardown and Throw-type actions are transformed versions of these, not extra slots. Tool Belt and Mobile Fortress add up to 2 skill slots.
+**Structure:** paths only split, never merge; every path ends in its own capstone (11). Every path passes at least 3 majors before its capstone. Three axes, about 133 nodes. Brought skills: the free attack plus three actives (Field Tempering, Deploy, Barricade); Vent, Teardown and Throw-type actions are transformed versions of these, not extra slots. Tool Belt and Mobile Fortress add up to 2 skill slots.
 
 ### Paths
 
 ```
-Entry (7 minors): e-1 Scrap and Workbench (start of both axes); side branches e-2 .. e-7
+Entry (7 minors): e-1 Scrap and Workbench (start of all three axes); side branches e-2 .. e-7
 
 Axis 1 Field Forging (45)
 e-1 → [M1] Field Tempering
@@ -705,6 +706,13 @@ e-1 → [M8] Deploy
   └ 2-B Upgrades: [M12] Field Upgrade
        ├ 2-B-1 Fortress: [Oath] Mana Rewiring → [M13] Tool Belt → [Oath] Heavy Frame → ★7 Mobile Fortress
        └ 2-B-2 Demolition: [M14] Teardown → ★8 Demolition Expert
+
+Axis 3 Barricades and Mines (37)
+e-1 → [M15] Barricade
+  ├ 3-A Walls (straight): [M16] Reinforced Walls → [M17] Spiked Walls → e-cross-7 → ★9 Crushing Walls
+  └ 3-B Mines:            [M18] Mine Layer
+       ├ 3-B-1 Network:   [M19] Shaped Charges → [Oath] Unstable Payload → ★10 Detonation Network
+       └ 3-B-2 Bombs:     [M20] Satchel Charge → e-cross-8 → [Oath] Short Fuse → ★11 Sticky Bomb
 ```
 
 ### Majors and capstones
@@ -740,6 +748,19 @@ e-1 → [M8] Deploy
 - **[M14] Teardown** (promoted): Field Tempering aimed at your construct tears it down (Swift, no Scrap): all its Scrap back, 80% Blunt shrapnel and push 1 to adjacent enemies. *Mastery (25):* Block 8 when your action ends.
 - **★8 Demolition Expert** (reworked): a construct destroyed or torn down explodes in radius 2 for 180% Internal ignoring defence and makes enemies Vulnerable for 1 turn; its Scrap is collected and your next Deploy is free. *Mastery (25):* radius 3, and Burn 2 turns.
 
+**Axis 3: Barricades and Mines** (the board as your own terrain: walls that block and crush, mines that push and chain, bombs on your own timer)
+- **[M15] Barricade** (new): active, Swift, 1 Scrap. Build a barricade (12 HP) on an empty tile within 2. It blocks movement and shots like a rock, counts as a wall for collisions, and can be broken (it gives its Scrap back when you break it, not when enemies do). Up to 3. *Mastery (40 built):* 4 at once.
+- **[M16] Reinforced Walls** (new): barricades have +10 HP; two of your barricades side by side share damage taken. Enemies attacking a barricade instead of you lose 1 Defense for the fight (once per enemy). *Mastery (30):* barricades regain 3 HP at your turn start.
+- **[M17] Spiked Walls** (new): an enemy that collides with your barricade takes double collision damage and is Dazed (so Vulnerable); the barricade loses 4 HP. *Mastery (30):* +1 Scrap per such collision (once per turn).
+- **★9 Crushing Walls** (new): hitting your own barricade (any attack or Kick) slides it 1 tile away from you; anything in its way is pushed with it and collides at the end. A barricade slid into an enemy against a wall or another barricade crushes it for 200% Blunt. *Mastery (20 crushes):* slides go 2 tiles.
+- **[M18] Mine Layer** (new): Barricade can place a **mine** instead (both visible to everyone): an enemy stepping on it, or pushed onto it, sets it off for 100% Blunt and pushes every unit next to it 1 tile outward. Up to 3 mines. *Mastery (30):* mines cost no Scrap once per turn.
+- **[M19] Shaped Charges** (new): you pick a mine's blast direction when placing it: it pushes along that line 2 tiles instead of outward. Units pushed onto another mine set it off at once. *Mastery (25 chains):* +25% per mine in a chain.
+- **[Oath] Unstable Payload:** your mines also hurt you (half damage) if you're next to them. *Mastery (20 chains of 3+):* they no longer hurt you.
+- **★10 Detonation Network** (new): once per turn, a Swift **Detonate** sets off all your mines at once, in an order you see beforehand (nearest to you first); each mine set off adds +20% to the next. Mines can be placed up to range 3. *Mastery (20):* 5 mines.
+- **[M20] Satchel Charge** (new): Barricade can instead **stick a charge** on an adjacent enemy. It goes off at the end of the next enemy turn (shown on the enemy, like an enemy telegraph): 150% Blunt to it and everything adjacent. Pushing or pulling the carrier moves the charge with it. *Mastery (25):* range 2.
+- **[Oath] Short Fuse:** if a charge goes off next to you, you take its full damage. *Mastery (20 multi-kills):* half.
+- **★11 Sticky Bomb** (new): charges stack on one enemy (each adds +100% to the blast); a carrier killed early drops its charges on its tile to go off on time; you can hold up to 3 charges at once. *Mastery (20):* charges also Daze (so Vulnerable) everything they hit.
+
 ### Minors
 
 **Entry (7):** e-1 Scrap and Workbench: start fights with 2 Scrap; +1 per obstacle or enemy Block broken (once per target per turn); once a turn, an attack that breaks an obstacle is Swift. e-2 Spare Parts: Scrap cap 10; each Scrap spent gives Block 3 when your action ends. e-3 Demolition Sight: +40% against obstacles and Block. e-4 Reinforced Tools: constructs +8 Max HP; +3 weapon damage while holding a module. e-5 Circuit Tuning: your first Scrap skill each fight costs 1 less. e-6 Gilded Tinker: +1 weapon and turret damage per 50 gold held (max +12). e-7 Piston Kick: Kick +40% (Blunt); kicking an enemy into your construct or a wall gives 1 Scrap (once per turn).
@@ -762,13 +783,23 @@ e-1 → [M8] Deploy
 - M13 Tool Belt: Multitask (using 2+ different skills makes your next skill cost 1 less Scrap or Mana, once per turn); Tactical Belt (your first Step on a fight's first turn is Swift); Gear Mastery (+6% damage and +6% Crit Damage per skill brought); Mobile Maintenance (each active skill used adds +3 to the Block you gain when your action ends).
 - M14 Teardown: Salvage (+1 extra Scrap per teardown, once per turn); Shrapnel Spray (120% and 2 Bleed); Tactical Retreat (a free Swift Step backward after a teardown, once per turn); Unstable Core (constructs at half HP or less when your action ends deal double damage when destroyed).
 
-**Cross-Hooks (6)**
+**Axis 3 (24)**
+- M15 Barricade: Quick Build (the first Barricade each fight is free); Sturdy Frame (+6 HP); Cover (standing next to your barricade: -25% damage from ranged hits); Scrap Wall (breaking your own barricade gives Block 6 when your action ends).
+- M16 Reinforced Walls: Overlapping Plates (barricades side by side give you Block 3 each when your action ends); Taunt Post (enemies adjacent to a barricade attack it if they can't reach you); Rebar (barricades can't be pushed); Fast Mortar (Barricade's range 3).
+- M17 Spiked Walls: Barbs (enemies attacking a barricade take 30% Sharp back and 1 Bleed); Impact Plates (+50% collision damage into your barricades); Ricochet Wall (a unit that collides with your barricade bounces 1 tile back); Splinters (a broken barricade deals 60% Sharp to adjacent enemies).
+- M18 Mine Layer: Blast Radius (+1 radius push, damage unchanged); Lure (an enemy whose shortest path crosses a mine walks over it); Kick Primer (a kicked enemy landing on a mine sets it off for +50%); Recovery (stepping onto your own mine picks it up and returns its Scrap).
+- M19 Shaped Charges: Long Shove (pushes 3); Directed Shrapnel (+30% to the first unit hit); Domino Primer (a mine set off by a chain is +1 tile push); Guide Lines (shows every chain's result when you hover a mine).
+- M20 Satchel Charge: Heavy Charge (+50% blast); Wide Blast (radius 2, -25% damage); Quick Stick (Satchel is Swift once per turn); Marked Carrier (the carrier is Vulnerable until it blows).
+
+**Cross-Hooks (8)**
 - e-cross-1 [Elemental Alloy] (1-A-1; Mage, Cleric): while holding a module and either carrying a debuff or standing on a talisman, melee hits set off the talisman and add 1 Burn and 1 Bleed (once per enemy per turn).
 - e-cross-2 [Impact Imprint] (1-B-2; Warrior, Rogue): an enemy you pushed or pulled, or pushed this turn by anyone, colliding with an obstacle, wall or construct explodes for 90% Internal in radius 1 and gives 1 Scrap and 1 Momentum (once per target per turn).
 - e-cross-3 [Mana Line] (2-A-1; Mage, Archer): a pulse sets off talismans and snares inside it and gives 1 Mana (once per device per turn).
 - e-cross-4 [Shatter Resonance] (1-A-2; Warrior): nails on a Dazed enemy ignore Defense and each sends a 30% Blunt shockwave.
 - e-cross-5 [Firestorm Chain] (1-B-1; Mage, Rogue): Overheated hits or Vent hitting a Burning or Bleeding enemy, or one on smoke, ignite for 120% Internal and set off its damage-over-time once more (once per enemy per turn).
 - e-cross-6 [Guided Barrage] (2-A-2; Rogue, Archer): turret hits on impaled, Bleeding or Vulnerable enemies get +45% Crit Damage and add 1 impaled or Bleed (whichever it already has; once per enemy per turn).
+- e-cross-7 [Arena Walls] (3-A; Warrior): Warrior pushes and Rams into your barricades count as wall collisions with Spiked Walls' Daze.
+- e-cross-8 [Fire Charge] (3-B-2; Mage, Rogue): a charge going off on smoke, a talisman or a Burning enemy also Burns everything it hits for 2 turns.
 
 ### New systems this Engineer needs
 - **Scrap:** a per-fight resource from breaking obstacles and enemy Block (needs **breakable obstacles**, shared with Warrior).
@@ -776,9 +807,7 @@ e-1 → [M8] Deploy
 - **Constructs:** turrets and beacons with HP and levels 1-3; pulses that spread to turrets and relay between beacons.
 - **Bonus skill slots** (Tool Belt, Mobile Fortress) in the loadout and the battle screen.
 - **Pinning** (Nail Driver) and **pulling** (Magnetic Core, Electromagnet).
-
-### To design: a third axis
-The source design had only two axes (the other directions have three, about 115 nodes). A candidate third axis: **Barricades and Mines** (the parked "created obstacles" item, `open-questions.md` → Later): build walls that block movement and shots, plant mines, and turn the board into a maze that feeds collisions for Kick and pushes. To be designed before Engineer is built.
+- **Player-built terrain:** player-built obstacles with HP (barricades); mines (visible tile traps with push); player-owned delayed blasts shown like enemy telegraphs (charges); sliding obstacles.
 
 ---
 
@@ -787,18 +816,20 @@ The source design had only two axes (the other directions have three, about 115 
 Unlocked per **build**, not per direction: owning the key nodes of two builds reveals the node in the tree's centre. Three merge two skills into one slot; seven are passive cross-triggers or risk reversals.
 
 **Merged skills (one slot)**
-1. `h-talisman-dash` Seal Rush (Rogue Shadow Leap + Mage Talisman): the dash marks a talisman on every tile it crosses and sets off the one where it stops.
-2. `h-penitent-bulwark` Penitent Bulwark (Warrior Grip Stance + Cleric Blessing and Brand): gain Block and damage reduction, make yourself Vulnerable, and set off Resonance of Pain at once.
-3. `h-meteor-arrow` Ramming Bolt (Archer Short Arrow + Warrior Shoulder Ram): a Swift piercing shot that pushes targets 2, makes them Vulnerable and adds 1 impaled; a wall collision explodes for 100% Internal.
+1. `h-talisman-dash` Seal Rush (Rogue Shadow Leap + Mage Talisman): the dash marks a talisman on every tile it crosses and sets off the one where it stops. *(checked)*
+2. `h-penitent-bulwark` Penitent Bulwark (Warrior Grip Stance + Cleric Blessing and Brand): gain Block and damage reduction, make yourself Vulnerable, and set off Resonance of Pain at once. *(checked; needs hero Vulnerable, D-201)*
+3. `h-meteor-arrow` Ramming Bolt (Archer Short Arrow + Warrior Shoulder Ram): a Swift piercing shot that pushes targets 2, makes them Vulnerable and adds 1 impaled; a wall collision explodes for 100% Internal. *(checked)*
 
 **Passives**
-4. `h-blood-chalice` Blood Chalice (Rogue Vital Point, with the Price of Self-Harm oath, + Cleric Overheal): the oath's self-damage becomes Grace, released as Internal on your next hit.
-5. `h-gatling-assassin` Gatling Assassin (Rogue Flurry + Engineer Impact Sensor): Flurry on your beacon doesn't hurt it; each hit pulses.
-6. `h-overload-beacon` Karma Circuit (Cleric Karma Release + Engineer Impact Sensor): Judgement's beams also hit your beacons; turrets fire Internal shots once per debuff removed.
-7. `h-molten-striker` Molten Striker (Engineer Preheat + Warrior Lift Slam): pushing an enemy into a wall or beacon while Overheated explodes for Internal around it and sets off the beacon.
-8. `h-cursed-vessel` Cursed Vessel (Mage Blood Chant + Cleric Resonance of Pain): Mage forbidden-route penalties count as debuffs for Resonance and Judgement.
-9. `h-spell-sniper` Spell Sniper (Archer Aim for the Vitals + Mage Talisman): shooting an enemy on a talisman sets off both and adds 2 to the headshot counter.
-10. `h-ruthless-grappler` Ruthless Grappler (Warrior Bone Breaker + Rogue Weak Spot): a crit on a Vulnerable enemy keeps it Vulnerable and gives 1 Momentum and Block 4.
+4. `h-blood-chalice` Blood Chalice (Rogue Vital Point, with the Price of Self-Harm oath, + Cleric Overflowing Life): the oath's self-damage becomes Grace, released as Internal on your next hit. *(checked)*
+5. `h-gatling-assassin` Gatling Assassin (Rogue Flurry + Engineer Impact Sensor): Flurry on your beacon doesn't hurt it; each hit pulses. *(checked)*
+6. `h-overload-beacon` Karma Circuit (Cleric Karma Release + Engineer Impact Sensor): Judgement's beams also hit your beacons; turrets fire Internal shots once per debuff removed. *(checked)*
+7. `h-molten-striker` Molten Striker (Engineer Preheat + Warrior Lift Slam): pushing an enemy into a wall or beacon while Overheated explodes for Internal around it and sets off the beacon. *(checked)*
+8. `h-cursed-vessel` Cursed Vessel (Mage Blood Chant + Cleric Resonance of Pain): Mage forbidden-route penalties count as debuffs for Resonance and Judgement. *(checked)*
+9. `h-spell-sniper` Spell Sniper (Archer Aim for the Vitals + Mage Talisman): shooting an enemy on a talisman sets off both and adds 2 to the headshot counter. *(checked)*
+10. `h-mirror-walls` Mirror Walls (Archer Bank Shot + Engineer Barricade): your barricades are perfect mirrors: shots bouncing off them don't count toward your bounce limit and gain +30% each time. (A passive; uses two of the new builds.)
+
+Checked 2026-12-14 against the reworked directions. Pairs per direction: Warrior 3, Rogue 3, Archer 3, Mage 3, Cleric 4, Engineer 4.
 
 ---
 
