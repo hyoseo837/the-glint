@@ -189,7 +189,7 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 - D-141 · 2026-12-10 · Manager mode is on · Superseded by D-171
 - D-142 · 2026-12-10 · The `coder` subagent does all coding in manager mode · Superseded by D-171
 - D-172 · 2026-12-14 · Swift skills and PP · Active
-- D-173 · 2026-12-14 · Step is never Swift · Active
+- D-173 · 2026-12-14 · Step isn't Swift unless a node or augment makes it so · Active
 - D-174 · 2026-12-14 · Crits come only from Vulnerable · Active
 - D-175 · 2026-12-14 · Dazed always brings Vulnerable · Active
 - D-176 · 2026-12-14 · A back attack is its own bonus · Active

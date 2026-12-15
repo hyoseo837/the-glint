@@ -16,7 +16,7 @@ Every number in this file is a stand-in for the balance milestone. Systems are s
 
 Built in Combat core (`combat.md`, `stats.md`, `keywords.md`): the hex board, Swift and PP, Momentum, Block, crits from Vulnerable only, Dazed applying Vulnerable, back attacks as their own bonus.
 
-- **Swift** is a skill tag: using the skill doesn't end your turn. **PP** is how many times a skill can be used in one turn; **cooldown** is how many turns between uses. Step is never Swift; few skills are.
+- **Swift** is a skill tag: using the skill doesn't end your turn. **PP** is how many times a skill can be used in one turn; **cooldown** is how many turns between uses. Step isn't Swift unless a node or augment makes it so; few skills are Swift.
 - **The crit chain:** set up Dazed (or another direction's Vulnerable source) → Vulnerable → your next hit crits. Each direction should have its own way to apply Vulnerable, so builds don't all reduce to "kick into a rock".
 - **Natures (Sharp / Blunt / Internal)** never change damage by themselves; Internal replaces Explosive. Only nodes, augments and enemies react to them; "ignores Defense/Block" is always a node's effect. Leanings: Sharp with multi-hit, Bleed and back attacks; Blunt with breaking Block, collisions and Dazed; Internal with armour-piercing nodes, explosions and status damage.
 - **Damage over time (Bleed, poison, Burn)** is a status.
