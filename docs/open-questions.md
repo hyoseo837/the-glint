@@ -57,7 +57,6 @@ The parking lot (`process.md`): one line each.
 - A multi-hit's strikes play as one beat; play them one by one.
 - A pop-up when the hero gains a shield; a lunge for Phantom Counter's hit.
 - The stat panel shows gear Defense though Endless Shadow makes it 0 in fights.
-- Remove the dead Unleash and Brace buttons.
 - A "vulnerable!" pop-up or its own badge instead of the gold ring.
 - Per-act board colour and map tint (D-153).
 - Does the Brute's "Block 20" badge read clearly?

@@ -210,3 +210,4 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 - D-191 · 2026-12-14 · Holding your ground · Active
 - D-192 · 2026-12-14 · Warrior majors open at par · Active
 - D-193 · 2026-12-14 · Readings of the Warrior rules · Active
+- D-194 · 2026-12-14 · Skills are squares you press, then tap · Active

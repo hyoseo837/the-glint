@@ -14,8 +14,6 @@ export interface Card {
 
 export const BUTTON_CARDS: Record<string, Card> = {
   kick: { title: 'Kick', lines: ['Push one enemy next to you back 2 tiles, for 10.', 'Into a rock or the edge: 20 more, and dazed. Into another enemy: both take 20. Into a keg: boom!', 'Kick a keg: it slides 2 tiles and explodes where it hits something.'] },
-  unleash: { title: 'Unleash', lines: ['Spend all 6 Momentum: 30 to every enemy within 2 tiles.', 'White on their HP bars: what it would take off.'] },
-  brace: { title: 'Brace', lines: ['Gain Block worth twice your Power (20 now) until the end of the turn.', 'Block soaks damage before your HP, after shields. Enemies still hit you; you take less.'] },
   'grip stance': { title: 'Grip Stance', lines: ['Swift. Until the turn ends: take less damage, gain a little Block, and nothing pushes you.', 'Ready every third turn.'] },
   'end-turn': { title: 'End Turn', lines: ['Do nothing this turn: the enemies still act.'] },
 };

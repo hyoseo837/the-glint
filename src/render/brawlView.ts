@@ -37,9 +37,9 @@ const BLAST = 0xffa63c;
 /** A tile the player can tap. `cost` shows all the time (empty unless the learning aid is on); the rest only while it's hovered or held. */
 export interface Tap {
   tile: Hex;
-  kind: 'attack' | 'move' | 'dash' | 'self';
+  kind: 'attack' | 'move' | 'dash';
   cost: string;
-  /** A word for what else it does (DAZE, BOOM), or empty. */
+  /** Shown on the tile while hovered: the action's name, then a word for what else it does (DAZE, BOOM). */
   gain: string;
   /** HP each enemy would lose, by id: shown as a white part of its HP bar. */
   dealt: Record<string, number>;
@@ -75,7 +75,7 @@ export interface BrawlHandles {
   preview: (dealt: Record<string, number> | null, absorbed?: Record<string, number>) => void;
 }
 
-const TAP_COLOR = { attack: 0xffa040, move: 0x5fb4ff, dash: 0x4fe0c0, self: 0xcfd6e6 } as const;
+const TAP_COLOR = { attack: 0xffa040, move: 0x5fb4ff, dash: 0x4fe0c0 } as const;
 const LOOK: Record<string, { color: number; edge: number; radius: number }> = {
   hero: { color: 0x4f8cff, edge: 0xcfe0ff, radius: 0.45 },
   goblin: { color: 0x7fb04f, edge: 0x4f7a2e, radius: 0.45 },
@@ -290,7 +290,7 @@ const plate = (size: number) =>
 const diamond = (size: number, color: number) => new Graphics().poly([0, -0.19 * size, 0.15 * size, 0, 0, 0.19 * size, -0.15 * size, 0]).fill(color).stroke({ width: 0.03 * size, color: 0x0c0c12 });
 
 function boldText(text: string, fill: number, scale: number, size: number, x: number, y: number): Text {
-  const t = new Text({ text, style: { fill, fontSize: Math.max(13, size * scale), fontFamily: 'system-ui, sans-serif', fontWeight: '800', stroke: { color: 0x0c0c12, width: size * 0.1 } } });
+  const t = new Text({ text, style: { align: 'center', fill, fontSize: Math.max(13, size * scale), fontFamily: 'system-ui, sans-serif', fontWeight: '800', stroke: { color: 0x0c0c12, width: size * 0.1 } } });
   t.anchor.set(0.5);
   t.scale.set(1 / size);
   t.position.set(x, y);

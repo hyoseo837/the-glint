@@ -34,8 +34,6 @@ import { type Beat, type Before, MAX_MS, advance, isBoom, lookBefore, plan } fro
 
 /** How long the player's own action is shown, at least. */
 const PLAYER_MS = 140;
-/** Skills with a button of their own, by id; attacks get theirs as they're brought. */
-const SKILL_BUTTONS = ['kick', 'unleash', 'brace', 'grip stance'];
 const AFTER_MS = 100;
 /** Taps this soon after a turn has played were probably meant to skip it. */
 const STRAY_MS = 150;
@@ -89,9 +87,8 @@ let result: string | null = null;
 let note = '';
 /** The learning aid is on: show what every tap would cost you. */
 let numbers = false;
-let kicking = false;
-/** The attack a tap uses, by id, if several reach. */
-let chosen = '';
+/** The skill the next tap uses, by id (its square or number key). Null: a plain tap steps, or uses the free attack. */
+let armed: string | null = null;
 let playing = false;
 let shown: TickEvent[] = [];
 /** During a chain of explosions: the board without what the next ones will do. */
@@ -245,11 +242,11 @@ function startFight(fight: Fight, builds: Build[], hero?: { hp: number; stats: U
   const battle = createBrawl(fight, builds, hero, foes);
   enemiesDecide(battle);
   session = { fight, builds, battle, hero: battle.units.find((u) => u.id === HERO_ID)!, lessons: fight.first ? [] : null };
-  kicking = false;
+  armed = null;
   blamed = new Set();
   blame = '';
   for (const layer of [popupLayer, fxLayer]) layer.removeChildren().forEach((c) => c.destroy());
-  showAttacks();
+  showSkills();
   save();
 }
 
@@ -317,7 +314,7 @@ async function take(choice: Choice): Promise<void> {
   const { battle, hero } = session;
   playing = true;
   hurry = false;
-  kicking = false;
+  armed = null;
   blamed = new Set();
   blame = '';
   acted = new Set();
@@ -483,14 +480,13 @@ app.ticker.add(() => {
 /** What each tappable tile does right now. */
 function taps(choices: Choice[]): Tap[] {
   const { battle, hero } = session!;
-  // Attacks first, the chosen one before the others: the first to claim a tile gets it.
-  const order = (c: Choice) => (c.action.effect?.type === 'charge' || c.action.id === chosen ? 0 : c.action.effect?.type === 'line' ? 1 : 2);
+  const free = freeAttack();
   const taken = new Set<string>();
-  return [...choices].sort((a, b) => order(a) - order(b)).flatMap((choice): Tap[] => {
+  return choices.flatMap((choice): Tap[] => {
     const { id, effect } = choice.action;
-    // Passing is the End Turn button's, not a tile's (D-158).
-    if (kicking !== (id === 'kick') || id === 'wait') return [];
-    const at = effect?.type === 'block' ? hero.pos : choiceTile(hero, choice);
+    // The armed skill's tiles; with none armed, Steps and the free attack. Passing is the End Turn button's (D-158).
+    if (id === 'wait' || (armed ? id !== armed : effect?.type !== 'move' && id !== free)) return [];
+    const at = choiceTile(hero, choice);
     // A straight shot can be tapped anywhere along its line; an aimed one (Free Aim) on its target.
     const all: Hex[] = effect?.type === 'line' && !choice.target ? lineTargets(battle, hero, effect, choice.dir!) : at ? [at] : [];
     const tiles = all.filter((t) => !taken.has(hexKey(t)));
@@ -498,9 +494,9 @@ function taps(choices: Choice[]): Tap[] {
     for (const t of tiles) taken.add(hexKey(t));
     const o = preview(battle, choice);
     const tap: Omit<Tap, 'tile'> = {
-      kind: effect?.type === 'block' ? 'self' : effect?.type === 'dash' || effect?.type === 'charge' ? 'dash' : effect?.type === 'move' ? 'move' : 'attack',
+      kind: effect?.type === 'dash' || effect?.type === 'charge' ? 'dash' : effect?.type === 'move' ? 'move' : 'attack',
       cost: price(o),
-      gain: gain(choice, o),
+      gain: [actionName(id), gain(o)].filter(Boolean).join('\n'),
       dealt: o.dealt,
       absorbed: o.absorbed,
       blast: o.blast,
@@ -515,9 +511,10 @@ function taps(choices: Choice[]): Tap[] {
 /** The HP a tap costs you: only with the learning aid on (D-094). */
 const price = (o: Outcome) => (numbers && o.hpLost ? `-${o.hpLost}` : '');
 
-/** What else a tap does, in a word, shown while its tile is hovered. Damage shows on the HP bars instead. */
-function gain({ action: { id } }: Choice, o: Outcome): string {
-  if (id === 'brace' || id === 'grip stance') return '';
+const actionName = (id: string) => (id === 'stride' ? 'Swift Step' : titleCase(id));
+
+/** What else a tap does, in a word, shown under its name while its tile is hovered. Damage shows on the HP bars instead. */
+function gain(o: Outcome): string {
   const boom = o.booms ? (o.booms > 1 ? `${o.booms} BOOM` : 'BOOM') : o.dazed ? 'DAZE' : '';
   return [o.guarded ? 'GUARD' : '', o.blocked ? 'SHIELD' : '', o.crit ? 'CRIT' : '', boom].filter(Boolean).join(' ');
 }
@@ -536,18 +533,18 @@ function describe(choice: Choice, o: Outcome): string {
     ...(o.dazed ? [`${o.dazed} dazed`] : []),
     ...(o.momentum ? [`${o.momentum > 0 ? '+' : ''}${o.momentum} Momentum`] : []),
   ];
-  const name = choice.action === WAIT ? 'End Turn' : titleCase(choice.action.id) + (isSwift(choice.action) ? ' (Swift)' : '');
+  const name = choice.action === WAIT ? 'End Turn' : actionName(choice.action.id) + (isSwift(choice.action) && choice.action.id !== 'stride' ? ' (Swift)' : '');
   return [name, parts.join(' · ')].filter(Boolean).join(': ');
 }
 
 function hint(): string {
   if (!session) return '';
-  if (kicking) return 'Pick an enemy to kick';
+  if (armed) return `${actionName(armed)}: tap a lit tile · Esc cancels`;
   const where = run ? `Floor ${currentRoom(run)!.floor + 1}: ` : '';
   const rooted = session.hero.statuses.some((s) => s.id === 'rooted');
   const stuck = rooted && legalChoices(session.battle, session.hero)[0]?.action === WAIT;
   const netted = stuck ? 'Netted, nothing in reach: End Turn to pass. ' : rooted ? "Netted: you can't step this turn. " : '';
-  const goesOn = session.hero.charging ? 'Bull Charge: tap the lit tile by the enemy, or act as usual. ' : session.hero.used ? 'Your turn goes on: act again or End Turn. ' : '';
+  const goesOn = session.hero.charging ? 'Bull Charge is open: press it, or act as usual. ' : session.hero.used ? 'Your turn goes on: act again or End Turn. ' : '';
   return blame || `${goesOn}${netted}${where}${session.fight.name} · turn ${session.battle.tick + 1}`;
 }
 
@@ -575,18 +572,16 @@ function render(): void {
   treeLayer.visible = treeOpen;
   el('tree-panel').hidden = !treeOpen;
   el('hp').style.visibility = treeOpen ? 'hidden' : '';
-  // Only the skills the hero has; Momentum only if something spends it. Hidden, not removed, so the board keeps its size.
-  const has = (id: string) => !!fight && fight.hero.skills.some((a) => a.id === id);
+  // Momentum only if something spends it. Hidden, not removed, so the board keeps its size.
   el('momentum').style.visibility = fight && fight.hero.skills.some((a) => a.cost) ? '' : 'hidden';
   el('mana').style.display = fight && fight.hero.skills.some((a) => a.mana) ? '' : 'none';
   el('xp').style.display = !treeOpen && !session && run?.state === 'map' ? '' : 'none';
   el('side').hidden = treeOpen || !(fight || (run?.state === 'map' && !session));
-  el('attacks').hidden = !fight;
-  for (const id of SKILL_BUTTONS) el(id).hidden = !has(id);
+  el('skills').hidden = !fight;
   el('end-turn').hidden = !fight;
   // A mastered skill's button carries a gold mark (D-125).
   const gold = fight ? masteredSkills(fight.builds) : new Set<string>();
-  for (const b of [...el('attacks').children, ...SKILL_BUTTONS.map((id) => el(id))]) b.classList.toggle('mastered', gold.has(b.id));
+  for (const b of el('skills').children) b.classList.toggle('mastered', gold.has(b.id));
   if (treeOpen) renderTree();
   else if (session) renderFight();
   else if (run?.state === 'map') renderMap();
@@ -600,7 +595,7 @@ function meter(hp: number, max: number): void {
 function renderMap(): void {
   const r = run!;
   const stats = heroStats(r);
-  el('side').replaceChildren(drawGear(r.equipment), statPanel());
+  el('panel').replaceChildren(drawGear(r.equipment), statPanel());
   const inset = sideInset();
   mapLayer.position.set(inset.x, inset.y);
   drawMap(mapLayer, r, app.screen.width - inset.x, app.screen.height - inset.y, (id) => (showCard(null), pickRoom(id)), (room) => showCard(room && { title: `Elite: ${room.encounter}`, lines: [FIGHTS.find((f) => f.name === room.encounter)?.note ?? ''] }));
@@ -638,7 +633,7 @@ function renderFight(): void {
   const { battle, hero } = session!;
   // PP shows only when a skill has more than one.
   const pp = (a: ActionDef) => (a.charges ? `${chargesLeft(hero, a)}/${a.charges} Charges` : (a.pp ?? 1) > 1 ? `${a.pp! + (hero.turn?.[`pp:${a.id}`] ?? 0) - (hero.used?.[a.id] ?? 0)}/${a.pp} PP` : '');
-  el('side').replaceChildren(statPanel());
+  el('panel').replaceChildren(statPanel());
   const inset = sideInset();
   const free = !playing && !battleResult(battle);
   const choices = free ? legalChoices(battle, hero) : [];
@@ -658,96 +653,93 @@ function renderFight(): void {
   el('coach').hidden = !lesson;
   el('coach').querySelector('span')!.textContent = lesson ?? '';
 
-  for (const b of el('attacks').children) {
-    b.setAttribute('aria-pressed', String(!kicking && b.id === chosen));
+  for (const b of el('skills').querySelectorAll('button')) {
     const a = hero.skills.find((s) => s.id === b.id);
     if (!a) continue;
-    b.setAttribute('aria-disabled', String((a.mana ?? 0) > hero.mana || !isReady(battle, hero, a)));
+    const mine = choices.find((c) => c.action.id === a.id);
+    // While a turn plays the squares stay as they were, so they don't flicker.
+    if (free) {
+      // A follow-up (Bull Charge) is there only while it can be used.
+      b.hidden = a.effect?.type === 'charge' && !mine;
+      b.setAttribute('aria-disabled', String(!mine));
+    }
+    b.setAttribute('aria-pressed', String(a.id === armed));
     const down = cooldownLeft(battle, hero, a);
     const held = a.planted && (hero.stepped ?? -2) >= battle.tick - 1;
-    b.querySelector('small')!.textContent = [a.tags?.join(', '), a.mana && `${a.mana} Mana`, pp(a), !isReady(battle, hero, a) && (held ? 'you Stepped last turn' : down && !a.charges ? `ready in ${down}` : '')].filter(Boolean).join(' · ');
+    const notes = [isSwift(a) && 'Swift', a.cost && `${a.cost} Momentum`, a.mana && `${a.mana} Mana`, pp(a), !isReady(battle, hero, a) && (held ? 'you Stepped' : down && !a.charges ? `ready in ${down}` : '')];
+    b.innerHTML = `<kbd>${b.dataset.key}</kbd><span>${actionName(a.id)}</span>${notes.filter(Boolean).map((n) => `<small>${n}</small>`).join('')}`;
   }
 
-  const label = (id: string, name: string, note: string, usable: boolean, cost = '') => {
-    const b = el(id);
-    const a = hero.skills.find((s) => s.id === id);
-    const small = [a && isSwift(a) && 'swift', note, a && pp(a)].filter(Boolean).join(' · ');
-    b.innerHTML = `${name}${cost ? ` <b class="cost">${cost}</b>` : ''}<small>${small}</small>`;
-    b.setAttribute('aria-disabled', String(!usable));
-  };
-  const find = (id: string) => choices.find((c) => c.action.id === id);
-  const outcome = (c: Choice | undefined) => (c ? preview(battle, c) : undefined);
-  const kick = hero.skills.find((a) => a.id === 'kick');
-  const wait = kick ? cooldownLeft(battle, hero, kick) : 0;
-  label('kick', 'Kick', wait && !(kick && isReady(battle, hero, kick)) ? `ready in ${wait}` : 'push one into things', !!find('kick'));
-  el('kick').setAttribute('aria-pressed', String(kicking));
-  const [unleash, brace] = [find('unleash'), find('brace')];
-  const [u, b] = [outcome(unleash), outcome(brace)];
-  label('unleash', 'Unleash', u ? '30 to all within 2' : hero.momentum < MAX_MOMENTUM ? 'needs full Momentum' : 'nobody near', !!u, u && price(u));
-  const gives = hero.skills.find((a) => a.id === 'brace')?.effect;
-  label('brace', 'Brace', `gain ${gives?.type === 'block' ? Math.round((hero.stats.power * gives.powerPercent) / 100) : 0} Block`, !!b, b && price(b));
-  const stance = hero.skills.find((a) => a.id === 'grip stance');
-  if (stance?.effect?.type === 'block') {
-    const down = cooldownLeft(battle, hero, stance);
-    label('grip stance', 'Grip Stance', down ? `ready in ${down}` : `${stance.effect.stance}% less damage, Block`, !!find('grip stance'));
-  }
   const pass = free && endTurn(hero);
-  label('end-turn', 'End Turn', '', !!pass, pass ? price(preview(battle, pass)) : '');
+  el('end-turn').innerHTML = `End Turn${pass && price(preview(battle, pass)) ? ` <b class="cost">${price(preview(battle, pass))}</b>` : ''}<small></small>`;
+  el('end-turn').setAttribute('aria-disabled', String(!pass));
 }
 
-/** A button per attack: which one a tap uses. */
-function showAttacks(): void {
+/** A skill with nothing to aim at: it acts as its button is pressed. */
+const onPress = (a: ActionDef) => a.effect?.type === 'block' || (a.effect?.type === 'hit' && !!a.effect.radial);
+
+/** The attack a plain tap uses (Punch, or the weapon brought as the free one), by action id. It has no square. */
+function freeAttack(): string | undefined {
   const { hero, builds } = session!;
-  const attacks = hero.skills.filter((a) => a.effect?.type === 'line');
-  chosen = attacks[0]?.id ?? '';
-  el('attacks').replaceChildren(
-    ...attacks.map((a) => {
-      const b = Object.assign(document.createElement('button'), { id: a.id, textContent: titleCase(a.id) });
-      b.append(Object.assign(document.createElement('small'), { textContent: [a.tags?.join(', '), a.mana && `${a.mana} Mana`].filter(Boolean).join(' · ') }));
+  return builds.find((b) => b.id === (me().attack ?? 'punch'))?.weapon?.id ?? hero.skills.find((a) => a.effect?.type === 'line')?.id;
+}
+
+/**
+ * The skill squares: one per loadout slot, in slot order, an empty one for an empty slot; key 1 is the first. A skill
+ * from outside the slots (an augment's, the Kick the first fight lends) takes an empty square or a new one; a
+ * follow-up (Bull Charge) has its own button after them.
+ */
+function showSkills(): void {
+  const { hero, builds } = session!;
+  const free = freeAttack();
+  const squares: (ActionDef | null)[] = Array.from({ length: SLOTS }, () => null);
+  const outside: ActionDef[] = [];
+  const skills = hero.skills.filter((a) => a.effect?.type !== 'move' && a.id !== free);
+  for (const a of skills.filter((a) => a.effect?.type !== 'charge')) {
+    const id = builds.find((b) => (b.adds ?? b.weapon)?.id === a.id)?.id;
+    const slot = id ? me().loadout.indexOf(id) : -1;
+    if (slot >= 0 && !squares[slot]) squares[slot] = a;
+    else outside.push(a);
+  }
+  for (const a of outside) {
+    const empty = squares.indexOf(null);
+    squares[empty < 0 ? squares.length : empty] = a;
+  }
+  const follow = skills.filter((a) => a.effect?.type === 'charge');
+  el('skills').replaceChildren(
+    ...[...squares, ...follow].map((a, i) => {
+      if (!a) return Object.assign(document.createElement('div'), { className: 'empty', innerHTML: `<kbd>${i + 1}</kbd>` });
+      const b = Object.assign(document.createElement('button'), { id: a.id, hidden: a.effect?.type === 'charge' });
+      b.dataset.key = String(i + 1);
       hoverableElement(b, {
-        over: () => !playing && showCard({ title: titleCase(a.id), lines: attackLines(a, builds) }),
+        over: () => {
+          if (playing) return;
+          const text = builds.find((x) => (x.adds ?? x.follow)?.id === a.id)?.text ?? '';
+          const lines = a.effect?.type === 'line' ? [...attackLines(a, builds), (a.tags ?? []).join(', ')] : [text];
+          showCard(BUTTON_CARDS[a.id] ?? { title: actionName(a.id), lines });
+        },
         out: () => showCard(null),
-        tap: () => !stray && choose(a.id),
+        tap: () => !stray && press(a.id),
       });
       return b;
     }),
   );
 }
 
-function choose(id: string): void {
-  if (playing) return;
-  chosen = id;
-  kicking = false;
+const choiceOf = (id: string) => (session && !playing && !battleResult(session.battle) ? legalChoices(session.battle, session.hero).find((c) => c.action.id === id) : undefined);
+
+/** A skill's square or number key: arms it for the next tap, or disarms it; one with nothing to aim at acts at once. */
+function press(id: string): void {
+  if (!session || playing) return;
+  const c = choiceOf(id);
+  if (c && onPress(c.action)) {
+    void take(c);
+    return;
+  }
+  armed = armed !== id && c ? id : null;
   render();
 }
 
-for (const id of SKILL_BUTTONS) {
-  const choice = () => session && !playing && !battleResult(session.battle) && legalChoices(session.battle, session.hero).find((c) => c.action.id === id);
-  hoverableElement(el(id), {
-    over: () => {
-      if (playing) return;
-      showCard(BUTTON_CARDS[id]!);
-      // Hovering Unleash asks what it would do, like hovering a tile.
-      const c = id === 'unleash' && choice();
-      if (c) {
-        const { dealt, absorbed } = preview(session!.battle, c);
-        handles?.preview(dealt, absorbed);
-      }
-    },
-    out: () => {
-      showCard(null);
-      handles?.preview(null);
-    },
-    tap: () => {
-      if (stray) return;
-      const c = choice();
-      if (id === 'kick') {
-        kicking = !!c && !kicking;
-        render();
-      } else if (c) void take(c);
-    },
-  });
-}
 // End Turn (D-158): pass without acting. Hovering it says what the enemies would do to you.
 hoverableElement(el('end-turn'), {
   over: () => {
@@ -1160,15 +1152,15 @@ load();
 app.renderer.on('resize', render);
 window.addEventListener('keydown', (e) => {
   const n = Number(e.key) - 1;
-  const attack = el('attacks').children[n];
   if (!el('menu').hidden || stray) return;
-  if (session && attack) choose(attack.id);
+  const square = el('skills').children[n] as HTMLElement | undefined;
+  if (session && square && !square.hidden && square.id) press(square.id);
   const room = !session && run && nextRooms(run)[n];
   if (room) pickRoom(room.id);
-  if (e.key === 'Escape' && kicking) {
-    kicking = false;
+  if (e.key === 'Escape' && armed) {
+    armed = null;
     render();
   }
 });
-if (session) showAttacks();
+if (session) showSkills();
 show();
