@@ -5,8 +5,8 @@ When one is answered, update the relevant design doc, record it in the decision 
 ## Next topics
 
 **Where things stand (2026-12-14):**
+- **Warrior rework built** on `feature/warrior-rework` (from `feature/rogue-rework-a`, D-206, D-207): all three axes as designed, replacing the built Warrior. Awaiting playtest.
 - **Rogue rework A built** on `feature/rogue-rework-a` (from `feature/warrior`, D-203–D-205): the Shadow Leap and Flurry axes as designed, replacing the built Rogue. Awaiting playtest.
-- **Warrior built** on `feature/warrior` (from `feature/tree-rebuild`, D-188–D-195): all three axes (the third is melee: Shoulder Ram), Charges, and the no-chaining Daze. Awaiting playtest.
 - **Tree rebuild built** on `feature/tree-rebuild` (from `feature/combat-core`, D-180–D-184): new trunk and Rogue's Shadow Leap and Flurry/Blood axes. Awaiting playtest.
 - **Released:** v0.3.0 on https://glint.hyoseo.dev (`stable` = `main` = tag `v0.3.0`, D-139). **On `feature/acts`** (branched from `feature/depths`): all ten depths (D-144, D-154, D-160), End Turn (D-158), attack natures (D-159), Block (D-163, D-166) and three acts (D-170) built and pushed. **On `feature/combat-core`** (branched from `feature/acts`): Combat core (Swift, PP, crits only from Vulnerable, D-172–D-177) built and pushed, awaiting playtest. Depths and acts are released together as v0.4.0 (D-153).
 - **The game:** the Momentum brawl (D-092) inside a three-act run (`design/run.md`), with the meta tree, the loadout, node mastery, equipment and augments as the run's engine (`design/progression.md`, D-138). Results only on request (D-094). Enemies, items and augments are placeholders.
@@ -14,9 +14,9 @@ When one is answered, update the relevant design doc, record it in the decision 
 - **How we work:** one spec at a time, one session, prove and build milestones ordered by risk (`process.md`, `workflow.md`, D-171).
 - **Direction:** the pillars in `design/overview.md`; references Hades, Slay the Spire, Path of Exile (D-095); desktop browser with a mouse, touch kept working (D-094); folklore bosses (D-065); art postponed (D-066).
 
-**Next:** the user playtests `feature/rogue-rework-a` (it includes all the branches below).
+**Next:** the user playtests `feature/warrior-rework` (it includes all the branches below).
 
-**Next milestone:** the Warrior rework (`process.md` → build order), to be specced in the design chat.
+**Next milestone:** to be picked (`process.md` → build order).
 
 ## Later
 
@@ -35,7 +35,11 @@ The parking lot (`process.md`): one line each.
 
 ### Content
 - Punch switching to Sharp (Sturdy Legs); Shrapnel breaking on a wall with no enemy.
-- Enemies with Defense (with the enemy redesign): until then, lowering or ignoring it does nothing.
+- Enemies with Defense (with the enemy redesign): until then, lowering or ignoring it does nothing, and Breakthrough is always on.
+- Enemy redesign: the cracked rock is a stand-in in the shared layouts; revisit where breakable obstacles come from and how they look.
+- Warrior Cross-Hooks (w-cross-1..6), as side branches.
+- Waiting on enemies that Daze the hero or ignore Defense: Stone Body's shorter Daze, Iron Skin's mastery against Defense-ignoring hits.
+- Bank Off showing the slide while aiming.
 - Rogue rework B: the Smoke axis (smoke tiles, turncoat, line of sight, Loaded Coin). The six Rogue Cross-Hooks, as side branches.
 - Throw Loot choosing which Loot (today the oldest goes first).
 - Real content per direction, built from small nodes; direction names *(idea: folklore, D-103)*; Engineer and Summoner as one direction or two.
@@ -45,7 +49,7 @@ The parking lot (`process.md`): one line each.
 - Acts 2-3's own enemies, fights, elites, boss crews and names (D-149, D-153).
 
 ### Balance
-- Warrior's Lift and Slam tree alone did much worse for careless bots than the other two axes (rough, small runs).
+- Warrior's Lift and Slam tree alone did much worse for careless bots than the other two axes (rough, small runs; again after the rework).
 - Endless Shadow's and Serrated Edge's Defense effects do nothing until enemies have Defense.
 - The Rogue's numbers, all stand-ins: oaths cost 0, Evasion's threshold, Loot and Decoy damage.
 - The sim bots don't use the Decoy's place or Loot well.
@@ -62,7 +66,7 @@ The parking lot (`process.md`): one line each.
 ### Polish
 - A multi-hit's strikes play as one beat; play them one by one.
 - A pop-up when the hero gains a shield; a lunge for Phantom Counter's hit.
-- Real looks for the Decoy, afterimage marks, Bleed, Loot and Evasion Charges.
+- Real looks for the Decoy, afterimage marks, Bleed, Loot, Evasion Charges, cracked rocks, the Grudge count and Gatekeeper's hits.
 - A "vulnerable!" pop-up or its own badge instead of the gold ring.
 - Per-act board colour and map tint (D-153).
 - Does the Brute's "Block 20" badge read clearly?

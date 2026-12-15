@@ -177,10 +177,10 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 - D-188 · 2026-12-14 · Charges: stored uses of a skill · Active
 - D-189 · 2026-12-14 · A Daze never chains · Active
 - D-191 · 2026-12-14 · Holding your ground · Active
-- D-192 · 2026-12-14 · Warrior majors open at par · Active
-- D-193 · 2026-12-14 · Readings of the Warrior rules · Active
+- D-192 · 2026-12-14 · Warrior majors open at par · Active (partly replaced by D-206)
+- D-193 · 2026-12-14 · Readings of the Warrior rules · Active (partly replaced by D-206)
 - D-194 · 2026-12-14 · Skills are squares you press, then tap · Active
-- D-195 · 2026-12-14 · Warrior's third axis is melee · Active
+- D-195 · 2026-12-14 · Warrior's third axis is melee · Active (partly replaced by D-206)
 - D-196 · 2026-12-14 · The tree only splits, never merges · Active
 - D-197 · 2026-12-14 · Warrior target redesign · Active
 - D-198 · 2026-12-14 · Builds reviewed for distinct feel · Active
@@ -222,3 +222,5 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 - D-203 · 2026-12-14 · Rogue rework A built · Active
 - D-204 · 2026-12-14 · Cross-Hooks are side branches · Active
 - D-205 · 2026-12-14 · Readings of Rogue rework A · Active
+- D-206 · 2026-12-14 · Warrior rework built · Active
+- D-207 · 2026-12-14 · Readings of the Warrior rework · Active

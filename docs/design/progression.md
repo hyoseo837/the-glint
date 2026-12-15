@@ -33,11 +33,12 @@
 - Costs (stand-ins, D-180): Minor 4, Major 6, Capstone 10, Oath 0, Kick 1. **Trunk stat nodes and each direction's first minor are free.**
 - **Nodes never make other nodes useless.** Picks are permanent and passives always on.
 - **Trunk:** Sturdy Body (+10 Max HP) → Training (+10 Max HP, +1 Power), where the ring opens. Off its side: Kick (1) → Catch Your Breath (End Turn without having acted: Block 10).
-- **Warrior** (effects: the node cards and `tree.md` → 1. Warrior; no Cross-Hooks):
-  - Entry: Wrestler's Build (free) → Sturdy Legs; Grip Stance; Lift Slam; Shoulder Ram.
-  - Hold the Line: Iron Skin → Breathing → **Immovable King**; and Rebound → Outer Trip → **Inner Trip**, or Grit → **Echoing Body**.
-  - Lift and Slam: Hurl Down → Tremor → **Earthquake**, or Bone Breaker → **Champion's Guillotine**; and Plant Feet → Monster Strength → **Overlord's Slam**.
-  - Ram and Charge: Collision Shrapnel → **Unstoppable**; and Relentless Stride → **Bull Charge**.
+- **Warrior** (effects: the node cards and `tree.md` → 1. Warrior; no Cross-Hooks). The minors of each major hang off it; names below are majors, oaths and capstones:
+  - Entry: Wrestler's Build (free), with five side minors, Grip Stance, Lift Slam and Shoulder Ram.
+  - Hold the Line: Grip Stance → Iron Skin → Bulwark Guard → Oath of Stillness → **Gatekeeper**; and Thorns → Outer Trip → **Inner Trip**, or Grudge → Reckless Spirit → **Echoing Body**.
+  - Lift and Slam: Lift Slam → Hurl Down → Tremor → **Earthquake**, or Bone Breaker → **Champion's Guillotine**; and Plant Feet → Clinch → Wide Open → **Heavenly Throw**.
+  - Ram and Charge: Shoulder Ram → Collision Shrapnel → Breaker of Lines → **Billiards**; and Relentless Stride → Vanguard Breach → **Siege Juggernaut**, or Frenzied Charge → Reckless Charge → **Bull Charge**.
+  - Gatekeeper, Echoing Body and their oaths work only while Grip Stance is brought.
 - **Rogue** (effects: the node cards and `tree.md` → 2. Rogue; no Smoke axis, no Cross-Hooks). The minors of each major hang off it; names below are majors, oaths and capstones:
   - Entry: Light Feet (free), with five side minors, Shadow Leap and Flurry.
   - Shadow Leap: Piercing Slash → Sprint → Shadow Pact → **Endless Shadow**; and Mirage → Phantom Decoy → **Phantom Counter**, or Pickpocket → **Master Thief**.

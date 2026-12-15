@@ -16,6 +16,7 @@ The six directions of the meta tree, adopted 2026-12-14 (source: the director's 
 - **No movement stat.** Step is one tile and not Swift. Where this design said "+1 movement", a node makes a Step Swift; where it said "-1 movement" or "move only 1 tile", the cost is a Step cooldown: Step gets +1 turn of cooldown (usable every other turn).
 - **Healing is rare.** Block (soaks its amount of damage) is the normal defence. Healing lives in **Cleric** (the healing direction) and **Warrior** (getting hit is its game). Elsewhere, effects that healed now give Block.
 - **No chance.** Where an effect picks a status, a target or a tile, it uses a fixed order (named in the node), then nearest, then clockwise from the unit's front.
+- **Recently pushed:** from the push until the end of your next turn. Every node that asks whether an enemy was pushed means this.
 - **No extra turns.** Nothing stops or skips the enemy turn. Delaying one enemy's telegraphed action is allowed (like a kick resetting the Duelist's combo).
 - **Resources:** Mana (spells, refills each turn), PP (uses per turn), Momentum (combat fuel), Scrap (Engineer only).
 - **New statuses and things this design needs** (built with their direction): Bleed, Burn, Chill (moves only every other turn), Freeze (can't act), impaled (stacks, more damage taken), turncoat (attacks its own side), Grace (stored overheal), heat (Engineer weapon stacks), smoke tiles, talisman tiles, snares, turrets, beacons, Scrap, the headshot counter.
@@ -44,7 +45,7 @@ The six directions of the meta tree, adopted 2026-12-14 (source: the director's 
 
 ## 1. Warrior: frontal fights, toughness, slam then finish
 
-*The built Warrior (`progression.md`, `combat.md`) will be reworked to this design in a later milestone. Until then the built rules stand.*
+*Built (D-206), except the Cross-Hooks. Where the game reads a line differently: D-207, `combat.md`.*
 
 Wins head-on: takes hits, sets up Dazed + Vulnerable, then breaks the target. Minors along every route add Max HP, Block and knockback resistance. Mostly Blunt; Internal (Bone Breaker, Tremor) as an alternative. No ranged tools. One of the two directions allowed to heal (getting hit is its game), kept modest.
 
@@ -110,7 +111,7 @@ Tags: (kept) as built, (promoted) was a minor, (new).
 **Axis 3: Ram and Charge**
 - **[M13] Shoulder Ram** (kept): active, 2 charges (one returns every 3 turns; each use ends the turn). 100% Blunt to an adjacent enemy, knockback 3. A Ram into a wall or obstacle doesn't Daze by itself. *Mastery (30):* knockback 4.
 - **[M14] Collision Shrapnel** (promoted): an enemy pushed by Shoulder Ram or Kick that collides with a wall, obstacle or unit sends 60% Sharp shrapnel to every enemy around the impact and becomes Vulnerable for 1 turn. Shrapnel never hurts you. *Mastery (25):* 90%, and shrapnel makes its targets Vulnerable too.
-- **[M15] Breaker of Lines** (new): melee hits on an enemy pushed this turn ignore its Defense and get +35% Crit Damage. *Mastery (25):* killing an enemy pushed this turn returns a Ram charge (once per enemy per turn).
+- **[M15] Breaker of Lines** (new): melee hits on a recently pushed enemy ignore its Defense and get +35% Crit Damage. *Mastery (25):* killing a recently pushed enemy returns a Ram charge (once per enemy per turn).
 - **★7 Billiards** (new): when a pushed enemy hits another unit, the push carries on: the hit unit flies the remaining tiles in the same line, and the first one stops. Every unit in the chain takes collision damage. A chain that kills returns a Ram charge (once per turn). *Mastery (20 chains of 3+):* each unit in a chain is Vulnerable.
 - **[M16] Relentless Stride** (promoted): right after a Ram or Kick, your first Step toward the enemy you pushed is Swift, and your next melee hit on it deals +30%. *Mastery (25):* +1 Momentum on that Step (once per turn).
 - **[M17] Vanguard Breach** (new): a melee hit (Lift Slam, Ram or Kick) after moving 2+ tiles in a straight line this turn breaks half the target's Block and pushes every other adjacent enemy 1. *Mastery (25):* the target is made Vulnerable just before the hit (once per enemy per turn).
@@ -142,7 +143,7 @@ Tags: (kept) as built, (promoted) was a minor, (new).
 **Axis 3 (24)**
 - M13 Shoulder Ram: Steel Shoulder (+30% Ram); Quick Breath (a Ram charge returns every 2 turns); Reserve Strength (Ram max charges +1, to 3); Shockwave (a Ram also pushes other adjacent enemies 1).
 - M14 Collision Shrapnel: Accelerated Impact (+35% collision damage per tile pushed); Shattered Bones (shrapnel targets lose 2 Defense for the fight); Bank Off (a pushed enemy that hits a wall at an angle slides 1 tile along it, by a fixed rule shown when aiming); Impact Stun (shrapnel targets are Chilled next turn).
-- M15 Breaker of Lines: Chasing Blow (+25% damage to enemies pushed this turn); Disable (enemies pushed this turn deal -25% next attack); Rubble (colliding an enemy through an obstacle gives Block 10 when your action ends); Breakthrough (+35% Crit Damage on enemies at 0 Defense).
+- M15 Breaker of Lines: Chasing Blow (+25% damage to recently pushed enemies); Disable (recently pushed enemies deal -25% next attack); Rubble (colliding an enemy through an obstacle gives Block 10 when your action ends); Breakthrough (+35% Crit Damage on enemies at 0 Defense).
 - M16 Relentless Stride: Unstoppable Stride (your first Step each turn is Swift); Momentum of the Charge (+12% Ram and Lift Slam per tile moved this turn); Kick Follow-up (a Kick right after a Ram is Swift, once per turn); Advance (stepping into the tile a pushed enemy left gives Block 5 when your action ends).
 - M17 Vanguard Breach: Impact Armour (moving 3+ tiles this turn gives Block 8 when your action ends); Line Pressure (enemies pushed by Vanguard Breach are Chilled next turn); Momentum Guard (a Vanguard Breach hit gives Block 6, once per turn); Crushing Advance (Kick after a 2+ tile straight move pushes 1 further).
 - M18 Frenzied Charge: Double Ram (a second Ram in one turn deals +40%); Raging Power (+35% Crit Damage on Ram and Lift Slam at 4+ Momentum); Bloody Charge (hurting 2+ enemies this turn gives Block 8 when your action ends); Endless Drive (landing both Ram and Lift Slam this turn gives +1 Momentum next turn).
@@ -160,7 +161,7 @@ Tags: (kept) as built, (promoted) was a minor, (new).
 - **Chain pushes:** a pushed unit hitting another sends it on down the line (Billiards); pushes can slide along a wall (Bank Off).
 - **Zone of control:** a free hit that stops an enemy moving away from or around you (Gatekeeper).
 - **Throwing enemies:** pick a unit up and land it on a chosen tile, over units (Heavenly Throw).
-- **Per-turn trackers:** enemies pushed this turn; tiles moved this turn; Grudge (damage taken and blocked during the enemy turn).
+- **Trackers:** recently pushed enemies; tiles moved this turn; Grudge (damage taken and blocked during the enemy turn).
 - **Telegraph redirection:** turning adjacent enemies' telegraphed actions toward you (Draw Fire).
 
 ---
@@ -277,7 +278,7 @@ Tags: (kept) unchanged from the built version, (promoted) was a minor, (new).
 - r-cross-1 [Smoke Rush] (1-A; Mage, Archer, Engineer): leaping across a projectile's path or next to a talisman tile, beacon or snare sets it off and gives 1 Momentum (once per device per turn).
 - r-cross-2 [Vital Chain] (3-A; Mage, Archer, Cleric): landing 3+ hits on one enemy in a turn sets off each of its damage-over-time statuses once more (once per enemy per turn).
 - r-cross-3 [Toxic Ash] (2-B-1; Mage, Cleric): a Burning or Bleeding enemy hurt on smoke spreads 1 stack of that status to every adjacent enemy.
-- r-cross-4 [Shatter and Pierce] (1-B-2; Warrior): a back attack on a Dazed enemy, or one pushed this turn, ignores Defense and gets +40% Crit Damage.
+- r-cross-4 [Shatter and Pierce] (1-B-2; Warrior): a back attack on a Dazed enemy, or a recently pushed one, ignores Defense and gets +40% Crit Damage.
 - r-cross-5 [Overload Assassin] (2-B-2; Engineer): spending a shield or Evasion Charge makes your nearest turret or beacon pulse once, and gives Block 6.
 - r-cross-6 [Penitent Blade] (3-B-1; Cleric): a crit while you carry self-damage or a debuff gives Block equal to 10% of HP lost when your action ends (Grace instead, with Cleric's Grace nodes).
 
@@ -288,7 +289,7 @@ Tags: (kept) unchanged from the built version, (promoted) was a minor, (new).
 - **Turncoat:** an enemy attacking its own side (nearest ally; ties clockwise from its front).
 - **Shadow Decoy:** a 1-HP allied unit; joins your melee attacks; can swap places with you.
 - **Loaded Coin:** a heads/tails flag per fight, flipped by Steps and Swift skills.
-- **Per-turn trackers:** enemies pushed this turn, afterimage marks, tiles moved this turn.
+- **Trackers:** recently pushed enemies, afterimage marks, tiles moved this turn.
 - **Conditional extra buttons** outside the 4 slots (Shadow Swap, Called Flip, Throw Loot), shown only while usable.
 - **Loot and Throw Loot:** a stolen weapon cancels the enemy's attack and is held, by nature (max 2-3), to be thrown.
 - **Hidden:** enemies don't start attacks aimed at you; attacking ends it.
@@ -354,7 +355,7 @@ Tags: (kept) from the earlier tree.md, (promoted) was a minor, (new).
 
 **Axis 2: Short Arrow and Strong Bow**
 - **[M7] Short Arrow** (kept): active, Swift, PP 2. 70% Sharp to an enemy within 3; it becomes Vulnerable for 1 turn and gets 1 impaled. *Mastery (30):* PP 3.
-- **[M8] Blunt Head** (promoted): ranged attacks also count as Blunt and push 1. *Mastery (30):* +20% ranged damage to enemies pushed this turn.
+- **[M8] Blunt Head** (promoted): ranged attacks also count as Blunt and push 1. *Mastery (30):* +20% ranged damage to recently pushed enemies.
 - **[M9] Pinning Shot** (promoted): an enemy pushed by your shot into a wall, obstacle or unit is Dazed (so Vulnerable) and gets 1 impaled. *Mastery (20):* +50% Blunt on the collision.
 - **★4 Armour-Breaker Bow** (reworked): against an enemy with Defense or Block, your ranged attacks take whichever nature it reacts to worst, push 1 further, and deal double collision damage. *Mastery (20):* collisions deal 35% Internal ignoring defence per impaled stack.
 - **[M10] Barbed Arrow** (promoted): ranged hits add 1 more impaled, and impaled lasts 4 turns. *Mastery (50 stacks):* attacks on enemies with 3+ impaled ignore 3 Defense.
@@ -391,7 +392,7 @@ Tags: (kept) from the earlier tree.md, (promoted) was a minor, (new).
 
 **Axis 2 (24)**
 - M7 Short Arrow: Keen Short Arrow (+25% Short Arrow); Barrel Boost (Short Arrow range 4 and ignores 2 Defense); Ambush Arrow (a Short Arrow from behind gets +35% Crit Damage and gives 1 Momentum, once per enemy per turn); Quick Exit (after Short Arrow, a free Swift Step backward, once per turn).
-- M8 Blunt Head: Impact Arrow (Short Arrow pushes 2 with Blunt Head); Counterweight (+35% ranged Crit Damage on enemies pushed this turn); Off Balance (enemies pushed by shots are Chilled next turn); Splinters (shooting one enemy into another deals 45% Sharp to both).
+- M8 Blunt Head: Impact Arrow (Short Arrow pushes 2 with Blunt Head); Counterweight (+35% ranged Crit Damage on recently pushed enemies); Off Balance (enemies pushed by shots are Chilled next turn); Splinters (shooting one enemy into another deals 45% Sharp to both).
 - M9 Pinning Shot: Nailed (an enemy Dazed by a pin is Chilled the turn after); Crush Arrow (+30% ranged damage to Dazed enemies); Wall Breaker (a pin Daze lowers Defense by 3 for the fight); Tactical Distance (a pin Daze gives Block 7 when your action ends).
 - M10 Barbed Arrow: Deep Barbs (impaled cap 7); Bleeding Barbs (hitting an enemy with 3+ impaled adds 1 Bleed, once per enemy per turn); Painful Steps (an impaled enemy takes 15% Internal per stack when it moves); Expose (Short Arrow on an enemy with 2+ impaled makes it Vulnerable just before it hits).
 - M11 Feather Recall: Sharp Extraction (85% per stack); Blood Shield (Block 3 per stack pulled); Lingering Barb (pulling 2+ leaves 1 stack behind); Recall Leap (after Recall, a free Swift Step backward, once per turn).
@@ -410,7 +411,7 @@ Tags: (kept) from the earlier tree.md, (promoted) was a minor, (new).
 - a-cross-2 [Powder Tips] (3-A; Mage, Engineer): your snare going off, or a shot hitting a talisman tile, beacon, turret or breakable obstacle, explodes for 80% Internal in radius 1 and adds 1 impaled (once per device per turn).
 - a-cross-3 [Smoke Archer] (3-B-2; Rogue, Mage): you can shoot from smoke (immune to its ranged block), and shots at enemies in smoke count as back attacks with +35% Crit Damage.
 - a-cross-4 [Arrow Rain Chain] (1-B; Rogue, Engineer): landing 3+ ranged hits in a turn sets off each damage-over-time status on the target once more (once per enemy per turn).
-- a-cross-5 [Shatter Tips] (2-A; Warrior, Mage): a ranged crit on an enemy pushed this turn or Frozen ignores Defense and deals +25% Internal per status on it.
+- a-cross-5 [Shatter Tips] (2-A; Warrior, Mage): a ranged crit on a recently pushed or Frozen enemy ignores Defense and deals +25% Internal per status on it.
 - a-cross-6 [Poison and Thorns] (2-B-2; Rogue, Cleric): hitting an enemy with 2+ impaled and Bleed or another debuff blocks its healing and Block for 1 turn and gives you Block 6 when your action ends.
 
 ### New systems this Archer needs
@@ -793,7 +794,7 @@ e-1 → [M15] Barricade
 
 **Cross-Hooks (8)**
 - e-cross-1 [Elemental Alloy] (1-A-1; Mage, Cleric): while holding a module and either carrying a debuff or standing on a talisman, melee hits set off the talisman and add 1 Burn and 1 Bleed (once per enemy per turn).
-- e-cross-2 [Impact Imprint] (1-B-2; Warrior, Rogue): an enemy you pushed or pulled, or pushed this turn by anyone, colliding with an obstacle, wall or construct explodes for 90% Internal in radius 1 and gives 1 Scrap and 1 Momentum (once per target per turn).
+- e-cross-2 [Impact Imprint] (1-B-2; Warrior, Rogue): an enemy you pushed or pulled, or one recently pushed by anyone, colliding with an obstacle, wall or construct explodes for 90% Internal in radius 1 and gives 1 Scrap and 1 Momentum (once per target per turn).
 - e-cross-3 [Mana Line] (2-A-1; Mage, Archer): a pulse sets off talismans and snares inside it and gives 1 Mana (once per device per turn).
 - e-cross-4 [Shatter Resonance] (1-A-2; Warrior): nails on a Dazed enemy ignore Defense and each sends a 30% Blunt shockwave.
 - e-cross-5 [Firestorm Chain] (1-B-1; Mage, Rogue): Overheated hits or Vent hitting a Burning or Bleeding enemy, or one on smoke, ignite for 120% Internal and set off its damage-over-time once more (once per enemy per turn).

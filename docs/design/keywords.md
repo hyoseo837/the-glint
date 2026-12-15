@@ -30,7 +30,10 @@ A hit can apply any number of statuses, each with a duration in turns and a pote
 | **rooted** | can't step (forced movement and Dash still work); a step already under way is blocked. On the hero it's "netted": a net at your feet and a line in the top bar. With nothing else to do, you can **Wait** (tap yourself) so the turn passes (D-118). |
 | **dazed** | can't act. Applying it cancels the current action, and also makes the unit **Vulnerable**, after the hit or collision that dazed it (that hit doesn't crit). Kicking an enemy into a rock, a keg or the edge dazes it; Stunning Blow's melee hits daze. |
 | **steadied** | just over Dazed: a Daze on it (or on a unit still Dazed) only makes it Vulnerable (D-189). Lasts its next turn. White chevrons. |
-| **tripped** | the hero's next crit on it has 50% more Crit Damage (Inner Trip). No timer. |
+| **tripped** | made Vulnerable by a trip: Exploit and Off Balance count it. 1 turn. |
+| **floored** | tripped by Inner Trip: the hero's next melee hit on it makes it Vulnerable again, with 50% more Crit Damage. 1 turn. |
+| **pushed** | recently pushed: from the push until the end of the hero's next turn. |
+| **weakened** | its next turn's attack deals *potency* % less (Glare, Shock Absorb, Disable); the strongest wins. |
 | **vulnerable** | the next hit on the unit crits, which uses it up (`stats.md` → Crits). No timer, no stacking. Sources: Dazed, back attacks with Weak Spot, and several Rogue and Warrior nodes. |
 | **marked** | explodes the next time it's hurt (Arcane Mark, off the tree). |
 | **brittle** | Block it gains is halved (Pressure Point: 2 turns). |

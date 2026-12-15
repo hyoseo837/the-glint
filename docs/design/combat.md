@@ -33,11 +33,15 @@ What the hero can do comes from the character's tree (`progression.md`). Passive
   - **Phantom Counter:** in the enemy turn, when a shield or a Charge stops a hit, the hero appears behind the attacker with a decoy, makes it Vulnerable and both hit for 24.
   - **Price of Self-Harm** costs 6% of current HP at each turn start, past Block and shields, never the last point.
 - **Warrior** (`progression.md`; numbers at Power 10):
-  - **Grip Stance:** Swift, ready every third turn: until the turn ends, 20% less damage, 6 Block, no pushes.
-  - **Lift Slam** (replaces Punch): 20 Blunt, Knockback 1; stopped by something, 10 more; into a rock, a Keg or the edge, Dazed.
-  - **Overlord's Slam:** 84, Knockback 3; only if you didn't Step last turn (D-191). The turn after: no Swift skills, half Defense.
-  - **Shoulder Ram:** 20 to an enemy next to you, Knockback 3; 2 Charges.
-  - **Bull Charge** (D-195): Shoulder Ram reaches an enemy up to 3 away in a straight line with nothing in between (you run up, then ram), and a Ram that hits keeps the turn going. One that hits nobody (a shield, a keg) ends it.
+  - **Grip Stance:** Swift, ready every third turn: until the turn ends, 35% less damage, 10 Block, no pushes.
+  - **Lift Slam** (replaces Punch): 20 Blunt, Knockback 1; stopped by anything, a unit too, 10 more and Dazed.
+  - **Shoulder Ram:** 20 to an enemy next to you, Knockback 3; 2 Charges. **Bull Charge:** it reaches an enemy up to 3 away in a straight line (you run up, then ram), and a Ram that hits keeps the turn going; one that hits nobody ends it.
+  - **Heavenly Throw:** 2 Momentum, ready every third turn: throws an enemy next to you straight away from you, 1-3 tiles further, over units but not rocks. Onto a unit: both take 40 and are Dazed, and that one is pushed 1 (if it can't be, the thrown one lands before it). Next to a wall or rock beyond: 40 and Dazed.
+  - **Recently pushed** lasts from the push until the end of your next turn.
+  - **Cracked rock** (stand-in): one rock of each shared layout. Any collision of yours breaks it; the pushed enemy stays on its tile.
+  - **Grudge** (orange count): damage an enemy's hit took or was Blocked, up to half Max HP; the next melee hit adds 60% of it and empties it.
+  - **Bulwark:** armed as your action ends on a turn without a Step, until your next Step.
+  - **Gatekeeper:** an enemy next to you that Steps takes 20 Blunt and stays where it is, rooted.
 - A back attack deals +50% (the Back Attack stat; Rogue nodes raise it); it isn't a crit (D-176). A hit on a Vulnerable enemy is a crit (`stats.md` → Crits). Both together multiply.
 - **No easing:** fights are the same from a character's first run (D-104). The first fight teaches the basics.
 
