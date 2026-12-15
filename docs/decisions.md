@@ -85,7 +85,7 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 - D-092 · 2026-12-08 · The brawl is the game; the old combat is gone · Active (powers picked before a run superseded by D-096)
 - D-094 · 2026-12-09 · Results only on request; HP costs behind a learning aid · Active
 - D-095 · 2026-12-09 · Main reference games: Hades, Slay the Spire, Path of Exile · Active
-- D-096 · 2026-12-09 · The meta tree's structure, and characters · Active (everything picked always on superseded for active skills by D-124; keywords as tags on nodes and the hover glow superseded by D-101; no links between directions, loops only inside one direction, and the trunk-and-spokes layout superseded by D-103)
+- D-096 · 2026-12-09 · The meta tree's structure, and characters · Active (everything picked always on superseded for active skills by D-124; keywords as tags on nodes and the hover glow superseded by D-101; no links between directions, loops only inside one direction, and the trunk-and-spokes layout superseded by D-103; the thousand-node target superseded by D-185)
 - D-097 · 2026-12-09 · Small steps, the trunk and the first runs · Active (picks always on superseded for active skills by D-124; the easing superseded by D-100, then D-104; the trunk's content, order and costs superseded by D-103)
 - D-098 · 2026-12-09 · Meta points for now · Active (only won runs paying at deeper depths superseded by D-102; trunk costs superseded by D-103; the room you fall in paying superseded by D-104)
 - D-099 · 2026-12-09 · Tests live in a top-level tests/ folder · Active
@@ -201,3 +201,4 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 - D-182 · 2026-12-14 · Mastery may add new effects · Active
 - D-183 · 2026-12-14 · Refunds work once per enemy per turn · Active
 - D-184 · 2026-12-14 · Readings of the Rogue rules · Active
+- D-185 · 2026-12-14 · About 300 nodes; what Layer 3 adds · Active

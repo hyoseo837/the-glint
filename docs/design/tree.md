@@ -1,10 +1,10 @@
 # The tree (target design)
 
-The six directions of the meta tree, adopted 2026-12-14 (source: the director's design chat, "6대 방향 통합 스킬 트리 설계서"). This is the **target**; the built tree is in `progression.md`. Directions are built one at a time (Rogue first); what's built moves into `progression.md` and the combat docs. **Built:** the trunk and Rogue's axes 1 and 3, without the Cross-Hooks (D-180; limits on two refunds: D-183). Every number here is a stand-in for the balance milestone. Costs: Minor 4, Major 6, Capstone 10 (stand-ins).
+The six directions of the meta tree, adopted 2026-12-14 (source: the director's design chat, "6대 방향 통합 스킬 트리 설계서"). This is the **target**; the built tree is in `progression.md`. Directions are built one at a time (Rogue first); what's built moves into `progression.md` and the combat docs. Every number here is a stand-in for the balance milestone. Costs: Minor 4, Major 6, Capstone 10 (stand-ins).
 
 ## Shared rules
 
-- **Three layers:** (1) the skeleton: each direction has 3 axes ending in 8 capstones ("conclusions"); (2) the glue: Cross-Hook minors that reward a second direction, and 10 hidden nodes unlocked by owning two builds; (3) the flesh: minor nodes and clusters between them, added later toward Path of Exile scale.
+- **Three layers:** (1) the skeleton: each direction has 3 axes ending in 8 capstones ("conclusions"); (2) the glue: Cross-Hook minors that reward a second direction, and 10 hidden nodes unlocked by owning two builds; (3) the flesh: clusters of minor nodes spread through the tree, added later (Layer 3, about 300 nodes in total).
 - **No forced splash:** no build needs a toll node from another direction; other directions are attractive alternatives.
 - **Measured trade-offs:** ordinary growth and alternative-nature nodes are pure upgrades; only keystones, main branches and rule-breaking capstones carry a clear cost.
 - **The 4 skill slots stay:** few nodes add buttons. Only 3 hidden nodes merge two skills into one slot. Engineer is the exception: its nodes can add skill slots (decided 2026-12-14).
@@ -18,6 +18,25 @@ The six directions of the meta tree, adopted 2026-12-14 (source: the director's 
 - **No extra turns.** Nothing stops or skips the enemy turn. Delaying one enemy's telegraphed action is allowed (like a kick resetting the Duelist's combo).
 - **Resources:** Mana (spells, refills each turn), PP (uses per turn), Momentum (combat fuel), Scrap (Engineer only).
 - **New statuses and things this design needs** (built with their direction): Bleed, Burn, Chill (moves only every other turn), Freeze (can't act), impaled (stacks, more damage taken), turncoat (attacks its own side), Grace (stored overheal), heat (Engineer weapon stacks), smoke tiles, talisman tiles, snares, turrets, beacons, Scrap, the headshot counter.
+
+## Layer 3: filling the tree (principles, 2026-12-14)
+
+**Target size: about 300 nodes** (the skeleton is about 170; Layer 3 adds about 130, roughly 4-5 clusters per direction). The structure and screen already hold far more, so clusters can be added later if the tree feels small.
+
+"Layer 3" is when it's built (after the directions' skeletons, before or with balance), not where: clusters sit everywhere in the tree. Leave room for them when building each direction.
+- **Near the trunk:** shared clusters (HP, Block), reached early.
+- **Along each axis:** that axis's mechanic cluster.
+- **Where an axis branches:** clusters that make the choice of side matter.
+- **Near capstones:** oath nodes and exclusive choices.
+- **At a direction's edge, facing its neighbour:** link clusters (e.g. Rogue's edge toward Archer: +damage to impaled enemies).
+
+- **Clusters and notables:** 3-5 minors around a mid-sized notable. Clusters are made from templates and reused:
+  - **Shared clusters** (any direction): plain growth such as Max HP, Block, Power.
+  - **Mechanic clusters** (only in directions that use the mechanic): Bleed in Rogue, knockback in Warrior, and so on. Directions must not become alike (D-105).
+  - **Link clusters** (in directions that *lack* the mechanic): e.g. "+damage to Burning enemies" in Warrior or Rogue, inviting a second direction. Place them on side branches, not required paths; widen the condition with the direction's own mechanic where it fits ("Burning or Bleeding"); and give augments and items some sources of each status, so a link node can come alive in a lucky run or next to a co-op ally.
+- **Exclusive choices:** a few strong nodes far from the root where you pick one of two or three. The whole tree is visible, but one character owns only one path through it.
+- **Oath nodes** (a fourth node kind): a penalty only, placed right before a strong node, the price of reaching it. The penalty applies only when that build's skills are brought (like upgrades of a skill left at home). Oath nodes have mastery that shrinks the penalty with use, so a long-grown character outgrows its weakness. Drawn distinctly. This changes "every pick only adds" to "every pick only adds, except an oath's price inside its own build".
+- **Not chosen:** fog over unseen parts of the tree (it gets in the way of planning a build). *Later ideas:* an endless outer ring of small repeatable growth; socket nodes for jewels found in runs.
 
 ---
 

@@ -16,13 +16,15 @@ Every number in this file is a stand-in for the balance milestone. Systems are s
 
 Built in Combat core (`combat.md`, `stats.md`, `keywords.md`): the hex board, Swift and PP, Momentum, Block, crits from Vulnerable only, Dazed applying Vulnerable, back attacks as their own bonus.
 
-- **Swift** is a skill tag: using the skill doesn't end your turn. **PP** is how many times a skill can be used in one turn; **cooldown** is how many turns between uses. Step isn't Swift unless a node or augment makes it so; few skills are Swift.
+- **Swift** is a skill tag: using the skill doesn't end your turn. **PP** is how many times a skill can be used in one turn; **cooldown** is how many turns between uses. Step is never Swift; few skills are.
 - **The crit chain:** set up Dazed (or another direction's Vulnerable source) → Vulnerable → your next hit crits. Each direction should have its own way to apply Vulnerable, so builds don't all reduce to "kick into a rock".
 - **Natures (Sharp / Blunt / Internal)** never change damage by themselves; Internal replaces Explosive. Only nodes, augments and enemies react to them; "ignores Defense/Block" is always a node's effect. Leanings: Sharp with multi-hit, Bleed and back attacks; Blunt with breaking Block, collisions and Dazed; Internal with armour-piercing nodes, explosions and status damage.
 - **Damage over time (Bleed, poison, Burn)** is a status.
 - **HP is the scarce resource.** Healing is rare: it lives in Cleric (the healing direction) and Warrior (getting hit is its game); elsewhere the same effects give Block. No generic lifesteal stat nodes. Healing outside fights stays augment-only.
 
 ## The meta tree
+
+- **About 300 nodes** (decided 2026-12-14, replacing "about a thousand"): every node should mean something. The screen and rules already hold far more, so the tree can grow later.
 
 - A central trunk, then **six directions** (Warrior, Rogue, Archer, Mage, Cleric, Engineer), each with **3-4 builds**. Directions can be mixed; hybrid nodes reward investing in two neighbours.
 - **Node kinds:**
@@ -101,8 +103,8 @@ A reference list, not a build list: each is built when its direction is built. R
 
 ## Open
 
+- Does the kill heal (3 HP) stay, given healing should be rare?
 - Mage's Rewind (replacing "stop time") is a stand-in.
-- How many nodes in total: Path of Exile scale needs many minor nodes, while the identity goal wants few minors and strong majors.
 - Run-to-run variety: the tree and loadout are fixed per run, so most variety should come from encounters (enemy mixes, elites, bosses) once enemies are redesigned.
 - Each common augment should help every build somewhere; a build with no matching commons is a soft trap. Each build gets at least one augment made for it.
 - Swift stacking (Swift skills + PP + cooldown augments) must not make turns long: Swift stays rare.
