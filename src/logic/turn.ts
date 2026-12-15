@@ -81,7 +81,7 @@ function choicesOf(battle: Battle, unit: Unit): Choice[] {
     if (effect?.type === 'block') return [base];
     if (effect?.type === 'move') {
       const closer = (dir: Direction) => !!prey && hexDistance(hexAdd(unit.pos, HEX_DIRECTIONS[dir]!), prey.pos) < hexDistance(unit.pos, prey.pos);
-      return DIRECTIONS.filter((dir) => canStep(battle, unit, dir)).map((dir) => ({ ...base, dir, ...(action.id === 'step' && closer(dir) && unit.tally?.winded !== battle.tick && { action: { ...action, id: 'stride', tags: ['swift' as const] } }) }));
+      return DIRECTIONS.filter((dir) => canStep(battle, unit, dir)).map((dir) => ({ ...base, dir, ...(action.id === 'step' && closer(dir) && unit.tally?.winded !== battle.tick && isReady(battle, unit, { ...action, id: 'stride' }) && { action: { ...action, id: 'stride', tags: ['swift' as const] } }) }));
     }
     if (effect?.type === 'charge') {
       const target = chargeTo(battle, unit, effect.range);

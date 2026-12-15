@@ -210,3 +210,11 @@ test('Relentless Stride: the next Step toward the enemy hit is Swift', () => {
   assert.equal(b.tick, 1);
   assert.equal(choose(b, 'stride'), undefined);
 });
+
+test('Relentless Stride: a second hit in a turn does not offer a second Swift Step', () => {
+  const b = arena([[9, 4]], ['w-boulder', 'w-bulldoze']);
+  hero(b).used = { stride: 1 };
+  hero(b).stride = 'd0';
+  assert.equal(choose(b, 'stride'), undefined);
+  assert.ok(choose(b, 'step', 0));
+});
