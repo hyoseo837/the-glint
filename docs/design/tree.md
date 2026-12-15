@@ -36,6 +36,7 @@ The six directions of the meta tree, adopted 2026-12-14 (source: the director's 
   - **Link clusters** (in directions that *lack* the mechanic): e.g. "+damage to Burning enemies" in Warrior or Rogue, inviting a second direction. Place them on side branches, not required paths; widen the condition with the direction's own mechanic where it fits ("Burning or Bleeding"); and give augments and items some sources of each status, so a link node can come alive in a lucky run or next to a co-op ally.
 - **Exclusive choices:** a few strong nodes far from the root where you pick one of two or three. The whole tree is visible, but one character owns only one path through it.
 - **Oath nodes** (a fourth node kind): a penalty only, placed right before a strong node, the price of reaching it. The penalty applies only when that build's skills are brought (like upgrades of a skill left at home). Oath nodes have mastery that shrinks the penalty with use, so a long-grown character outgrows its weakness. Drawn distinctly. This changes "every pick only adds" to "every pick only adds, except an oath's price inside its own build".
+- **Rogue Flurry cluster:** minors adding damage per Flurry hit; a 4th hit as a deep node on axis 3-A.
 - **Not chosen:** fog over unseen parts of the tree (it gets in the way of planning a build). *Later ideas:* an endless outer ring of small repeatable growth; socket nodes for jewels found in runs.
 
 ---
@@ -120,7 +121,7 @@ Gets behind enemies with quick moves and Swift, breaks fights open with smoke, a
   - **★5 `r-smoke-executioner` Smoke Executioner (Capstone):** a crit kill on an enemy in smoke makes your next Step Swift and lowers Smoke Bomb's cooldown by 2. *Cost:* -30% Crit Damage against enemies outside smoke. *Mastery (20):* each such kill gives Block equal to 10% of your Max HP.
 
 **Axis 3: Flurry and Blood** (multi-hit scaling, self-harm Internal)
-- `r-flurry` Flurry (Major weapon, r-1): replaces Punch. 3 hits of 38% Sharp on one adjacent enemy. *Mastery (40 crits):* 4 hits.
+- `r-flurry` Flurry (Major weapon, r-1): replaces Punch. 2 hits of 50% Sharp on one adjacent enemy. *Mastery (40 crits):* 3 hits.
 - *3-A Crit Engine (straight line)*
   - `r-bleed-edge` Saw Blade (Minor): each further hit on the same enemy in a turn adds +6 and +15% Crit Damage.
   - `r-crit-momentum` Killing Flow (Minor): every 2 crits on Vulnerable enemies give 1 Momentum (at most 2 a turn).

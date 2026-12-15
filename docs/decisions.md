@@ -202,3 +202,4 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 - D-183 · 2026-12-14 · Refunds work once per enemy per turn · Active
 - D-184 · 2026-12-14 · Readings of the Rogue rules · Active
 - D-185 · 2026-12-14 · About 300 nodes; what Layer 3 adds · Active
+- D-186 · 2026-12-14 · Flurry starts at 2 hits · Active

@@ -94,17 +94,17 @@ test('Phantom Counter: a melee hit on a shield puts the hero behind the attacker
   assert.ok(hitsOf(events)[0]?.crit && hitsOf(events)[0]?.back);
 });
 
-test('Flurry hits 3 times, earns Momentum once, and only its first hit uses Vulnerable', () => {
+test('Flurry hits twice, earns Momentum once, and only its first hit uses Vulnerable', () => {
   const b = arena([[6, 4]], ['r-flurry']);
   vulnerable(b);
   const hits = hitsOf(play(b, 'flurry', 0));
-  assert.deepEqual(hits.map((h) => h.crit), [true, false, false]);
+  assert.deepEqual(hits.map((h) => h.crit), [true, false]);
   assert.equal(hero(b).momentum, 4 + 1 + 1, 'the attack and the crit');
 });
 
 test('Saw Blade: every further hit on the same enemy deals more', () => {
   const hits = hitsOf(play(arena([[6, 4]], ['r-flurry', 'r-bleed-edge']), 'flurry', 0));
-  assert.ok(hits[0]!.damage < hits[1]!.damage && hits[1]!.damage < hits[2]!.damage);
+  assert.ok(hits[0]!.damage < hits[1]!.damage);
 });
 
 test('Killing Flow: every second crit gives Momentum', () => {
@@ -113,19 +113,19 @@ test('Killing Flow: every second crit gives Momentum', () => {
   vulnerable(b);
   hero(b).momentum = 0;
   play(b, 'flurry', 0);
-  assert.equal(hero(b).momentum, 1 + 3 + 1, 'the attack, three crits, and one for the pair');
+  assert.equal(hero(b).momentum, 1 + 2 + 1, 'the attack, two crits, and one for the pair');
 });
 
 test('Blood Storm: one more strike for every hit landed this turn', () => {
   const b = arena([[6, 4]], ['r-flurry', 'r-blood-storm']);
-  assert.equal(hitsOf(play(b, 'flurry', 0)).length, 6);
+  assert.equal(hitsOf(play(b, 'flurry', 0)).length, 4);
 });
 
 test('Vital Point: the last hit is Internal and passes Block; each turn start costs HP', () => {
   const b = arena([[6, 4]], ['r-flurry', 'r-chi-strike']);
   foe(b).block = 100;
   const events = play(b, 'flurry', 0);
-  assert.deepEqual(hitsOf(events).map((h) => h.damage > 0), [false, false, true]);
+  assert.deepEqual(hitsOf(events).map((h) => h.damage > 0), [false, true]);
   assert.ok(hero(b).hp < 100);
 });
 

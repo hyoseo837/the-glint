@@ -24,7 +24,7 @@ What the hero can do comes from the character's tree (`progression.md`). Passive
 - **Kick** (the trunk, D-104): pushes one adjacent enemy 2 tiles, for 10. If it hits something, 20 more: into a rock, a keg or the edge it's also Dazed (a keg explodes); into another enemy, that one takes 20 too. Ready every fourth turn. The damage is in where it lands: kicked into anything (30) and punched (20), an archer dies; a goblin kicked into a rock (30) is dazed, and the next Punch, a crit on a dazed enemy (30), kills it.
 - **Rogue** (`progression.md`; numbers at Power 10):
   - **Shadow Leap:** 1 Momentum, 2 PP, cooldown 2: dash 2-3 tiles in a line through enemies, 17 Sharp to each passed. Swift only with Instant Footwork.
-  - **Flurry** (replaces Punch): 3 hits of 8, Sharp.
+  - **Flurry** (replaces Punch): 2 hits of 10, Sharp.
   - **Throwing Knife:** Swift, 2 PP, 12 Internal to any enemy within 4.
   - **Phantom Counter:** in the enemy turn, when a shield stops a melee hit, the hero moves to a free back tile of the attacker (straight behind first, then clockwise), makes it Vulnerable and hits for 30.
   - **Vital Point** costs 6% of current HP at each turn start, past Block and shields, never the last point.

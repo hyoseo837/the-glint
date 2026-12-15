@@ -40,8 +40,8 @@ const SWORD_SLASH = lineAttack('sword slash', ['melee', 'sharp'], { powerPercent
 // The player's Bow: 2 tiles along the six straight lines; tree nodes reach further and aim anywhere (D-112).
 const ARROW_SHOT = lineAttack('arrow shot', ['projectile', 'sharp'], { powerPercent: 200, range: 2 });
 const FIRE_BLAST = lineAttack('fire blast', ['spell', 'internal'], { powerPercent: 200, range: 2, burstPercent: 100 });
-/** Rogue: three small cuts instead of one punch. */
-const FLURRY = lineAttack('flurry', ['melee', 'sharp'], { powerPercent: 76, range: 1, hits: 3 });
+/** Rogue: two cuts that add up to one punch; mastery adds a third. */
+const FLURRY = lineAttack('flurry', ['melee', 'sharp'], { powerPercent: 100, range: 1, hits: 2 });
 /** Rogue: a skill that attacks. Reaches any enemy within range. */
 const KNIFE: ActionDef = { ...lineAttack('throwing knife', ['projectile', 'internal', 'swift'], { powerPercent: 120, range: 4, seeks: true }), pp: 2 };
 const ATTACK_IDS = [PUNCH, SWORD_SLASH, ARROW_SHOT, FIRE_BLAST, FLURRY, KNIFE].map((a) => a.id);
@@ -51,7 +51,7 @@ export const ATTACK_TEXT: Record<string, string> = {
   'arrow shot': '20 to the first enemy within 2 tiles, in a straight line. A Keg in the way explodes; a rock stops it.',
   'fire blast': '20 to the first enemy within 2 tiles, in a straight line, and 10 to every enemy around it.',
   'arcane bolt': 'Spend 3 Mana: 30 to any enemy within 3 tiles. Nothing on the way stops it.',
-  flurry: '3 hits of 8 on an enemy next to you.',
+  flurry: '2 hits of 10 on an enemy next to you.',
   'throwing knife': 'Swift, 2 PP: 12 to any enemy within 4 tiles.',
 };
 /** Rogue: through enemies, cutting each one passed. */
@@ -119,7 +119,7 @@ export const BUILDS: Build[] = [
   { id: 'r-afterimage', name: 'Mirage', text: 'A turn you move gives 1 shield, every other turn. It stops one whole hit.', triggers: [{ on: 'move', cooldown: 1, do: [{ type: 'shield', amount: 1 }] }] },
   { id: 'r-phantom-counter', name: 'Phantom Counter', text: 'When a shield stops a melee hit, you appear behind the attacker, make it Vulnerable and counter for 30 Sharp.', triggers: [{ on: 'shielded', when: 'melee', do: [{ type: 'counter', powerPercent: 300 }] }], mastery: { goal: 20, when: { on: 'hit', skills: ['phantom counter'] }, counts: 'counters', gives: 'each counter gives 1 more Momentum', triggers: [{ on: 'hit', skills: ['phantom counter'], do: [{ type: 'momentum', amount: 1 }] }] } },
   // Flurry.
-  { id: 'r-flurry', name: 'Flurry', text: '', weapon: FLURRY, mastery: { goal: 40, when: { on: 'crit', skills: ['flurry'] }, counts: 'crits with Flurry', gives: 'Flurry hits 4 times', skills: { flurry: { add: { hits: 1 } } } } },
+  { id: 'r-flurry', name: 'Flurry', text: '', weapon: FLURRY, mastery: { goal: 40, when: { on: 'crit', skills: ['flurry'] }, counts: 'crits with Flurry', gives: 'Flurry hits 3 times', skills: { flurry: { add: { hits: 1 } } } } },
   { id: 'r-bleed-edge', name: 'Saw Blade', text: 'Each further hit on the same enemy in a turn deals 6 more, with 15% more Crit Damage.', perks: { sawFlat: 6, sawCrit: 15 } },
   { id: 'r-crit-momentum', name: 'Killing Flow', text: 'Every 2 crits give 1 more Momentum, at most 2 a turn.', triggers: [{ on: 'crit', every: 2, perTurn: 2, do: [{ type: 'momentum', amount: 1 }] }] },
   { id: 'r-blood-storm', name: 'Blood Storm', text: "Flurry's last hit keeps the enemy Vulnerable, then strikes again for 8 once per hit landed this turn. Attacks with a single hit deal 30% less.", skills: { flurry: { effect: { storm: 80 } } }, perks: { singleHitPenalty: 30 }, mastery: { goal: 20, when: { on: 'kill', skills: ['flurry'] }, counts: 'kills with Flurry', gives: 'the extra strikes are Internal', skills: { flurry: { effect: { stormInternal: true } } } } },
