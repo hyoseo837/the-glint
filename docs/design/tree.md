@@ -413,7 +413,7 @@ Unlocked per **build**, not per direction: owning the key nodes of two builds re
 3. `h-meteor-arrow` Meteor Arrow (Archer Short Arrow + Warrior Boulder Toss): a Swift piercing shot that makes targets Vulnerable, adds impaled, and pushes them for wall Dazes. *Needs a redesign: Boulder Toss is gone (D-195).*
 
 **Passives**
-4. `h-blood-chalice` Blood Chalice (Rogue Vital Point, with the Price of Self-Harm oath, + Cleric Overheal): Vital Point's self-damage becomes Grace, released as Internal on your next hit.
+4. `h-blood-chalice` Blood Chalice (Rogue Vital Point, with the Price of Self-Harm oath, + Cleric Overheal): the oath's self-damage becomes Grace, released as Internal on your next hit.
 5. `h-gatling-assassin` Gatling Assassin (Rogue Flurry + Engineer Impact Sensor): Flurry on your beacon doesn't hurt it; each hit pulses.
 6. `h-overload-beacon` Karma Circuit (Cleric Karma Release + Engineer Impact Sensor): Judgement's beams also hit your beacons; turrets fire Internal shots once per debuff removed.
 7. `h-molten-striker` Molten Striker (Engineer Preheat + Warrior Lift Slam): pushing an enemy into a wall or beacon while Overheated explodes for Internal around it and sets off the beacon.
