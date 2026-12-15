@@ -4,7 +4,7 @@ The six directions of the meta tree, adopted 2026-12-14 (source: the director's 
 
 ## Shared rules
 
-- **Three layers:** (1) the skeleton: each direction has 3 axes ending in 8 capstones ("conclusions"); (2) the glue: Cross-Hook minors that reward a second direction, and 10 hidden nodes unlocked by owning two builds; (3) the flesh: clusters of minor nodes spread through the tree, added later (Layer 3, about 300-400 nodes in total).
+- **Three layers:** (1) the skeleton: each direction has 3 axes ending in 8 capstones ("conclusions"; Rogue has 10). Paths only split, never merge, and every path ends in its own capstone (D-196); (2) the glue: Cross-Hook minors that reward a second direction, and 10 hidden nodes unlocked by owning two builds; (3) the flesh: clusters of minor nodes spread through the tree, added later (Layer 3, about 300-400 nodes in total).
 - **No forced splash:** no build needs a toll node from another direction; other directions are attractive alternatives.
 - **Majors open, minors strengthen** (reaffirms D-097): a major adds a mechanic and starts roughly at par with the basic option it replaces (e.g. Flurry ≈ Punch); the minors around it make that mechanic strong.
 - **Measured trade-offs:** ordinary growth and alternative-nature nodes are pure upgrades; only keystones, main branches and rule-breaking capstones carry a clear cost.
@@ -94,48 +94,129 @@ Wins head-on: takes hits, sets up Dazed + Vulnerable, then breaks the target. Mi
 
 ## 2. Rogue: speed, smoke, multi-hits and blood
 
+*The built Rogue (`progression.md`) will be reworked to this design in two milestones: **A** (axes 1 and 3: Bleed, Evasion Charges, Shadow Decoy) and **B** (axis 2: smoke, turncoat, Loaded Coin). Until then the built rules stand.*
+
 Gets behind enemies with quick moves and Swift, breaks fights open with smoke, and splits into a Sharp multi-hit engine and an Internal blood-letting build. Minors along every route add back-attack damage, armour bypass and Crit Damage.
 
-**Entry**
-- `r-1` Light Feet (Minor): back attacks +15%, Crit Damage +15%.
-- `r-2` Weak Spot, Pommel Strike (Minor, r-1): back attacks make the target Vulnerable. Kick deals +40% (Blunt), to break heavy armour.
+**Structure:** paths only split, never merge; every path ends in its own capstone (10). Every path passes at least 3 majors before its capstone. Brought skills: Flurry (replaces the free attack) plus four actives (Shadow Leap, Phantom Decoy, Smoke Bomb, Throwing Knife). Shadow Swap and the coin's Swift flip are conditional extra buttons outside the 4 slots, shown next to the skill squares only while usable. 115 nodes: 19 majors, 10 capstones, 4 oaths, 6 Cross-Hooks, 76 minors.
 
-**Axis 1: Shadow Leap** (mobility, Swift)
-- `r-dash` Shadow Leap (Major skill, r-1): PP 2, cooldown 2, 1 Momentum. Dash 2-3 tiles in a straight line through enemies, 85% Sharp to each enemy passed. *Mastery (30 passes):* 4 tiles.
-- *1-A Swift Assassin (straight line)*
-  - `r-swift-step` Instant Footwork (Minor): Shadow Leap becomes Swift.
-  - `r-backstab-flow` Behind the Lines (Minor): stopping behind an enemy you passed makes it Vulnerable; back attacks +25%.
-  - `r-cross-1` [Smoke Rush] (Cross-Hook): dashing through a projectile's path or next to a talisman tile, beacon or snare sets it off and gives 1 Momentum. *(Mage, Archer, Engineer)*
-  - **★1 `r-endless-shadow` Endless Shadow (Capstone):** a crit or kill on Shadow Leap's path gives back its Momentum and 1 PP. *Cost:* your Defense is 0 and you take +20% damage. *Mastery (3 leaps in a turn, 15 times):* passing lowers enemy Defense by 2 for the fight.
-- *1-B Afterimage (straight line)*
-  - `r-afterimage` Mirage (Minor): a turn you Stepped or Dashed gives 1 shield (every 2nd turn).
-  - **★2 `r-phantom-counter` Phantom Counter (Capstone):** when a shield stops a melee hit, you appear on the empty tile behind the attacker, make it Vulnerable, and counter for 150%. *Mastery (20):* +1 Momentum per counter.
+### Paths
 
-**Axis 2: Smoke and Confusion** (turncoat, area control)
-- `r-smoke` Smoke Bomb (Major skill, r-1): Swift, PP 1, cooldown 3. A tile within 3 and its neighbours become smoke for 2 turns. Enemies in smoke can't shoot and are Vulnerable. *Mastery (25 kills in smoke):* 3 turns.
-- *2-A Poison Mist (branches at the end)*
-  - `r-hallucinate` Hallucinogen (Trade-off minor): an enemy that starts its turn in smoke with an ally next to it becomes turncoat and attacks its own side. *Cost:* cooldown +1.
-  - 2-A-1: `r-puppet-smoke` Puppet Mist (Minor): a turncoat that hits its ally becomes Vulnerable itself and deals +30%.
-    - **★3 `r-betrayal-fog` Fog of Betrayal (Capstone):** each time an enemy in smoke hits an ally or dies, the smoke spreads 1 tile toward the nearest enemy, refreshes, and you gain 1 Momentum. *Mastery (15):* spreads up to 2.
-  - 2-A-2: `r-choke-gas` Corrosive Mist (Minor): enemies in smoke take Internal poison each turn that ignores Defense, and lose 2 Defense.
-    - **★4 `r-plague-cloud` Choking Cloud (Capstone):** each of your hits on an enemy in smoke sets off its poison once more; poisoned enemies can't be healed. *Mastery (25):* smoke range 5.
-- *2-B Ambush (straight line)*
-  - `r-ambush-veil` Ambush Veil (Minor): while you stand on smoke, every hit counts as a back attack, and Crit Damage +35%.
-  - **★5 `r-smoke-executioner` Smoke Executioner (Capstone):** a crit kill on an enemy in smoke makes your next Step Swift and lowers Smoke Bomb's cooldown by 2. *Cost:* -30% Crit Damage against enemies outside smoke. *Mastery (20):* each such kill gives Block equal to 10% of your Max HP.
+```
+Entry (6 minors): r-1 Light Feet (start of all three axes); side branches r-2 .. r-6
 
-**Axis 3: Flurry and Blood** (multi-hit scaling, self-harm Internal)
-- `r-flurry` Flurry (Major weapon, r-1): replaces Punch. 2 hits of 50% Sharp on one adjacent enemy. *Mastery (40 crits):* 3 hits.
-- *3-A Crit Engine (straight line)*
-  - `r-bleed-edge` Saw Blade (Minor): each further hit on the same enemy in a turn adds +6 and +15% Crit Damage.
-  - `r-crit-momentum` Killing Flow (Minor): every 2 crits on Vulnerable enemies give 1 Momentum (at most 2 a turn).
-  - `r-cross-2` [Vital Chain] (Cross-Hook): landing 3+ hits in a turn sets off every debuff on the target once more (Burn, impaled, Vulnerable...). *(Mage, Archer, Cleric)*
-  - **★6 `r-blood-storm` Blood Storm (Capstone):** Flurry's last hit keeps the target Vulnerable, then strikes again once per hit landed this turn for 40%. *Cost:* single-hit skills deal -30%. *Mastery (20 kills):* the extra strikes are also Internal.
-- *3-B Blood Letting (branches at the end)*
-  - `r-chi-strike` Vital Point (Trade-off minor): the last hit of a melee attack is Internal, ignores Defense and Block, and deals +25%. *Cost:* at each turn start you take 6% of current HP as Internal.
-  - 3-B-1: `r-rupture` Pressure Point (Minor): an enemy hit by Internal gains half Block for 2 turns; at half HP or less, every attack's first hit is also Internal.
-    - **★7 `r-heart-piercer` Burst Vein (Capstone):** every 3 Internal hits on one enemy burst it for 16% of its Max HP (bosses 8%), ignoring Defense, and Daze it (so it's Vulnerable). You gain Block equal to half the burst. *Cost:* Sharp and Blunt attacks deal -35%. *Mastery (15 at 40% HP or less):* every 2 hits.
-  - 3-B-2: `r-dart` Throwing Knife (Minor): a skill: Swift, PP 2. 60% Internal to an enemy within 4.
-    - **★8 `r-shadow-needle` Shadow Needle (Capstone):** a knife that hits from behind or hits a Vulnerable enemy spends no PP and bounces to adjacent enemies, dealing Internal and making them Vulnerable. *Mastery (25):* range 5.
+Axis 1 Shadow Leap (33)
+r-1 → [M1] Shadow Leap
+  ├ 1-A Chain Pierce:  [M2] Piercing Slash → [M3] Sprint → r-cross-1 → [Oath] Shadow Pact → ★1 Endless Shadow
+  └ 1-B Mirage:        [M4] Mirage
+       ├ 1-B-1 Decoy:  [M5] Phantom Decoy → ★2 Phantom Counter
+       └ 1-B-2 Thief:  [M6] Shadow Pilfer → r-cross-4 → ★3 Phantom Thief
+
+Axis 2 Smoke and Confusion (39)
+r-1 → [M7] Smoke Bomb
+  ├ 2-A Madness and Rot: [M8] Hallucinogen Mist
+  │    ├ 2-A-1 Betrayal: [M9] Incite Fog → ★4 Fog of Betrayal
+  │    └ 2-A-2 Rot:      [M10] Corrosive Mist → ★5 Choking Cloud
+  └ 2-B Ambush and Coin: [M11] Ambush Veil
+       ├ 2-B-1 Execution: [M12] Shadow Ambush → r-cross-3 → [Oath] Oath of Darkness → ★6 Smoke Executioner
+       └ 2-B-2 Coin:      [M13] Loaded Coin → r-cross-5 → ★7 Gilded Trickster
+
+Axis 3 Flurry and Blood (37)
+r-1 → [M14] Flurry
+  ├ 3-A Bleed Engine: [M15] Serrated Edge → [M16] Killing Flow → r-cross-2 → [Oath] Single-Strike Seal → ★8 Blood Storm
+  └ 3-B Vitals:       [Oath] Price of Self-Harm → [M17] Vital Point
+       ├ 3-B-1 Burst:   [M18] Pressure Point → r-cross-6 → ★9 Burst Vein
+       └ 3-B-2 Knives:  [M19] Throwing Knife → ★10 Shadow Needle
+```
+
+### Majors and capstones
+Tags: (kept) unchanged from the built version, (promoted) was a minor, (new).
+
+**Axis 1: Shadow Leap**
+- **[M1] Shadow Leap** (kept): active, PP 2, cooldown 2, 1 Momentum. Dash 2-3 tiles in a straight line through enemies, 85% Sharp to each enemy passed. *Mastery (30 passes):* range 4.
+- **[M2] Piercing Slash** (new, the Genji path): each further enemy passed in one leap takes more (+0%, +25%, +50%...). Enemies passed get an afterimage mark for 1 turn; passing a marked enemy again this turn makes it Vulnerable just before the hit. *Mastery (25 marks set off):* setting off a mark also adds 1 Bleed.
+- **[M3] Sprint** (new): moving 2+ tiles in a turn (Leap or Steps) arms Sprint: your next melee attack makes its target Vulnerable just before it hits and pushes it 1. *Mastery (30):* a Sprint push that collides Dazes (and so makes Vulnerable).
+- **[Oath] Shadow Pact:** take +20% damage. *Mastery (25 hits avoided by Evasion Charges or shields):* +10%.
+- **★1 Endless Shadow** (reworked): a crit or kill on Shadow Leap's path gives back 1 Momentum and 1 PP (once per enemy per turn). Enemies passed lose 1 Defense for the fight (max 4). *Mastery (3 leaps in one turn, 15 times):* each leap kill gives +35% to your next melee attack or Throwing Knife.
+- **[M4] Mirage** (promoted): start each fight with 1 Evasion Charge (max 2; one returns every 3 turns). A single hit of at least 10% of your Max HP (stand-in: 8+) spends a charge: the hit does nothing and you move to the empty tile behind the attacker (else beside it, clockwise first). *Mastery (20):* the attacker becomes Vulnerable for 1 turn.
+- **[M5] Phantom Decoy** (new): active, Swift, PP 1, cooldown 3, 1 Momentum. Leave a shadow decoy (1 HP, counts as your ally, lasts 2 turns) on your tile and Step 1 tile. When you attack in melee, the decoy also hits an adjacent enemy for 50% Sharp. *Mastery (25):* the decoy's hits always count as back attacks.
+- **★2 Phantom Counter** (reworked): whenever an Evasion Charge or a shield stops a hit, a decoy appears behind the attacker (if you have none), and you and the decoy counter together: the attacker is made Vulnerable just before the hits, 120% Sharp. *Mastery (20):* +1 Momentum per counter (once per enemy per turn).
+- **[M6] Shadow Pilfer** (new, the thief path): passing an enemy with Shadow Leap, or a crit from behind, steals 1 shield or up to 10 Block from it for yourself (once per enemy per turn). The Block cap rises by 2 per 50 gold held. *Mastery (25):* the target becomes Vulnerable for 1 turn.
+- **★3 Phantom Thief** (new): while you hold stolen Block or a stolen shield, every attack adds Internal damage equal to the stolen amount (a shield counts as 25), ignoring defence; while you hold a shield or an Evasion Charge, +10% Crit Damage per 40 gold held (max +60%). *Mastery (20 kills while holding stolen defence):* start fights with 1 extra Evasion Charge.
+
+**Axis 2: Smoke and Confusion**
+- **[M7] Smoke Bomb** (kept): active, Swift, PP 1, cooldown 3. A tile within 3 and its 6 neighbours become smoke for 2 turns. Enemies on smoke can't use ranged attacks and are Vulnerable. *Mastery (25 kills in smoke):* 3 turns.
+- **[M8] Hallucinogen Mist** (promoted): an enemy starting its turn on smoke becomes turncoat: it attacks its nearest ally (ties: clockwise from its front) with its basic attack. *Mastery (25):* both the turncoat and the ally it hits become Vulnerable for 1 turn.
+- **[M9] Incite Fog** (new): each turncoat hit extends the smoke under the turncoat by 1 turn and gives you 1 Momentum (once per enemy per turn). *Mastery (20):* turncoat attacks deal +35%.
+- **★4 Fog of Betrayal** (reworked): when an enemy in smoke hits an ally or dies, the smoke spreads 2 tiles toward the nearest enemy (ties: clockwise from its front). An enemy dying in smoke explodes for 20% of its Max HP as Internal, ignoring defence. *Mastery (20):* enemies caught in the explosion turn turncoat for 1 turn.
+- **[M10] Corrosive Mist** (promoted): an enemy ending its turn on smoke takes 40% Internal ignoring Defense and loses 1 Defense for the fight (max 4). *Mastery (40):* +60% against Bleeding enemies.
+- **★5 Choking Cloud** (reworked): each of your hits on an enemy in smoke sets off its corrosion and Bleed once more; enemies in smoke can't heal or gain Block. *Mastery (30):* when your action ends (before enemies act), gain Block 5 per enemy standing on smoke.
+- **[M11] Ambush Veil** (promoted): every attack you make while standing on smoke counts as a back attack. *Mastery (30):* standing on smoke when your action ends gives Block 8.
+- **[M12] Shadow Ambush** (new): the turn you first enter smoke from outside (Step or Dash), your first Step is Swift and your next attack deals +30%. *Mastery (20):* entering smoke returns an Evasion Charge (twice per fight).
+- **[Oath] Oath of Darkness:** -35% Crit Damage against enemies outside smoke. *Mastery (25 kills in smoke):* -10%.
+- **★6 Smoke Executioner** (reworked): a crit kill on an enemy in smoke makes your next Step Swift, lowers Smoke Bomb's cooldown by 2, and leaves a new smoke tile (2 turns) where it died. *Mastery (20):* each such kill adds +10 to the Block you gain when your action ends (this turn only).
+- **[M13] Loaded Coin** (new, the coin path): starts each fight on heads; each Step or Swift skill flips it. Heads: your next attack makes its target Vulnerable just before it hits and gets +25% Crit Damage. Tails: if your next attack hits, gain Block 1 per 40 gold held when your action ends (max 15). *Mastery (50 flips):* the first flip each turn gives 1 Momentum.
+- **★7 Gilded Trickster** (new): flipping the coin twice or more in one turn makes both faces active for the rest of that turn; +8% damage per 100 gold held (max +40%). *Mastery (20):* with 300+ gold, every Step on the first turn of a fight is Swift.
+
+**Axis 3: Flurry and Blood**
+- **[M14] Flurry** (kept): replaces the free attack. 2 hits of 50% Sharp on one adjacent enemy (100% total). *Mastery (40 crits):* 3 hits.
+- **[M15] Serrated Edge** (promoted): a Sharp crit adds 1 Bleed (3 turns; at the end of the enemy's turn, 25% Internal per stack; max 5 stacks). *Mastery (40 stacks):* attacks on enemies with 3+ Bleed ignore 3 Defense.
+- **[M16] Killing Flow** (promoted): landing 3+ hits on the same enemy in a turn gives 1 Momentum (once per enemy per turn). *Mastery (25):* landing 5+ hits in a turn makes your next skill cost 1 less PP (once per turn).
+- **[Oath] Single-Strike Seal:** single-hit attacks deal -35%. *Mastery (25 attacks of 4+ hits):* -15%.
+- **★8 Blood Storm** (reworked): Flurry's last hit keeps the target Vulnerable, then strikes once more per hit landed this turn for 40% Sharp; every 2 extra strikes set off 1 Bleed stack at once. *Mastery (20 kills):* the extra strikes are Internal, and 50% of overkill passes to the nearest enemy (ties: clockwise from its front).
+- **[Oath] Price of Self-Harm:** at the start of your turn take 6% of current HP as Internal. *Mastery (30 turns survived with it):* 3%.
+- **[M17] Vital Point** (promoted): the last hit of every melee attack is Internal, ignores Defense and Block, and deals +25%. *Mastery (20 last-hit crits):* on a turn you hurt yourself, a last-hit crit gives Block equal to 15% of HP lost.
+- **[M18] Pressure Point** (promoted): an enemy hurt by Internal gains half Block for 2 turns; against enemies at half HP or less, your first hit is also Internal. *Mastery (40):* +25% Internal against them.
+- **★9 Burst Vein** (reworked): every 3 Internal hits on one enemy burst it for 16% of its Max HP (bosses 8%), ignoring defence, and Daze it (so it's Vulnerable). Adjacent enemies take 50% of the burst and 2 Bleed. You gain Block equal to half the burst. *Cost:* Sharp and Blunt attacks deal -35%. *Mastery (15 at 40% HP or less):* every 2 hits.
+- **[M19] Throwing Knife** (promoted): active, Swift, PP 2. 60% Internal to an enemy within 4. If the target has a wall, obstacle or another enemy behind it, the knife bounces once to the next adjacent enemy (clockwise from the front). *Mastery (25 bounces):* bounced knives always count as back attacks and add 1 Bleed.
+- **★10 Shadow Needle** (reworked): a knife that hits from behind or hits a Vulnerable enemy gives back 1 PP (once per enemy per turn) and splits onto every enemy adjacent to the target (Internal and Vulnerable), setting off 1 Bleed stack on each. *Mastery (25):* range 5, split knives +25%.
+
+### Minors
+
+**Entry (6):** r-1 Light Feet: back attacks +15%, Crit Damage +15%. r-2 Weak Spot, Pommel Strike: back attacks make the target Vulnerable; Kick +40% (Blunt). r-3 Shadow Cloak: if you Stepped or Dashed this turn, Block 5 when your action ends. r-4 Read Weakness: +12% damage to Vulnerable enemies. r-5 Nimble Body: Max HP +10, +15% Crit Damage from behind. r-6 Weight of Gold: +1 damage per 50 gold held (max +12).
+
+**Axis 1 (21)**
+- M1 Shadow Leap: Instant Footwork (Shadow Leap is Swift); Behind the Lines (stopping behind a passed enemy makes it Vulnerable, back attacks +25%); Feint (enemies passed turn their telegraphed action 180°); Shadow Wall (Block 4 per enemy passed).
+- M2 Piercing Slash: Flash Chain (passing 2+ in one leap lowers its cooldown by 1, once per turn); Mark Harvest (each mark set off adds +4 to the Block you gain when your action ends); Wind Cut (marked enemies are Chilled next turn); Cutting Arc (+40% per enemy instead of +25%).
+- M3 Sprint: Quick Step (your first Step each turn is Swift); Momentum Thrust (+12% to your next attack per tile moved this turn); Deadly Exit (after a Sprint hit, a free Swift Step backward, once per turn).
+- M4 Mirage: Lingering Image (max charges +1, to 3); Quick Reset (every 2 crits shorten the next charge's wait by 1, once per turn); Keen Sense (charges trigger from 6% of Max HP, stand-in 5+); Taunting Feet (while holding a charge, adjacent enemies' telegraphed actions turn toward you when your action ends).
+- M5 Phantom Decoy: Shadow Swap (while Decoy is cooling down, spend 1 Momentum to swap places with the decoy; Swift, once per turn; an extra button); Decoy Burst (a decoy destroyed or expiring deals 70% Sharp to adjacent enemies and makes them Vulnerable); Double Image (summoning gives you and the decoy 1 shield each).
+- M6 Shadow Pilfer: Disarm (the robbed enemy's next attack deals -25%); Expose (stripping all of an enemy's Block or shield makes it Vulnerable); Greed (+2 more Block cap per 50 gold).
+
+**Axis 2 (25)**
+- M7 Smoke Bomb: Thick Veil (smoke also fills a 3-tile cone behind the target tile); Smoke Storm (enemies in the area are pulled 1 tile toward the centre); Opening Smoke (the first Smoke Bomb each fight spends no PP); Blinding Haze (enemies on smoke deal -20%).
+- M8 Hallucinogen Mist: Contagion (an enemy hit by a turncoat turns turncoat next turn if on smoke); Misfire (an enemy turned turncoat while winding up a ranged or area attack fires it at its nearest ally); Distrust (with 2+ enemies in smoke, they all lose 2 Defense); Aftermath (an enemy whose turncoat ends is Chilled next turn).
+- M9 Incite Fog: Whispers of Madness (turncoat attacks deal +30%); Blood Incitement (a turncoat hit that breaks Block adds 2 Bleed); Bystander (with a turncoat in smoke, Block 6 when your action ends).
+- M10 Corrosive Mist: Concentrate (+25% corrosion); Choke (corroded enemies are Chilled next turn); Erosion (corrosion deals double to Block).
+- M11 Ambush Veil: Fangs in the Dark (+35% Crit Damage when attacking from smoke); Smoke Rest (ending your action on smoke shortens the next Evasion Charge wait by 1); No Footprints (leaving smoke still counts as standing on it that turn); Ambush Step (your first Step starting on smoke is Swift).
+- M12 Shadow Ambush: Price of Surprise (the first hit after entering smoke adds 2 Bleed); Smoke Leap (a Shadow Leap ending on smoke lowers its cooldown by 1, once per turn); Dark Sight (attacking an enemy in smoke from outside counts as a back attack).
+- M13 Loaded Coin: Two-Faced (a kill with Throwing Knife or Shadow Leap doesn't flip the coin); Bribe (on tails, an attack delays the target's telegraphed action by 1 turn, once per enemy per fight); Gold Shield (with 200+ gold, the tails Block cap is 25); Called Flip (spend 1 Momentum to set the coin to either face; Swift, once per turn; an extra button).
+
+**Axis 3 (24)**
+- M14 Flurry: Continuous Cuts (+10% per Flurry hit); Gale Dance (placed deep on 3-A: Flurry +1 hit, max 4); Find the Gap (if every hit lands on one enemy, it becomes Vulnerable just before the last hit); Rhythm Step (after Flurry, your next Step this turn is Swift, once per turn).
+- M15 Serrated Edge: Saw Blade (each further hit on the same enemy in a turn adds +6 and +15% Crit Damage); Overbleed (no Bleed stack cap, +1 turn; *balance watch item*); Blood Trail (a Bleeding enemy that steps takes one stack's damage at once); Clotting (enemies with 3+ Bleed are Chilled next turn).
+- M16 Killing Flow: Release (+40% Crit Damage at 6 Momentum); Adrenaline (each Momentum spent adds +3 to the Block you gain when your action ends); Execution Instinct (Flurry on an enemy at 35% HP or less makes it Vulnerable just before the first hit); Battle Rhythm (Block 2 per Momentum left when your action ends).
+- M17 Vital Point: Sublimation (the self-damage at turn start gives 1 Momentum and Block 5); Blood Resonance (+25% Internal on a turn you hurt yourself); Do or Die (+35% to the last hit at half HP or less); Blood Guard (on a turn you hurt yourself, Block equal to half the HP lost when your action ends).
+- M18 Pressure Point: Meridian Block (their Block, shields and buffs last 1 turn less); Backflow (they take 35% Internal when they attack); Chain Wound (breaking Block with Internal makes the enemy Vulnerable); Stiffen (2+ Internal hits on one this turn Chill it next turn).
+- M19 Throwing Knife: Poisoned Edge (+40% against Bleeding or Burning enemies); Retrieve (a knife kill gives 1 PP back, once per turn); Extra Knife (max PP +1, to 3); Vital Knife (a knife from behind makes the target Vulnerable just before it hits).
+
+**Cross-Hooks (6)**
+- r-cross-1 [Smoke Rush] (1-A; Mage, Archer, Engineer): leaping across a projectile's path or next to a talisman tile, beacon or snare sets it off and gives 1 Momentum (once per device per turn).
+- r-cross-2 [Vital Chain] (3-A; Mage, Archer, Cleric): landing 3+ hits on one enemy in a turn sets off each of its damage-over-time statuses once more (once per enemy per turn).
+- r-cross-3 [Toxic Ash] (2-B-1; Mage, Cleric): a Burning or Bleeding enemy hurt on smoke spreads 1 stack of that status to every adjacent enemy.
+- r-cross-4 [Shatter and Pierce] (1-B-2; Warrior): a back attack on a Dazed enemy, or one pushed this turn, ignores Defense and gets +40% Crit Damage.
+- r-cross-5 [Overload Assassin] (2-B-2; Engineer): spending a shield or Evasion Charge makes your nearest turret or beacon pulse once, and gives Block 6.
+- r-cross-6 [Penitent Blade] (3-B-1; Cleric): a crit while you carry self-damage or a debuff gives Block equal to 10% of HP lost when your action ends (Grace instead, with Cleric's Grace nodes).
+
+### New systems this Rogue needs
+- **Bleed:** stacks (cap 5, nodes can lift it), 3 turns, 25% Internal per stack at the end of the enemy's turn.
+- **Evasion Charges:** kept across turns, max 2-3, one returns every N turns; spent only by a single hit of at least a set size.
+- **Smoke tiles:** per-tile duration, block ranged attacks from units on them, make units on them Vulnerable, can spread.
+- **Turncoat:** an enemy attacking its own side (nearest ally; ties clockwise from its front).
+- **Shadow Decoy:** a 1-HP allied unit; joins your melee attacks; can swap places with you.
+- **Loaded Coin:** a heads/tails flag per fight, flipped by Steps and Swift skills.
+- **Per-turn trackers:** enemies pushed this turn, afterimage marks, tiles moved this turn.
+- **Conditional extra buttons** outside the 4 slots (Shadow Swap, Called Flip), shown only while usable.
 
 ---
 
