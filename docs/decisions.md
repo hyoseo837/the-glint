@@ -214,3 +214,4 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 - D-195 · 2026-12-14 · Warrior's third axis is melee · Active
 - D-196 · 2026-12-14 · The tree only splits, never merges · Active
 - D-197 · 2026-12-14 · Warrior target redesign · Active
+- D-198 · 2026-12-14 · Builds reviewed for distinct feel · Active

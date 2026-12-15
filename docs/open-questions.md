@@ -37,6 +37,7 @@ The parking lot (`process.md`): one line each.
 - Momentum has a single spender, Shadow Leap (balance or the next direction).
 - Augments revisited per direction (D-138); once-per-run saves *(idea)*.
 - Real items (D-128, D-130); loadout slots from nodes *(idea)*.
+- Archer: the Trick Shot branch (D-198) needs the newer Archer section (Hawk's Perch, Far-Sight Executioner) in `tree.md` first.
 - More enemy kinds (`add-content` skill); a bomber that explodes on death *(idea)*; real bosses.
 - Acts 2-3's own enemies, fights, elites, boss crews and names (D-149, D-153).
 
