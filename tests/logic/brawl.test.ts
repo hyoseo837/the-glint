@@ -265,21 +265,21 @@ test('Kick pushes one enemy; into another, both take 20', () => {
   assert.ok(!legalChoices(b, hero(b)).some((c) => c.action.id === 'kick'), 'on cooldown');
 });
 
-test('Reaper: explosions chain, end, and heal per kill', () => {
+test('Reaper: explosions chain and end; a kill heals nothing', () => {
   const b = arena([[6, 4, 20], [7, 4, 20], [8, 4, 20], [10, 4, 20]], ['reaper']);
   hero(b).hp = 50;
   resolveTurn(b, [pickChoice(b, 'punch', 0)]);
   assert.deepEqual(b.units.map((u) => u.id), [HERO_ID, 'd3']);
-  assert.equal(hero(b).hp, 59);
+  assert.equal(hero(b).hp, 50, 'kills don\'t heal');
 });
 
-test('Thorns hurts whoever hits you, and such a kill heals', () => {
+test('Thorns hurts whoever hits you', () => {
   const b = arena([[7, 4, 20]], ['thorns'], [club]);
   hero(b).hp = 90;
   enemiesDecide(b);
   resolveTurn(b, [pickChoice(b, 'brace')]);
   assert.equal(b.units.length, 1);
-  assert.equal(hero(b).hp, 93); // the hit went into Block, 3 healed
+  assert.equal(hero(b).hp, 90); // the hit went into Block
 });
 
 test('the Dash chain: each small step adds to the last', () => {
@@ -480,7 +480,7 @@ test('End Turn passes: the enemies act and nothing else happens, netted or not',
 });
 
 test('every damaging attack has exactly one nature', () => {
-  const NATURES = ['sharp', 'blunt', 'explosive'];
+  const NATURES = ['sharp', 'blunt', 'internal'];
   const hurts = (a: ActionDef) => a.effect?.type === 'hit' || a.effect?.type === 'line' || a.effect?.type === 'dash';
   const all = new Map<string, ActionDef>();
   const add = (a: ActionDef) => {
@@ -629,7 +629,8 @@ test('mastery conditions count on the battle (D-125): a slam, a bolt over a rock
 
   // Arcane Bolt: only over a rock.
   const bolt = (rocks: Obstacle[]) => {
-    const b = arena([[8, 4]], ['arcane', 'arcane?mastery'], [], rocks);
+    const b = arena([[8, 4]], ['arcane'], [], rocks);
+    hero(b).triggers.push({ on: 'hit', skills: ['arcane bolt'], when: 'pastCover', do: [{ type: 'progress', node: 'arcane' }] });
     hero(b).stats = { ...hero(b).stats, maxMana: 3 };
     hero(b).mana = 3;
     resolveTurn(b, [legalChoices(b, hero(b)).find((c) => c.action.id === 'arcane bolt')!]);

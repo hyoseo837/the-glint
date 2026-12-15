@@ -68,7 +68,7 @@ export type Effect =
     };
 
 /** What a hit is made of (D-159). Every attack has one. It does nothing by itself; nodes and enemies react to it. */
-export type Nature = 'sharp' | 'blunt' | 'explosive';
+export type Nature = 'sharp' | 'blunt' | 'internal';
 /** An action: timing in ticks, effect, keywords. Content data. */
 export type AttackTag = 'melee' | 'projectile' | 'spell' | 'swift' | Nature;
 
@@ -732,6 +732,8 @@ function resolveEffect(battle: Battle, unit: Unit): TickEvent[] {
   if (run.action.combo) unit.combo = (run.action.combo[0] + 1) % run.action.combo[1];
   const ahead = (n: number) => ({ q: unit.pos.q + HEX_DIRECTIONS[run.dir]!.q * n, r: unit.pos.r + HEX_DIRECTIONS[run.dir]!.r * n });
   const out: TickEvent[] = [];
+  // Ending the turn having done nothing: Swift uses this turn are doing something.
+  if (!effect && Object.keys(unit.used).length === 1) fire(battle, unit, 'pass', { pos: unit.pos }, out);
   const go = (to: Hex) => {
     const move = moveTo(battle, unit, to);
     out.push(move);

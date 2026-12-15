@@ -1,9 +1,8 @@
-// The meta tree's nodes: placeholders that prove the structure, not the real content.
-// A node is one line of data. Where it's drawn is in treeLayout.ts. Rules: src/logic/tree.ts. What it says (and so
-// its keywords, src/content/keywords.ts) comes from its stats or its build's text.
+// The meta tree's nodes. The trunk and the Rogue direction are built from docs/design/tree.md; the other five
+// directions are empty until their turn. A node is one line of data. Where it's drawn is in treeLayout.ts. Rules:
+// src/logic/tree.ts. What it says (and so its keywords, src/content/keywords.ts) comes from its stats or its build's text.
 
 import { type TreeNode, makeTree } from '../logic/tree.ts';
-import { BUILDS } from './brawl.ts';
 import type { Modifier } from '../logic/stats.ts';
 
 /**
@@ -14,64 +13,29 @@ import type { Modifier } from '../logic/stats.ts';
  */
 export const DIRECTIONS = ['Warrior', 'Rogue', 'Archer', 'Mage', 'Cleric', 'Engineer'] as const;
 export type Direction = (typeof DIRECTIONS)[number];
-/** Placeholder costs in meta points. The first trunk nodes are free and Kick costs 1, so any first run buys it (D-103). */
-const COST = { free: 0, kick: 1, minor: 4, skill: 6, major: 10 };
+/** Stand-in costs in meta points. Trunk stat nodes and each direction's first minor are free (D-180). */
+export const COST = { free: 0, kick: 1, minor: 4, major: 6, capstone: 10 };
+/** What finishing (or skipping) the tutorial gives: Kick and Catch Your Breath, or a direction's first major. */
+export const TUTORIAL_POINTS = 6;
 
-/** The shared trunk, in order: what every character picks before the ring opens. */
-export const TRUNK = ['t-hp', 't-power', 'kick', 't-hp2', 't-mana', 't-power2'];
-/** The last trunk node: every direction grows from it. */
-const HUB = 't-power2';
+/** The shared trunk. Kick and Catch Your Breath branch off the line from Sturdy Body to Training. */
+export const TRUNK = ['t-1', 't-kick', 't-3', 't-4'];
 
-/** A big node: a new skill or a rule. */
-/** A skill or rule node. It's major only if its build has mastery (D-125); the others are drawn small until they get one. */
-const major = (id: string, parents: string[], direction: Direction | undefined, cost = COST.major): TreeNode => ({ id, kind: BUILDS.find((b) => b.id === id)?.mastery ? 'major' : 'minor', parents, ...(direction && { direction }), cost, build: id });
-/** A small step: stats... */
-const stat = (id: string, parents: string[], direction: Direction | undefined, modifier: Modifier, cost = COST.minor): TreeNode => ({ id, kind: 'minor', parents, ...(direction && { direction }), cost, modifiers: [modifier] });
-/** ...or a small change to one skill. */
-const step = (id: string, parents: string[], direction: Direction): TreeNode => ({ id, kind: 'minor', parents, direction, cost: COST.minor, build: id });
+const node = (id: string, kind: TreeNode['kind'], parent: string, cost: number, extra: Partial<TreeNode> = {}): TreeNode => ({ id, kind, parents: [parent], cost, ...extra });
+const stats = (maxHp: number, power = 0): Modifier[] => [...(power ? [{ stat: 'power' as const, add: power }] : []), { stat: 'maxHp' as const, add: maxHp }];
 
 export const NODES: TreeNode[] = [
-  // Every character starts here with Step and Punch. The trunk: two free stat nodes to pick right away, Kick, two more.
+  // Every character starts here with Step and Punch.
   { id: 'root', kind: 'root', cost: 0 },
-  stat('t-hp', ['root'], undefined, { stat: 'maxHp', add: 5 }, COST.free),
-  stat('t-power', ['t-hp'], undefined, { stat: 'power', add: 1 }, COST.free),
-  major('kick', ['t-power'], undefined, COST.kick),
-  stat('t-hp2', ['kick'], undefined, { stat: 'maxHp', add: 10 }),
-  // Mana for everyone (D-116); only directions spend it (Arcane Bolt in Mage), so its bar stays hidden until then.
-  stat('t-mana', ['t-hp2'], undefined, { stat: 'maxMana', add: 3 }),
-  stat(HUB, ['t-mana'], undefined, { stat: 'power', add: 2 }),
-
-  // Each direction gives its own skills (D-105); mixing means picking from two. Placeholders, all of it.
-  // Warrior: Brace.
-  stat('w-hp', [HUB], 'Warrior', { stat: 'maxHp', add: 10 }),
-  stat('w-defense', ['w-hp'], 'Warrior', { stat: 'defense', add: 10 }),
-  major('brace', ['w-hp'], 'Warrior', COST.skill),
-  // Rogue: Dash and the Dash chain, small steps for one skill that split and rejoin at Flowing Dash.
-  stat('r-power', [HUB], 'Rogue', { stat: 'power', add: 2 }),
-  stat('r-crit', ['r-power'], 'Rogue', { stat: 'critDamage', add: 20 }),
-  major('dash', ['r-power'], 'Rogue', COST.skill),
-  step('dash-cut', ['dash'], 'Rogue'),
-  step('dash-edge', ['dash-cut'], 'Rogue'),
-  step('dash-reach', ['dash-cut'], 'Rogue'),
-  step('dash-flow', ['dash-edge', 'dash-reach'], 'Rogue'),
-  // Archer: a weapon and a tag modifier (to be split).
-  stat('a-power', [HUB], 'Archer', { stat: 'power', add: 2 }),
-  major('bow', ['a-power'], 'Archer'),
-  major('pierce', ['bow'], 'Archer'),
-  step('bow-range', ['bow'], 'Archer'),
-  major('bow-aim', ['bow-range'], 'Archer'),
-  // Mage: Unleash (to be redesigned as a Momentum spender) and a rule change through the triggered effects (to be split).
-  stat('m-power', [HUB], 'Mage', { stat: 'power', add: 2 }),
-  major('unleash', ['m-power'], 'Mage'),
-  major('arcane', ['m-power'], 'Mage', COST.skill),
-  stat('m-mana', ['arcane'], 'Mage', { stat: 'maxMana', add: 1 }),
-  stat('m-lifesteal', ['m-power'], 'Mage', { stat: 'lifesteal', add: 5 }),
-  major('reaper', ['m-lifesteal'], 'Mage'),
-  // Cleric and Engineer: stubs.
-  stat('c-lifesteal', [HUB], 'Cleric', { stat: 'lifesteal', add: 5 }),
-  stat('c-hp', ['c-lifesteal'], 'Cleric', { stat: 'maxHp', add: 10 }),
-  stat('e-defense', [HUB], 'Engineer', { stat: 'defense', add: 10 }),
-  stat('e-hp', ['e-defense'], 'Engineer', { stat: 'maxHp', add: 10 }),
+  node('t-1', 'minor', 'root', COST.free, { name: 'Sturdy Body', modifiers: stats(10) }),
+  node('t-kick', 'major', 't-1', COST.kick, { build: 'kick' }),
+  node('t-3', 'minor', 't-kick', COST.minor, { build: 't-3' }),
+  // The ring opens here.
+  node('t-4', 'minor', 't-1', COST.free, { name: 'Training', modifiers: stats(10, 1) }),
 ];
 
 export const TREE = makeTree(NODES);
+
+/** What the placeholder tree's nodes cost, to pay old characters back (everything not listed cost 4). */
+export const OLD_COSTS: Record<string, number> = { 't-hp': 0, 't-power': 0, kick: 1, brace: 6, dash: 6, arcane: 6, bow: 10, pierce: 10, 'bow-aim': 10, unleash: 10, reaper: 10 };
+export const oldCost = (id: string) => OLD_COSTS[id] ?? 4;

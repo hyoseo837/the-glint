@@ -18,6 +18,8 @@ export interface TreeScene {
   look: (id: string) => NodeLook;
   /** Shown on big nodes once zoomed in. */
   name: (n: TreeNode) => string;
+  /** Words on the map that aren't nodes: the directions' names. */
+  titles?: (Spot & { text: string })[];
 }
 
 export interface TreeView {
@@ -35,7 +37,7 @@ const TRUNK_COLOR = 0xd8d8e0;
 const LINK = 0x3a3a4a;
 const BACKGROUND = 0x15151c;
 const GOLD = 0xffc94a;
-const RADIUS = { root: 16, major: 17, minor: 10 };
+const RADIUS = { root: 16, major: 17, capstone: 22, minor: 10 };
 const ZOOM = { max: 2.5, open: 1, labels: 0.55 };
 /** A press that moves further than this (in pixels) is a drag, not a tap. */
 const DRAG_PX = 6;
@@ -75,12 +77,14 @@ export function createTreeView(root: Container, renderer: Renderer, screen: () =
     const key = `${n.kind} ${state} ${color}`;
     let t = textures.get(key);
     if (!t) {
+      // A capstone has a second outline inside, so the three kinds read apart.
       const g = new Graphics().circle(0, 0, RADIUS[n.kind]);
       if (owned(state)) g.fill(color).stroke({ width: 2, color: 0xffffff, alpha: 0.8 });
       if (state === 'mastered') g.circle(0, 0, RADIUS[n.kind] + 5).stroke({ width: 3, color: 0xffd23c });
       else if (state === 'open') g.fill(BACKGROUND).stroke({ width: 3, color: 0xffffff });
       else if (state === 'near') g.fill(BACKGROUND).stroke({ width: 2, color });
       else g.fill(BACKGROUND).stroke({ width: 2, color, alpha: 0.35 });
+      if (n.kind === 'capstone') g.circle(0, 0, RADIUS[n.kind] - 7).stroke({ width: 2, color: owned(state) ? 0xffffff : color, alpha: state === 'locked' ? 0.35 : 1 });
       t = renderer.generateTexture({ target: g, resolution: 3, antialias: true });
       g.destroy();
       textures.set(key, t);
@@ -168,7 +172,7 @@ export function createTreeView(root: Container, renderer: Renderer, screen: () =
   );
 
   /** Sprites, labels and dim links: once per tree. */
-  const build = (nodes: TreeNode[], layout: Map<string, Spot>, name: (n: TreeNode) => string) => {
+  const build = (nodes: TreeNode[], layout: Map<string, Spot>, name: (n: TreeNode) => string, titles: NonNullable<TreeScene['titles']>) => {
     builtFor = nodes;
     byId = new Map(nodes.map((n) => [n.id, n]));
     for (const layer of [dots, labels]) layer.removeChildren().forEach((c) => c.destroy());
@@ -177,6 +181,12 @@ export function createTreeView(root: Container, renderer: Renderer, screen: () =
     sprites.clear();
     names.clear();
     links.clear();
+    for (const title of titles) {
+      const text = new Text({ text: title.text, style: { fill: COLORS[title.text] ?? TRUNK_COLOR, fontSize: 14, fontWeight: 'bold', fontFamily: 'system-ui, sans-serif', stroke: { color: BACKGROUND, width: 4 } }, resolution: 2 });
+      text.anchor.set(0.5);
+      text.position.set(title.x, title.y);
+      labels.addChild(text);
+    }
     for (const n of nodes) {
       const at = layout.get(n.id)!;
       for (const p of n.parents ?? []) links.moveTo(layout.get(p)!.x, layout.get(p)!.y).lineTo(at.x, at.y);
@@ -206,7 +216,7 @@ export function createTreeView(root: Container, renderer: Renderer, screen: () =
     draw(next) {
       scene = next;
       const { nodes, layout, look } = next;
-      if (nodes !== builtFor) build(nodes, layout, next.name);
+      if (nodes !== builtFor) build(nodes, layout, next.name, next.titles ?? []);
       // After a pick, only textures swap and the lit links (both ends picked) are redrawn, per color.
       const looks = new Map(nodes.map((n) => [n.id, look(n.id)]));
       const litBy = new Map<number, [Spot, Spot][]>();

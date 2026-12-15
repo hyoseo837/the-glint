@@ -1,6 +1,6 @@
 // Short explanations: what the info card says about enemies, kegs and buttons.
 
-import { BUILDS, type Build, ENEMY_TEXT, type Kind, foeFits, powerText } from '../content/brawl.ts';
+import { BUILDS, type Build, ENEMY_TEXT, type Kind, foeFits, powerText, titleCase } from '../content/brawl.ts';
 import type { FoeRule } from '../logic/run.ts';
 import { type Obstacle, type Unit, isVulnerable, ticksToStrike } from '../logic/battle.ts';
 import type { TreeNode } from '../logic/tree.ts';
@@ -47,23 +47,22 @@ export function cardFor(thing: Unit | Obstacle, foes: FoeRule[] = []): Card {
 export function nodeName(n: TreeNode): string {
   if (n.kind === 'root') return 'Start';
   const build = BUILDS.find((b) => b.id === n.build);
-  return build?.name ?? (n.modifiers ?? []).map(modifierText).join(', ');
+  return n.name ?? build?.name ?? (n.modifiers ?? []).map(modifierText).join(', ');
 }
 
 /** What a tree node does. `picked`: the builds the character already has, so a weapon says what it replaces. */
 /** A node's card; `progress`: the character's steps toward its mastery, if it's major (D-125). */
 export function nodeCard(n: TreeNode, picked: string[], progress?: number): Card {
   const build = BUILDS.find((b) => b.id === n.build);
-  const size = n.kind === 'root' ? 'Where every character starts' : `${n.kind === 'major' ? 'Big node' : 'Small node'} · ${n.direction ?? 'trunk'}`;
+  const size = n.kind === 'root' ? 'Where every character starts' : `${titleCase(n.kind)} node · ${n.direction ?? 'trunk'}`;
   return {
     title: nodeName(n),
     lines: [
       size,
       ...(n.kind === 'root' ? ['Step and Punch.'] : []),
-      // A stat node's name already says it.
-      ...(build ? (n.modifiers ?? []).map(modifierText) : []),
+      // A nameless stat node's title already says it.
+      ...(build || n.name ? (n.modifiers ?? []).map(modifierText) : []),
       ...(build ? [powerText(build, BUILDS.filter((b) => picked.includes(b.id)))] : []),
-      ...(build?.placeholder ? ['A placeholder: it will be split into smaller nodes.'] : []),
       ...(build?.mastery && progress !== undefined ? [masteryLine(build.mastery, progress)] : []),
     ],
   };

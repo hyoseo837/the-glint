@@ -9,10 +9,10 @@ export interface Keyword {
 }
 
 export const KEYWORDS: Keyword[] = [
-  { term: 'Momentum', text: 'The gold bar, up to 6. Hitting and being hit earn it; Dash and Unleash spend it.' },
-  { term: 'Mana', text: 'The blue bar. Every fight starts full and it refills 1 a turn, whatever you do. Spells like Arcane Bolt spend it.' },
+  { term: 'Momentum', text: 'The gold bar, up to 6. Hitting and being hit earn it; Shadow Leap spends it.' },
+  { term: 'Mana', text: 'The blue bar. Every fight starts full and it refills 1 a turn, whatever you do. Spells spend it.' },
   { term: 'Block', text: 'The silver plate by the HP bar. Soaks damage before HP, after shields. Yours ends with the turn; an enemy\'s lasts through your next tap.' },
-  { term: 'Dash', text: 'Spend 2 Momentum to move in a straight line, through enemies. Swift.' },
+  { term: 'Dash', text: 'A move in a straight line, through enemies. Rooted units can still do it.' },
   { term: 'Knockback', text: 'Pushes enemies back. Stopped by something, they take extra damage.' },
   { term: 'Dazed', text: "Can't act this turn or next, and is Vulnerable." },
   { term: 'Vulnerable', text: 'Your next hit on it is a crit, which uses it up. A hit Block or a shield stops completely doesn\'t count.' },
@@ -22,7 +22,7 @@ export const KEYWORDS: Keyword[] = [
   { term: 'Punch', text: 'The basic attack everyone starts with: 20 to an enemy next to you.' },
   { term: 'Sharp', text: 'A cutting or piercing attack, like a sword or an arrow. Does nothing by itself; some nodes and enemies react to it.' },
   { term: 'Blunt', text: 'A crushing attack, like a punch, a kick or a club. Does nothing by itself; some nodes and enemies react to it.' },
-  { term: 'Explosive', text: 'A blast, like Fire Blast. Does nothing by itself; some nodes and enemies react to it.' },
+  { term: 'Internal', text: 'Damage from the inside: blood, nerves, bursts. Does nothing by itself; only the nodes that say so make it pass Defense or Block.' },
   { term: 'Projectile', text: 'An attack that flies to its target. Rocks stop it; a Keg in its way explodes.' },
   { term: 'Max HP', text: 'The most HP you can have.' },
   { term: 'Power', text: 'All your damage grows with it. 10 is normal.' },

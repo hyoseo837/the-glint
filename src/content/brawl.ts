@@ -28,7 +28,7 @@ const LINE = [2, 3, 4, 5].map((n) => hex(n, 0));
 
 const INSTANT = { windup: 0, active: 1, recovery: 0 };
 /** The hero's stats before any growth. */
-export const HERO_STATS: Stats = { ...BASE_STATS, maxHp: 100, critDamage: 150 };
+export const HERO_STATS: Stats = { ...BASE_STATS, maxHp: 100, critDamage: 150, maxMana: 3 };
 
 const STEP: ActionDef = { id: 'step', ...INSTANT, effect: { type: 'move' } };
 
@@ -39,7 +39,7 @@ const PUNCH = lineAttack('punch', ['melee', 'blunt'], { powerPercent: 200, range
 const SWORD_SLASH = lineAttack('sword slash', ['melee', 'sharp'], { powerPercent: 400, range: 1 });
 // The player's Bow: 2 tiles along the six straight lines; tree nodes reach further and aim anywhere (D-112).
 const ARROW_SHOT = lineAttack('arrow shot', ['projectile', 'sharp'], { powerPercent: 200, range: 2 });
-const FIRE_BLAST = lineAttack('fire blast', ['spell', 'explosive'], { powerPercent: 200, range: 2, burstPercent: 100 });
+const FIRE_BLAST = lineAttack('fire blast', ['spell', 'internal'], { powerPercent: 200, range: 2, burstPercent: 100 });
 const ATTACK_IDS = [PUNCH, SWORD_SLASH, ARROW_SHOT, FIRE_BLAST].map((a) => a.id);
 export const ATTACK_TEXT: Record<string, string> = {
   punch: '20 to an enemy next to you.',
@@ -59,12 +59,11 @@ const BRACE: ActionDef = { id: 'brace', ...INSTANT, effect: { type: 'block', pow
 /** The placeholder Mana spender (D-116): any enemy within 3, nothing on the way stops it. */
 const ARCANE_BOLT: ActionDef = { ...lineAttack('arcane bolt', ['spell', 'blunt'], { powerPercent: 300, range: 3, seeks: true }), mana: 3 };
 
-/** What every hero has: fighting earns Momentum, kills heal. Step and Punch are the only skills everyone has. */
+/** What every hero has: fighting earns Momentum. Step and Punch are the only skills everyone has. */
 const INNATE: Trigger[] = [
   { on: 'hit', skills: [...ATTACK_IDS, 'kick'], do: [{ type: 'momentum', amount: 1 }] },
   { on: 'crit', do: [{ type: 'momentum', amount: 1 }] },
   { on: 'hurt', do: [{ type: 'momentum', amount: 1 }] },
-  { on: 'kill', do: [{ type: 'heal', amount: 3 }] },
 ];
 
 // --- Builds: what tree nodes do (src/content/tree.ts) -----------------------------------------
@@ -81,8 +80,6 @@ export interface Build {
   weapon?: ActionDef;
   /** A skill that isn't an attack (Kick, Dash, ...). */
   adds?: ActionDef;
-  /** Stands in for a node kind until it's split into small nodes. */
-  placeholder?: true;
   /** Changes to every attack with this tag. They add up. */
   modifies?: { tag: AttackTag; reach?: number; pierce?: true; anywhere?: true; statuses?: StatusApplication[] };
   /**
@@ -93,35 +90,32 @@ export interface Build {
 }
 
 export const BUILDS: Build[] = [
-  // Skills the tree gives: Kick on the trunk; Dash (Rogue), Brace (Warrior), Unleash (Mage).
   // Keyword terms (src/content/keywords.ts) are written exactly as listed there, so they link nodes.
-  // ponytail: placeholder masteries (D-125), three kinds of condition: an event (slam), a condition (past cover), a plain count.
   { id: 'kick', name: 'Kick', text: 'Kicks one enemy next to you for 10, with Knockback 2. If it hits something, 20 more. Into a rock, a Keg or the edge: Dazed (a Keg also makes an Explosion). Into another enemy: that one takes 20 too. A kicked Keg slides 2 tiles and explodes where it hits something. Ready every fourth turn.', adds: KICK, mastery: { goal: 20, when: { on: 'slam', skills: ['kick'] }, counts: 'enemies kicked into something', gives: 'a kicked enemy that hits something takes 30 more, not 20', skills: { kick: { add: { collide: 100 } } } } },
-  { id: 'dash', name: 'Dash', text: 'Spend 2 Momentum: Dash 2 tiles in a straight line, through enemies. Swift: your turn goes on. Hitting and being hit earn Momentum.', adds: DASH },
-  { id: 'brace', name: 'Brace', text: 'Tap yourself: gain 20 Block (twice your Power) until the end of the turn.', adds: BRACE },
-  { id: 'unleash', name: 'Unleash', text: 'Spend all 6 Momentum: 30 to every enemy within 2 tiles.', adds: UNLEASH, mastery: { goal: 40, when: { on: 'hit', skills: ['unleash'] }, counts: 'enemies hit with Unleash', gives: 'Unleash deals 40, not 30', skills: { unleash: { add: { powerPercent: 100 } } } } },
-  { id: 'arcane', name: 'Arcane Bolt', text: 'A spell. Spend 3 Mana: 30 to any enemy within 3 tiles. Nothing on the way stops it.', placeholder: true, adds: ARCANE_BOLT, mastery: { goal: 15, when: { on: 'hit', skills: ['arcane bolt'], when: 'pastCover' }, counts: 'Arcane Bolts cast over a rock', gives: 'Arcane Bolt deals 40, not 30', skills: { 'arcane bolt': { add: { powerPercent: 100 } } } } },
-  // Small steps for one skill: the Dash chain.
-  { id: 'dash-cut', name: 'Cutting Dash', text: 'Dash hits every enemy it passes for 10.', skills: { dash: { add: { powerPercent: 100 } } } },
-  { id: 'dash-edge', name: 'Sharp Dash', text: 'Dash hits for 10 more.', skills: { dash: { add: { powerPercent: 100 } } } },
-  { id: 'dash-reach', name: 'Long Dash', text: 'Dash can go 3 tiles.', skills: { dash: { add: { range: 1 } } } },
-  { id: 'dash-flow', name: 'Flowing Dash', text: 'Each enemy Dash hits gives 1 Momentum.', triggers: [{ on: 'hit', skills: ['dash'], do: [{ type: 'momentum', amount: 1 }] }] },
-  // ponytail: placeholders that prove their node kinds; each will be split into small nodes.
-  { id: 'bow', name: 'Bow', text: '', placeholder: true, weapon: ARROW_SHOT },
-  { id: 'bow-range', name: 'Long Shot', text: 'Projectile attacks reach 1 tile further.', placeholder: true, modifies: { tag: 'projectile', reach: 1 } },
-  { id: 'bow-aim', name: 'Free Aim', text: 'Projectile attacks can hit any tile within reach, not only along the six straight lines. Off a straight line, the shot hits only the first enemy on its way. Rocks still stop it.', placeholder: true, modifies: { tag: 'projectile', anywhere: true } },
-  { id: 'pierce', name: 'Piercing', text: 'Projectile attacks along a straight line go through everyone in it.', placeholder: true, modifies: { tag: 'projectile', pierce: true } },
-  { id: 'reaper', name: 'Reaper', text: 'Enemies you kill cause an Explosion: 20 to everything next to them. It chains.', placeholder: true, triggers: [{ on: 'kill', do: [{ type: 'blast', powerPercent: 200, radius: 1 }] }] },
+  { id: 't-3', name: 'Catch Your Breath', text: 'End Turn without having acted this turn: gain 10 Block. A Swift skill counts as acting.', triggers: [{ on: 'pass', do: [{ type: 'block', amount: 10 }] }] },
 ];
 
 /** What augments do beyond stats (D-117): small, for one run. See src/content/growth.ts. */
 export const AUGMENT_BUILDS: Build[] = [{ id: 'aug-spring', name: 'Mana Spring', text: 'Mana refills 2 a turn, not 1.', triggers: [{ on: 'turn', do: [{ type: 'mana', amount: 1 }] }] }];
 
 /**
- * The prototype's other powers. Off the tree (D-097): each will be split into small nodes. Kept so the
- * engine features they use (stun on hit, marks, thorns, mines, turncoats, bursts) stay tested.
+ * The prototype's and the placeholder tree's powers, all off the tree (D-097, D-180). Kept so the engine features
+ * they use (stun on hit, marks, thorns, mines, turncoats, bursts, Mana, piercing and aimed shots) stay tested.
  */
 export const RETIRED_BUILDS: Build[] = [
+  { id: 'dash', name: 'Dash', text: '', adds: DASH },
+  { id: 'brace', name: 'Brace', text: '', adds: BRACE },
+  { id: 'unleash', name: 'Unleash', text: '', adds: UNLEASH },
+  { id: 'arcane', name: 'Arcane Bolt', text: '', adds: ARCANE_BOLT },
+  { id: 'dash-cut', name: 'Cutting Dash', text: '', skills: { dash: { add: { powerPercent: 100 } } } },
+  { id: 'dash-edge', name: 'Sharp Dash', text: '', skills: { dash: { add: { powerPercent: 100 } } } },
+  { id: 'dash-reach', name: 'Long Dash', text: '', skills: { dash: { add: { range: 1 } } } },
+  { id: 'dash-flow', name: 'Flowing Dash', text: '', triggers: [{ on: 'hit', skills: ['dash'], do: [{ type: 'momentum', amount: 1 }] }] },
+  { id: 'bow', name: 'Bow', text: '', weapon: ARROW_SHOT },
+  { id: 'bow-range', name: 'Long Shot', text: '', modifies: { tag: 'projectile', reach: 1 } },
+  { id: 'bow-aim', name: 'Free Aim', text: '', modifies: { tag: 'projectile', anywhere: true } },
+  { id: 'pierce', name: 'Piercing', text: 'Projectile attacks along a straight line go through everyone in it.', modifies: { tag: 'projectile', pierce: true } },
+  { id: 'reaper', name: 'Reaper', text: '', triggers: [{ on: 'kill', do: [{ type: 'blast', powerPercent: 200, radius: 1 }] }] },
   { id: 'sword', name: 'Sword', text: '', weapon: SWORD_SLASH },
   { id: 'stun', name: 'Stunning Blow', text: 'Melee attacks daze: no attack this turn or next, and it is Vulnerable.', modifies: { tag: 'melee', statuses: [{ id: 'dazed', ticks: 1 }] } },
   {

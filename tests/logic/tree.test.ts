@@ -3,14 +3,15 @@ import assert from 'node:assert/strict';
 import { ACT_1 } from '../../src/content/acts.ts';
 import { BUILDS, FIGHTS, HERO_ID, HERO_STATS, createBrawl } from '../../src/content/brawl.ts';
 import { GROWTH } from '../../src/content/growth.ts';
-import { NODES, TREE, TRUNK } from '../../src/content/tree.ts';
+import { NODES, TREE, TRUNK, TUTORIAL_POINTS, oldCost } from '../../src/content/tree.ts';
 import { keywordsIn, misspelledKeywords, splitKeywords } from '../../src/content/keywords.ts';
 import { LAYOUT } from '../../src/content/treeLayout.ts';
 import { nodeText } from '../../src/ui/cards.ts';
 import { stressTree } from '../../src/content/treeStress.ts';
-import { getUnit } from '../../src/logic/battle.ts';
+import { type ActionDef, getUnit } from '../../src/logic/battle.ts';
+import { endTurn, legalChoices, resolveTurn } from '../../src/logic/turn.ts';
 import { enterRoom, finishFight, newRun, nextRooms } from '../../src/logic/run.ts';
-import { type TreeNode, canPick, canRefund, heroFrom, lockPicks, makeTree, newCharacter, pick, refund, runPoints, treeProblems } from '../../src/logic/tree.ts';
+import { type TreeNode, canPick, canRefund, grantTutorial, heroFrom, lockPicks, makeTree, newCharacter, pick, refund, refundAll, runPoints, treeProblems } from '../../src/logic/tree.ts';
 
 const buildIds = new Set(BUILDS.map((b) => b.id));
 const masteries = new Set(BUILDS.filter((b) => b.mastery).map((b) => b.id));
@@ -32,56 +33,61 @@ test('the checks catch a broken tree', () => {
   for (const p of ['b: linked to a in another direction', 'x: not reachable from the root, or in a loop', 'lost: no parent nope', 'a: no position']) assert.ok(problems.includes(p), p);
 });
 
-test('picking: only next to what you have, with enough points; the first trunk nodes are free and Kick costs 1', () => {
-  const c = newCharacter('c1', 1);
-  assert.ok(!canPick(TREE, c, 'kick'), 'not connected yet');
-  pick(TREE, c, 't-hp');
-  pick(TREE, c, 't-power');
-  pick(TREE, c, 'kick');
-  assert.equal(c.points, 0);
-  assert.ok(!canPick(TREE, c, 't-hp2'), 'no points left');
-  assert.throws(() => pick(TREE, c, 't-hp2'));
-});
-
-test('each direction gives its own skills, and nothing links two directions', () => {
-  assert.deepEqual(['dash', 'brace', 'unleash'].map((id) => TREE.get(id)!.direction), ['Rogue', 'Warrior', 'Mage']);
-  const c = newCharacter('c1', 100);
-  for (const id of [...TRUNK, 'r-power', 'dash']) pick(TREE, c, id);
-  assert.ok(!canPick(TREE, c, 'bow') && !canPick(TREE, c, 'unleash'), 'Rogue opens nothing in Archer or Mage');
-});
-
-test('a route that splits and rejoins: either side opens the node where they meet', () => {
-  const c = newCharacter('c1', 100);
-  for (const id of [...TRUNK, 'r-power', 'dash', 'dash-cut', 'dash-reach']) pick(TREE, c, id);
-  assert.ok(canPick(TREE, c, 'dash-flow'));
-  pick(TREE, c, 'dash-flow');
-  pick(TREE, c, 'dash-edge');
-  // Dash Flow still hangs on Sharp Dash, so Long Dash can go; Cutting Dash can't.
-  assert.ok(canRefund(TREE, c, 'dash-reach'));
-  refund(TREE, c, 'dash-reach');
-  assert.ok(!canRefund(TREE, c, 'dash-cut'));
+test('picking: only next to what you have, with enough points; the tutorial pays for Kick and Catch Your Breath, once', () => {
+  const c = newCharacter('c1');
+  assert.ok(grantTutorial(c, TUTORIAL_POINTS));
+  assert.ok(!grantTutorial(c, TUTORIAL_POINTS), 'once');
+  assert.ok(!canPick(TREE, c, 't-kick'), 'not connected yet');
+  for (const id of ['t-1', 't-kick', 't-3', 't-4']) pick(TREE, c, id);
+  assert.ok(c.points >= 0);
+  assert.ok(!canPick(TREE, c, 't-kick'), 'picked already');
 });
 
 test('refunds: free for picks since the last run, never after a run started with them', () => {
   const c = newCharacter('c1', 10);
-  pick(TREE, c, 't-hp');
-  pick(TREE, c, 't-power');
-  pick(TREE, c, 'kick');
-  assert.ok(!canRefund(TREE, c, 't-power'), 'Kick grows from it');
-  refund(TREE, c, 'kick');
-  assert.deepEqual([c.points, c.picked], [10, ['t-hp', 't-power']]);
+  pick(TREE, c, 't-1');
+  pick(TREE, c, 't-kick');
+  assert.ok(!canRefund(TREE, c, 't-1'), 'Kick grows from it');
+  refund(TREE, c, 't-kick');
+  assert.deepEqual([c.points, c.picked], [10, ['t-1']]);
   lockPicks(c);
-  assert.ok(!canRefund(TREE, c, 't-power'));
+  assert.ok(!canRefund(TREE, c, 't-1'));
 });
 
-test('the hero a tree makes: minors add stats, every pick works in the fight, and small steps stack', () => {
+test('a route that splits and rejoins: either side opens the node where they meet', () => {
+  const n = (id: string, parents: string[]): TreeNode => ({ id, kind: 'minor', parents, cost: 1 });
+  const tree = makeTree([{ id: 'r', kind: 'root', cost: 0 }, n('a', ['r']), n('b', ['a']), n('c', ['a']), n('d', ['b', 'c'])]);
+  const c = newCharacter('c1', 10);
+  for (const id of ['a', 'b', 'd', 'c']) pick(tree, c, id);
+  assert.ok(canRefund(tree, c, 'b'));
+  refund(tree, c, 'b');
+  assert.ok(!canRefund(tree, c, 'c'));
+});
+
+test('an old character gets every point back and an empty tree', () => {
+  const c = { ...newCharacter('c1', 3), picked: ['t-hp', 't-power', 'kick', 't-hp2', 'dash'], loadout: ['dash', 'kick'], attack: 'bow' };
+  refundAll(c, oldCost);
+  assert.deepEqual([c.points, c.picked, c.loadout, c.attack, c.taught], [3 + 0 + 0 + 1 + 4 + 6, [], [], null, true]);
+});
+
+test('the trunk: its stats add up, and it brings Kick and Catch Your Breath', () => {
   const c = newCharacter('c1', 100);
-  for (const id of [...TRUNK, 'w-hp', 'brace', 'r-power', 'dash', 'm-power', 'unleash', 'dash-cut', 'dash-edge', 'dash-reach', 'a-power', 'bow']) pick(TREE, c, id);
+  for (const id of TRUNK) pick(TREE, c, id);
   const { stats, builds } = heroFrom(TREE, c, HERO_STATS);
-  assert.deepEqual([stats.maxHp, stats.power], [125, 19]);
-  const hero = getUnit(createBrawl(FIGHTS[1]!, BUILDS.filter((b) => builds.includes(b.id)), { hp: stats.maxHp, stats }), HERO_ID);
-  assert.deepEqual(hero.skills.map((s) => s.id), ['step', 'arrow shot', 'dash', 'kick', 'unleash', 'brace']);
-  assert.deepEqual(hero.skills.find((s) => s.id === 'dash')!.effect, { type: 'dash', range: 3, powerPercent: 200 });
+  assert.ok(stats.maxHp > HERO_STATS.maxHp && stats.power > HERO_STATS.power);
+  assert.deepEqual(builds, ['kick', 't-3']);
+});
+
+test('Catch Your Breath: End Turn gives Block only if nothing was done this turn', () => {
+  const swift: ActionDef = { id: 'twice', windup: 0, active: 1, recovery: 0, pp: 2, tags: ['swift'], effect: { type: 'block', powerPercent: 0, pattern: [{ q: 0, r: 0 }] } };
+  const blockOnPass = (first: boolean) => {
+    const b = createBrawl(FIGHTS[1]!, BUILDS.filter((x) => x.id === 't-3'));
+    const hero = getUnit(b, HERO_ID);
+    hero.skills.push(swift);
+    if (first) resolveTurn(b, [legalChoices(b, hero).find((x) => x.action.id === 'twice')!]);
+    return resolveTurn(b, [endTurn(hero)!]).some((e) => e.type === 'block' && e.unitId === HERO_ID && e.amount > 0);
+  };
+  assert.deepEqual([blockOnPass(false), blockOnPass(true)], [true, false]);
 });
 
 test('an empty tree: Step and Punch only', () => {
@@ -119,6 +125,5 @@ test('node keywords come from the description, written one way, and link nodes',
   // Every keyword in the tree is spelled exactly as listed, so it links.
   for (const n of NODES) assert.deepEqual(misspelledKeywords(nodeText(n)), [], n.id);
   const has = (term: string) => NODES.filter((n) => keywordsIn(nodeText(n)).includes(term)).map((n) => n.id);
-  assert.ok(has('Dash').includes('dash-flow') && has('Dash').includes('dash'));
-  assert.ok(has('Momentum').includes('dash-flow'));
+  assert.ok(has('Block').includes('t-3'));
 });

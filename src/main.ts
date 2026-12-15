@@ -5,15 +5,15 @@ import { ACT_1 } from './content/acts.ts';
 import { DEPTHS, depthActs, depthRules } from './content/depths.ts';
 import { BUILDS, type Build, FIGHTS, type Fight, HERO_ID, HERO_STATS, AUGMENT_BUILDS, ATTACK_TEXT, MASTERY_BUILDS, PUNCH_BUILD, RETIRED_BUILDS, SLOTS, attackLines, brought, createBrawl, defaultLoadout, isActive, masteredId, masteredSkills, patchSkills, placeCard, titleCase, trackerId } from './content/brawl.ts';
 import { GROWTH } from './content/growth.ts';
-import { NODES, TREE } from './content/tree.ts';
-import { HOME, LAYOUT, type Spot } from './content/treeLayout.ts';
+import { NODES, TREE, TUTORIAL_POINTS, oldCost } from './content/tree.ts';
+import { HOME, LAYOUT, type Spot, TITLES } from './content/treeLayout.ts';
 import { stressTree } from './content/treeStress.ts';
 import { type ActionDef, endSwift, isReady, isSwift, type Battle, type Obstacle, type Team, type TickEvent, type Unit, battleResult, cooldownLeft, endTick, lineTargets, teamSteps } from './logic/battle.ts';
 import { xpToNext } from './logic/growth.ts';
 import { type Hex, hexDistance } from './logic/hex.ts';
 import { hexKey } from './logic/path.ts';
 import { type FoeRule, type Run, actName, nextAct, buyItem, priceOf, startMomentum, buyPotion, currentRoom, enterRoom, finishFight, heroStats, leaveShop, newRun, nextPick, nextRooms, pickAugment, roomFoes, statsIfWorn, takeDrop } from './logic/run.ts';
-import { type Character, type Tree, type TreeNode, canPick, canRefund, clearDepth, heroFrom, investment, isPicked, isReachable, lockPicks, makeTree, newCharacter, openDepth, pick, refund, runPay } from './logic/tree.ts';
+import { type Character, type Tree, type TreeNode, canPick, canRefund, clearDepth, grantTutorial, heroFrom, investment, isPicked, isReachable, lockPicks, makeTree, newCharacter, openDepth, pick, refund, refundAll, runPay } from './logic/tree.ts';
 import { MAX_MOMENTUM } from './logic/triggers.ts';
 import { endsTurn, type Choice, type Outcome, WAIT, choiceTile, endTurn, enemiesDecide, legalChoices, preview, startChoices } from './logic/turn.ts';
 import { boom, enemyStrike, heroStrike, impact, masteredBurst } from './render/brawlMotion.ts';
@@ -44,12 +44,12 @@ const SHAKE_MS = 200;
 const BOOM_FIRST_MS = 90;
 const SAVE_KEY = 'glint';
 const SEEN_KEY = 'glint-brawl-seen';
-/** Version 5 runs came from the power picker: they get the old basics (Kick, Dash, Brace, Unleash), which everyone had then. */
-const SAVE_VERSION = 14;
+/** A run save from another version is dropped: 15 replaced the tree and its skills (D-180). */
+const SAVE_VERSION = 15;
 /** The characters: each one a tree and its points, apart from the run save. */
 const CHARACTERS_KEY = 'glint-characters';
-const CHARACTERS_VERSION = 5;
-/** Version 1 characters grew on the old trunk (D-096), whose links are gone: every pick is paid back, at its old cost. */
+const CHARACTERS_VERSION = 6;
+/** What version 1's picks cost (the trunk of D-096), to pay them back. */
 const V1_COST = (id: string) => (['bow', 'pierce', 'reaper'].includes(id) ? 5 : 2);
 /** Test tools (20 points to start, a reset, the thousand-node tree) when the address has ?dev. */
 const DEV = new URLSearchParams(location.search).has('dev');
@@ -212,55 +212,20 @@ function load(): void {
   numbers = recall(NUMBERS_KEY) === '1';
   try {
     const saved = JSON.parse(recall(CHARACTERS_KEY) ?? 'null');
-    if (saved?.v === 1)
-      for (const c of saved.list as Character[]) {
-        c.points += c.picked.reduce((sum, id) => sum + V1_COST(id), 0);
-        c.picked = [];
-        c.fresh = [];
-      }
-    // Before loadouts (D-124): the first weapon as the attack, then skills in the order bought, up to the slots.
-    if (saved?.v === 1 || saved?.v === 2) for (const c of saved.list as Character[]) Object.assign(c, defaultLoadout(owned(c)));
+    if (saved?.v === 1) for (const c of saved.list as Character[]) refundAll(c, V1_COST);
     // Before mastery (D-125): no progress yet.
     if (saved?.v >= 1 && saved.v <= 3) for (const c of saved.list as Character[]) c.mastery = {};
     // Before depths (D-144): nothing cleared, depth 1.
     if (saved?.v >= 1 && saved.v <= 4) for (const c of saved.list as Character[]) Object.assign(c, { cleared: 0, depth: 1 });
+    // The placeholder tree is gone (D-180): everything spent on it comes back.
+    if (saved?.v >= 1 && saved.v <= 5) for (const c of saved.list as Character[]) refundAll(c, saved.v === 1 ? () => 0 : oldCost);
     if (saved?.v >= 1 && saved.v <= CHARACTERS_VERSION) characters = { ...saved, v: CHARACTERS_VERSION };
   } catch {
     // unreadable: a fresh character
   }
   try {
     const data = JSON.parse(recall(SAVE_KEY) ?? 'null');
-    if (data?.v === 5 && data.run) data.run.powers = ['kick', 'dash', 'brace', 'unleash', ...data.run.powers];
-    // Runs from before augments (D-117) carry on, offered them from the next elite.
-    if ((data?.v === 5 || data?.v === 6) && data.run) Object.assign(data.run, { augments: [], pendingAugments: 0, augmentOffer: [], invested: {} });
-    // Runs from before augments came from level-ups (D-128): unpicked level-ups become augments; bonuses already picked stay.
-    if (data?.v >= 5 && data.v <= 7 && data.run) {
-      const r = data.run;
-      Object.assign(r, { growth: GROWTH, act: { ...r.act, rewards: ACT_1.rewards }, pendingAugments: r.pendingAugments + (r.pendingLevels ?? 0) });
-      delete r.pendingLevels;
-      delete r.offer;
-      delete r.act.augmentAfter;
-      if (r.state === 'levelUp') nextPick(r);
-    }
-    // Runs from before equipment (D-128): nothing worn, today's items.
-    if (data?.v >= 5 && data.v <= 8 && data.run) Object.assign(data.run, { equipment: {}, drop: null });
-    // Runs from before augments became the engine and the run (D-138): today's augments and XP curve; augments already picked stay.
-    if (data?.v >= 5 && data.v <= 9 && data.run) Object.assign(data.run, { growth: GROWTH, spare: data.run.spare ?? [] });
-    else if (!(data?.v >= 10 && data.v <= SAVE_VERSION)) return;
-    // Runs from before depths (D-144): depth 1, today's game (a saved act without `shopItems` sells 2).
-    if (data.v < 11 && data.run) data.run.depth = 1;
-    // Fights from before Block (D-157): the hero's Brace gains Block now, instead of halving damage.
-    if (data.v < 12) for (const u of data.fight?.battle?.units ?? []) for (const a of u.skills) if (a.effect?.type === 'brace') a.effect = { type: 'block', powerPercent: 200, pattern: [{ q: 0, r: 0 }] };
-    // Runs from before three acts (D-153): in act 1, with acts 2-3 ahead and a boss that pays like an elite.
-    if (data.v < 13 && data.run) {
-      const r = data.run as Run;
-      Object.assign(r, { actNo: 1, roomsBefore: 0, ahead: depthActs(r.depth).slice(1), act: { ...r.act, rewards: { ...r.act.rewards, boss: r.act.rewards.elite } } });
-    }
-    // Fights from before Swift and crits: the saved Dash turns Swift, and crits earn Momentum.
-    if (data.v < 14) for (const u of data.fight?.battle?.units ?? []) {
-      for (const a of u.skills) if (a.id === 'dash') a.tags = [...(a.tags ?? []), 'swift'];
-      if (u.id === HERO_ID) u.triggers.push({ on: 'crit', do: [{ type: 'momentum', amount: 1 }] });
-    }
+    if (data?.v !== SAVE_VERSION) return;
     run = data.run;
     const fight = FIGHTS.find((f) => f.name === data.fight?.name);
     if (!fight) return;
@@ -335,6 +300,11 @@ function endFight(): void {
     if (state === 'won') result = `Run cleared at depth ${run.depth}! The boss fell with ${run.hp} HP left in you. ${payOut(run)}.`;
     if (state === 'lost' || state === 'won') run = null;
   } else result = won ? `You won ${fight.name} in ${battle.tick} turns, with ${hero.hp} HP left` : `${fight.name} beat you on turn ${battle.tick}. ${blame}`;
+  // The tutorial pays once, won or lost (D-180).
+  if (!run && fight.first && grantTutorial(me(), TUTORIAL_POINTS)) {
+    saveCharacters();
+    result += `. +${TUTORIAL_POINTS} points for your tree`;
+  }
   save();
 }
 
@@ -942,7 +912,7 @@ function closeTree(): void {
 
 function renderTree(): void {
   const { nodes, layout, character: c } = shownTree();
-  treeView.draw({ nodes, layout, look, name: nodeName });
+  treeView.draw({ nodes, layout, look, name: nodeName, titles: stress ? [] : TITLES });
   markTree();
   el('info').textContent = [stress ? `Test tree (${nodes.length} nodes)` : 'Character 1', `${c.points} point${c.points === 1 ? '' : 's'}`, treeLocked() ? "the tree can't change during a run" : 'drag to move, wheel or pinch to zoom'].join(' · ');
   el('coach').hidden = true;
@@ -1132,6 +1102,7 @@ function openMenu(): void {
     },
     onSkipIntro: () => {
       remember(SEEN_KEY, '1');
+      if (grantTutorial(c, TUTORIAL_POINTS)) saveCharacters();
       openMenu();
     },
     dev: DEV

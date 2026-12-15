@@ -6,8 +6,10 @@ import { type Modifier, type Stats, withModifiers } from './stats.ts';
 
 export interface TreeNode {
   id: string;
-  /** root: where every character starts, always picked. major: has mastery (D-125); usually bigger, pricier, a rule change. minor: no mastery. */
-  kind: 'root' | 'minor' | 'major';
+  /** root: where every character starts, always picked. major and capstone (the end of an axis): have mastery (D-125). minor: none. */
+  kind: 'root' | 'minor' | 'major' | 'capstone';
+  /** For a node that isn't named by its build (a stat node with a name). */
+  name?: string;
   /**
    * Its inward neighbours, closer to the root: owning any one of them opens it. Links only point outward, so owning
    * a node never opens one closer to the root. Several parents: paths that merge, only inside one direction (D-105).
@@ -46,9 +48,25 @@ export interface Character {
   cleared: number;
   /** The depth picked last: the lobby's default. */
   depth: number;
+  /** The tutorial's points were given. */
+  taught: boolean;
 }
 
-export const newCharacter = (id: string, points = 0): Character => ({ id, points, picked: [], fresh: [], attack: null, loadout: [], mastery: {}, cleared: 0, depth: 1 });
+export const newCharacter = (id: string, points = 0): Character => ({ id, points, picked: [], fresh: [], attack: null, loadout: [], mastery: {}, cleared: 0, depth: 1, taught: false });
+
+/** Finishing or skipping the tutorial pays once. True if it did. */
+export function grantTutorial(c: Character, points: number): boolean {
+  if (c.taught) return false;
+  c.points += points;
+  c.taught = true;
+  return true;
+}
+
+/** The tree was replaced: every point spent comes back, and the character starts it over. It already had its tutorial. */
+export function refundAll(c: Character, costOf: (id: string) => number): void {
+  c.points += c.picked.reduce((sum, id) => sum + costOf(id), 0);
+  Object.assign(c, { picked: [], fresh: [], attack: null, loadout: [], taught: true });
+}
 
 /** The deepest depth the character can pick, out of `depths`: one past the deepest won (D-102). */
 export const openDepth = (c: Character, depths: number) => Math.min(c.cleared + 1, depths);
@@ -173,8 +191,9 @@ export function treeProblems(nodes: TreeNode[], builds: Set<string>, layout: Map
       else if (parent.direction && parent.direction !== n.direction) problems.push(`${n.id}: linked to ${p} in another direction`);
     }
     if (n.build && !builds.has(n.build)) problems.push(`${n.id}: no build ${n.build}`);
-    // A major node is one with mastery (D-125).
-    if (n.kind !== 'root' && (n.kind === 'major') !== (!!n.build && mastery.has(n.build))) problems.push(`${n.id}: ${n.kind === 'major' ? 'major without mastery' : 'mastery on a minor node'}`);
+    // A major or capstone node is one with mastery (D-125).
+    const big = n.kind === 'major' || n.kind === 'capstone';
+    if (n.kind !== 'root' && big !== (!!n.build && mastery.has(n.build))) problems.push(`${n.id}: ${big ? 'big node without mastery' : 'mastery on a minor node'}`);
     if (!layout.has(n.id)) problems.push(`${n.id}: no position`);
   }
   // Take nodes whose parents are all taken, from the root on: whatever is left is cut off or in a loop.

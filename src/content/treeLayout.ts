@@ -14,8 +14,8 @@ export const ANGLE = { Warrior: 330, Rogue: 30, Archer: 90, Mage: 150, Cleric: 2
 export const RING = { first: 130, step: 60 };
 /** The step between trunk nodes, up the line from the root to the centre. */
 const TRUNK_STEP = 45;
-/** How far a side branch sits across its direction's spoke. */
-const SIDE = 35;
+/** How far out a direction's name sits. */
+const TITLE_OUT = 85;
 
 /** `out` from the middle at an angle, and `side` across it (clockwise is +). */
 export function polar(deg: number, out: number, side = 0): Spot {
@@ -23,38 +23,18 @@ export function polar(deg: number, out: number, side = 0): Spot {
   return { x: Math.round(Math.sin(a) * out + Math.cos(a) * side), y: Math.round(-Math.cos(a) * out + Math.sin(a) * side) };
 }
 
-/** The `k`th node out along a direction (0 = its first), `side` across. */
-const at = (direction: keyof typeof ANGLE, k: number, side = 0) => polar(ANGLE[direction], RING.first + k * RING.step, side);
-
 export const LAYOUT = new Map<string, Spot>([
-  // The trunk, straight up from the root at the bottom to its last node in the middle, where every direction starts.
-  ...['root', 't-hp', 't-power', 'kick', 't-hp2', 't-mana', 't-power2'].map((id, i): [string, Spot] => [id, { x: 0, y: (6 - i) * TRUNK_STEP }]),
-  ['w-hp', at('Warrior', 0)],
-  ['w-defense', at('Warrior', 1, -SIDE)],
-  ['brace', at('Warrior', 1, SIDE)],
-  ['r-power', at('Rogue', 0)],
-  ['r-crit', at('Rogue', 1, -SIDE)],
-  ['dash', at('Rogue', 1, SIDE)],
-  ['dash-cut', at('Rogue', 2, SIDE)],
-  ['dash-edge', at('Rogue', 3, 0)],
-  ['dash-reach', at('Rogue', 3, 2 * SIDE)],
-  ['dash-flow', at('Rogue', 4, SIDE)],
-  ['a-power', at('Archer', 0)],
-  ['bow', at('Archer', 1)],
-  ['pierce', at('Archer', 2, SIDE)],
-  ['bow-range', at('Archer', 2, -SIDE)],
-  ['bow-aim', at('Archer', 3, -SIDE)],
-  ['m-power', at('Mage', 0)],
-  ['unleash', at('Mage', 1, -SIDE)],
-  ['arcane', at('Mage', 1, -3 * SIDE)],
-  ['m-mana', at('Mage', 2, -3 * SIDE)],
-  ['m-lifesteal', at('Mage', 1, SIDE)],
-  ['reaper', at('Mage', 2, SIDE)],
-  ['c-lifesteal', at('Cleric', 0)],
-  ['c-hp', at('Cleric', 1)],
-  ['e-defense', at('Engineer', 0)],
-  ['e-hp', at('Engineer', 1)],
+  // The trunk: a short straight line up from the root to Training in the middle, where every direction starts.
+  ['root', { x: 0, y: 2 * TRUNK_STEP }],
+  ['t-1', { x: 0, y: TRUNK_STEP }],
+  ['t-4', { x: 0, y: 0 }],
+  // Kick and Catch Your Breath branch off its side.
+  ['t-kick', { x: -60, y: TRUNK_STEP + 10 }],
+  ['t-3', { x: -115, y: TRUNK_STEP + 25 }],
 ]);
+
+/** Each direction's name, just out from the middle, so the empty ones still read as slices. */
+export const TITLES = (Object.keys(ANGLE) as (keyof typeof ANGLE)[]).map((text) => ({ text, ...polar(ANGLE[text], TITLE_OUT) }));
 
 /** Where the tree screen opens and the Center button goes: the middle. */
 export const HOME: Spot = { x: 0, y: 0 };

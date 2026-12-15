@@ -158,16 +158,16 @@ export function drawMenu(root: HTMLElement, s: MenuState): void {
   const how = fold('How to play', false);
   for (const text of [
     'Before a run, choose your loadout: the skills you bring (4 at most) and your attack. Upgrades of a skill left at home do nothing until you bring it.',
-    'Your character is a tree. Every run pays meta points: one per room you fight in, win or lose, even the one you fall in. Spend them on nodes next to ones you have: the first few are free. Picks are permanent once a run starts with them; until then you can take them back.',
+    'Your character is a tree. Every run pays meta points: one per room you fight in, win or lose, even the one you fall in. Spend them on nodes next to ones you have: some are free. Picks are permanent once a run starts with them; until then you can take them back.',
     'A run: three acts, each a map to climb to its boss. A beaten boss pays like an elite, and the next act starts with you healed to full; the third wins the run. HP carries over between rooms; rests heal, shops sell potions and equipment, elites drop equipment, elites are tougher. Winning fights earns XP and gold; elites give the most. Every level-up is an augment: a boon for the engine of your run (slots, healing, gold, resources) until it ends. The bar on the map shows how close the next one is.',
     'One tap is one turn: you act, then every enemy does. Nothing moves until you tap.',
-    'Blue tiles: step. Orange: attack. Once your tree has them: green tiles dash, for 2 Momentum, and tapping yourself braces.',
+    'Blue tiles: step. Orange: attack. Once your tree has them: green tiles dash.',
     'With a second attack brought, pick the attack at the bottom left (or press its number). Out of its reach, another one is used if it can be.',
     'Badges over enemies show what they are about to do, and how much it hurts. Red tiles get hit this turn, outlined ones next turn.',
     'Hover an enemy (or tap and hold it) to see only its attack, with its damage on each tile.',
     'Hover a tile (or tap and hold it) to see what that tap would do: white on an enemy\'s HP bar is what it would lose.',
     'Want the HP each tap costs you on every tile? Turn on the learning aid above.',
-    'Kick (from the tree) pushes one enemy 2 tiles: into a rock, a keg or another enemy, it hurts more. Once your tree uses Momentum, attacking and getting hit earn it. Kills heal 3.',
+    'Kick (from the tree) pushes one enemy 2 tiles: into a rock, a keg or another enemy, it hurts more. Once your tree uses Momentum, attacking and getting hit earn it.',
     'Anything that hits a keg sets it off, arrows and enemies too, and it hurts everyone next to it, you included. Rocks are the cover. Orange outlines show a blast coming. Kick a keg to slide it into enemies.',
     'Hover over an enemy or a button, or tap and hold it, to find out more. A tap while a turn plays skips to its end.',
   ]) {
