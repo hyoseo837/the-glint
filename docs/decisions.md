@@ -204,3 +204,9 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 - D-185 · 2026-12-14 · About 300 nodes; what Layer 3 adds · Active (the node count superseded by D-187)
 - D-186 · 2026-12-14 · Flurry starts at 2 hits · Active
 - D-187 · 2026-12-14 · Majors open at par, minors make them strong; 300-400 nodes · Active
+- D-188 · 2026-12-14 · Charges: stored uses of a skill · Active
+- D-189 · 2026-12-14 · A Daze never chains · Active
+- D-190 · 2026-12-14 · Bull Charge stays in one turn · Active
+- D-191 · 2026-12-14 · Holding your ground · Active
+- D-192 · 2026-12-14 · Warrior majors open at par · Active
+- D-193 · 2026-12-14 · Readings of the Warrior rules · Active

@@ -43,6 +43,8 @@ Use these terms consistently in code, docs and conversation.
 - **Back attack**: a hit from behind; deals more damage. Not a crit.
 - **Swift**: a skill that doesn't end the turn when used.
 - **PP**: how many times a skill can be used in one turn.
+- **Charges**: stored uses of a skill, which come back over turns.
+- **Steadied**: just over Dazed, so it can't be Dazed on its next turn.
 - **Interrupt**: a hit on an enemy winding up a telegraphed attack, which cancels it. Keywords decide whether it happens.
 - **Status**: a lasting condition on a unit with a duration in ticks (rooted, dazed, vulnerable, marked, rage). See `design/keywords.md`.
 - **Obstacle**: terrain on a tile that blocks movement and/or projectiles (rocks and kegs block both).

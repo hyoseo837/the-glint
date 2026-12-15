@@ -3,7 +3,7 @@
 ## The tree
 
 - **The core of build-crafting:** one large tree. No class lock: a character is whatever the player picks (D-096).
-- **Target scale:** about 300-400 nodes (D-185, D-187): every node should mean something. Built today: the trunk and two of Rogue's three axes (`tree.md`); the other five directions are empty (D-180). The screen and the rules hold far more, about a thousand, without a rewrite (checked with a made-up 1,164-node tree).
+- **Target scale:** about 300-400 nodes (D-185, D-187): every node should mean something. Built today: the trunk, Warrior's three axes and two of Rogue's three (`tree.md`); the other four directions are empty (D-180). The screen and the rules hold far more, about a thousand, without a rewrite (checked with a made-up 1,164-node tree).
 - **Shape (D-103, D-105):** an empty root, a short shared **trunk**, then **six directions around a ring**, in this order: Warrior → Rogue → Archer → Mage → Cleric → Engineer → back to Warrior. The ring is only how they're drawn: neighbours sit closer on screen, opposites (Warrior/Mage, Rogue/Cleric, Archer/Engineer) far apart. Near the root the tree stays simple, so a new player isn't overwhelmed. Layout (placeholder data, D-110, D-111): the trunk is a short straight line coming up from the bottom to the centre; all six directions grow out from the centre, spread evenly around it (Warrior up-left, the rest clockwise), with the trunk in the gap between Mage and Cleric. Linked nodes sit close together, so the tree feels dense. Routes inside a direction leave together and curve apart to fill its slice of the ring.
 - **Each direction gives its own skills.** Nothing links two directions, and there are no in-between zones. Mixing playstyles means investing in two directions from the trunk, so every player's blend comes from their own picks.
 - **Picking:** every link points outward from the root. A node can be picked only if one of its inward neighbours (closer to the root) is owned, and it costs meta points. Owning an outer node never opens an inner one. Paths may split and merge again (several inward neighbours), but only inside one direction; nothing links back inward. `treeProblems` checks all of this.
@@ -32,6 +32,11 @@
 - Costs (stand-ins, D-180): Minor 4, Major 6, Capstone 10, Kick 1. **Trunk stat nodes and each direction's first minor are free.**
 - **Nodes never make other nodes useless.** Picks are permanent and passives always on.
 - **Trunk:** Sturdy Body (+10 Max HP) → Training (+10 Max HP, +1 Power), where the ring opens. Off its side: Kick (1) → Catch Your Breath (End Turn without having acted: Block 10).
+- **Warrior** (effects: the node cards and `tree.md` → 1. Warrior; no Cross-Hooks):
+  - Entry: Wrestler's Build (free) → Sturdy Legs; Grip Stance; Lift Slam; Boulder Toss.
+  - Hold the Line: Iron Skin → Breathing → **Immovable King**; and Rebound → Outer Trip → **Inner Trip**, or Grit → **Echoing Body**.
+  - Lift and Slam: Hurl Down → Tremor → **Earthquake**, or Bone Breaker → **Champion's Guillotine**; and Plant Feet → Monster Strength → **Overlord's Slam**.
+  - Boulders and Charge: Shrapnel → **Unstoppable**; and Relentless Stride → **Bull Charge**.
 - **Rogue** (effects: the node cards and `tree.md` → 2. Rogue):
   - Entry: Light Feet (free) → Weak Spot, Pommel Strike; Shadow Leap; Flurry.
   - Shadow Leap: Instant Footwork → Behind the Lines → **Endless Shadow**; and Mirage → **Phantom Counter**.
@@ -47,7 +52,7 @@
 
 ## Directions
 
-Names may change (D-096): **Warrior, Rogue, Archer, Mage, Cleric, Engineer**, in ring order. Each is named on the tree screen; only Rogue has nodes yet. Each direction's target is in `tree.md`.
+Names may change (D-096): **Warrior, Rogue, Archer, Mage, Cleric, Engineer**, in ring order. Each is named on the tree screen; Warrior and Rogue have nodes. Each direction's target is in `tree.md`.
 - *(idea)* Folklore names once the theme is set, to go with the Korean folklore bosses: Mudang (shaman) for Cleric, Blacksmith for Engineer/Summoner, a scholar-official for Mage. The game keeps the English placeholders for now.
 
 - Each direction should eventually have about 3-4 routes with clearly different playstyles. *(ideas)*

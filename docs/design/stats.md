@@ -6,7 +6,7 @@ The one place for unit stats, damage, crits, cooldowns and how sources change st
 
 - Every unit starts from base stats: Power 10, Defense 0, Crit Damage 120%, everything else 0. Content sets only what differs: the hero has 100 HP and Crit Damage 150% (`HERO_STATS`), enemies 100% (no crits).
 - **Skill damage is a % of Power:** a hit deals Power × skill% / 100 (Punch 200% of Power 10 = 20). The same rule will scale healing and summons.
-- Damage pipeline: skill % of Power → rage, back attack and perks (attacker; Saw Blade adds flat damage first) → crit → Defense → Damage Taken; rounded to the nearest whole number once at the end. A hit that deals anything deals at least 1. Then a shield stops the whole hit, or Block soaks what it can, and the rest is HP (`combat.md` → Block).
+- Damage pipeline: skill % of Power → rage, back attack and perks (attacker; Saw Blade adds flat damage first) → crit → Defense → Damage Taken; rounded to the nearest whole number once at the end. A hit that deals anything deals at least 1. Then a shield stops the whole hit, or Grip Stance cuts it and Block soaks what it can, and the rest is HP (`combat.md` → Block).
 - Lifesteal and Healing Bonus round down. Healing Bonus applies to healing the unit does (Lifesteal now); it never boosts rests, which belong to the run's economy (D-164).
 
 ## Stat list

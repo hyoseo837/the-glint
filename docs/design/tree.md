@@ -44,6 +44,8 @@ The six directions of the meta tree, adopted 2026-12-14 (source: the director's 
 
 ## 1. Warrior: frontal fights, toughness, slam then finish
 
+Built, without the Cross-Hooks. Where the built rules differ (charges, majors at par, holding your ground), `progression.md`, `combat.md` and D-188 to D-193 win.
+
 Wins head-on: takes hits, sets up Dazed + Vulnerable, then breaks the target. Minors along every route add Max HP, Block and knockback resistance. Mostly Blunt; Internal (bone breaker, quake) and a Sharp option on Punch as alternatives.
 
 **Entry**
