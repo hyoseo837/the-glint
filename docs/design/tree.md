@@ -682,7 +682,7 @@ Collects Scrap in the fight and spends it on forging the weapon or building turr
 - **Scrap:** start each fight with 2 (cap 6). +1 when you break an obstacle or fully break an enemy's Block (once per target per turn). Spent on forging or on building and upgrading constructs.
 - **Modules:** Field Tempering fits a weapon module for some turns: Saw (Sharp), Vibration (Blunt), Heat (Internal).
 
-**Structure:** paths only split, never merge; every path ends in its own capstone (11). Every path passes at least 3 majors before its capstone. Three axes, about 133 nodes. Brought skills: the free attack plus three actives (Field Tempering, Deploy, Barricade); Vent, Teardown and Throw-type actions are transformed versions of these, not extra slots. Tool Belt and Mobile Fortress add up to 2 skill slots.
+**Structure:** paths only split, never merge; every path ends in its own capstone (11). Every path passes at least 3 majors before its capstone. Three axes, about 133 nodes. Brought skills: the free attack plus three actives (Field Tempering, Deploy, Barricade); Vent, Teardown and Throw-type actions are transformed versions of these, not extra slots. Detonate (Detonation Network) is a conditional extra button, like Rogue's Throw Loot: outside the 4 slots, shown only while usable. Tool Belt and Mobile Fortress add up to 2 skill slots.
 
 ### Paths
 
