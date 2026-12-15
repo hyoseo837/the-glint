@@ -57,21 +57,21 @@ Wins head-on: takes hits, sets up Dazed + Vulnerable, then breaks the target. Mi
 ```
 Entry (6 minors): w-1 Wrestler's Build (start of all three axes); side branches w-2 .. w-6
 
-Axis 1 Hold the Line (34)
+Axis 1 Hold the Line (37)
 w-1 → [M1] Grip Stance
   ├ 1-A Diamond Body: [M2] Iron Skin → [M3] Bulwark Guard → w-cross-1 → [Oath] Oath of Stillness → ★1 Immovable King
   └ 1-B Counter:      [M4] Thorns
        ├ 1-B-1 Trip:  [M5] Outer Trip → ★2 Inner Trip
        └ 1-B-2 Grudge: [M6] Grudge → w-cross-4 → [Oath] Reckless Spirit → ★3 Echoing Body
 
-Axis 2 Lift and Slam (33)
+Axis 2 Lift and Slam (36)
 w-1 → [M7] Lift Slam
   ├ 2-A Earth and Bone: [M8] Hurl Down
   │    ├ 2-A-1 Quake: [M9] Tremor → w-cross-5 → ★4 Earthquake
   │    └ 2-A-2 Bone:  [M10] Bone Breaker → ★5 Champion's Guillotine
   └ 2-B One Blow:     [M11] Plant Feet → [M12] Monster Strength → w-cross-2 → [Oath] Resolve to Kill → ★6 Overlord's Slam
 
-Axis 3 Ram and Charge (33)
+Axis 3 Ram and Charge (36)
 w-1 → [M13] Shoulder Ram
   ├ 3-A Collision:    [M14] Collision Shrapnel → [M15] Breaker of Lines → w-cross-3 → ★7 Unstoppable
   └ 3-B Pursuit:      [M16] Relentless Stride
