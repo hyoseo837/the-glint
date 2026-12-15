@@ -4,7 +4,7 @@ The six directions of the meta tree, adopted 2026-12-14 (source: the director's 
 
 ## Shared rules
 
-- **Three layers:** (1) the skeleton: each direction has 3 axes ending in 8 capstones ("conclusions"; Rogue has 10). Paths only split, never merge, and every path ends in its own capstone (D-196); (2) the glue: Cross-Hook minors that reward a second direction, and 10 hidden nodes unlocked by owning two builds; (3) the flesh: clusters of minor nodes spread through the tree, added later (Layer 3, about 300-400 nodes in total).
+- **Three layers:** (1) the skeleton: each direction has 3 axes ending in 8 capstones ("conclusions"; Warrior has 9, Rogue 10). Paths only split, never merge, and every path ends in its own capstone (D-196); (2) the glue: Cross-Hook minors that reward a second direction, and 10 hidden nodes unlocked by owning two builds; (3) the flesh: clusters of minor nodes spread through the tree, added later (Layer 3, about 300-400 nodes in total).
 - **No forced splash:** no build needs a toll node from another direction; other directions are attractive alternatives.
 - **Majors open, minors strengthen** (reaffirms D-097): a major adds a mechanic and starts roughly at par with the basic option it replaces (e.g. Flurry ≈ Punch); the minors around it make that mechanic strong.
 - **Measured trade-offs:** ordinary growth and alternative-nature nodes are pure upgrades; only keystones, main branches and rule-breaking capstones carry a clear cost.
@@ -44,51 +44,122 @@ The six directions of the meta tree, adopted 2026-12-14 (source: the director's 
 
 ## 1. Warrior: frontal fights, toughness, slam then finish
 
-Built, without the Cross-Hooks. Where the built rules differ (charges, majors at par, holding your ground), `progression.md`, `combat.md` and D-188 to D-195 win.
+*The built Warrior (`progression.md`, `combat.md`) will be reworked to this design in a later milestone. Until then the built rules stand.*
 
-Wins head-on: takes hits, sets up Dazed + Vulnerable, then breaks the target. Minors along every route add Max HP, Block and knockback resistance. Mostly Blunt; Internal (bone breaker, quake) and a Sharp option on Punch as alternatives.
+Wins head-on: takes hits, sets up Dazed + Vulnerable, then breaks the target. Minors along every route add Max HP, Block and knockback resistance. Mostly Blunt; Internal (Bone Breaker, Tremor) as an alternative. No ranged tools. One of the two directions allowed to heal (getting hit is its game), kept modest.
 
-**Entry**
-- `w-1` Wrestler's Build (Minor): Max HP +15, Crit Damage +15%.
-- `w-2` Sturdy Legs, Edged Hand (Minor, w-1): Defense +1, knockback resistance +1, Block gained +15%. Punch can be switched to Sharp.
+**Structure:** paths only split, never merge; every path ends in its own capstone (9). Every path passes at least 3 majors before its capstone. Brought skills: Lift Slam (replaces the free attack) plus three actives (Grip Stance, Shoulder Ram, Overlord's Slam). 115 nodes: 18 majors, 9 capstones, 4 oaths, 6 Cross-Hooks, 78 minors.
 
-**Axis 1: Hold the Line** (HP, damage reduction, counters)
-- `w-stance` Grip Stance (Major skill, w-1): Swift, PP 1. This turn: take 35% less damage, gain Block, immune to knockback. *Mastery (reduce damage 30 times):* 45%.
-- *1-A Diamond Body (straight line)*
-  - `w-iron-skin` Iron Skin (Minor): Max HP +20, Defense +2.
-  - `w-breathe` Breathing (Minor): at turn end, if Block soaked damage or you were hit this turn, heal 15% of HP lost this turn.
-  - `w-cross-1` [Diamond Echo] (Cross-Hook): while healed this turn or carrying a debuff, damage your Block soaks heals you for 50% of it and gives 1 Mana. *(Cleric, Mage)*
-  - **★1 `w-immovable` Immovable King (Capstone):** immune to forced movement and Dazed; take 15% less damage. Co-op: takes single hits aimed at an adjacent ally, for 50% less. *Cost:* Step cooldown +1; Dash-type skills reach half as far. *Mastery (25):* each hit taken gives Block 8.
-- *1-B Counter (branches at the end)*
-  - `w-thorns` Rebound (Minor): melee attackers take Blunt damage equal to 150% of your Defense.
-  - 1-B-1: `w-counter-trip` Outer Trip (Minor): blocking a melee hit during Grip Stance pushes the attacker 1 and makes it Vulnerable.
-    - **★2 `w-reversal` Inner Trip (Capstone):** whenever your Block or shield stops a melee hit, the attacker is Dazed and Vulnerable, and your next crit on it gets +50% Crit Damage. *Mastery (20 crits):* +1 Momentum on each reversal.
-  - 1-B-2: `w-grudge` Grit (Minor): damage you reduced or blocked this turn is added to your next melee hit.
-    - **★3 `w-shockwave-body` Echoing Body (Capstone):** when hit, deal 100% of the original damage as Internal to all adjacent enemies; doubled at half HP or less. *Cost:* your own attacks get -30% Crit Damage. *Mastery (15 kills):* radius 2.
+**Wording rule used here:** "if you didn't Step last turn" (holding your ground) is the condition for standing-still bonuses on attacks, since a Step ends the turn.
 
-**Axis 2: Lift and Slam** (single-target burst, wall Daze)
-- `w-slam` Lift Slam (Major weapon, w-1): replaces Punch. 170% Blunt, knockback 1; into a wall or obstacle: Dazed (and so Vulnerable). *Mastery (20 collisions):* 210%.
-- *2-A Earth Slam (branches at the end)*
-  - `w-heavy-slam` Hurl Down (Minor): knockback +1, collision damage +100%, Crit Damage +25%.
-  - 2-A-1: `w-aftershock` Tremor (Minor): an enemy Dazed by a wall spreads Vulnerable and Internal damage to enemies next to it.
-    - **★4 `w-earthquake` Earthquake (Capstone):** each crit Dazes the target and enemies next to it (and so makes them Vulnerable) and lowers their Defense by 2 for the fight. *Mastery (25):* also 80% Internal to adjacent enemies.
-  - 2-A-2: `w-bone-breaker` Bone Breaker (Minor): melee crits on Vulnerable targets also count as Internal, ignore Defense, and get +40% Crit Damage.
-    - **★5 `w-execution-slam` Champion's Guillotine (Capstone):** a melee crit on a Dazed and Vulnerable enemy ignores Defense and Block; if it leaves the target at 30% HP or less, it dies. *Mastery (15):* 40%.
-- *2-B All on One Blow (straight line)*
-  - `w-plant-feet` Plant Feet (Minor): attacking without having stepped this turn: +35% melee damage.
-  - `w-last-stand` Monster Strength (Trade-off minor): +10% melee damage per 10% HP lost. *Cost:* Block gained -40%.
-  - `w-cross-2` [Shatter Echo] (Cross-Hook): a melee crit on a Burning, Frozen, impaled or Vulnerable enemy deals +25% Internal per status on it. *(Mage, Archer, Rogue)*
-  - **★6 `w-one-blow` Overlord's Slam (Capstone):** a finisher skill (PP 1, cooldown 2): standing still, 420% Blunt and Internal to one target, knockback 3. *Cost:* next turn you can't use Swift skills and your Defense is halved. *Mastery (15 crits):* cooldown 1.
+### Paths
 
-**Axis 3: Ram and Charge** (melee: collisions, closing in; nothing here is ranged)
-- `w-ram` Shoulder Ram (Major skill, w-1): 2 charges, one back every 3 turns. An adjacent enemy: 100% Blunt, knockback 3. *Mastery (30 hits):* knockback 4.
-- *3-A Collisions (straight line)*
-  - `w-shatter-rock` Collision Shrapnel (Minor): an enemy you Rammed that collides with something deals 60% Sharp to the enemies around it and becomes Vulnerable.
-  - *(`w-cross-3` Meteor Toss: removed until it has a design without range.)*
-  - **★7 `w-boulder-storm` Unstoppable (Capstone):** a Ram that crits or kills returns a charge (once per enemy per turn) and roots the target 1 turn. *Mastery (20 crits):* knockback +1.
-- *3-B Bull Charge (straight line)*
-  - `w-bulldoze` Relentless Stride (Minor): after a Ram, your next Step toward that enemy is Swift, or your next melee hit deals +30%, whichever comes first.
-  - **★8 `w-bull-charge` Bull Charge (Capstone):** Ram can target an enemy up to 3 tiles away in a straight line with nothing in between (you run up, then ram). A Ram that hits doesn't end your turn: you can chase and Ram again, or Lift Slam; your next non-Swift action that isn't a hitting Ram ends it. *Cost:* +20% damage from ranged hits. *Mastery (15 kills):* a Ram also makes its target Vulnerable.
+```
+Entry (6 minors): w-1 Wrestler's Build (start of all three axes); side branches w-2 .. w-6
+
+Axis 1 Hold the Line (34)
+w-1 → [M1] Grip Stance
+  ├ 1-A Diamond Body: [M2] Iron Skin → [M3] Bulwark Guard → w-cross-1 → [Oath] Oath of Stillness → ★1 Immovable King
+  └ 1-B Counter:      [M4] Thorns
+       ├ 1-B-1 Trip:  [M5] Outer Trip → ★2 Inner Trip
+       └ 1-B-2 Grudge: [M6] Grudge → w-cross-4 → [Oath] Reckless Spirit → ★3 Echoing Body
+
+Axis 2 Lift and Slam (33)
+w-1 → [M7] Lift Slam
+  ├ 2-A Earth and Bone: [M8] Hurl Down
+  │    ├ 2-A-1 Quake: [M9] Tremor → w-cross-5 → ★4 Earthquake
+  │    └ 2-A-2 Bone:  [M10] Bone Breaker → ★5 Champion's Guillotine
+  └ 2-B One Blow:     [M11] Plant Feet → [M12] Monster Strength → w-cross-2 → [Oath] Resolve to Kill → ★6 Overlord's Slam
+
+Axis 3 Ram and Charge (33)
+w-1 → [M13] Shoulder Ram
+  ├ 3-A Collision:    [M14] Collision Shrapnel → [M15] Breaker of Lines → w-cross-3 → ★7 Unstoppable
+  └ 3-B Pursuit:      [M16] Relentless Stride
+       ├ 3-B-1 Siege: [M17] Vanguard Breach → w-cross-6 → ★8 Siege Juggernaut
+       └ 3-B-2 Bull:  [M18] Frenzied Charge → [Oath] Reckless Charge → ★9 Bull Charge
+```
+
+### Majors and capstones
+Tags: (kept) as built, (promoted) was a minor, (new).
+
+**Axis 1: Hold the Line**
+- **[M1] Grip Stance** (kept): active, Swift, PP 1, cooldown 2. This turn take 35% less damage and can't be pushed; gain Block 10 when your action ends. *Mastery (30):* 45%.
+- **[M2] Iron Skin** (promoted): Max HP +20, Defense +2; take 3% less damage per point of Defense (max 24%). *Mastery (40 hits taken):* Defense +1, and half the reduction applies against defence-ignoring hits.
+- **[M3] Bulwark Guard** (new): a turn without a Step arms Bulwark: Block 8 when your action ends, and the first hit on you this enemy turn deals 30% less. *Mastery (25):* +2 Defense until the enemy turn ends.
+- **[Oath] Oath of Stillness:** Step cooldown +1; Dash-type movement halved. *Mastery (30 turns ended in place):* the Step cooldown penalty goes.
+- **★1 Immovable King** (kept): immune to forced movement and Dazed; take 15% less damage. Co-op: takes single hits aimed at an adjacent ally, for 50% less. *Mastery (25):* each hit taken adds +4 to the Block you gain when your action ends (max +20).
+- **[M4] Thorns** (promoted): when an adjacent enemy hits you in melee (even into Block), it takes Blunt equal to 150% of your Defense. *Mastery (35):* ignores its Defense, and +1 Momentum per hit (once per enemy per turn).
+- **[M5] Outer Trip** (promoted): stopping a melee hit with Block or damage reduction pushes the attacker 1 and makes it Vulnerable for 1 turn. *Mastery (20):* tripped enemies are Chilled next turn.
+- **★2 Inner Trip** (reworked): when Block stops a whole melee hit, the attacker is Dazed (so Vulnerable); your first melee hit on it next turn makes it Vulnerable again just before landing, with +50% Crit Damage. *Mastery (20 crits):* crits on enemies it Dazed give +1 Momentum and Block 6 (once per enemy per turn).
+- **[M6] Grudge** (promoted): damage you take or block during the enemy turn is stored as Grudge (up to 50% of Max HP); your next melee hit adds 60% of it as Blunt and empties it. *Mastery (25):* 90%.
+- **[Oath] Reckless Spirit:** Block gained -40%. *Mastery (20 kills after being hit):* -15%.
+- **★3 Echoing Body** (reworked): each hit on you sends 100% of its original damage as Internal, ignoring defence, to every adjacent enemy; at half HP or less it's doubled and heals you 15% of the damage dealt (once per turn). *Mastery (15 kills):* radius 2.
+
+**Axis 2: Lift and Slam**
+- **[M7] Lift Slam** (reworked): replaces Punch. 100% Blunt to an adjacent enemy, knockback 1; colliding with a wall, obstacle or unit Dazes it (so Vulnerable). *Mastery (20 collisions):* 135%.
+- **[M8] Hurl Down** (promoted): an enemy slammed into a wall or obstacle loses 2 Defense for the fight; a breakable obstacle breaks, and the enemy is made Vulnerable again. *Mastery (25):* +30% Crit Damage, and collisions deal 40% Blunt to adjacent enemies.
+- **[M9] Tremor** (promoted): each hit on a Dazed enemy sends 60% Internal to every enemy adjacent to it and makes them Vulnerable for 1 turn. *Mastery (25):* 85%, and they lose 1 Defense.
+- **★4 Earthquake** (reworked): each melee crit Dazes the target and every adjacent enemy (so Vulnerable; units just out of Dazed only become Vulnerable) and lowers their Defense by 2 for the fight. *Mastery (25):* also 80% Internal ignoring defence to all of them.
+- **[M10] Bone Breaker** (promoted): melee crits on Vulnerable enemies also count as Internal, ignore Defense, and get +40% Crit Damage. *Mastery (30):* +2 damage per point of the target's Defense.
+- **★5 Champion's Guillotine** (reworked): a melee crit on a Dazed and Vulnerable enemy ignores Defense and Block; if it leaves the target at 30% HP or less, it dies. *Mastery (15 executions):* 40%, and +1 Momentum per execution (once per turn).
+- **[M11] Plant Feet** (promoted): if you didn't Step last turn, melee attacks deal +35% and you can't be pushed. *Mastery (30):* the first such attack each turn makes its target Vulnerable just before it hits.
+- **[M12] Monster Strength** (promoted): +12% melee damage and +8% Crit Damage per 10% HP lost. *Mastery (30 attacks at half HP or less):* at half HP or less, melee attacks also count as Internal.
+- **[Oath] Resolve to Kill:** after Overlord's Slam, you can't use Swift skills next turn and your Defense is halved. *Mastery (15 crits with it):* the Defense penalty goes.
+- **★6 Overlord's Slam** (reworked): an active finisher, PP 1, cooldown 2, 2 Momentum, usable only if you didn't Step last turn. The adjacent target is made Vulnerable just before the hit: 420% Blunt and Internal, knockback 3. *Mastery (15 crits):* cooldown 1, and 50% of overkill spreads to adjacent enemies.
+
+**Axis 3: Ram and Charge**
+- **[M13] Shoulder Ram** (kept): active, 2 charges (one returns every 3 turns; each use ends the turn). 100% Blunt to an adjacent enemy, knockback 3. A Ram into a wall or obstacle doesn't Daze by itself. *Mastery (30):* knockback 4.
+- **[M14] Collision Shrapnel** (promoted): an enemy pushed by Shoulder Ram or Kick that collides with a wall, obstacle or unit sends 60% Sharp shrapnel to every enemy around the impact and becomes Vulnerable for 1 turn. Shrapnel never hurts you. *Mastery (25):* 90%, and shrapnel makes its targets Vulnerable too.
+- **[M15] Breaker of Lines** (new): melee hits on an enemy pushed this turn ignore its Defense and get +35% Crit Damage. *Mastery (25):* killing an enemy pushed this turn returns a Ram charge (once per enemy per turn).
+- **★7 Unstoppable** (reworked): a Ram that crits or kills returns its charge (once per enemy per turn) and roots and makes Vulnerable its target for 1 turn; a Rammed enemy hitting a wall or obstacle takes 120% Internal ignoring defence. *Mastery (20 crits):* knockback +1, and your next melee hit on a rooted enemy deals +30%.
+- **[M16] Relentless Stride** (promoted): right after a Ram or Kick, your first Step toward the enemy you pushed is Swift, and your next melee hit on it deals +30%. *Mastery (25):* +1 Momentum on that Step (once per turn).
+- **[M17] Vanguard Breach** (new): a melee hit (Lift Slam, Ram or Kick) after moving 2+ tiles in a straight line this turn breaks half the target's Block and pushes every other adjacent enemy 1. *Mastery (25):* the target is made Vulnerable just before the hit (once per enemy per turn).
+- **★8 Siege Juggernaut** (new): your Steps and straight runs go through breakable obstacles, breaking them; each break gives +40% to your next attack and +1 Momentum (once per turn). Attacks ignore 2 Defense per tile you moved this turn. *Mastery (20 breaks):* every Step on a fight's first turn is Swift.
+- **[M18] Frenzied Charge** (new): on a turn you Ram, Lift Slam is Swift (once per turn); Lift Slam on the enemy you just Rammed deals +35%. *Mastery (20 combos):* +1 Momentum per combo (once per enemy per turn).
+- **[Oath] Reckless Charge:** +20% damage from ranged hits. *Mastery (20 charge kills):* +5%.
+- **★9 Bull Charge** (kept): Shoulder Ram can target an enemy up to 3 tiles away on a clear straight line (you run up, then ram). A Ram that hits doesn't end your turn: chase and Ram again, or Lift Slam; the turn ends with your next action that is neither a hitting Ram nor Swift. *Mastery (15 kills):* a charging Ram makes its target Vulnerable just before it hits.
+
+### Minors
+
+**Entry (6):** w-1 Wrestler's Build: Max HP +15, Crit Damage +15%. w-2 Sturdy Legs, Edged Hand: Defense +1, knockback resistance +1, Block gained +15%; Punch can be switched to Sharp *(the toggle is parked until something reacts to it)*. w-3 Iron Shins: Kick +40% (Blunt) and pushes 1 further. w-4 Battle Breath: if you were hit or blocked this turn, heal 15% of HP lost this turn when your action ends. w-5 Fighting Stance: +20% melee damage if you didn't Step last turn. w-6 Golden Armour: per 50 gold held, Max HP +3 (max +30) and +1 to the Block you gain when your action ends (max +6).
+
+**Axis 1 (24)**
+- M1 Grip Stance: Practised Stance (Grip Stance Block +6; cooldown never below 2); Steel Muscle (Grip Stance gives Block equal to 6% of Max HP, 3 times per fight); Low Centre (+1 Momentum per hit taken during Grip Stance, once per enemy per turn); Glare (adjacent enemies' next attacks deal -15%).
+- M2 Iron Skin: Stone Body (Defense +2, Dazed on you lasts 1 turn less, min 1); Unbroken Will (at half HP or less, Block equal to twice your Defense when your action ends); Iron Jaw (no single hit takes more than 25% of your Max HP); Heavy Armour (Max HP +25, knockback resistance +1).
+- M3 Bulwark Guard: Firm Line (+20% melee damage while Bulwark is armed); Raise Shields (Bulwark Block +6); Focused Guard (a turn you use Grip Stance arms Bulwark even if you Stepped); Unmoving (melee attackers hitting you while Bulwark is armed are Chilled next turn).
+- M4 Thorns: Sharp Studs (Thorns can be Sharp, +50%); Shock Absorb (enemies hurt by Thorns deal -15% next attack); Draw Fire (adjacent enemies' telegraphed actions turn toward you when your action ends); Spiked Wall (Block 4 per adjacent enemy when your action ends).
+- M5 Outer Trip: Gap Kick (a trip also deals 50% of Kick as Blunt); Off Balance (a tripped enemy that collides loses 2 Defense for the fight); Ready Guard (the turn after Grip Stance, Block 6 when your action ends); Exploit (+25% Crit Damage on enemies made Vulnerable by a trip).
+- M6 Grudge: Boiling Blood (+30% Crit Damage with 15+ Grudge); Price of Pain (at your next turn start, heal 25% of the HP that built Grudge); Overwhelming Spirit (a Grudge release makes its target Vulnerable just before it hits); Unyielding (a Grudge kill gives Block equal to 8% of Max HP).
+
+**Axis 2 (24)**
+- M7 Lift Slam: Strong Back (+25% Lift Slam); Big Throw (Lift Slam knockback 2); Crushing Impact (+100% collision damage); Repeat Slam (+1 Momentum when Lift Slam Dazes, once per enemy per turn).
+- M8 Hurl Down: Footlock (enemies that collide are Chilled next turn); Domino (two enemies colliding both take 50% Blunt); Takedown Kick (Kick collisions deal +100% damage); Battle Surge (a wall collision gives Block 6 when your action ends).
+- M9 Tremor: Spreading Crack (enemies hit by Tremor are Chilled next turn); Resonance (Tremor hitting 2+ gives 1 Momentum, once per turn); Collapse (+30% Lift Slam on Dazed enemies); Earth's Roar (Tremor reaches the 3 nearest enemies within 2 instead of the adjacent 6).
+- M10 Bone Breaker: Armour Crush (Bone Breaker strips Block at double rate first); Vital Blow (+35% Crit Damage on Dazed enemies); Bloodlust (a Bone Breaker kill gives Block equal to 10% of Max HP); Crushing Blow (Lift Slam on a Vulnerable enemy removes one shield before damage).
+- M11 Plant Feet: Mountain's Weight (attacks ignore 3 Defense if you didn't Step last turn); Gather Strength (ending a turn without moving: +40% to your first melee hit next turn); Unshaken (holding your ground, pushes go 1 further); Heavy Guard (Block 7 when your action ends if you didn't Step this turn).
+- M12 Monster Strength: Lion's Roar (at half HP or less, melee hits make the target Vulnerable, once per enemy per turn); Survival Instinct (at 40% HP or less, heal 12% of melee damage dealt, once per turn); Last Breath (at 30% HP or less, the target is made Vulnerable just before your hit and Momentum gains +1, once per turn); Berserker Spirit (+2 to the Block you gain when your action ends per 15% HP lost).
+
+**Axis 3 (24)**
+- M13 Shoulder Ram: Steel Shoulder (+30% Ram); Quick Breath (a Ram charge returns every 2 turns); Reserve Strength (Ram max charges +1, to 3); Shockwave (a Ram also pushes other adjacent enemies 1).
+- M14 Collision Shrapnel: Accelerated Impact (+35% collision damage per tile pushed); Shattered Bones (shrapnel targets lose 2 Defense for the fight); Ricochet (in an enemy-on-enemy collision, the second enemy is pushed 1 further along the line); Impact Stun (shrapnel targets are Chilled next turn).
+- M15 Breaker of Lines: Chasing Blow (+25% damage to enemies pushed this turn); Disable (enemies pushed this turn deal -25% next attack); Rubble (colliding an enemy through an obstacle gives Block 10 when your action ends); Breakthrough (+35% Crit Damage on enemies at 0 Defense).
+- M16 Relentless Stride: Unstoppable Stride (your first Step each turn is Swift); Momentum of the Charge (+12% Ram and Lift Slam per tile moved this turn); Kick Follow-up (a Kick right after a Ram is Swift, once per turn); Advance (stepping into the tile a pushed enemy left gives Block 5 when your action ends).
+- M17 Vanguard Breach: Impact Armour (moving 3+ tiles this turn gives Block 8 when your action ends); Line Pressure (enemies pushed by Vanguard Breach are Chilled next turn); Momentum Guard (a Vanguard Breach hit gives Block 6, once per turn); Crushing Advance (Kick after a 2+ tile straight move pushes 1 further).
+- M18 Frenzied Charge: Double Ram (a second Ram in one turn deals +40%); Raging Power (+35% Crit Damage on Ram and Lift Slam at 4+ Momentum); Bloody Charge (hurting 2+ enemies this turn gives Block 8 when your action ends); Endless Drive (landing both Ram and Lift Slam this turn gives +1 Momentum next turn).
+
+**Cross-Hooks (6)**
+- w-cross-1 [Diamond Echo] (1-A; Cleric, Mage): if you healed this turn or carry a debuff, heal 50% of the damage your Block or reduction stopped and gain 1 Mana (once per turn).
+- w-cross-2 [Shatter Echo] (2-B; Mage, Archer, Rogue): a melee crit on a Burning, Frozen, impaled, Bleeding or Vulnerable enemy deals +25% Internal per such status.
+- w-cross-3 [Meteor Strike] (3-A; Mage, Archer, Engineer; replaces Meteor Toss): an enemy you Ram or Lift Slam into (or past) a talisman tile, snare, beacon or turret sets it off for 100% Internal more and gives 1 Momentum (once per device per turn).
+- w-cross-4 [Blood Spirit] (1-B-2; Rogue, Cleric): on a turn with Bleed or self-damage, your reflected damage (Thorns, Echoing Body) deals +35% and adds 1 Bleed.
+- w-cross-5 [Crush and Bind] (2-A-1; Archer, Mage): pushing a rooted, Frozen or Dazed enemy with Lift Slam or Kick triggers a wall collision on the spot.
+- w-cross-6 [Overheated Ram] (3-B-1; Engineer): passing next to your turret or beacon, or pushing an enemy in front of one, makes it pulse once and adds 50% Internal to your next attack (once per turn).
+
+### New systems this Warrior needs
+- **Breakable obstacles:** some obstacles break when units are slammed or run into them (also needed by Engineer).
+- **Chain collisions:** a pushed unit pushing the next one along the line.
+- **Per-turn trackers:** enemies pushed this turn; tiles moved this turn; Grudge (damage taken and blocked during the enemy turn).
+- **Telegraph redirection:** turning adjacent enemies' telegraphed actions toward you (Draw Fire).
 
 ---
 
@@ -410,7 +481,7 @@ Unlocked per **build**, not per direction: owning the key nodes of two builds re
 **Merged skills (one slot)**
 1. `h-talisman-dash` Seal Rush (Rogue Shadow Leap + Mage Talisman): the dash marks a talisman on every tile it crosses and sets off the one where it stops.
 2. `h-penitent-bulwark` Penitent Bulwark (Warrior Grip Stance + Cleric Blessing and Brand): gain Block and damage reduction, make yourself Vulnerable, and set off Resonance of Pain at once.
-3. `h-meteor-arrow` Meteor Arrow (Archer Short Arrow + Warrior Boulder Toss): a Swift piercing shot that makes targets Vulnerable, adds impaled, and pushes them for wall Dazes. *Needs a redesign: Boulder Toss is gone (D-195).*
+3. `h-meteor-arrow` Ramming Bolt (Archer Short Arrow + Warrior Shoulder Ram): a Swift piercing shot that pushes targets 2, makes them Vulnerable and adds 1 impaled; a wall collision explodes for 100% Internal.
 
 **Passives**
 4. `h-blood-chalice` Blood Chalice (Rogue Vital Point, with the Price of Self-Harm oath, + Cleric Overheal): the oath's self-damage becomes Grace, released as Internal on your next hit.

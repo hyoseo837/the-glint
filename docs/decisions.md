@@ -213,3 +213,4 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 - D-194 · 2026-12-14 · Skills are squares you press, then tap · Active
 - D-195 · 2026-12-14 · Warrior's third axis is melee · Active
 - D-196 · 2026-12-14 · The tree only splits, never merges · Active
+- D-197 · 2026-12-14 · Warrior target redesign · Active

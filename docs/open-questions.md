@@ -37,7 +37,6 @@ The parking lot (`process.md`): one line each.
 - Momentum has a single spender, Shadow Leap (balance or the next direction).
 - Augments revisited per direction (D-138); once-per-run saves *(idea)*.
 - Real items (D-128, D-130); loadout slots from nodes *(idea)*.
-- Redesign `w-cross-3` Meteor Toss (without range) and hidden node `h-meteor-arrow`: Boulder Toss is gone (D-195).
 - More enemy kinds (`add-content` skill); a bomber that explodes on death *(idea)*; real bosses.
 - Acts 2-3's own enemies, fights, elites, boss crews and names (D-149, D-153).
 
