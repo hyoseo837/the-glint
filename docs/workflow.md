@@ -27,7 +27,7 @@ One main session (Sonnet, effort medium; `.claude/settings.json`) implements dir
 ## Branches and commits
 
 - One branch per milestone: `feature/<name>` (build) or `prove/<name>` (prove), from the newest unreleased work, or `main` if there is none.
-- **Commit and push each finished step without asking** (the user's standing rule, 2026-12-09), so the user can play the branch's preview (`tech.md` → Hosting).
+- **Commit and push each finished step without asking** (the user's standing rule, 2026-12-09). The user playtests locally with `npm run dev` in WSL, not on branch previews (2026-12-14): don't spend effort on deploying or checking them unless asked.
 - `main` matches the latest stable release (D-139). `main` and `stable` move only through a release the user asks for (`tech.md` → Versioning).
 
 ## Docs: once per milestone
@@ -41,7 +41,7 @@ One main session (Sonnet, effort medium; `.claude/settings.json`) implements dir
 
 At most about 15 lines, no process details:
 
-- What changed for the player, with the preview link.
+- What changed for the player, the branch to check out and what to try. No preview link.
 - What to try: functional checks, or for a prove milestone the fun question to judge.
 - Calls Claude made.
 - Collected questions.

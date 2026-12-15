@@ -26,6 +26,7 @@ Stack, code map, testing, hosting and releases. How the work is run (branches, m
 - **Vite** for the dev server and build. **TypeScript** (`tsc`) for type checking only; it emits nothing.
 - **Tests:** Node's built-in `node:test`, run with `npm test`. Node runs `.ts` directly, so only erasable TS syntax is allowed (no enums or namespaces) and relative imports use the `.ts` extension.
 - Scripts: `npm run dev` (open the printed localhost URL in the Windows browser), `npm test`, `npm run typecheck`, `npm run build`, `npm run preview`.
+- **Playtesting is local:** the user checks out the branch and runs `npm run dev` in WSL.
 - Before calling work done: `npm test`, `npm run typecheck` and `npm run build` must pass. Check visual changes in a headless browser (Testing below; limits in `workflow.md` → Keeping usage down).
 - TypeScript 7 doesn't load `@types/*` automatically, so `tsconfig.json` lists `"types": ["node"]` (needed for `node:test` in tests).
 
@@ -65,8 +66,8 @@ Stack, code map, testing, hosting and releases. How the work is run (branches, m
 Cloudflare Pages builds the GitHub repo. The user sets it up and owns the dashboard.
 
 - **https://glint.hyoseo.dev** is the `stable` branch, and nothing else.
-- **Every other pushed branch** gets a preview at `<branch>.the-glint.pages.dev`, with `/` in the branch name as `-` (e.g. `feature/brawl-run` → https://feature-brawl-run.the-glint.pages.dev). Public, but hidden from search engines. Give the user this branch address, not the per-build one.
-- A build takes about a minute after a push. To confirm a deploy, check that the address serves the same `assets/index-<hash>.js` as the local `dist/` after `npm run build` (curl it in a loop in the background).
+- **Every other pushed branch** gets a preview at `<branch>.the-glint.pages.dev`, with `/` in the branch name as `-` (e.g. `feature/brawl-run` → https://feature-brawl-run.the-glint.pages.dev). Public, but hidden from search engines. They build on their own; the user doesn't test on them, so don't check or link one unless asked. If asked, give this branch address, not the per-build one.
+- A build takes about a minute after a push. To confirm a deploy (only when asked), check that the address serves the same `assets/index-<hash>.js` as the local `dist/` after `npm run build` (curl it in a loop in the background).
 - **Settings:** production branch `stable`, build command `npm run build`, output folder `dist`, no variables. Node comes from `.nvmrc`.
 - Saves belong to one address, so a preview never touches the saves on glint.hyoseo.dev. Use a preview's branch address, not its per-build one, or each build starts without saves.
 - **If a release is bad:** roll back in the dashboard (project → Deployments → an older production one → Rollback), then release a fix. Don't force-push `stable`.
