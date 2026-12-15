@@ -64,6 +64,12 @@ export const NODES: TreeNode[] = [
   warrior('w-plant-feet', 'minor', 'w-slam'),
   warrior('w-last-stand', 'minor', 'w-plant-feet'),
   warrior('w-one-blow', 'capstone', 'w-last-stand'),
+  // Axis 3, Boulders and Charge: the barrage, and the charge.
+  warrior('w-boulder', 'major', 'w-1'),
+  warrior('w-shatter-rock', 'minor', 'w-boulder'),
+  warrior('w-boulder-storm', 'capstone', 'w-shatter-rock'),
+  warrior('w-bulldoze', 'minor', 'w-boulder'),
+  warrior('w-bull-charge', 'capstone', 'w-bulldoze'),
 
   // Rogue. Entry:
   rogue('r-1', 'minor', 't-4', COST.free, { name: 'Light Feet', modifiers: [{ stat: 'backAttack', add: 15 }, { stat: 'critDamage', add: 15 }] }),

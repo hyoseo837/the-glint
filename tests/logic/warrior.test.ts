@@ -161,3 +161,52 @@ test("Overlord's Slam: not after a Step, and no Swift skills the turn after", ()
   wait(b);
   assert.ok(choose(b, 'grip stance'));
 });
+
+test('Charges: two boulders, each ends the turn, and one comes back every 3 turns', () => {
+  const b = arena([[8, 4]], ['w-boulder']);
+  const left = () => hero(b).charges?.['boulder toss'] ?? 2;
+  play(b, 'boulder toss', 0);
+  assert.deepEqual([b.tick, left(), foe(b).pos], [1, 1, at(9, 4)]);
+  play(b, 'boulder toss', 0);
+  assert.equal(choose(b, 'boulder toss'), undefined);
+  wait(b);
+  assert.equal(left(), 0);
+  wait(b);
+  assert.equal(left(), 1, 'three turns after the first throw');
+});
+
+test('Bull Charge: a hit keeps the turn going, the charge ends next to the enemy, and Lift Slam ends the turn', () => {
+  const b = arena([[8, 4]], ['w-boulder', 'w-bull-charge', 'w-slam']);
+  play(b, 'boulder toss', 0);
+  assert.equal(b.tick, 0);
+  play(b, 'bull charge');
+  assert.deepEqual([hero(b).pos, foe(b).pos, b.tick], [at(9, 4), at(10, 4), 0]);
+  play(b, 'lift slam', 0);
+  assert.equal(b.tick, 1);
+});
+
+test('Bull Charge: a boulder that hits nobody ends the turn', () => {
+  const b = arena([[8, 4]], ['w-boulder', 'w-bull-charge']);
+  foe(b).shield = 1;
+  play(b, 'boulder toss', 0);
+  assert.equal(b.tick, 1);
+});
+
+test('Shrapnel breaks around the target; Unstoppable gives the use back on a crit, once per enemy', () => {
+  const b = arena([[7, 4], [8, 3]], ['w-boulder', 'w-shatter-rock', 'w-boulder-storm', 'w-bull-charge']);
+  const crit = () => foe(b).statuses.push({ id: 'vulnerable', ticks: 999, potency: 1, appliedTick: 0 });
+  crit();
+  play(b, 'boulder toss', 0);
+  assert.equal(hero(b).charges?.['boulder toss'], undefined, 'given back');
+  assert.ok(has(b, 'rooted') && has(b, 'vulnerable') && foe(b, 1).hp < 500);
+  play(b, 'boulder toss', 0);
+  assert.equal(hero(b).charges?.['boulder toss'], 1);
+});
+
+test('Relentless Stride: the next Step toward the enemy hit is Swift', () => {
+  const b = arena([[8, 4]], ['w-boulder', 'w-bulldoze']);
+  play(b, 'boulder toss', 0);
+  play(b, 'stride', 0);
+  assert.equal(b.tick, 1);
+  assert.equal(choose(b, 'stride'), undefined);
+});

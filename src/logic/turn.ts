@@ -2,7 +2,7 @@
 // Works for any number of players: wait for a choice from each, then resolve them together.
 
 import { chooseAction } from './ai.ts';
-import { type ActionDef, type Battle, type TickEvent, type Unit, battleResult, canStep, hitTiles, inArena, isFree, isFreeToAct, isReady, isSwift, kegAt, lineTargets, obstacleAt, shotTarget, startAction, swiftAct, tick, unitAt } from './battle.ts';
+import { type ActionDef, type Battle, type TickEvent, type Unit, battleResult, canStep, hitTiles, inArena, isFree, isFreeToAct, isReady, isSwift, kegAt, chargeTo, lineTargets, obstacleAt, shotTarget, startAction, swiftAct, tick, unitAt } from './battle.ts';
 import { type Direction, HEX_DIRECTIONS, type Hex, hexAdd, hexDistance, hexEquals, hexStraight, hexToward } from './hex.ts';
 
 export interface Choice {
@@ -31,10 +31,14 @@ export function startChoices(battle: Battle, choices: Choice[]): void {
 /** Only if every player chose something Swift does the turn go on. */
 export const endsTurn = (choices: Choice[]) => choices.length === 0 || choices.some((c) => !isSwift(c.action));
 
+/** A Swift action that ends the turn after all: a boulder that hit nobody, with Bull Charge. */
+export const missed = (battle: Battle) => battle.units.some((u) => u.turn?.miss);
+
 export function resolveTurn(battle: Battle, choices: Choice[]): TickEvent[] {
   startChoices(battle, choices);
-  if (!endsTurn(choices)) return swiftAct(battle);
-  const events = tick(battle);
+  const events = endsTurn(choices) ? [] : swiftAct(battle);
+  if (!endsTurn(choices) && !missed(battle)) return events;
+  events.push(...tick(battle));
   if (!battleResult(battle)) enemiesDecide(battle);
   return events;
 }
@@ -68,12 +72,21 @@ function choicesOf(battle: Battle, unit: Unit): Choice[] {
     const u = unitAt(battle, h);
     return (!!u && u.team !== unit.team) || (unit.team === 'player' && !!kegAt(battle, h));
   };
+  // Relentless Stride: a Step toward its enemy is Swift.
+  const prey = battle.units.find((u) => u.id === unit.stride);
   return unit.skills.flatMap((action): Choice[] => {
     const effect = action.effect;
     const base = { unitId: unit.id, action };
     if ((action.cost ?? 0) > unit.momentum || (action.mana ?? 0) > (unit.mana ?? 0) || !isReady(battle, unit, action)) return [];
     if (effect?.type === 'block') return [base];
-    if (effect?.type === 'move') return DIRECTIONS.filter((dir) => canStep(battle, unit, dir)).map((dir) => ({ ...base, dir }));
+    if (effect?.type === 'move') {
+      const closer = (dir: Direction) => !!prey && hexDistance(hexAdd(unit.pos, HEX_DIRECTIONS[dir]!), prey.pos) < hexDistance(unit.pos, prey.pos);
+      return DIRECTIONS.filter((dir) => canStep(battle, unit, dir)).map((dir) => ({ ...base, dir, ...(action.id === 'step' && closer(dir) && unit.tally?.winded !== battle.tick && { action: { ...action, id: 'stride', tags: ['swift' as const] } }) }));
+    }
+    if (effect?.type === 'charge') {
+      const target = chargeTo(battle, unit, effect.range);
+      return target ? [{ ...base, dir: unit.charging!.dir, target }] : [];
+    }
     if (effect?.type === 'hit' && effect.radial) return hitTiles(battle, unit.pos, action, 0).some(foeOn) ? [base] : [];
     if (effect?.type === 'hit') return DIRECTIONS.filter((dir) => inArena(battle, hexAdd(unit.pos, HEX_DIRECTIONS[dir]!)) && hitTiles(battle, unit.pos, action, dir).some(foeOn)).map((dir) => ({ ...base, dir }));
     if (effect?.type === 'line' && effect.seeks) {

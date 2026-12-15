@@ -55,6 +55,11 @@ export const LAYOUT = new Map<string, Spot>([
       ['w-plant-feet', 337, 310],
       ['w-last-stand', 338, 385],
       ['w-one-blow', 338, 465],
+      ['w-boulder', 348, 220],
+      ['w-shatter-rock', 346, 295],
+      ['w-boulder-storm', 347, 385],
+      ['w-bulldoze', 357, 305],
+      ['w-bull-charge', 357, 385],
     ] as const
   ).map(([id, deg, out]): [string, Spot] => [id, polar(deg, out)]),
   // Rogue, by angle and distance from the middle: Shadow Leap on the Warrior side, Flurry and Blood on the Archer side,

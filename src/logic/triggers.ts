@@ -1,7 +1,7 @@
 // Triggered effects: when something happens to a unit or because of it, something else follows. Builds are made of these.
 // Data on the unit. See docs/design/stats.md (Effect system).
 
-import { type Battle, type TickEvent, type Unit, absorb, afflict, bump, counter, gainBlock, nudge } from './battle.ts';
+import { type Battle, type TickEvent, type Unit, absorb, addCharge, afflict, bump, counter, gainBlock, nudge } from './battle.ts';
 import { type Hex, hexDistance, hexEquals, hexLine, hexToward } from './hex.ts';
 import { hitDamage } from './stats.ts';
 import type { StatusApplication } from './statuses.ts';
@@ -51,6 +51,10 @@ export type TriggerEffect =
    * for the fight.
    */
   | { type: 'around'; powerPercent: number; statuses?: StatusApplication[]; centre?: boolean; shred?: number }
+  /** Gives back the charge of the skill used, once per enemy per turn (Unstoppable). */
+  | { type: 'refund' }
+  /** Relentless Stride now goes for the other unit. */
+  | { type: 'stride' }
   /** Pushes the other unit 1 tile away. */
   | { type: 'push' }
   /** The hit taken, again, as damage to every foe next to the unit; double at half HP or less (Echoing Body). */
@@ -184,6 +188,15 @@ export function fire(battle: Battle, unit: Unit, on: Trigger['on'], at: Occasion
         for (const u of all) if (e.shred) u.stats.defense = Math.max(0, u.stats.defense - e.shred);
         if (e.powerPercent && next.length) strike(battle, unit, 'tremor', next, (v) => hitDamage(e.powerPercent, unit.stats, v.stats, false), battle.tiles.filter((h) => hexDistance(h, centre) === 1), out);
         for (const u of all) if (u.hp > 0 && e.statuses) afflict(battle, u, e.statuses);
+      } else if (e.type === 'refund') {
+        const action = unit.skills.find((a) => a.id === at.skill);
+        const key = `storm:${at.other?.id}`;
+        if (action?.charges && !unit.turn?.[key]) {
+          bump(unit, 'turn', key);
+          addCharge(unit, action, 1);
+        }
+      } else if (e.type === 'stride') {
+        if (at.other && at.other.hp > 0) unit.stride = at.other.id;
       } else if (e.type === 'push') {
         if (at.other && at.other.hp > 0) nudge(battle, at.other, hexToward(unit.pos, at.other.pos), out);
       } else if (e.type === 'echo') {

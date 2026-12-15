@@ -66,6 +66,10 @@ export type Effect =
    */
   /** `stance`: the user also takes this % less damage and can't be pushed until the turn ends (Grip Stance). */
   | { type: 'block'; powerPercent: number; pattern: Hex[]; stance?: number }
+  /**
+   * After a boulder hit (Bull Charge): push that enemy 1 tile along the throw and move in next to it, up to `range` tiles.
+   */
+  | { type: 'charge'; range: number }
   /** Calls a new unit onto a free tile next to the user, fixed when it starts; at most `max` of its own alive (D-121). */
   | { type: 'summon'; unit: Omit<UnitSpec, 'id' | 'pos' | 'team'>; max: number }
   | {
@@ -105,7 +109,7 @@ export type Effect =
 export type Nature = 'sharp' | 'blunt' | 'internal';
 const isNature = (t: AttackTag): t is Nature => t === 'sharp' || t === 'blunt' || t === 'internal';
 /** Rules of the hero's that change how hits are worked out, by amount. Builds add them up. */
-export type PerkId = 'sawFlat' | 'sawCrit' | 'vitalPoint' | 'pressurePoint' | 'burstEvery' | 'burstPenalty' | 'singleHitPenalty' | 'noDefense' | 'blockGain' | 'knockbackResist' | 'grit' | 'echoRadius' | 'plantFeet' | 'monster' | 'boneBreaker' | 'guillotine';
+export type PerkId = 'sawFlat' | 'sawCrit' | 'vitalPoint' | 'pressurePoint' | 'burstEvery' | 'burstPenalty' | 'singleHitPenalty' | 'noDefense' | 'blockGain' | 'knockbackResist' | 'grit' | 'echoRadius' | 'plantFeet' | 'monster' | 'boneBreaker' | 'guillotine' | 'rangedTaken' | 'chargeExposes';
 export type Perks = Partial<Record<PerkId, number>>;
 /** An action: timing in ticks, effect, keywords. Content data. */
 export type AttackTag = 'melee' | 'projectile' | 'spell' | 'swift' | Nature;
@@ -123,6 +127,9 @@ export interface ActionDef {
   cooldown?: number;
   /** Times it can be used in one turn (1 if missing). Only a Swift skill can use more than one. */
   pp?: number;
+  /** Stored uses: each use takes one, and one comes back every `recharge` turns. These, not PP or a cooldown, limit it. */
+  charges?: number;
+  recharge?: number;
   /** Only if you didn't Step last turn. */
   planted?: boolean;
   /** The turn after: no Swift skills, and half Defense. */
@@ -168,6 +175,13 @@ export interface Unit {
   current: RunningAction | null;
   /** Action id → the tick it can be started again. */
   cooldowns: Record<string, number>;
+  /** Charges left by action id (missing = full), and the tick each one's next comes back. */
+  charges?: Record<string, number>;
+  refills?: Record<string, number>;
+  /** The enemy a Bull Charge can go for, and which way the boulder flew; until the turn ends. */
+  charging?: { id: string; dir: Direction };
+  /** The enemy Relentless Stride is after: the next Step toward it is Swift, or the next melee hit is bigger. */
+  stride?: string;
   /** The turn (tick) of its last Step. */
   stepped?: number;
   /** Uses of each action this turn (PP). Missing = none. */
@@ -433,11 +447,47 @@ function startCooldown(battle: Battle, unit: Unit, action: ActionDef): void {
 /** A Swift action doesn't end the turn: the player acts again before time moves on. */
 export const isSwift = (action: ActionDef) => !!action.tags?.includes('swift');
 
+export const chargesLeft = (unit: Unit, action: ActionDef) => unit.charges?.[action.id] ?? action.charges ?? 0;
+
+/** Gives back (or takes, `n` -1) a stored use; full is stored as nothing. */
+export function addCharge(unit: Unit, action: ActionDef, n: number): void {
+  const left = Math.min(action.charges!, chargesLeft(unit, action) + n);
+  if (left < action.charges!) (unit.charges ??= {})[action.id] = left;
+  else {
+    delete unit.charges?.[action.id];
+    delete unit.refills?.[action.id];
+  }
+}
+
+/** A turn has ended: charges whose time has come are back. */
+function refill(battle: Battle, unit: Unit): void {
+  for (const a of unit.skills) {
+    if (!a.charges || chargesLeft(unit, a) >= a.charges) continue;
+    const wait = reduceByPercent(a.recharge!, unit.stats.cooldownReduction);
+    const due = ((unit.refills ??= {})[a.id] ??= battle.tick + wait);
+    if (due > battle.tick) continue;
+    unit.refills[a.id] = battle.tick + wait;
+    addCharge(unit, a, 1);
+  }
+}
+
+/** Where a Bull Charge would end, or null if it can't go: next to the enemy, on the side the boulder came from. */
+export function chargeTo(battle: Battle, unit: Unit, range: number): Hex | null {
+  const foe = unit.charging && battle.units.find((u) => u.id === unit.charging!.id);
+  if (!foe) return null;
+  const dir = unit.charging!.dir;
+  // Pushed on, it leaves its tile to the hero; held, the hero stops in front of it.
+  const to = isFree(battle, hexAdd(foe.pos, HEX_DIRECTIONS[dir]!)) ? foe.pos : hexAdd(foe.pos, HEX_DIRECTIONS[(dir + 3) % 6]!);
+  const open = hexEquals(to, unit.pos) || hexEquals(to, foe.pos) || isFree(battle, to);
+  return open && hexDistance(unit.pos, to) <= range ? { ...to } : null;
+}
+
 /** PP left this turn, and off cooldown: one that starts this turn doesn't stop the uses left in it. */
 export function isReady(battle: Battle, unit: Unit, action: ActionDef): boolean {
   const used = unit.used?.[action.id] ?? 0;
   if (action.planted && (unit.stepped ?? -2) >= battle.tick - 1) return false;
   if (isSwift(action) && unit.tally?.winded === battle.tick) return false;
+  if (action.charges) return chargesLeft(unit, action) > 0;
   return used < (action.pp ?? 1) + (unit.turn?.[`pp:${action.id}`] ?? 0) && (used > 0 || cooldownLeft(battle, unit, action) === 0);
 }
 
@@ -567,6 +617,11 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
   let nature = effect.nature ?? tags.find(isNature);
   const melee = tags.includes('melee');
   let pct = (dealtPercent(attacker.statuses) * (back ? 100 + attacker.stats.backAttack : 100)) / 100;
+  if (!melee) pct = (pct * (100 + (victim.perks?.rangedTaken ?? 0))) / 100;
+  if (melee && attacker.stride) {
+    pct = (pct * 130) / 100;
+    delete attacker.stride;
+  }
   if (melee) {
     // Plant Feet: holding your ground. Monster Strength: the more HP lost, the harder.
     if ((attacker.stepped ?? -2) < battle.tick - 1) pct = (pct * (100 + perk('plantFeet'))) / 100;
@@ -770,6 +825,11 @@ function lineAttack(battle: Battle, unit: Unit, effect: Extract<Effect, { type: 
   const { knockback, collide, wallStatuses } = effect;
   const swing = (more: Partial<HitEffect>) => out.push(...resolveHit(battle, unit, { type: 'hit', powerPercent: effect.powerPercent, pattern: [], of: hits, ...(knockback && { knockback, collide, wallStatuses }), ...more }, targets));
   for (let i = 0; i < hits && (i === 0 || alive()); i++) swing({ first: i === 0, last: i === hits - 1, keepsVulnerable: !!effect.storm && i === hits - 1 });
+  // Bull Charge: a boulder that lands opens the charge; one that hits nobody ends the turn.
+  if (unit.current?.action.id === 'boulder toss' && unit.skills.some((a) => a.effect?.type === 'charge')) {
+    if (!out.some((e) => e.type === 'hit' && e.hits.some((h) => !h.blocked))) (unit.turn ??= {}).miss = 1;
+    else if (struck[0] && struck[0].hp > 0) unit.charging = { id: struck[0].id, dir };
+  }
   if (effect.storm) {
     // Counted before the extra hits, which don't count themselves.
     const landed = unit.turn?.hits ?? 0;
@@ -934,6 +994,10 @@ function resolveEffect(battle: Battle, unit: Unit): TickEvent[] {
   const run = unit.current!;
   const effect = run.action.effect;
   startCooldown(battle, unit, run.action); // the action fires now
+  if (run.action.charges) {
+    addCharge(unit, run.action, -1);
+    (unit.refills ??= {})[run.action.id] ??= battle.tick + 1 + reduceByPercent(run.action.recharge!, unit.stats.cooldownReduction);
+  }
   (unit.used ??= {})[run.action.id] = (unit.used[run.action.id] ?? 0) + 1;
   unit.momentum -= run.action.cost ?? 0;
   if (run.action.mana) unit.mana -= run.action.mana;
@@ -957,6 +1021,16 @@ function resolveEffect(battle: Battle, unit: Unit): TickEvent[] {
     const from = unit.pos;
     go(ahead(1));
     if (unit.pos !== from) unit.stepped = battle.tick;
+    if (run.action.id === 'stride') delete unit.stride;
+  }
+  if (effect?.type === 'charge' && chargeTo(battle, unit, effect.range)) {
+    const foe = getUnit(battle, unit.charging!.id);
+    const dir = unit.charging!.dir;
+    delete unit.charging;
+    nudge(battle, foe, dir, out);
+    const to = hexAdd(foe.pos, HEX_DIRECTIONS[(dir + 3) % 6]!);
+    if (!hexEquals(to, unit.pos)) go(to);
+    if (foe.hp > 0 && unit.perks?.chargeExposes) afflict(battle, foe, [VULNERABLE]);
   }
   if (effect?.type === 'line') out.push(...lineAttack(battle, unit, effect, run.dir));
   if (effect?.type === 'block') {
@@ -1078,11 +1152,13 @@ export function* endTick(battle: Battle): Generator<TickEvent, void, void> {
   for (const unit of battle.units) {
     delete unit.used; // PP refills
     delete unit.turn;
+    delete unit.charging;
     if (!unit.current) continue;
     unit.current.elapsed++;
     if (unit.current.elapsed >= totalTicks(unit.current.action)) unit.current = null;
   }
   battle.tick++;
+  for (const unit of battle.units) refill(battle, unit);
 }
 
 /** Resolves and ends the current tick in one go. Returns what happened, in order. */

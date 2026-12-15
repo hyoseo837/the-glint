@@ -8,14 +8,14 @@ import { GROWTH } from './content/growth.ts';
 import { NODES, TREE, TUTORIAL_POINTS, oldCost } from './content/tree.ts';
 import { HOME, LAYOUT, type Spot, TITLES } from './content/treeLayout.ts';
 import { stressTree } from './content/treeStress.ts';
-import { type ActionDef, endSwift, isReady, isSwift, type Battle, type Obstacle, type Team, type TickEvent, type Unit, battleResult, cooldownLeft, endTick, lineTargets, teamSteps } from './logic/battle.ts';
+import { type ActionDef, endSwift, isReady, isSwift, chargesLeft, type Battle, type Obstacle, type Team, type TickEvent, type Unit, battleResult, cooldownLeft, endTick, lineTargets, teamSteps } from './logic/battle.ts';
 import { xpToNext } from './logic/growth.ts';
 import { type Hex, hexDistance } from './logic/hex.ts';
 import { hexKey } from './logic/path.ts';
 import { type FoeRule, type Run, actName, nextAct, buyItem, priceOf, startMomentum, buyPotion, currentRoom, enterRoom, finishFight, heroStats, leaveShop, newRun, nextPick, nextRooms, pickAugment, roomFoes, statsIfWorn, takeDrop } from './logic/run.ts';
 import { type Character, type Tree, type TreeNode, canPick, canRefund, clearDepth, grantTutorial, heroFrom, investment, isPicked, isReachable, lockPicks, makeTree, newCharacter, openDepth, pick, refund, refundAll, runPay } from './logic/tree.ts';
 import { MAX_MOMENTUM } from './logic/triggers.ts';
-import { endsTurn, type Choice, type Outcome, WAIT, choiceTile, endTurn, enemiesDecide, legalChoices, preview, startChoices } from './logic/turn.ts';
+import { missed, endsTurn, type Choice, type Outcome, WAIT, choiceTile, endTurn, enemiesDecide, legalChoices, preview, startChoices } from './logic/turn.ts';
 import { boom, enemyStrike, heroStrike, impact, masteredBurst } from './render/brawlMotion.ts';
 import { type BrawlHandles, type Tap, drawBrawl } from './render/brawlView.ts';
 import { tileCenter } from './render/board.ts';
@@ -324,10 +324,11 @@ async function take(choice: Choice): Promise<void> {
   showCard(null);
 
   // How the turn ends is known before it's shown: it's saved right away, and the playback is timed to fit.
-  const swift = !endsTurn([choice]); // the turn goes on: no enemies, no tick
   const done = structuredClone(battle);
   startChoices(done, [choice]);
-  const turn = { player: [...teamSteps(done, 'player')], enemy: swift ? [] : [...teamSteps(done, 'enemy')] };
+  const player = [...teamSteps(done, 'player')];
+  const swift = !endsTurn([choice]) && !missed(done); // the turn goes on: no enemies, no tick
+  const turn = { player, enemy: swift ? [] : [...teamSteps(done, 'enemy')] };
   if (swift) endSwift(done);
   else for (const _ of endTick(done));
   // Mastery counts only in a run's fights (D-125); it applies from the next action.
@@ -483,7 +484,7 @@ app.ticker.add(() => {
 function taps(choices: Choice[]): Tap[] {
   const { battle, hero } = session!;
   // Attacks first, the chosen one before the others: the first to claim a tile gets it.
-  const order = (c: Choice) => (c.action.id === chosen ? 0 : c.action.effect?.type === 'line' ? 1 : 2);
+  const order = (c: Choice) => (c.action.effect?.type === 'charge' || c.action.id === chosen ? 0 : c.action.effect?.type === 'line' ? 1 : 2);
   const taken = new Set<string>();
   return [...choices].sort((a, b) => order(a) - order(b)).flatMap((choice): Tap[] => {
     const { id, effect } = choice.action;
@@ -497,7 +498,7 @@ function taps(choices: Choice[]): Tap[] {
     for (const t of tiles) taken.add(hexKey(t));
     const o = preview(battle, choice);
     const tap: Omit<Tap, 'tile'> = {
-      kind: effect?.type === 'block' ? 'self' : effect?.type === 'dash' ? 'dash' : id === 'step' ? 'move' : 'attack',
+      kind: effect?.type === 'block' ? 'self' : effect?.type === 'dash' || effect?.type === 'charge' ? 'dash' : effect?.type === 'move' ? 'move' : 'attack',
       cost: price(o),
       gain: gain(choice, o),
       dealt: o.dealt,
@@ -546,7 +547,7 @@ function hint(): string {
   const rooted = session.hero.statuses.some((s) => s.id === 'rooted');
   const stuck = rooted && legalChoices(session.battle, session.hero)[0]?.action === WAIT;
   const netted = stuck ? 'Netted, nothing in reach: End Turn to pass. ' : rooted ? "Netted: you can't step this turn. " : '';
-  const goesOn = session.hero.used ? 'Your turn goes on: act again or End Turn. ' : '';
+  const goesOn = session.hero.charging ? 'Bull Charge: tap the lit tile by the enemy, or act as usual. ' : session.hero.used ? 'Your turn goes on: act again or End Turn. ' : '';
   return blame || `${goesOn}${netted}${where}${session.fight.name} · turn ${session.battle.tick + 1}`;
 }
 
@@ -636,7 +637,7 @@ function sideInset(): { x: number; y: number } {
 function renderFight(): void {
   const { battle, hero } = session!;
   // PP shows only when a skill has more than one.
-  const pp = (a: ActionDef) => ((a.pp ?? 1) > 1 ? `${a.pp! + (hero.turn?.[`pp:${a.id}`] ?? 0) - (hero.used?.[a.id] ?? 0)}/${a.pp} PP` : '');
+  const pp = (a: ActionDef) => (a.charges ? `${chargesLeft(hero, a)}/${a.charges} Charges` : (a.pp ?? 1) > 1 ? `${a.pp! + (hero.turn?.[`pp:${a.id}`] ?? 0) - (hero.used?.[a.id] ?? 0)}/${a.pp} PP` : '');
   el('side').replaceChildren(statPanel());
   const inset = sideInset();
   const free = !playing && !battleResult(battle);
@@ -664,7 +665,7 @@ function renderFight(): void {
     b.setAttribute('aria-disabled', String((a.mana ?? 0) > hero.mana || !isReady(battle, hero, a)));
     const down = cooldownLeft(battle, hero, a);
     const held = a.planted && (hero.stepped ?? -2) >= battle.tick - 1;
-    b.querySelector('small')!.textContent = [a.tags?.join(', '), a.mana && `${a.mana} Mana`, pp(a), !isReady(battle, hero, a) && (held ? 'you Stepped last turn' : down ? `ready in ${down}` : '')].filter(Boolean).join(' · ');
+    b.querySelector('small')!.textContent = [a.tags?.join(', '), a.mana && `${a.mana} Mana`, pp(a), !isReady(battle, hero, a) && (held ? 'you Stepped last turn' : down && !a.charges ? `ready in ${down}` : '')].filter(Boolean).join(' · ');
   }
 
   const label = (id: string, name: string, note: string, usable: boolean, cost = '') => {
