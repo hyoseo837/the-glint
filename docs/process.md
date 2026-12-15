@@ -18,6 +18,8 @@ The biggest unknown goes first. Don't build around something that hasn't been sh
 
 The user can change the order.
 
+**Build order of the directions (2026-12-14):** Rogue rework A → Warrior rework → enemy redesign → v0.4.0 release → Rogue rework B → Archer → Mage → Cleric → Engineer.
+
 ## Systems are pulled by content
 
 A new rule or structure is built only when a designed piece of content needs it. Ideas without such content wait in `open-questions.md` → Later, under "When content needs it".
