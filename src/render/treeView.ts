@@ -81,6 +81,7 @@ export function createTreeView(root: Container, renderer: Renderer, screen: () =
       const g = new Graphics().circle(0, 0, RADIUS[n.kind]);
       if (owned(state)) g.fill(color).stroke({ width: 2, color: 0xffffff, alpha: 0.8 });
       if (state === 'mastered') g.circle(0, 0, RADIUS[n.kind] + 5).stroke({ width: 3, color: 0xffd23c });
+      else if (state === 'picked') { /* filled above */ }
       else if (state === 'open') g.fill(BACKGROUND).stroke({ width: 3, color: 0xffffff });
       else if (state === 'near') g.fill(BACKGROUND).stroke({ width: 2, color });
       else g.fill(BACKGROUND).stroke({ width: 2, color, alpha: 0.35 });

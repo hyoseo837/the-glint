@@ -52,6 +52,8 @@ export const STAT_NAMES: Record<StatId, string> = {
   critDamage: 'Crit Damage',
   healingBonus: 'Healing Bonus',
   maxMana: 'Max Mana',
+  backAttack: 'Back Attack',
+  damageTaken: 'Damage Taken',
 };
 export const FLAT: StatId[] = ['maxHp', 'power', 'defense', 'maxMana'];
 /** What a bonus does in the fights, in plain words. */

@@ -3,7 +3,7 @@
 
 // How fights look and read: src/render/brawlView.ts and src/main.ts.
 
-import type { ActionDef, AttackTag, Battle, Effect, Nature, UnitSpec } from '../logic/battle.ts';
+import type { ActionDef, AttackTag, Battle, Effect, Nature, Perks, Unit, UnitSpec } from '../logic/battle.ts';
 import type { FightTier, FoeRule } from '../logic/run.ts';
 import { BASE_STATS, type Stats } from '../logic/stats.ts';
 import { createBattle } from '../logic/battle.ts';
@@ -40,14 +40,22 @@ const SWORD_SLASH = lineAttack('sword slash', ['melee', 'sharp'], { powerPercent
 // The player's Bow: 2 tiles along the six straight lines; tree nodes reach further and aim anywhere (D-112).
 const ARROW_SHOT = lineAttack('arrow shot', ['projectile', 'sharp'], { powerPercent: 200, range: 2 });
 const FIRE_BLAST = lineAttack('fire blast', ['spell', 'internal'], { powerPercent: 200, range: 2, burstPercent: 100 });
-const ATTACK_IDS = [PUNCH, SWORD_SLASH, ARROW_SHOT, FIRE_BLAST].map((a) => a.id);
+/** Rogue: three small cuts instead of one punch. */
+const FLURRY = lineAttack('flurry', ['melee', 'sharp'], { powerPercent: 76, range: 1, hits: 3 });
+/** Rogue: a skill that attacks. Reaches any enemy within range. */
+const KNIFE: ActionDef = { ...lineAttack('throwing knife', ['projectile', 'internal', 'swift'], { powerPercent: 120, range: 4, seeks: true }), pp: 2 };
+const ATTACK_IDS = [PUNCH, SWORD_SLASH, ARROW_SHOT, FIRE_BLAST, FLURRY, KNIFE].map((a) => a.id);
 export const ATTACK_TEXT: Record<string, string> = {
   punch: '20 to an enemy next to you.',
   'sword slash': '40 to an enemy next to you.',
   'arrow shot': '20 to the first enemy within 2 tiles, in a straight line. A Keg in the way explodes; a rock stops it.',
   'fire blast': '20 to the first enemy within 2 tiles, in a straight line, and 10 to every enemy around it.',
   'arcane bolt': 'Spend 3 Mana: 30 to any enemy within 3 tiles. Nothing on the way stops it.',
+  flurry: '3 hits of 8 on an enemy next to you.',
+  'throwing knife': 'Swift, 2 PP: 12 to any enemy within 4 tiles.',
 };
+/** Rogue: through enemies, cutting each one passed. */
+const SHADOW_LEAP: ActionDef = { id: 'shadow leap', ...INSTANT, cost: 1, pp: 2, cooldown: 2, keywords: ['chip'], tags: ['sharp'], effect: { type: 'dash', range: 3, powerPercent: 170 } };
 /** Through enemies, hurting nobody until tree nodes grow it. */
 const DASH: ActionDef = { id: 'dash', ...INSTANT, cost: 2, keywords: ['chip'], tags: ['sharp', 'swift'], effect: { type: 'dash', range: 2, powerPercent: 0 } };
 /** Knockback. */
@@ -61,7 +69,8 @@ const ARCANE_BOLT: ActionDef = { ...lineAttack('arcane bolt', ['spell', 'blunt']
 
 /** What every hero has: fighting earns Momentum. Step and Punch are the only skills everyone has. */
 const INNATE: Trigger[] = [
-  { on: 'hit', skills: [...ATTACK_IDS, 'kick'], do: [{ type: 'momentum', amount: 1 }] },
+  // Once per enemy per attack, however many hits it has.
+  { on: 'hit', when: 'first', skills: [...ATTACK_IDS, 'kick'], do: [{ type: 'momentum', amount: 1 }] },
   { on: 'crit', do: [{ type: 'momentum', amount: 1 }] },
   { on: 'hurt', do: [{ type: 'momentum', amount: 1 }] },
 ];
@@ -74,8 +83,10 @@ export interface Build {
   /** For a weapon, empty: its attack says it all (see `powerText`). */
   text: string;
   triggers?: Trigger[];
+  /** Rules that change how hits are worked out (see PerkId). They add up. */
+  perks?: Perks;
   /** Changes to the hero's skills, by id: `effect` sets fields, `add` adds to number fields (so small steps stack). */
-  skills?: Record<string, { cooldown?: number; effect?: object; add?: Record<string, number> }>;
+  skills?: Record<string, { cooldown?: number; tags?: AttackTag[]; effect?: object; add?: Record<string, number> }>;
   /** The first weapon takes Punch's place; each one adds its own attack. */
   weapon?: ActionDef;
   /** A skill that isn't an attack (Kick, Dash, ...). */
@@ -84,15 +95,40 @@ export interface Build {
   modifies?: { tag: AttackTag; reach?: number; pierce?: true; anywhere?: true; statuses?: StatusApplication[] };
   /**
    * A major node's mastery (D-125): its own condition on the trigger layer, counted to `goal` across runs; then
-   * `skills` patches its numbers for good. Only numbers, never a new effect.
+   * what it gives is the hero's for good: better numbers, or a new effect (D-182).
    */
-  mastery?: { goal: number; when: Omit<Trigger, 'do'>; counts: string; gives: string; skills: NonNullable<Build['skills']> };
+  mastery?: { goal: number; when: Omit<Trigger, 'do'>; counts: string; gives: string } & Pick<Build, 'skills' | 'triggers' | 'perks'>;
 }
+
+const VULNERABLE: StatusApplication = { id: 'vulnerable', ticks: 999 };
+const leap = (effect: object) => ({ 'shadow leap': { effect } });
 
 export const BUILDS: Build[] = [
   // Keyword terms (src/content/keywords.ts) are written exactly as listed there, so they link nodes.
   { id: 'kick', name: 'Kick', text: 'Kicks one enemy next to you for 10, with Knockback 2. If it hits something, 20 more. Into a rock, a Keg or the edge: Dazed (a Keg also makes an Explosion). Into another enemy: that one takes 20 too. A kicked Keg slides 2 tiles and explodes where it hits something. Ready every fourth turn.', adds: KICK, mastery: { goal: 20, when: { on: 'slam', skills: ['kick'] }, counts: 'enemies kicked into something', gives: 'a kicked enemy that hits something takes 30 more, not 20', skills: { kick: { add: { collide: 100 } } } } },
   { id: 't-3', name: 'Catch Your Breath', text: 'End Turn without having acted this turn: gain 10 Block. A Swift skill counts as acting.', triggers: [{ on: 'pass', do: [{ type: 'block', amount: 10 }] }] },
+
+  // --- Rogue (docs/design/tree.md) ---
+  { id: 'r-2', name: 'Weak Spot, Pommel Strike', text: 'Back attacks make the enemy Vulnerable. Kick deals 4 more.', triggers: [{ on: 'hit', when: 'back', do: [{ type: 'status', status: VULNERABLE }] }], skills: { kick: { add: { powerPercent: 40 } } } },
+  // Shadow Leap.
+  { id: 'r-dash', name: 'Shadow Leap', text: 'Spend 1 Momentum: Dash 2 or 3 tiles in a straight line, through enemies, with 17 Sharp damage to each one passed. 2 PP. Ready every third turn.', adds: SHADOW_LEAP, mastery: { goal: 30, when: { on: 'hit', skills: ['shadow leap'] }, counts: 'enemies passed with Shadow Leap', gives: 'Shadow Leap reaches 4 tiles', skills: { 'shadow leap': { add: { range: 1 } } } } },
+  { id: 'r-swift-step', name: 'Instant Footwork', text: 'Shadow Leap is Swift.', skills: { 'shadow leap': { tags: ['sharp', 'swift'] } } },
+  { id: 'r-backstab-flow', name: 'Behind the Lines', text: 'Stopping behind an enemy you passed with Shadow Leap makes it Vulnerable.', skills: leap({ behind: true }) },
+  { id: 'r-endless-shadow', name: 'Endless Shadow', text: 'A crit or kill on the way of Shadow Leap gives back its Momentum and 1 PP, once per enemy per turn. In fights your Defense is 0.', skills: leap({ refund: true }), perks: { noDefense: 1 }, mastery: { goal: 15, when: { on: 'use', skills: ['shadow leap'], nth: 3 }, counts: 'turns with 3 Shadow Leaps', gives: "passing an enemy lowers its Defense by 2 for the fight", skills: leap({ shred: 2 }) } },
+  // Afterimage.
+  { id: 'r-afterimage', name: 'Mirage', text: 'A turn you move gives 1 shield, every other turn. It stops one whole hit.', triggers: [{ on: 'move', cooldown: 1, do: [{ type: 'shield', amount: 1 }] }] },
+  { id: 'r-phantom-counter', name: 'Phantom Counter', text: 'When a shield stops a melee hit, you appear behind the attacker, make it Vulnerable and counter for 30 Sharp.', triggers: [{ on: 'shielded', when: 'melee', do: [{ type: 'counter', powerPercent: 300 }] }], mastery: { goal: 20, when: { on: 'hit', skills: ['phantom counter'] }, counts: 'counters', gives: 'each counter gives 1 more Momentum', triggers: [{ on: 'hit', skills: ['phantom counter'], do: [{ type: 'momentum', amount: 1 }] }] } },
+  // Flurry.
+  { id: 'r-flurry', name: 'Flurry', text: '', weapon: FLURRY, mastery: { goal: 40, when: { on: 'crit', skills: ['flurry'] }, counts: 'crits with Flurry', gives: 'Flurry hits 4 times', skills: { flurry: { add: { hits: 1 } } } } },
+  { id: 'r-bleed-edge', name: 'Saw Blade', text: 'Each further hit on the same enemy in a turn deals 6 more, with 15% more Crit Damage.', perks: { sawFlat: 6, sawCrit: 15 } },
+  { id: 'r-crit-momentum', name: 'Killing Flow', text: 'Every 2 crits give 1 more Momentum, at most 2 a turn.', triggers: [{ on: 'crit', every: 2, perTurn: 2, do: [{ type: 'momentum', amount: 1 }] }] },
+  { id: 'r-blood-storm', name: 'Blood Storm', text: "Flurry's last hit keeps the enemy Vulnerable, then strikes again for 8 once per hit landed this turn. Attacks with a single hit deal 30% less.", skills: { flurry: { effect: { storm: 80 } } }, perks: { singleHitPenalty: 30 }, mastery: { goal: 20, when: { on: 'kill', skills: ['flurry'] }, counts: 'kills with Flurry', gives: 'the extra strikes are Internal', skills: { flurry: { effect: { stormInternal: true } } } } },
+  // Blood letting.
+  { id: 'r-chi-strike', name: 'Vital Point', text: 'The last hit of a melee attack is Internal, ignores Defense and Block, and deals 25% more. At each turn start you lose 6% of your HP.', perks: { vitalPoint: 25 }, triggers: [{ on: 'turn', do: [{ type: 'drain', percent: 6 }] }] },
+  { id: 'r-rupture', name: 'Pressure Point', text: "An enemy hit by Internal damage gains half Block for 2 turns. With half your HP or less, every attack's first hit is Internal too.", perks: { pressurePoint: 1 } },
+  { id: 'r-heart-piercer', name: 'Burst Vein', text: 'Every 3 Internal hits on one enemy burst it: 16% of its Max HP (8% for a boss), past its Defense, and it is Dazed. You gain Block worth half the burst. Sharp and Blunt attacks deal 35% less.', perks: { burstEvery: 3, burstPenalty: 35 }, mastery: { goal: 15, when: { on: 'burst', hpBelow: 40 }, counts: 'bursts with 40% HP or less', gives: 'a burst every 2 Internal hits', perks: { burstEvery: -1 } } },
+  { id: 'r-dart', name: 'Throwing Knife', text: 'A skill. Swift, 2 PP: 12 Internal damage to any enemy within 4 tiles.', adds: KNIFE },
+  { id: 'r-shadow-needle', name: 'Shadow Needle', text: 'A Throwing Knife from behind, or into a Vulnerable enemy, spends no PP (once per enemy per turn) and bounces to an enemy next to it: Internal damage, and it is Vulnerable.', skills: { 'throwing knife': { effect: { needle: true } } }, mastery: { goal: 25, when: { on: 'crit', skills: ['throwing knife'] }, counts: 'crits with Throwing Knife', gives: 'Throwing Knife reaches 5 tiles', skills: { 'throwing knife': { add: { range: 1 } } } } },
 ];
 
 /** What augments do beyond stats (D-117): small, for one run. See src/content/growth.ts. */
@@ -231,7 +267,7 @@ export function attackLines(attack: ActionDef, builds: Build[]): string[] {
 
 export type Kind = 'goblin' | 'flailer' | 'archer' | 'brute' | 'chief' | 'shieldbearer' | 'snarer' | 'duelist' | 'glutton' | 'sentry' | 'summoner';
 /** Attacks with no windup land the turn they're shown; with 1, the turn after. */
-const attack = (id: string, nature: Nature, windup: number, effect: Omit<Extract<Effect, { type: 'hit' }>, 'type'>, keywords: ActionDef['keywords'] = []): ActionDef => ({ id, windup, active: 1, recovery: 1, keywords, tags: [nature], effect: { type: 'hit', ...effect } });
+const attack = (id: string, nature: Nature, windup: number, effect: Omit<Extract<Effect, { type: 'hit' }>, 'type'>, keywords: ActionDef['keywords'] = []): ActionDef => ({ id, windup, active: 1, recovery: 1, keywords, tags: [nature, ...(effect.projectile ? [] : ['melee' as const])], effect: { type: 'hit', ...effect } });
 
 /** What an enemy's info card says. */
 export const ENEMY_TEXT: Record<Kind, string> = {
@@ -257,14 +293,14 @@ const GOBLIN_SWING = attack('swing wide', 'blunt', 0, { powerPercent: 150, patte
 
 // Sturdy enough that small nodes take a kill from 3 hits to 2, never to 1 (D-114): with the whole trunk and one +2 Power
 // node (Power 15), nothing dies to one Punch or Arrow Shot, even a crit. One-hit kills need about Power 17-20 with crits.
-const ENEMIES: Record<Kind, Pick<UnitSpec, 'hp' | 'speed' | 'shield' | 'triggers' | 'guards'> & { attack: ActionDef | ActionDef[]; still?: true }> = {
+const ENEMIES: Record<Kind, Pick<UnitSpec, 'hp' | 'speed' | 'shield' | 'triggers' | 'guards' | 'boss'> & { attack: ActionDef | ActionDef[]; still?: true }> = {
   goblin: { hp: 60, speed: 3, attack: GOBLIN_SWING },
   flailer: { hp: 55, speed: 2, attack: attack('flail', 'blunt', 0, { powerPercent: 150, pattern: AROUND }) },
   archer: { hp: 50, speed: 1, attack: attack('shot', 'sharp', 0, { powerPercent: 100, pattern: LINE, projectile: true }) },
   // Every fourth turn, with you within 3 tiles, it hunkers down: 20 Block (D-157).
   brute: { hp: 80, speed: 0, attack: [attack('stomp', 'blunt', 1, { powerPercent: 250, pattern: AROUND }), blockSkill('hunker', 200, [hex(0, 0)], { cooldown: 3 })] },
   // ponytail: a stand-in boss until the real ones (D-065).
-  chief: { hp: 200, speed: 0, attack: [attack('stomp', 'blunt', 1, { powerPercent: 250, pattern: AROUND }, ['unflinching']), blockSkill('rally', 100, [hex(0, 0), ...AROUND], { cooldown: 3 })] },
+  chief: { hp: 200, speed: 0, boss: true, attack: [attack('stomp', 'blunt', 1, { powerPercent: 250, pattern: AROUND }, ['unflinching']), blockSkill('rally', 100, [hex(0, 0), ...AROUND], { cooldown: 3 })] },
   // Enemies with a personality (D-118): each asks for its own answer.
   shieldbearer: { hp: 50, speed: 2, shield: 2, attack: [attack('jab', 'sharp', 0, { powerPercent: 200, pattern: [hex(1, 0), hex(2, 0)] }), blockSkill('cover', 150, RING, { cooldown: 2 })] },
   duelist: {
@@ -391,13 +427,13 @@ export const FIGHTS: Fight[] = [
 const BOARD = hexBoard(8, 5, 5);
 
 /** Skills a build can add, in the order their buttons and taps are tried. */
-const ADDED = [ARCANE_BOLT, DASH, KICK, UNLEASH, BRACE].map((a) => a.id);
+const ADDED = [KNIFE, ARCANE_BOLT, SHADOW_LEAP, DASH, KICK, UNLEASH, BRACE].map((a) => a.id);
 
 /**
  * A fresh fight. Enemies haven't decided yet. In a run, the hero comes in with the run's HP and stats.
  */
 /** Skills with the builds' changes applied: `effect` sets fields, `add` adds to number fields. Also for a mastery mid-fight. */
-export function patchSkills(skills: ActionDef[], builds: { skills?: Record<string, { effect?: object; add?: Record<string, number> }> }[]): ActionDef[] {
+export function patchSkills(skills: ActionDef[], builds: Pick<Build, 'skills'>[]): ActionDef[] {
   return skills.map((a) =>
     builds.reduce((s, b) => {
       const patch = b.skills?.[s.id];
@@ -420,12 +456,26 @@ export const MASTERY_BUILDS: Build[] = BUILDS.flatMap((b) =>
   b.mastery
     ? [
         { id: trackerId(b.id), name: b.name, text: '', triggers: [{ ...b.mastery.when, do: [{ type: 'progress', node: b.id }] }] },
-        { id: masteredId(b.id), name: `${b.name} (mastered)`, text: b.mastery.gives, skills: b.mastery.skills },
+        { id: masteredId(b.id), name: `${b.name} (mastered)`, text: b.mastery.gives, skills: b.mastery.skills, triggers: b.mastery.triggers, perks: b.mastery.perks },
       ]
     : [],
 );
 
 /** The skills a fight's mastered builds improve, to mark their buttons. */
+/** Perks from several builds, added up. */
+const perksOf = (builds: Pick<Build, 'perks'>[]) =>
+  builds.reduce<Perks>((sum, b) => {
+    for (const [id, n] of Object.entries(b.perks ?? {}) as [keyof Perks, number][]) sum[id] = (sum[id] ?? 0) + n;
+    return sum;
+  }, {});
+
+/** A mastery reached mid-fight: the hero gets it at once. */
+export function applyBuild(hero: Unit, b: Build): void {
+  hero.skills = patchSkills(hero.skills, [b]);
+  hero.triggers = [...hero.triggers, ...(b.triggers ?? [])];
+  hero.perks = perksOf([hero, b]);
+}
+
 export const masteredSkills = (builds: Build[]) => new Set(builds.filter((b) => MASTERY_BUILDS.includes(b) && b.id.endsWith('+mastered')).flatMap((b) => Object.keys(b.skills ?? {})));
 
 type Foe = Omit<UnitSpec, 'id' | 'pos' | 'team'>;
@@ -485,12 +535,14 @@ function freeTile(hero: Hex, taken: Hex[], enemies: Hex[], near: number): Hex | 
 export function createBrawl(fight: Fight, builds: Build[], hero: { hp: number; stats: Stats; momentum?: number } = { hp: HERO_STATS.maxHp, stats: HERO_STATS }, foes: FoeRule[] = []): Battle {
   const added = builds.flatMap((b) => b.adds ?? []).sort((a, b) => ADDED.indexOf(a.id) - ADDED.indexOf(b.id));
   const skills = patchSkills([STEP, ...attacks(builds), ...added], builds);
+  const perks = perksOf(builds);
   const you: UnitSpec = {
     id: HERO_ID,
     team: 'player',
     pos: hex(...fight.hero),
     hp: hero.hp,
-    stats: hero.stats,
+    stats: perks.noDefense ? { ...hero.stats, defense: 0 } : hero.stats,
+    perks,
     momentum: hero.momentum ?? 4,
     skills,
     triggers: [...INNATE, ...builds.flatMap((b) => b.triggers ?? [])],

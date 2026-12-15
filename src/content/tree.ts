@@ -24,6 +24,10 @@ export const TRUNK = ['t-1', 't-kick', 't-3', 't-4'];
 const node = (id: string, kind: TreeNode['kind'], parent: string, cost: number, extra: Partial<TreeNode> = {}): TreeNode => ({ id, kind, parents: [parent], cost, ...extra });
 const stats = (maxHp: number, power = 0): Modifier[] => [...(power ? [{ stat: 'power' as const, add: power }] : []), { stat: 'maxHp' as const, add: maxHp }];
 
+/** A Rogue node: its build has its id. */
+const rogue = (id: string, kind: 'minor' | 'major' | 'capstone', parent: string, cost = COST[kind], extra: Partial<TreeNode> = {}) =>
+  node(id, kind, parent, cost, { direction: 'Rogue', ...(id !== 'r-1' && { build: id }), ...extra });
+
 export const NODES: TreeNode[] = [
   // Every character starts here with Step and Punch.
   { id: 'root', kind: 'root', cost: 0 },
@@ -32,6 +36,27 @@ export const NODES: TreeNode[] = [
   node('t-3', 'minor', 't-kick', COST.minor, { build: 't-3' }),
   // The ring opens here.
   node('t-4', 'minor', 't-1', COST.free, { name: 'Training', modifiers: stats(10, 1) }),
+
+  // Rogue. Entry:
+  rogue('r-1', 'minor', 't-4', COST.free, { name: 'Light Feet', modifiers: [{ stat: 'backAttack', add: 15 }, { stat: 'critDamage', add: 15 }] }),
+  rogue('r-2', 'minor', 'r-1'),
+  // Axis 1, Shadow Leap: the swift assassin, then the afterimage.
+  rogue('r-dash', 'major', 'r-1'),
+  rogue('r-swift-step', 'minor', 'r-dash'),
+  rogue('r-backstab-flow', 'minor', 'r-swift-step', COST.minor, { modifiers: [{ stat: 'backAttack', add: 25 }] }),
+  rogue('r-endless-shadow', 'capstone', 'r-backstab-flow', COST.capstone, { modifiers: [{ stat: 'damageTaken', add: 20 }] }),
+  rogue('r-afterimage', 'minor', 'r-dash'),
+  rogue('r-phantom-counter', 'capstone', 'r-afterimage'),
+  // Axis 3, Flurry and Blood.
+  rogue('r-flurry', 'major', 'r-1'),
+  rogue('r-bleed-edge', 'minor', 'r-flurry'),
+  rogue('r-crit-momentum', 'minor', 'r-bleed-edge'),
+  rogue('r-blood-storm', 'capstone', 'r-crit-momentum'),
+  rogue('r-chi-strike', 'minor', 'r-flurry'),
+  rogue('r-rupture', 'minor', 'r-chi-strike'),
+  rogue('r-heart-piercer', 'capstone', 'r-rupture'),
+  rogue('r-dart', 'minor', 'r-chi-strike'),
+  rogue('r-shadow-needle', 'capstone', 'r-dart'),
 ];
 
 export const TREE = makeTree(NODES);

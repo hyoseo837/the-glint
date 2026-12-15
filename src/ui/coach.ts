@@ -13,7 +13,7 @@ interface Lesson {
 }
 
 const LESSONS: Lesson[] = [
-  { id: 'step', text: 'Tap a blue tile to step. One tap is one turn: you act, then they do.', done: (c) => c.action.id === 'step' || c.action.id === 'dash' },
+  { id: 'step', text: 'Tap a blue tile to step. One tap is one turn: you act, then they do.', done: (c) => c.action.effect?.type === 'move' || c.action.effect?.type === 'dash' },
   { id: 'attack', text: "Get next to an enemy and tap it to punch. The red badge over its head is the damage it's about to do. Hover it to see where.", done: (c) => c.action.effect?.type === 'line' },
   {
     id: 'kill',

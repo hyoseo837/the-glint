@@ -3,7 +3,7 @@
 import { Application, Container } from 'pixi.js';
 import { ACT_1 } from './content/acts.ts';
 import { DEPTHS, depthActs, depthRules } from './content/depths.ts';
-import { BUILDS, type Build, FIGHTS, type Fight, HERO_ID, HERO_STATS, AUGMENT_BUILDS, ATTACK_TEXT, MASTERY_BUILDS, PUNCH_BUILD, RETIRED_BUILDS, SLOTS, attackLines, brought, createBrawl, defaultLoadout, isActive, masteredId, masteredSkills, patchSkills, placeCard, titleCase, trackerId } from './content/brawl.ts';
+import { BUILDS, type Build, FIGHTS, type Fight, HERO_ID, HERO_STATS, AUGMENT_BUILDS, ATTACK_TEXT, MASTERY_BUILDS, PUNCH_BUILD, RETIRED_BUILDS, SLOTS, applyBuild, attackLines, brought, createBrawl, isActive, masteredId, masteredSkills, placeCard, titleCase, trackerId } from './content/brawl.ts';
 import { GROWTH } from './content/growth.ts';
 import { NODES, TREE, TUTORIAL_POINTS, oldCost } from './content/tree.ts';
 import { HOME, LAYOUT, type Spot, TITLES } from './content/treeLayout.ts';
@@ -188,7 +188,7 @@ function collectMastery(before: Battle, done: Battle): string[] {
     run!.powers.push(b.id);
     session!.builds.push(b);
     const hero = done.units.find((u) => u.id === HERO_ID);
-    if (hero) hero.skills = patchSkills(hero.skills, [b]);
+    if (hero) applyBuild(hero, b);
   }
   saveCharacters();
   return now;
@@ -198,7 +198,7 @@ function collectMastery(before: Battle, done: Battle): string[] {
 function celebrate(id: string): void {
   const { hero } = session!;
   const b = MASTERY_BUILDS.find((x) => x.id === masteredId(id))!;
-  hero.skills = patchSkills(hero.skills, [b]);
+  applyBuild(hero, b);
   masteredBurst(fxLayer, app.ticker, hero.pos);
   spawnText(popupLayer, app.ticker, `${BUILDS.find((x) => x.id === id)!.name} mastered!`, hero.pos, 'triumph');
   for (const skill of Object.keys(b.skills ?? {})) {
@@ -495,7 +495,7 @@ function taps(choices: Choice[]): Tap[] {
     for (const t of tiles) taken.add(hexKey(t));
     const o = preview(battle, choice);
     const tap: Omit<Tap, 'tile'> = {
-      kind: id === 'brace' ? 'self' : id === 'dash' ? 'dash' : id === 'step' ? 'move' : 'attack',
+      kind: id === 'brace' ? 'self' : effect?.type === 'dash' ? 'dash' : id === 'step' ? 'move' : 'attack',
       cost: price(o),
       gain: gain(choice, o),
       dealt: o.dealt,
@@ -634,7 +634,7 @@ function sideInset(): { x: number; y: number } {
 function renderFight(): void {
   const { battle, hero } = session!;
   // PP shows only when a skill has more than one.
-  const pp = (a: ActionDef) => ((a.pp ?? 1) > 1 ? `${a.pp! - (hero.used?.[a.id] ?? 0)}/${a.pp} PP` : '');
+  const pp = (a: ActionDef) => ((a.pp ?? 1) > 1 ? `${a.pp! + (hero.turn?.[`pp:${a.id}`] ?? 0) - (hero.used?.[a.id] ?? 0)}/${a.pp} PP` : '');
   el('side').replaceChildren(statPanel());
   const inset = sideInset();
   const free = !playing && !battleResult(battle);

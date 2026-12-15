@@ -17,6 +17,10 @@ export interface Stats {
   critDamage: number;
   /** % added to healing the unit does. */
   healingBonus: number;
+  /** How much more a back attack deals. */
+  backAttack: number;
+  /** How much more damage the unit takes. */
+  damageTaken: number;
   /** Mana it can hold; 0 = it has no Mana. Starts every fight full and refills 1 a turn (D-116). */
   maxMana: number;
 }
@@ -33,6 +37,8 @@ export const BASE_STATS: Omit<Stats, 'maxHp'> = {
   critDamage: 120,
   healingBonus: 0,
   maxMana: 0,
+  backAttack: 50,
+  damageTaken: 0,
 };
 
 const CAPPED: StatId[] = ['cooldownReduction', 'tenacity'];
@@ -59,14 +65,16 @@ export function reduceByPercent(n: number, pct: number): number {
 
 /**
  * Damage a hit deals: the skill's % of the attacker's Power, then statuses (`dealtPct`, e.g. rage), crit, and the
- * victim's Defense. Rounded once at the end; a hit that deals anything deals at least 1.
+ * victim's Defense and Damage Taken. Rounded once at the end; a hit that deals anything deals at least 1. `flat`: damage
+ * added to the skill's before all that (Saw Blade).
  */
-export function hitDamage(skillPct: number, attacker: Stats, victim: Stats, crit: boolean, dealtPct = 100): number {
-  const raw = (attacker.power * skillPct) / 100;
+export function hitDamage(skillPct: number, attacker: Stats, victim: Stats, crit: boolean, dealtPct = 100, flat = 0): number {
+  const raw = (attacker.power * skillPct) / 100 + flat;
   if (raw <= 0) return 0;
   let d = (raw * dealtPct) / 100;
   if (crit) d = (d * attacker.critDamage) / 100;
   d = (d * 100) / (100 + victim.defense);
+  d = (d * (100 + victim.damageTaken)) / 100;
   return Math.max(1, Math.round(d));
 }
 

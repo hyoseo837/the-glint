@@ -1,9 +1,10 @@
 // Triggered effects: when something happens to a unit or because of it, something else follows. Builds are made of these.
 // Data on the unit. See docs/design/stats.md (Effect system).
 
-import { type Battle, type TickEvent, type Unit, absorb, gainBlock } from './battle.ts';
+import { type Battle, type TickEvent, type Unit, absorb, afflict, bump, counter, gainBlock } from './battle.ts';
 import { type Hex, hexDistance, hexEquals, hexLine } from './hex.ts';
 import { hitDamage } from './stats.ts';
+import type { StatusApplication } from './statuses.ts';
 
 export const MAX_MOMENTUM = 6;
 /** Damage of a mark going off, as a % of Power. */
@@ -14,13 +15,27 @@ export interface Trigger {
   /**
    * hit: per unit its attack hits. crit: per unit its attack crits. kill: per unit it kills, however. hurt: per hit it takes and survives. block: it
    * uses a skill that gives Block (Brace). move: it leaves a tile. turn: every turn. slam: a unit it knocked back hits
-   * something (D-125). pass: it ends its turn without having done anything.
+   * something (D-125). pass: it ends its turn without having done anything. shielded: its shield stopped a hit.
+   * use: it uses a skill. burst: it burst an enemy (Burst Vein).
    */
-  on: 'hit' | 'crit' | 'kill' | 'hurt' | 'block' | 'move' | 'turn' | 'slam' | 'pass';
+  on: 'hit' | 'crit' | 'kill' | 'hurt' | 'block' | 'move' | 'turn' | 'slam' | 'pass' | 'shielded' | 'use' | 'burst';
   /** Only for these actions (by id). */
   skills?: string[];
-  /** Only if this also holds. pastCover: a rock (anything that stops arrows) lies between it and where it happened. */
-  when?: 'pastCover';
+  /**
+   * Only if this also holds. pastCover: a rock (anything that stops arrows) lies between it and where it happened.
+   * back: it was a back attack. melee: the attack was a melee one. first: the first hit of its attack on that enemy.
+   */
+  when?: 'pastCover' | 'back' | 'melee' | 'first';
+  /** Only on the skill's nth use this turn. */
+  nth?: number;
+  /** Only at this % of Max HP or less. */
+  hpBelow?: number;
+  /** Only every nth time. */
+  every?: number;
+  /** At most this many times a turn. */
+  perTurn?: number;
+  /** Turns it rests after firing. */
+  cooldown?: number;
   do: TriggerEffect[];
 }
 
@@ -34,10 +49,18 @@ export type TriggerEffect =
   | { type: 'mine'; powerPercent: number }
   /** Its damage grows by `percent` (as rage), up to `max` (D-119). */
   | { type: 'grow'; percent: number; max: number }
+  /** Puts a status on the other unit (the one hit). */
+  | { type: 'status'; status: StatusApplication }
+  /** Shields up to `amount` (never stacks past it). */
+  | { type: 'shield'; amount: number }
+  /** Loses this % of its current HP: past Block and shields, never the last point. */
+  | { type: 'drain'; percent: number }
+  /** Appears behind the other unit and hits it (Phantom Counter). */
+  | { type: 'counter'; powerPercent: number }
   /** One step toward a node's mastery (D-125), counted on the battle for the run to collect. */
   | { type: 'progress'; node: string };
 
-export type StrikeKind = 'blast' | 'mark' | 'strikeBack' | 'slam' | 'turncoat';
+export type StrikeKind = 'blast' | 'mark' | 'strikeBack' | 'slam' | 'turncoat' | 'drain' | 'burst';
 
 export interface Struck {
   unitId: string;
@@ -101,16 +124,39 @@ export function setOffMarks(battle: Battle, by: Unit, at: Hex[], out: TickEvent[
   for (const pos of at) blast(battle, by, 'mark', pos, MARK_PERCENT, 1, out);
 }
 
-/** Fires the unit's triggers for `on`. `pos` is where it happened; `other` is who did it. */
-function holds(battle: Battle, when: NonNullable<Trigger['when']>, unit: Unit, pos: Hex): boolean {
-  // pastCover: the only condition so far.
-  const between = hexLine(unit.pos, pos).slice(1, -1);
-  return when === 'pastCover' && battle.obstacles.some((o) => o.blocksProjectiles && between.some((h) => hexEquals(h, o.pos)));
+/** What happened: where, with which skill, the other unit in it, and what the hit was like. */
+export interface Occasion {
+  skill?: string;
+  pos: Hex;
+  other?: Unit;
+  hit?: { back?: boolean; melee?: boolean; first?: boolean };
 }
 
-export function fire(battle: Battle, unit: Unit, on: Trigger['on'], at: { skill?: string; pos: Hex; other?: Unit }, out: TickEvent[]): void {
-  for (const t of unit.triggers) {
-    if (unit.hp <= 0 || t.on !== on || (t.skills && !t.skills.includes(at.skill ?? '')) || (t.when && !holds(battle, t.when, unit, at.pos))) continue;
+function holds(battle: Battle, when: NonNullable<Trigger['when']>, unit: Unit, at: Occasion): boolean {
+  if (when !== 'pastCover') return !!at.hit?.[when];
+  const between = hexLine(unit.pos, at.pos).slice(1, -1);
+  return battle.obstacles.some((o) => o.blocksProjectiles && between.some((h) => hexEquals(h, o.pos)));
+}
+
+/** Whether a trigger goes off now; counts what its limits need. `key`: which of the unit's triggers it is. */
+function ready(battle: Battle, unit: Unit, t: Trigger, key: string, at: Occasion): boolean {
+  if (t.when && !holds(battle, t.when, unit, at)) return false;
+  if (t.nth && unit.used?.[at.skill ?? ''] !== t.nth) return false;
+  if (t.hpBelow && unit.hp * 100 > unit.stats.maxHp * t.hpBelow) return false;
+  if (t.cooldown && (unit.cooldowns[key] ?? 0) > battle.tick) return false;
+  if (t.every && bump(unit, 'tally', key) % t.every) return false;
+  if (t.perTurn) {
+    if ((unit.turn?.[key] ?? 0) >= t.perTurn) return false;
+    bump(unit, 'turn', key);
+  }
+  if (t.cooldown) unit.cooldowns[key] = battle.tick + 1 + t.cooldown;
+  return true;
+}
+
+/** Fires the unit's triggers for `on`. */
+export function fire(battle: Battle, unit: Unit, on: Trigger['on'], at: Occasion, out: TickEvent[]): void {
+  for (const [i, t] of unit.triggers.entries()) {
+    if (unit.hp <= 0 || t.on !== on || (t.skills && !t.skills.includes(at.skill ?? '')) || !ready(battle, unit, t, `trigger ${i}`, at)) continue;
     for (const e of t.do) {
       if (e.type === 'blast') blast(battle, unit, 'blast', at.pos, e.powerPercent, e.radius, out);
       else if (e.type === 'strikeBack') {
@@ -124,6 +170,16 @@ export function fire(battle: Battle, unit: Unit, on: Trigger['on'], at: { skill?
         let rage = unit.statuses.find((s) => s.id === 'rage');
         if (!rage) unit.statuses.push((rage = { id: 'rage', ticks: 999, potency: 0, appliedTick: battle.tick }));
         rage.potency = Math.min(e.max, rage.potency + e.percent);
+      } else if (e.type === 'status') {
+        if (at.other && at.other.hp > 0) afflict(battle, at.other, [e.status]);
+      } else if (e.type === 'shield') unit.shield = Math.max(unit.shield ?? 0, e.amount);
+      else if (e.type === 'drain') {
+        const damage = Math.min(Math.floor((unit.hp * e.percent) / 100), unit.hp - 1);
+        if (damage <= 0 || !battle.units.some((u) => u.team !== unit.team)) continue;
+        unit.hp -= damage;
+        out.push({ type: 'strike', unitId: unit.id, kind: 'drain', tiles: [], hits: [{ unitId: unit.id, pos: { ...unit.pos }, damage, killed: false }] });
+      } else if (e.type === 'counter') {
+        if (at.other && at.other.hp > 0) counter(battle, unit, at.other, e.powerPercent, out);
       } else if (e.type === 'progress') (battle.progress ??= {})[e.node] = (battle.progress[e.node] ?? 0) + 1;
       else if (e.type === 'block') gainBlock(unit, e.amount, out);
       else if (e.type === 'mana') unit.mana = Math.min(unit.stats.maxMana, unit.mana + e.amount);

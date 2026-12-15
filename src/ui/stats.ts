@@ -13,7 +13,7 @@ export interface StatSource {
 }
 
 /** Short names, to fit the panel; the card uses the full ones. */
-const SHORT: Partial<Record<StatId, string>> = { cooldownReduction: 'Cooldown', healingBonus: 'Healing', critDamage: 'Crit Dmg' };
+const SHORT: Partial<Record<StatId, string>> = { cooldownReduction: 'Cooldown', healingBonus: 'Healing', critDamage: 'Crit Dmg', backAttack: 'Back', damageTaken: 'Taken' };
 
 /** What a stat's value means in play. */
 function meaning(id: StatId, v: number): string {
@@ -26,6 +26,8 @@ function meaning(id: StatId, v: number): string {
     case 'tenacity': return `Statuses on you wear off ${v}% sooner.`;
     case 'critDamage': return `A crit deals ${v}% of the hit. Crits come only from sure things (e.g. a Dazed target), never chance.`;
     case 'healingBonus': return `Healing you do is ${v}% stronger.`;
+    case 'backAttack': return `A hit from the three tiles behind an enemy deals ${v}% more.`;
+    case 'damageTaken': return v > 0 ? `You take ${v}% more damage.` : 'Nothing makes you take more damage.';
     case 'maxMana': return v > 0 ? 'Mana you can hold: every fight starts full, refills 1 a turn.' : 'No Mana: a tree node gives it.';
   }
 }

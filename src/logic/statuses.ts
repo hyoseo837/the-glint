@@ -1,7 +1,7 @@
 // Status effects: lasting conditions on a unit. See docs/design/keywords.md.
 // To add one: add its id to StatusId and a rule to STATUS_RULES. Hits apply them as data.
 
-export type StatusId = 'rooted' | 'dazed' | 'marked' | 'rage' | 'vulnerable';
+export type StatusId = 'rooted' | 'dazed' | 'marked' | 'rage' | 'vulnerable' | 'brittle';
 
 /** A status on a unit. */
 export interface Status {
@@ -33,17 +33,20 @@ interface StatusRule {
   preventsActions?: boolean;
   /** Can't step (forced movement like knockback still works). */
   preventsMoving?: boolean;
+  /** Block it gains is halved. */
+  halvesBlock?: boolean;
 }
 
 export const STATUS_RULES: Record<StatusId, StatusRule> = {
   rooted: { preventsMoving: true },
   dazed: { preventsActions: true, brings: 'vulnerable' },
   vulnerable: { critsAgainst: true },
+  brittle: { halvesBlock: true },
   marked: {}, // goes off when the unit is next hurt (triggers.ts)
   rage: { dealtPct: (s) => 100 + s.potency }, // grows every turn (the Glutton, D-119); potency = % added
 };
 
-export function hasRule(statuses: readonly Status[], flag: 'preventsActions' | 'preventsMoving' | 'critsAgainst'): boolean {
+export function hasRule(statuses: readonly Status[], flag: 'preventsActions' | 'preventsMoving' | 'critsAgainst' | 'halvesBlock'): boolean {
   return statuses.some((s) => STATUS_RULES[s.id][flag]);
 }
 

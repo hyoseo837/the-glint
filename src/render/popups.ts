@@ -38,9 +38,10 @@ const STATUS_TEXT: Record<StatusId, string> = {
   marked: 'marked',
   rage: 'grows',
   vulnerable: 'vulnerable!',
+  brittle: 'brittle!',
 };
 
-const STRIKE_TEXT: Record<StrikeKind, string> = { blast: '-# boom', mark: '-# BOOM', strikeBack: '-# thorns', slam: '-# slam!', turncoat: '-# oops!' };
+const STRIKE_TEXT: Record<StrikeKind, string> = { blast: '-# boom', mark: '-# BOOM', strikeBack: '-# thorns', slam: '-# slam!', turncoat: '-# oops!', drain: '-# blood', burst: '-# burst!' };
 
 /** The popups one event produces: text, where, and how it looks. */
 function popupsFor(event: TickEvent, actorPos: Hex | undefined): Popup[] {

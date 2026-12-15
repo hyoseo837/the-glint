@@ -12,7 +12,7 @@ import {
   dealtPercent,
   hasRule,
 } from './statuses.ts';
-import { type StrikeKind, type Struck, type Trigger, explodeAt, fire, setOffMarks, strike, takeMark } from './triggers.ts';
+import { MAX_MOMENTUM, type StrikeKind, type Struck, type Trigger, explodeAt, fire, setOffMarks, strike, takeMark } from './triggers.ts';
 
 export type Team = 'player' | 'enemy';
 export type Phase = 'windup' | 'active' | 'recovery';
@@ -21,7 +21,17 @@ export type Phase = 'windup' | 'active' | 'recovery';
 export type Effect =
   | { type: 'move' } // step one tile in the action's direction
   /** Moves 2 to `range` tiles in a straight line, hitting every enemy passed (nobody at 0 damage). Rocks stop it, units don't. */
-  | { type: 'dash'; range: number; powerPercent: number }
+  | {
+      type: 'dash';
+      range: number;
+      powerPercent: number;
+      /** Stopping behind a passed enemy makes it Vulnerable. */
+      behind?: boolean;
+      /** A crit or kill on the way gives back the Momentum and a PP, once per enemy per turn (Endless Shadow). */
+      refund?: boolean;
+      /** Lowers each passed enemy's Defense by this, for the fight. */
+      shred?: number;
+    }
   /** Hits the first foe in a straight line. How its modifiers combine: see `lineAttack` below. */
   | {
       type: 'line';
@@ -33,6 +43,14 @@ export type Effect =
       anywhere?: boolean;
       /** Goes straight to any foe within `range`: nothing on the way stops it (a spell, not a projectile). */
       seeks?: boolean;
+      /** Hits this many times (1 if missing). */
+      hits?: number;
+      /** After the last hit, which keeps Vulnerable: one more hit at this % for every hit landed this turn (Blood Storm). */
+      storm?: number;
+      /** Those extra hits are Internal. */
+      stormInternal?: boolean;
+      /** From behind or on a Vulnerable enemy: spends no PP (once per enemy per turn) and bounces (Shadow Needle). */
+      needle?: boolean;
       /** Each foe hit bursts: this % of Power to every other foe next to it. */
       burstPercent?: number;
       /** Statuses on each foe hit directly. They go on after the bursts. */
@@ -65,10 +83,25 @@ export type Effect =
       turncoat?: boolean;
       /** Spreads out from the attacker, so back attacks go by where each victim stands. */
       radial?: boolean;
+      // The rest is set by the engine, for attacks made of several hits or made outside the attacker's own action.
+      /** The first and the last hit of its attack on a target (both, if missing). */
+      first?: boolean;
+      last?: boolean;
+      /** How many hits its attack has (1 if missing; 0: not a skill, so no single-hit penalty). */
+      of?: number;
+      /** Doesn't use Vulnerable up. */
+      keepsVulnerable?: boolean;
+      /** Instead of the current action's nature and tags. */
+      nature?: Nature;
+      tags?: AttackTag[];
     };
 
 /** What a hit is made of (D-159). Every attack has one. It does nothing by itself; nodes and enemies react to it. */
 export type Nature = 'sharp' | 'blunt' | 'internal';
+const isNature = (t: AttackTag): t is Nature => t === 'sharp' || t === 'blunt' || t === 'internal';
+/** Rules of the hero's that change how hits are worked out, by amount. Builds add them up. */
+export type PerkId = 'sawFlat' | 'sawCrit' | 'vitalPoint' | 'pressurePoint' | 'burstEvery' | 'burstPenalty' | 'singleHitPenalty' | 'noDefense';
+export type Perks = Partial<Record<PerkId, number>>;
 /** An action: timing in ticks, effect, keywords. Content data. */
 export type AttackTag = 'melee' | 'projectile' | 'spell' | 'swift' | Nature;
 
@@ -138,6 +171,12 @@ export interface Unit {
   block?: number;
   /** The combo step it's on (0 = the first). A push sends it back to 0 (D-119). */
   combo?: number;
+  perks?: Perks;
+  /** Counts that last the turn (hits, refunds, extra PP) and the fight (Internal hits taken). See `bump`. */
+  turn?: Record<string, number>;
+  tally?: Record<string, number>;
+  /** A boss: some rules hit it less. */
+  boss?: boolean;
   /** A sentry (D-120): while ready, it hits whatever comes next to it, any side, then rests. */
   guards?: boolean;
   /** Who called it into the fight (D-121). */
@@ -174,6 +213,8 @@ export interface UnitSpec {
   /** Starts with this much Block. */
   block?: number;
   guards?: boolean;
+  perks?: Perks;
+  boss?: boolean;
 }
 
 /** Terrain on a tile. What it blocks is data, so new kinds need no code. */
@@ -253,6 +294,8 @@ function makeUnit(u: UnitSpec): Unit {
       ...(u.shield ? { shield: u.shield } : {}),
       ...(u.block ? { block: u.block } : {}),
       ...(u.guards ? { guards: true } : {}),
+      ...(u.perks ? { perks: { ...u.perks } } : {}),
+      ...(u.boss ? { boss: true } : {}),
     };
 }
 
@@ -382,7 +425,13 @@ export const isSwift = (action: ActionDef) => !!action.tags?.includes('swift');
 /** PP left this turn, and off cooldown: one that starts this turn doesn't stop the uses left in it. */
 export function isReady(battle: Battle, unit: Unit, action: ActionDef): boolean {
   const used = unit.used?.[action.id] ?? 0;
-  return used < (action.pp ?? 1) && (used > 0 || cooldownLeft(battle, unit, action) === 0);
+  return used < (action.pp ?? 1) + (unit.turn?.[`pp:${action.id}`] ?? 0) && (used > 0 || cooldownLeft(battle, unit, action) === 0);
+}
+
+/** Adds one to a unit's count for this turn or this fight; returns the new count. */
+export function bump(unit: Unit, bag: 'turn' | 'tally', key: string): number {
+  const counts = (unit[bag] ??= {});
+  return (counts[key] = (counts[key] ?? 0) + 1);
 }
 
 /** True if a step from the unit's tile in `dir` is allowed right now. */
@@ -469,8 +518,7 @@ function isBackAttack(victim: Unit, dir: Direction): boolean {
   return d === 0 || d === 1 || d === 5;
 }
 
-/** A back attack's damage, as a % of normal. */
-const BACK_ATTACK_PERCENT = 150;
+const VULNERABLE: StatusApplication = { id: 'vulnerable', ticks: 999 }; // no timer
 
 /** The next hit on this unit crits. Crits come only from this, never chance. */
 export const isVulnerable = (victim: Unit) => hasRule(victim.statuses, 'critsAgainst');
@@ -482,7 +530,7 @@ function cancelAction(unit: Unit): void {
 }
 
 /** Puts statuses on a unit. */
-function afflict(battle: Battle, victim: Unit, apps: StatusApplication[]): StatusId[] {
+export function afflict(battle: Battle, victim: Unit, apps: StatusApplication[]): StatusId[] {
   for (const app of apps) {
     // ponytail: every status today is a debuff, so Tenacity shortens all of them; mark debuffs once buffs exist.
     applyStatus(victim.statuses, { ...app, ticks: reduceByPercent(app.ticks, victim.stats.tenacity) }, battle.tick);
@@ -497,12 +545,35 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
   const from = effect.radial ? hexToward(attacker.pos, victim.pos) : dir;
   // A wide hit (D-164) judges "from behind" by where each victim stands; a single-tile one goes by its direction.
   const back = attacker.team === 'player' && isBackAttack(victim, effect.radial || effect.pattern.length > 1 ? hexToward(attacker.pos, victim.pos) : dir);
-  const damageOf = (crit: boolean) => hitDamage(effect.powerPercent, attacker.stats, victim.stats, crit, (dealtPercent(attacker.statuses) * (back ? BACK_ATTACK_PERCENT : 100)) / 100);
+  const tags = effect.tags ?? attacker.current?.action.tags ?? [];
+  const perk = (id: PerkId) => attacker.perks?.[id] ?? 0;
+  let nature = effect.nature ?? tags.find(isNature);
+  let pct = (dealtPercent(attacker.statuses) * (back ? 100 + attacker.stats.backAttack : 100)) / 100;
+  // Vital Point: the last hit of a melee attack goes past Defense and Block.
+  const pierce = !!perk('vitalPoint') && (effect.last ?? true) && tags.includes('melee');
+  if (pierce) {
+    nature = 'internal';
+    pct = (pct * (100 + perk('vitalPoint'))) / 100;
+  }
+  // Pressure Point: badly hurt, the first hit is Internal too.
+  if (perk('pressurePoint') && (effect.first ?? true) && attacker.hp * 2 <= attacker.stats.maxHp) nature = 'internal';
+  if (nature === 'sharp' || nature === 'blunt') pct = (pct * (100 - perk('burstPenalty'))) / 100;
+  if ((effect.of ?? 1) === 1) pct = (pct * (100 - perk('singleHitPenalty'))) / 100;
+  // Saw Blade: each hit already landed on it this turn makes the next one bigger.
+  const sawn = attacker.turn?.[`hit:${victim.id}`] ?? 0;
+  const by = sawn && perk('sawCrit') ? { ...attacker.stats, critDamage: attacker.stats.critDamage + sawn * perk('sawCrit') } : attacker.stats;
+  const on = pierce ? { ...victim.stats, defense: 0 } : victim.stats;
+  const damageOf = (crit: boolean) => hitDamage(effect.powerPercent, by, on, crit, pct, sawn * perk('sawFlat'));
   // Only the hero crits. A crit that would be fully soaked isn't one, so Block can't be farmed for Momentum.
-  const crit = attacker.stats.critDamage > 100 && isVulnerable(victim) && !victim.shield && damageOf(true) > (victim.block ?? 0);
-  if (crit) victim.statuses = victim.statuses.filter((s) => !STATUS_RULES[s.id].critsAgainst); // used up
+  const crit = by.critDamage > 100 && isVulnerable(victim) && !victim.shield && damageOf(true) > (pierce ? 0 : (victim.block ?? 0));
+  if (crit && !effect.keepsVulnerable) victim.statuses = victim.statuses.filter((s) => !STATUS_RULES[s.id].critsAgainst); // used up
   const full = damageOf(crit);
-  const { damage, ...soaked } = absorb(victim, full);
+  const { damage, ...soaked } = absorb(victim, full, pierce);
+  const landed = !soaked.blocked;
+  if (landed && attacker.team === 'player') {
+    bump(attacker, 'turn', 'hits');
+    bump(attacker, 'turn', `hit:${victim.id}`);
+  }
   const result: HitResult = {
     unitId: victim.id,
     pos: { ...victim.pos },
@@ -526,6 +597,9 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
   const wasActing = !!victim.current;
   result.statuses.push(...afflict(battle, victim, effect.statuses ?? []));
   result.interrupted ||= wasActing && !victim.current;
+  const internal = landed && nature === 'internal';
+  if (internal && perk('pressurePoint')) result.statuses.push(...afflict(battle, victim, [{ id: 'brittle', ticks: 2 }]));
+  const bursts = internal && !!perk('burstEvery') && bump(victim, 'tally', 'internal') % perk('burstEvery') === 0;
   if (effect.knockback && victim.combo) victim.combo = 0; // pushed: its combo starts over (D-119)
   let pushed = 0;
   while (pushed < (effect.knockback ?? 0)) {
@@ -558,7 +632,40 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
     if (victim.current) victim.current.tiles = hitTiles(battle, victim.pos, victim.current.action, victim.current.dir);
     guardReact(battle, victim, result.pos, out);
   }
+  // Last, so a unit that dies of it has already been pushed.
+  if (bursts && victim.hp > 0) burst(battle, attacker, victim, out);
   return result;
+}
+
+/** Burst Vein: a share of its Max HP past Defense, then Dazed; half of it comes back as Block. */
+function burst(battle: Battle, by: Unit, victim: Unit, out: TickEvent[]): void {
+  const amount = Math.round((victim.stats.maxHp * (victim.boss ? 8 : 16)) / 100);
+  const at = out.length;
+  strike(battle, by, 'burst', [victim], () => amount, [], out);
+  const event = out[at];
+  if (victim.hp > 0 && event?.type === 'strike') event.statuses = afflict(battle, victim, [{ id: 'dazed', ticks: 1 }]);
+  gainBlock(by, Math.floor(amount / 2), out);
+  fire(battle, by, 'burst', { pos: victim.pos }, out);
+}
+
+/**
+ * Phantom Counter: the unit appears behind `foe` (straight behind, then the other two back tiles clockwise; none free:
+ * nothing), which makes it Vulnerable, and hits it. It happens in the enemy's turn.
+ */
+export function counter(battle: Battle, unit: Unit, foe: Unit, powerPercent: number, out: TickEvent[]): void {
+  const to = [3, 2, 4].map((k) => hexAdd(foe.pos, HEX_DIRECTIONS[(foe.facing + k) % 6]!)).find((h) => hexEquals(h, unit.pos) || isFree(battle, h));
+  if (!to) return;
+  const from = { ...unit.pos };
+  if (!hexEquals(from, to)) {
+    unit.pos = to;
+    out.push({ type: 'move', unitId: unit.id, actionId: 'phantom counter', from, to, moved: true });
+    guardReact(battle, unit, from, out);
+    if (unit.hp <= 0) return;
+  }
+  const dir = hexToward(unit.pos, foe.pos);
+  unit.facing = dir;
+  afflict(battle, foe, [VULNERABLE]);
+  out.push(...resolveHit(battle, unit, { type: 'hit', powerPercent, pattern: [], of: 0, nature: 'sharp', tags: ['sharp'] }, [foe.pos], dir, 'phantom counter'));
 }
 
 /** A sentry is ready: idle and able to act. */
@@ -596,7 +703,17 @@ function lineAttack(battle: Battle, unit: Unit, effect: Extract<Effect, { type: 
   const struck = targets.map((t) => unitAt(battle, t)).filter((u) => u !== undefined) as Unit[];
   const spots = struck.map((u) => ({ ...u.pos }));
   const out: TickEvent[] = [];
-  out.push(...resolveHit(battle, unit, { type: 'hit', powerPercent: effect.powerPercent, pattern: [] }, targets));
+  const hits = effect.hits ?? 1;
+  const alive = () => struck.some((u) => u.hp > 0);
+  const exposed = !!struck[0] && isVulnerable(struck[0]);
+  const swing = (more: Partial<HitEffect>) => out.push(...resolveHit(battle, unit, { type: 'hit', powerPercent: effect.powerPercent, pattern: [], of: hits, ...more }, targets));
+  for (let i = 0; i < hits && (i === 0 || alive()); i++) swing({ first: i === 0, last: i === hits - 1, keepsVulnerable: !!effect.storm && i === hits - 1 });
+  if (effect.storm) {
+    // Counted before the extra hits, which don't count themselves.
+    const landed = unit.turn?.hits ?? 0;
+    for (let i = 0; i < landed && alive(); i++) swing({ powerPercent: effect.storm, first: false, last: false, ...(effect.stormInternal && { nature: 'internal' }) });
+  }
+  if (effect.needle && struck[0]) needle(battle, unit, effect, struck[0], spots[0]!, exposed, out);
   for (const t of targets) explodeAt(battle, unit, t, out);
   if (effect.burstPercent) {
     for (const spot of spots) {
@@ -611,6 +728,26 @@ function lineAttack(battle: Battle, unit: Unit, effect: Extract<Effect, { type: 
     for (const e of out) if (e.type === 'hit') e.hits.find((h) => h.unitId === u.id)?.statuses.push(...put);
   }
   return out;
+}
+
+/**
+ * Shadow Needle: a knife from behind, or on a Vulnerable enemy, spends no PP (once per enemy per turn) and bounces to
+ * the first enemy next to it, clockwise from its front, which it leaves Vulnerable.
+ */
+function needle(battle: Battle, unit: Unit, effect: Extract<Effect, { type: 'line' }>, target: Unit, spot: Hex, exposed: boolean, out: TickEvent[]): void {
+  const first = out[0];
+  if (first?.type !== 'hit' || !(exposed || first.hits[0]?.back)) return;
+  if (!unit.turn?.[`needle:${target.id}`]) {
+    bump(unit, 'turn', `needle:${target.id}`);
+    bump(unit, 'turn', `pp:${unit.current!.action.id}`);
+  }
+  const next = [0, 1, 2, 3, 4, 5]
+    .map((k) => unitAt(battle, hexAdd(spot, HEX_DIRECTIONS[(target.facing - k + 6) % 6]!)))
+    .find((u) => u && u !== target && u.team !== unit.team);
+  if (!next) return;
+  const events = resolveHit(battle, unit, { type: 'hit', powerPercent: effect.powerPercent, pattern: [] }, [next.pos], hexToward(spot, next.pos));
+  if (next.hp > 0 && events[0]?.type === 'hit') events[0].hits[0]?.statuses.push(...afflict(battle, next, [VULNERABLE]));
+  out.push(...events);
 }
 
 /** A keg on this tile: something that explodes and blocks the way. */
@@ -662,9 +799,9 @@ export function breakShield(unit: Unit): boolean {
  * What `full` damage does to a unit (D-157), the one rule for every way of being hurt: a shield pip stops the whole thing
  * (Block untouched), else Block soaks first and the rest comes off HP. Spends them and takes the HP; `damage` is HP only.
  */
-export function absorb(unit: Unit, full: number): { damage: number; blocked?: true; absorbed?: number } {
+export function absorb(unit: Unit, full: number, pastBlock = false): { damage: number; blocked?: true; absorbed?: number } {
   if (breakShield(unit)) return { damage: 0, blocked: true };
-  const absorbed = Math.min(unit.block ?? 0, full);
+  const absorbed = pastBlock ? 0 : Math.min(unit.block ?? 0, full);
   if (absorbed) unit.block! -= absorbed;
   const damage = Math.min(unit.hp, full - absorbed);
   unit.hp -= damage;
@@ -672,7 +809,8 @@ export function absorb(unit: Unit, full: number): { damage: number; blocked?: tr
 }
 
 /** Gives `unit` Block, with the event for the view. */
-export function gainBlock(unit: Unit, amount: number, out: TickEvent[]): void {
+export function gainBlock(unit: Unit, gain: number, out: TickEvent[]): void {
+  const amount = hasRule(unit.statuses, 'halvesBlock') ? Math.floor(gain / 2) : gain;
   unit.block = (unit.block ?? 0) + amount;
   out.push({ type: 'block', unitId: unit.id, pos: { ...unit.pos }, amount });
 }
@@ -693,33 +831,37 @@ function moveTo(battle: Battle, unit: Unit, to: Hex): TickEvent {
 }
 
 /** Hits every foe on `tiles`, then fires what that triggers on both sides. */
-function resolveHit(battle: Battle, unit: Unit, effect: HitEffect, tiles: Hex[]): TickEvent[] {
-  const run = unit.current!;
+function resolveHit(battle: Battle, unit: Unit, effect: HitEffect, tiles: Hex[], dir = unit.current!.dir, skill = unit.current!.action.id): TickEvent[] {
+  const melee = !!(effect.tags ?? unit.current?.action.tags)?.includes('melee');
   const hits: HitResult[] = [];
   const lit: Hex[] = [];
   const after: TickEvent[] = [];
+  const victims: Unit[] = [];
   for (const tile of tiles) {
     const victim = unitAt(battle, tile);
     // ponytail: hits only the opposing team; friendly fire is a later keyword if wanted.
     // Once each: a unit pushed onto another of the hit's tiles isn't hit again.
     if (victim && victim.team !== unit.team && !hits.some((h) => h.unitId === victim.id)) {
       if (takeMark(victim)) lit.push({ ...victim.pos });
-      hits.push(hit(battle, unit, victim, effect, run.dir, after));
+      victims.push(victim);
+      hits.push(hit(battle, unit, victim, effect, dir, after));
     }
   }
   const dealt = hits.reduce((sum, h) => sum + h.damage, 0);
   // Not if the attacker went down in its own hit (pushed someone into a keg next to it).
   const healed = battle.units.includes(unit) ? Math.min(unit.stats.maxHp - unit.hp, healing((dealt * unit.stats.lifesteal) / 100, unit.stats)) : 0;
   unit.hp += healed;
-  for (const h of hits) {
-    fire(battle, unit, 'hit', { skill: run.action.id, pos: h.pos }, after);
-    if (h.crit) fire(battle, unit, 'crit', { skill: run.action.id, pos: h.pos }, after);
-    if (h.killed) fire(battle, unit, 'kill', { skill: run.action.id, pos: h.pos }, after);
+  for (const [i, h] of hits.entries()) {
+    const at = { skill, pos: h.pos, other: victims[i], hit: { back: h.back, melee, first: effect.first ?? true } };
+    fire(battle, unit, 'hit', at, after);
+    if (h.crit) fire(battle, unit, 'crit', at, after);
+    if (h.killed) fire(battle, unit, 'kill', at, after);
     const victim = battle.units.find((u) => u.id === h.unitId);
+    if (victim && h.blocked) fire(battle, victim, 'shielded', { pos: h.pos, other: unit, hit: { melee } }, after);
     if (victim) fire(battle, victim, 'hurt', { pos: h.pos, other: unit }, after);
   }
   setOffMarks(battle, unit, lit, after);
-  return [{ type: 'hit', unitId: unit.id, actionId: run.action.id, tiles: tiles.map((t) => ({ ...t })), hits, healed }, ...after];
+  return [{ type: 'hit', unitId: unit.id, actionId: skill, tiles: tiles.map((t) => ({ ...t })), hits, healed }, ...after];
 }
 
 function resolveEffect(battle: Battle, unit: Unit): TickEvent[] {
@@ -732,6 +874,7 @@ function resolveEffect(battle: Battle, unit: Unit): TickEvent[] {
   if (run.action.combo) unit.combo = (run.action.combo[0] + 1) % run.action.combo[1];
   const ahead = (n: number) => ({ q: unit.pos.q + HEX_DIRECTIONS[run.dir]!.q * n, r: unit.pos.r + HEX_DIRECTIONS[run.dir]!.r * n });
   const out: TickEvent[] = [];
+  fire(battle, unit, 'use', { skill: run.action.id, pos: unit.pos }, out);
   // Ending the turn having done nothing: Swift uses this turn are doing something.
   if (!effect && Object.keys(unit.used).length === 1) fire(battle, unit, 'pass', { pos: unit.pos }, out);
   const go = (to: Hex) => {
@@ -766,7 +909,25 @@ function resolveEffect(battle: Battle, unit: Unit): TickEvent[] {
     const line = Array.from({ length: run.distance ?? effect.range }, (_, i) => ahead(i + 1));
     go(line.pop()!);
     const passed = line.filter((h) => unitAt(battle, h));
-    if (passed.length && effect.powerPercent > 0) out.push(...resolveHit(battle, unit, { type: 'hit', powerPercent: effect.powerPercent, pattern: [] }, passed));
+    if (passed.length && effect.powerPercent > 0) {
+      const events = resolveHit(battle, unit, { type: 'hit', powerPercent: effect.powerPercent, pattern: [] }, passed);
+      out.push(...events);
+      const first = events[0];
+      if (effect.refund && first?.type === 'hit') {
+        const paid = first.hits.find((h) => (h.crit || h.killed) && !unit.turn?.[`refund:${h.unitId}`]);
+        if (paid) {
+          bump(unit, 'turn', `refund:${paid.unitId}`);
+          bump(unit, 'turn', `pp:${run.action.id}`);
+          unit.momentum = Math.min(MAX_MOMENTUM, unit.momentum + (run.action.cost ?? 0));
+        }
+      }
+    }
+    for (const h of passed) {
+      const foe = unitAt(battle, h);
+      if (!foe || foe.team === unit.team) continue;
+      if (effect.shred) foe.stats.defense = Math.max(0, foe.stats.defense - effect.shred);
+      if (effect.behind && hexDistance(foe.pos, unit.pos) === 1 && isBackAttack(foe, hexToward(unit.pos, foe.pos))) afflict(battle, foe, [VULNERABLE]);
+    }
   }
   if (effect?.type === 'hit') {
     out.push(...resolveHit(battle, unit, effect, run.tiles));
@@ -840,6 +1001,7 @@ export function* endTick(battle: Battle): Generator<TickEvent, void, void> {
   }
   for (const unit of battle.units) {
     delete unit.used; // PP refills
+    delete unit.turn;
     if (!unit.current) continue;
     unit.current.elapsed++;
     if (unit.current.elapsed >= totalTicks(unit.current.action)) unit.current = null;

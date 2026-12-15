@@ -33,7 +33,7 @@ export const GROWTH: GrowthConfig = {
     { id: 'haggler', name: 'Haggler', text: 'Everything in shops costs a third less.', discount: 33 },
     { id: 'quick-study', name: 'Quick Study', text: 'Fights give 50% more XP: augments come sooner.', xpPercent: 50 },
     { id: 'battle-scars', name: 'Battle Scars', direction: 'Warrior', text: 'Heal 35 HP after every elite you beat.', heal: { amount: 35, after: 'elite' } },
-    { id: 'head-start', name: 'Head Start', direction: 'Rogue', text: 'Start every fight with full Momentum (6, not 4).', startMomentum: 6, needs: ['dash', 'unleash'] },
+    { id: 'head-start', name: 'Head Start', direction: 'Rogue', text: 'Start every fight with full Momentum (6, not 4).', startMomentum: 6, needs: ['r-dash'] },
     { id: 'trophy-hunter', name: 'Trophy Hunter', direction: 'Archer', text: 'Elites pay twice the gold and XP.', elitePercent: 100 },
     { id: 'mana-spring', name: 'Mana Spring', direction: 'Mage', text: 'Mana refills 2 a turn, not 1.', build: 'aug-spring', needs: ['arcane'] },
   ],

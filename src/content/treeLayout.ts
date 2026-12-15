@@ -14,8 +14,8 @@ export const ANGLE = { Warrior: 330, Rogue: 30, Archer: 90, Mage: 150, Cleric: 2
 export const RING = { first: 130, step: 60 };
 /** The step between trunk nodes, up the line from the root to the centre. */
 const TRUNK_STEP = 45;
-/** How far out a direction's name sits. */
-const TITLE_OUT = 85;
+/** How far out an empty direction's name sits, clear of the trunk. */
+const TITLE_OUT = 145;
 
 /** `out` from the middle at an angle, and `side` across it (clockwise is +). */
 export function polar(deg: number, out: number, side = 0): Spot {
@@ -31,10 +31,34 @@ export const LAYOUT = new Map<string, Spot>([
   // Kick and Catch Your Breath branch off its side.
   ['t-kick', { x: -60, y: TRUNK_STEP + 10 }],
   ['t-3', { x: -115, y: TRUNK_STEP + 25 }],
+  // Rogue, by angle and distance from the middle: Shadow Leap on the Warrior side, Flurry and Blood on the Archer side,
+  // room between them for the Smoke axis.
+  ...(
+    [
+      ['r-1', 30, 130],
+      ['r-2', 33, 175],
+      ['r-dash', 15, 200],
+      ['r-swift-step', 8, 260],
+      ['r-backstab-flow', 7, 322],
+      ['r-endless-shadow', 6, 390],
+      ['r-afterimage', 20, 265],
+      ['r-phantom-counter', 21, 332],
+      ['r-flurry', 45, 200],
+      ['r-bleed-edge', 40, 262],
+      ['r-crit-momentum', 39, 324],
+      ['r-blood-storm', 38, 390],
+      ['r-chi-strike', 53, 262],
+      ['r-rupture', 50, 326],
+      ['r-heart-piercer', 49, 394],
+      ['r-dart', 60, 312],
+      ['r-shadow-needle', 61, 378],
+    ] as const
+  ).map(([id, deg, out]): [string, Spot] => [id, polar(deg, out)]),
 ]);
 
 /** Each direction's name, just out from the middle, so the empty ones still read as slices. */
-export const TITLES = (Object.keys(ANGLE) as (keyof typeof ANGLE)[]).map((text) => ({ text, ...polar(ANGLE[text], TITLE_OUT) }));
+// Rogue has nodes there, so its name sits closer in, beside the link.
+export const TITLES = (Object.keys(ANGLE) as (keyof typeof ANGLE)[]).map((text) => ({ text, ...(text === 'Rogue' ? polar(ANGLE[text], 90, -40) : polar(ANGLE[text], TITLE_OUT)) }));
 
-/** Where the tree screen opens and the Center button goes: the middle. */
-export const HOME: Spot = { x: 0, y: 0 };
+/** Where the tree screen opens and the Center button goes: between the trunk and the Rogue capstones. */
+export const HOME: Spot = { x: 0, y: -140 };
