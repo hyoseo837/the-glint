@@ -5,6 +5,7 @@ When one is answered, update the relevant design doc, record it in the decision 
 ## Next topics
 
 **Where things stand (2026-12-14):**
+- **Rogue rework A built** on `feature/rogue-rework-a` (from `feature/warrior`, D-203–D-205): the Shadow Leap and Flurry axes as designed, replacing the built Rogue. Awaiting playtest.
 - **Warrior built** on `feature/warrior` (from `feature/tree-rebuild`, D-188–D-195): all three axes (the third is melee: Shoulder Ram), Charges, and the no-chaining Daze. Awaiting playtest.
 - **Tree rebuild built** on `feature/tree-rebuild` (from `feature/combat-core`, D-180–D-184): new trunk and Rogue's Shadow Leap and Flurry/Blood axes. Awaiting playtest.
 - **Released:** v0.3.0 on https://glint.hyoseo.dev (`stable` = `main` = tag `v0.3.0`, D-139). **On `feature/acts`** (branched from `feature/depths`): all ten depths (D-144, D-154, D-160), End Turn (D-158), attack natures (D-159), Block (D-163, D-166) and three acts (D-170) built and pushed. **On `feature/combat-core`** (branched from `feature/acts`): Combat core (Swift, PP, crits only from Vulnerable, D-172–D-177) built and pushed, awaiting playtest. Depths and acts are released together as v0.4.0 (D-153).
@@ -13,9 +14,9 @@ When one is answered, update the relevant design doc, record it in the decision 
 - **How we work:** one spec at a time, one session, prove and build milestones ordered by risk (`process.md`, `workflow.md`, D-171).
 - **Direction:** the pillars in `design/overview.md`; references Hades, Slay the Spire, Path of Exile (D-095); desktop browser with a mouse, touch kept working (D-094); folklore bosses (D-065); art postponed (D-066).
 
-**Next:** the user playtests `feature/warrior` (it includes `feature/tree-rebuild`, `feature/combat-core` and `feature/acts`); depths and acts are still to be released together as v0.4.0.
+**Next:** the user playtests `feature/rogue-rework-a` (it includes all the branches below).
 
-**Next milestone:** to be specced in the design chat (the Rogue Smoke axis or another direction).
+**Next milestone:** the Warrior rework (`process.md` → build order), to be specced in the design chat.
 
 ## Later
 
@@ -25,16 +26,19 @@ The parking lot (`process.md`): one line each.
 - Character slots.
 - More sources of Vulnerable (with the directions).
 - Statuses or obstacles a direction needs; friendly fire for Engineer. (Created obstacles are designed: Engineer's axis 3, `design/tree.md`, D-202.)
-- Natures (D-159): should a reapplied status add up instead of refreshing, e.g. Bleed from Sharp?
+- Chilled as "moves only every other turn" (with Mage); today it's one turn.
+- Poisoned Edge against Burn (with Mage).
+- Meridian Block on timed shields and buffs, once enemies have them.
+- Pickpocket against real bosses.
 - Enemy resistances (`design/stats.md`).
 - Event rooms, or the user drops them.
 
 ### Content
 - Punch switching to Sharp (Sturdy Legs); Shrapnel breaking on a wall with no enemy.
 - Enemies with Defense (with the enemy redesign): until then, lowering or ignoring it does nothing.
-- Rogue's Smoke axis (smoke tiles, turncoat, line of sight) and the Cross-Hooks `r-cross-1`, `r-cross-2`.
+- Rogue rework B: the Smoke axis (smoke tiles, turncoat, line of sight, Loaded Coin). The six Rogue Cross-Hooks, as side branches.
+- Throw Loot choosing which Loot (today the oldest goes first).
 - Real content per direction, built from small nodes; direction names *(idea: folklore, D-103)*; Engineer and Summoner as one direction or two.
-- Momentum has a single spender, Shadow Leap (balance or the next direction).
 - Augments revisited per direction (D-138); once-per-run saves *(idea)*.
 - Real items (D-128, D-130); loadout slots from nodes *(idea)*.
 - More enemy kinds (`add-content` skill); a bomber that explodes on death *(idea)*; real bosses.
@@ -42,7 +46,9 @@ The parking lot (`process.md`): one line each.
 
 ### Balance
 - Warrior's Lift and Slam tree alone did much worse for careless bots than the other two axes (rough, small runs).
-- Endless Shadow's mastery does nothing until enemies have Defense.
+- Endless Shadow's and Serrated Edge's Defense effects do nothing until enemies have Defense.
+- The Rogue's numbers, all stand-ins: oaths cost 0, Evasion's threshold, Loot and Decoy damage.
+- The sim bots don't use the Decoy's place or Loot well.
 - The sim bots overrate Swift skills: their look-ahead sees no enemy reply after one.
 - Re-price nodes for three-act runs (D-126); check about 2 augments per act (D-138); act 2-3 rewards and scaling.
 - Is HP the right pressure across three acts (rests heal 30%, a full heal between acts)?
@@ -56,7 +62,7 @@ The parking lot (`process.md`): one line each.
 ### Polish
 - A multi-hit's strikes play as one beat; play them one by one.
 - A pop-up when the hero gains a shield; a lunge for Phantom Counter's hit.
-- The stat panel shows gear Defense though Endless Shadow makes it 0 in fights.
+- Real looks for the Decoy, afterimage marks, Bleed, Loot and Evasion Charges.
 - A "vulnerable!" pop-up or its own badge instead of the gold ring.
 - Per-act board colour and map tint (D-153).
 - Does the Brute's "Block 20" badge read clearly?

@@ -11,7 +11,7 @@ The Momentum brawl (D-088): you against a crowd, one tap per action, and most ac
 - **Mana** (D-116, D-180): everyone has 3; every fight starts full, and it refills 1 at the end of every turn. Never earned by hits. No built skill spends it yet, so its bar stays hidden (Mage will).
 - **Momentum** (0-6, start at 4): +1 per enemy hit by an attack or Kick (once per attack, however many hits), +1 per hit taken, +1 per crit (D-177). Only shown once a brought skill spends it (Shadow Leap). Kills don't heal (D-181).
 - **Block** (D-157, D-163): like Slay the Spire's Block. A unit gains Block, which soaks that much damage after a shield and before HP: hits, collisions, blasts, marks and Sentry strikes. Interrupts, daze and Momentum still happen on a fully soaked hit; Lifesteal counts only HP lost. Enemy Block lasts through your next tap; yours ends with the turn. A silver plate with the count on the HP bar's left end (D-133); "+N Block" pops when gained, a silver "-N" when it soaks. Previews count it (the top bar adds "Block soaks N"). Shields favour many small hits; Block favours big single hits.
-  - **The hero's Block:** Catch Your Breath (End Turn without having acted; Swift skills count as acting) and Burst Vein. **Shields:** Mirage.
+  - **The hero's Block:** Catch Your Breath (End Turn without having acted; Swift skills count as acting) and Burst Vein. **Shields:** Double Image.
   - **Enemy patterns** (amounts are % of Power): the Brute hunkers every 4th turn with you within 3 tiles (Block 20); the Duelist's combo ends with a parry (Block 15) instead of a rest; the Shieldbearer covers each adjacent ally every 3rd turn if one is there (15 each); the Chief rallies every 4th turn (10 to itself and allies within 2). Badges read "Block N" or "+N"; hovering lights the tiles in silver.
 - **End Turn** (D-158): a button that ends the turn without acting, so you can always pass (e.g. netted with nothing in reach). Every other action that isn't Swift still ends the turn on its own, so ordinary play gets no extra click.
 - **The hero pushed into something** (a rock, a keg, the edge, a unit) takes the collision damage, 200% of the pusher's Power, but is never dazed (D-156). Each attack hits a unit at most once, even if a push moves it onto another of its tiles.
@@ -23,12 +23,15 @@ What the hero can do comes from the character's tree (`progression.md`). Passive
 
 - **Everyone:** **Step** (one tile) and **Punch**, the basic attack: 20 to an adjacent enemy. Weapon nodes replace Punch with their own attacks.
 - **Kick** (the trunk, D-104): pushes one adjacent enemy 2 tiles, for 10. If it hits something, 20 more: into a rock, a keg or the edge it's also Dazed (a keg explodes); into another enemy, that one takes 20 too. Ready every fourth turn. The damage is in where it lands: kicked into anything (30) and punched (20), an archer dies; a goblin kicked into a rock (30) is dazed, and the next Punch, a crit on a dazed enemy (30), kills it.
-- **Rogue** (`progression.md`; numbers at Power 10):
+- **Rogue** (`progression.md`; numbers at Power 10; every node's effect is on its card):
   - **Shadow Leap:** 1 Momentum, 2 PP, cooldown 2: dash 2-3 tiles in a line through enemies, 17 Sharp to each passed. Swift only with Instant Footwork.
   - **Flurry** (replaces Punch): 2 hits of 10, Sharp.
-  - **Throwing Knife:** Swift, 2 PP, 12 Internal to any enemy within 4.
-  - **Phantom Counter:** in the enemy turn, when a shield stops a melee hit, the hero moves to a free back tile of the attacker (straight behind first, then clockwise), makes it Vulnerable and hits for 30.
-  - **Vital Point** costs 6% of current HP at each turn start, past Block and shields, never the last point.
+  - **Throwing Knife:** Swift, 2 PP, 12 Internal to any enemy within 4; bounces to a neighbour if something stands right behind the target.
+  - **Phantom Decoy:** Swift, 1 Momentum, cooldown 3: a 1-HP double stays on your tile for 2 turns and you step 1 tile. It hits for 10 beside your melee attacks, and enemies aim at it like a second hero. **Shadow Swap** (an extra button, 1 Momentum) trades places with it.
+  - **Evasion Charges** (Mirage): kept across turns, 1 at the start of a fight, up to 2, one back every 3 turns. An enemy hit of 8 or more spends one and does nothing; you move behind the attacker.
+  - **Loot** (Pickpocket): passing an enemy with Shadow Leap or a back attack takes its weapon (up to 2) and cancels its shown attack. **Throw Loot** (an extra button): 24 to any enemy within 3, with the weapon's nature (Sharp: 1 Bleed; Blunt: Knockback 1; Internal: past Defense).
+  - **Phantom Counter:** in the enemy turn, when a shield or a Charge stops a hit, the hero appears behind the attacker with a decoy, makes it Vulnerable and both hit for 24.
+  - **Price of Self-Harm** costs 6% of current HP at each turn start, past Block and shields, never the last point.
 - **Warrior** (`progression.md`; numbers at Power 10):
   - **Grip Stance:** Swift, ready every third turn: until the turn ends, 20% less damage, 6 Block, no pushes.
   - **Lift Slam** (replaces Punch): 20 Blunt, Knockback 1; stopped by something, 10 more; into a rock, a Keg or the edge, Dazed.

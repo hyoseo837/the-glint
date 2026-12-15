@@ -25,7 +25,7 @@ Start with few stats; add a new one only when two or more sources need it. Speed
 | **Healing Bonus** | % added to healing done. No cap. |
 | **Max Mana** | Mana the unit can hold; 0 = no Mana. The hero has 3 (D-180). Every fight starts full; refills 1 a turn (D-116). |
 | **Back Attack** | How much more a back attack deals. Base 50%. |
-| **Damage Taken** | How much more damage the unit takes. Base 0% (Endless Shadow adds 20%). |
+| **Damage Taken** | How much more damage the unit takes. Base 0% (the Shadow Pact oath adds 20%). |
 
 - Everything except Max HP, Power and Defense is a percentage.
 - Reduction stats (Cooldown Reduction, Tenacity) cap at 100% and are deliberately hard to get, so in practice they stay well below the cap.
@@ -73,6 +73,6 @@ How anything changes stats. Three layers, shared by meta nodes, augments, equipm
 
 1. **Stats:** the list above, plus numeric effects reused by two or more sources.
 2. **Modifiers:** one shared way for any source to change stats. Built: `{ stat, add }`, summed onto the unit's stats, reduction stats capped at 100; used by augments, equipment and potions.
-3. **Triggered effects:** event → condition → effect (events today: hit, crit, kill, hurt, block, move, turn, slam, pass, shielded, use, burst; with limits such as every nth time, so many a turn, or a rest). They run the tree's big nodes, Momentum, Mana, the Glutton's rage and mastery progress (`src/logic/triggers.ts`); the status rule hooks (`keywords.md`, `src/logic/statuses.ts`) are an early form of it.
+3. **Triggered effects:** event → condition → effect (events today: hit, crit, kill, hurt, block, move, turn, slam, pass, shielded, use, burst, end of your action, a stopped hit, Bleed added, an attack's hits, a mark set off, Sprint, a bounce, a theft; with limits such as every nth time, so many a turn, or a rest). They run the tree's big nodes, Momentum, Mana, the Glutton's rage and mastery progress (`src/logic/triggers.ts`); the status rule hooks (`keywords.md`, `src/logic/statuses.ts`) are an early form of it.
 
 - Rule: a number used by two or more sources becomes a stat; anything one-off or conditional is a triggered effect.

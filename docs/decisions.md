@@ -219,3 +219,6 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 - D-141 · 2026-12-10 · Manager mode is on · Superseded by D-171
 - D-142 · 2026-12-10 · The `coder` subagent does all coding in manager mode · Superseded by D-171
 - D-190 · 2026-12-14 · Bull Charge stays in one turn · Superseded by D-195
+- D-203 · 2026-12-14 · Rogue rework A built · Active
+- D-204 · 2026-12-14 · Cross-Hooks are side branches · Active
+- D-205 · 2026-12-14 · Readings of Rogue rework A · Active

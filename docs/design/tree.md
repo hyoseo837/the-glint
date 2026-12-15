@@ -5,7 +5,7 @@ The six directions of the meta tree, adopted 2026-12-14 (source: the director's 
 ## Shared rules
 
 - **Three layers:** (1) the skeleton: each direction has 3 axes ending in 8 capstones ("conclusions"; Warrior, Archer, Mage and Cleric have 9, Rogue 10, Engineer 11). Paths only split, never merge, and every path ends in its own capstone (D-196); (2) the glue: Cross-Hook minors that reward a second direction, and 10 hidden nodes unlocked by owning two builds; (3) the flesh: clusters of minor nodes spread through the tree, added later (Layer 3, about 300-400 nodes in total).
-- **No forced splash:** no build needs a toll node from another direction; other directions are attractive alternatives.
+- **No forced splash:** no build needs a toll node from another direction; other directions are attractive alternatives. A Cross-Hook is a side branch off a path, never on it, so adding one later can't cut anyone off (D-204).
 - **Majors open, minors strengthen** (reaffirms D-097): a major adds a mechanic and starts roughly at par with the basic option it replaces (e.g. Flurry ≈ Punch); the minors around it make that mechanic strong.
 - **Measured trade-offs:** ordinary growth and alternative-nature nodes are pure upgrades; only keystones, main branches and rule-breaking capstones carry a clear cost.
 - **The 4 skill slots stay:** few nodes add buttons. Only 3 hidden nodes merge two skills into one slot. Engineer is the exception: its nodes can add skill slots (decided 2026-12-14).
@@ -167,7 +167,7 @@ Tags: (kept) as built, (promoted) was a minor, (new).
 
 ## 2. Rogue: speed, smoke, multi-hits and blood
 
-*The built Rogue (`progression.md`) will be reworked to this design in two milestones: **A** (axes 1 and 3: Bleed, Evasion Charges, Shadow Decoy) and **B** (axis 2: smoke, turncoat, Loaded Coin). Until then the built rules stand.*
+*Built in two milestones: **A** (axes 1 and 3, D-203) is done; **B** (axis 2: smoke, turncoat, Loaded Coin) and the Cross-Hooks are not. Where the build reads this design differently: D-205.*
 
 Gets behind enemies with quick moves and Swift, breaks fights open with smoke, and splits into a Sharp multi-hit engine and an Internal blood-letting build. Minors along every route add back-attack damage, armour bypass and Crit Damage.
 

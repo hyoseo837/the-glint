@@ -35,6 +35,10 @@ A hit can apply any number of statuses, each with a duration in turns and a pote
 | **marked** | explodes the next time it's hurt (Arcane Mark, off the tree). |
 | **brittle** | Block it gains is halved (Pressure Point: 2 turns). |
 | **rage** | deals *potency* % more damage; the Glutton's grows every turn it lives (D-119). |
+| **bleed** | stacks (potency). As the enemies' turn ends, each deals 5 (at Power 10), past Block and shields; no hit, so no crit and not an Internal hit. 3 turns, adding stacks starts them over, up to 5 (Overbleed: no limit, 1 turn more). The unit that added it last lends its Power. |
+| **chilled** | can't step on its next turn. |
+| **sealed** | gains no Block (Meridian Block). |
+| **afterimage** | passed by Shadow Leap with Piercing Slash: passing again the same turn makes it Vulnerable. Gone at turn end. |
 
 - **Duration:** counts turn ends, starting after the turn it was applied in. Dazed 1 = the unit loses its next turn.
 - **Reapplying** refreshes to the longest duration and the highest potency (placeholder).

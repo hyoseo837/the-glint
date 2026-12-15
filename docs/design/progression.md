@@ -28,8 +28,9 @@
 
 ## Node kinds, costs and what's built
 
-- **Minor** (no mastery), **Major** and **Capstone** (both with mastery, D-125); the tree screen draws the three differently (a Capstone is the biggest, with a second outline). A node's card says which it is.
-- Costs (stand-ins, D-180): Minor 4, Major 6, Capstone 10, Kick 1. **Trunk stat nodes and each direction's first minor are free.**
+- **Minor** (no mastery), **Major** and **Capstone** (both with mastery, D-125), and **Oath** (D-203): a penalty only, the price of what lies past it, on only while its skill is brought; its mastery shrinks it. The tree screen draws them differently (a Capstone is the biggest, with a second outline; an Oath is a diamond with a red edge). A node's card says which it is.
+- **Extra buttons** (Shadow Swap, Throw Loot) sit outside the 4 slots and show only while usable.
+- Costs (stand-ins, D-180): Minor 4, Major 6, Capstone 10, Oath 0, Kick 1. **Trunk stat nodes and each direction's first minor are free.**
 - **Nodes never make other nodes useless.** Picks are permanent and passives always on.
 - **Trunk:** Sturdy Body (+10 Max HP) → Training (+10 Max HP, +1 Power), where the ring opens. Off its side: Kick (1) → Catch Your Breath (End Turn without having acted: Block 10).
 - **Warrior** (effects: the node cards and `tree.md` → 1. Warrior; no Cross-Hooks):
@@ -37,10 +38,10 @@
   - Hold the Line: Iron Skin → Breathing → **Immovable King**; and Rebound → Outer Trip → **Inner Trip**, or Grit → **Echoing Body**.
   - Lift and Slam: Hurl Down → Tremor → **Earthquake**, or Bone Breaker → **Champion's Guillotine**; and Plant Feet → Monster Strength → **Overlord's Slam**.
   - Ram and Charge: Collision Shrapnel → **Unstoppable**; and Relentless Stride → **Bull Charge**.
-- **Rogue** (effects: the node cards and `tree.md` → 2. Rogue):
-  - Entry: Light Feet (free) → Weak Spot, Pommel Strike; Shadow Leap; Flurry.
-  - Shadow Leap: Instant Footwork → Behind the Lines → **Endless Shadow**; and Mirage → **Phantom Counter**.
-  - Flurry: Saw Blade → Killing Flow → **Blood Storm**; and Vital Point → Pressure Point → **Burst Vein**, or Throwing Knife → **Shadow Needle**.
+- **Rogue** (effects: the node cards and `tree.md` → 2. Rogue; no Smoke axis, no Cross-Hooks). The minors of each major hang off it; names below are majors, oaths and capstones:
+  - Entry: Light Feet (free), with five side minors, Shadow Leap and Flurry.
+  - Shadow Leap: Piercing Slash → Sprint → Shadow Pact → **Endless Shadow**; and Mirage → Phantom Decoy → **Phantom Counter**, or Pickpocket → **Master Thief**.
+  - Flurry: Serrated Edge → Killing Flow → Single-Strike Seal → **Blood Storm**; and Price of Self-Harm → Vital Point → Pressure Point → **Burst Vein**, or Throwing Knife → **Shadow Needle**.
 - The prototype's and the old placeholder tree's powers (Sword, Stunning Blow, Thorns, Wind, Fire Staff, Arcane Mark, Mines, Engine, Breaker, Dash and its chain, Brace, Unleash, Arcane Bolt, Bow and its upgrades, Reaper) are off the tree (`RETIRED_BUILDS`).
 
 ## Punch, weapons and tags
