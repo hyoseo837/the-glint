@@ -418,9 +418,6 @@ button.celebrate {
   line-height: 1.2;
   overflow: hidden;
 }
-#skills > [hidden] {
-  display: none;
-}
 #skills small {
   font-size: 11px;
 }
@@ -485,9 +482,8 @@ button.celebrate {
     line-height: 1.3;
     min-height: 2.6em;
   }
-  /* Four squares and a follow-up in one row, so nothing moves when it appears. */
   #skills {
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(4, 1fr);
     margin-top: 6px;
   }
   #skills > * {

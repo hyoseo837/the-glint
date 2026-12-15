@@ -31,7 +31,7 @@ export const LAYOUT = new Map<string, Spot>([
   // Kick and Catch Your Breath branch off its side.
   ['t-kick', { x: -60, y: TRUNK_STEP + 10 }],
   ['t-3', { x: -115, y: TRUNK_STEP + 25 }],
-  // Warrior, by angle and distance: Hold the Line on the Engineer side, then Lift and Slam, then Boulders and Charge
+  // Warrior, by angle and distance: Hold the Line on the Engineer side, then Lift and Slam, then Ram and Charge
   // next to Rogue. Spaced wider than Rogue, leaving room for clusters between them.
   ...(
     [
@@ -55,7 +55,7 @@ export const LAYOUT = new Map<string, Spot>([
       ['w-plant-feet', 332, 310],
       ['w-last-stand', 333, 385],
       ['w-one-blow', 333, 465],
-      ['w-boulder', 347, 225],
+      ['w-ram', 347, 225],
       ['w-shatter-rock', 343, 300],
       ['w-boulder-storm', 342, 400],
       ['w-bulldoze', 354, 305],

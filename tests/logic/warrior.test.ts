@@ -162,57 +162,72 @@ test("Overlord's Slam: not after a Step, and no Swift skills the turn after", ()
   assert.ok(choose(b, 'grip stance'));
 });
 
-test('Charges: two boulders, each ends the turn, and one comes back every 3 turns', () => {
-  const b = arena([[8, 4]], ['w-boulder']);
-  const left = () => hero(b).charges?.['boulder toss'] ?? 2;
-  play(b, 'boulder toss', 0);
+test('Shoulder Ram: knockback 3, two Charges, one back every 3 turns, each use ends the turn', () => {
+  const b = arena([[6, 4]], ['w-ram']);
+  const left = () => hero(b).charges?.['shoulder ram'] ?? 2;
+  play(b, 'shoulder ram', 0);
   assert.deepEqual([b.tick, left(), foe(b).pos], [1, 1, at(9, 4)]);
-  play(b, 'boulder toss', 0);
-  assert.equal(choose(b, 'boulder toss'), undefined);
+  foe(b).pos = at(6, 4);
+  play(b, 'shoulder ram', 0);
+  foe(b).pos = at(6, 4);
+  assert.equal(choose(b, 'shoulder ram'), undefined);
   wait(b);
   assert.equal(left(), 0);
   wait(b);
-  assert.equal(left(), 1, 'three turns after the first throw');
+  assert.equal(left(), 1, 'three turns after the first Ram');
 });
 
-test('Bull Charge: a hit keeps the turn going, the charge ends next to the enemy, and Lift Slam ends the turn', () => {
-  const b = arena([[8, 4]], ['w-boulder', 'w-bull-charge', 'w-slam']);
-  play(b, 'boulder toss', 0);
-  assert.equal(b.tick, 0);
-  play(b, 'bull charge');
-  assert.deepEqual([hero(b).pos, foe(b).pos, b.tick], [at(9, 4), at(10, 4), 0]);
+test('Bull Charge: run up to 3 tiles on a clear line, then ram; a hit keeps the turn, Lift Slam ends it', () => {
+  const b = arena([[8, 4]], ['w-ram', 'w-bull-charge', 'w-slam']);
+  play(b, 'shoulder ram', 0);
+  assert.deepEqual([hero(b).pos, foe(b).pos, b.tick], [at(7, 4), at(11, 4), 0]);
+  assert.ok(choose(b, 'shoulder ram', 0) === undefined, 'now 4 away: out of reach');
+  foe(b).pos = at(8, 4);
   play(b, 'lift slam', 0);
   assert.equal(b.tick, 1);
 });
 
-test('Bull Charge: a boulder that hits nobody ends the turn', () => {
-  const b = arena([[8, 4]], ['w-boulder', 'w-bull-charge']);
+test('Bull Charge: nothing may be in the way, and a Ram into a shield ends the turn', () => {
+  const rocked = arena([[8, 4]], ['w-ram', 'w-bull-charge'], [], [[6, 4]]);
+  assert.equal(choose(rocked, 'shoulder ram', 0), undefined);
+  const b = arena([[8, 4]], ['w-ram', 'w-bull-charge']);
   foe(b).shield = 1;
-  play(b, 'boulder toss', 0);
+  play(b, 'shoulder ram', 0);
   assert.equal(b.tick, 1);
 });
 
-test('Shrapnel breaks around the target; Unstoppable gives the use back on a crit, once per enemy', () => {
-  const b = arena([[7, 4], [8, 3]], ['w-boulder', 'w-shatter-rock', 'w-boulder-storm', 'w-bull-charge']);
-  const crit = () => foe(b).statuses.push({ id: 'vulnerable', ticks: 999, potency: 1, appliedTick: 0 });
-  crit();
-  play(b, 'boulder toss', 0);
-  assert.equal(hero(b).charges?.['boulder toss'], undefined, 'given back');
-  assert.ok(has(b, 'rooted') && has(b, 'vulnerable') && foe(b, 1).hp < 500);
-  play(b, 'boulder toss', 0);
-  assert.equal(hero(b).charges?.['boulder toss'], 1);
+test('Collision Shrapnel: an enemy Rammed into a rock bursts and is Vulnerable; not one that just slides', () => {
+  const free = arena([[6, 4]], ['w-ram', 'w-shatter-rock']);
+  play(free, 'shoulder ram', 0);
+  assert.ok(!has(free, 'vulnerable'));
+  const b = arena([[6, 4], [6, 3]], ['w-ram', 'w-shatter-rock'], [], [[7, 4]]);
+  play(b, 'shoulder ram', 0);
+  assert.ok(has(b, 'vulnerable') && foe(b, 1).hp < 500);
 });
 
-test('Relentless Stride: the next Step toward the enemy hit is Swift', () => {
-  const b = arena([[8, 4]], ['w-boulder', 'w-bulldoze']);
-  play(b, 'boulder toss', 0);
+test('Unstoppable gives the Charge back on a crit and roots, once per enemy in a turn', () => {
+  const b = arena([[6, 4]], ['w-ram', 'w-boulder-storm', 'w-bull-charge']);
+  const crit = () => foe(b).statuses.push({ id: 'vulnerable', ticks: 999, potency: 1, appliedTick: 0 });
+  crit();
+  play(b, 'shoulder ram', 0);
+  assert.equal(hero(b).charges?.['shoulder ram'], undefined, 'given back');
+  assert.ok(has(b, 'rooted'));
+  crit();
+  foe(b).pos = at(hero(b).pos.q + 1, 4);
+  play(b, 'shoulder ram', 0);
+  assert.equal(hero(b).charges?.['shoulder ram'], 1);
+});
+
+test('Relentless Stride: after a Ram, the next Step toward that enemy is Swift', () => {
+  const b = arena([[6, 4]], ['w-ram', 'w-bulldoze']);
+  play(b, 'shoulder ram', 0);
   play(b, 'stride', 0);
   assert.equal(b.tick, 1);
   assert.equal(choose(b, 'stride'), undefined);
 });
 
 test('Relentless Stride: a second hit in a turn does not offer a second Swift Step', () => {
-  const b = arena([[9, 4]], ['w-boulder', 'w-bulldoze']);
+  const b = arena([[9, 4]], ['w-ram', 'w-bulldoze']);
   hero(b).used = { stride: 1 };
   hero(b).stride = 'd0';
   assert.equal(choose(b, 'stride'), undefined);

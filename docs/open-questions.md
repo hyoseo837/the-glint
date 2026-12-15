@@ -5,7 +5,7 @@ When one is answered, update the relevant design doc, record it in the decision 
 ## Next topics
 
 **Where things stand (2026-12-14):**
-- **Warrior built** on `feature/warrior` (from `feature/tree-rebuild`, D-188–D-193): all three axes, Charges, and the no-chaining Daze. Awaiting playtest.
+- **Warrior built** on `feature/warrior` (from `feature/tree-rebuild`, D-188–D-195): all three axes (the third is melee: Shoulder Ram), Charges, and the no-chaining Daze. Awaiting playtest.
 - **Tree rebuild built** on `feature/tree-rebuild` (from `feature/combat-core`, D-180–D-184): new trunk and Rogue's Shadow Leap and Flurry/Blood axes. Awaiting playtest.
 - **Released:** v0.3.0 on https://glint.hyoseo.dev (`stable` = `main` = tag `v0.3.0`, D-139). **On `feature/acts`** (branched from `feature/depths`): all ten depths (D-144, D-154, D-160), End Turn (D-158), attack natures (D-159), Block (D-163, D-166) and three acts (D-170) built and pushed. **On `feature/combat-core`** (branched from `feature/acts`): Combat core (Swift, PP, crits only from Vulnerable, D-172–D-177) built and pushed, awaiting playtest. Depths and acts are released together as v0.4.0 (D-153).
 - **The game:** the Momentum brawl (D-092) inside a three-act run (`design/run.md`), with the meta tree, the loadout, node mastery, equipment and augments as the run's engine (`design/progression.md`, D-138). Results only on request (D-094). Enemies, items and augments are placeholders.
@@ -37,6 +37,7 @@ The parking lot (`process.md`): one line each.
 - Momentum has a single spender, Shadow Leap (balance or the next direction).
 - Augments revisited per direction (D-138); once-per-run saves *(idea)*.
 - Real items (D-128, D-130); loadout slots from nodes *(idea)*.
+- Redesign `w-cross-3` Meteor Toss (without range) and hidden node `h-meteor-arrow`: Boulder Toss is gone (D-195).
 - More enemy kinds (`add-content` skill); a bomber that explodes on death *(idea)*; real bosses.
 - Acts 2-3's own enemies, fights, elites, boss crews and names (D-149, D-153).
 

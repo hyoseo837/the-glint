@@ -12,7 +12,6 @@ How fights are played and shown. Rules live in `combat.md`; the menu and map are
 - **A plain tap** (nothing selected): an empty tile Steps (**blue**); an enemy or keg in reach takes the free attack, Punch or the brought weapon (**orange**). Nothing else happens from a plain tap.
 - **Skill squares** (D-194): four large squares under the stat panel on the left, one per loadout slot, in slot order; an empty slot is an empty square. Each shows the skill's name, its key (1-4), "Swift", Momentum or Mana cost, PP or charges, and why it can't be used (cooldown, "you Stepped"), greyed out. The free attack has no square. A skill from outside the slots (the Kick the first fight lends) takes an empty square, or one more.
 - **Every skill there is press, then tap:** its square or number key selects it. The square is highlighted, the top bar names it, only its tiles light up in its colour, and Step tiles are hidden. The selection clears after every use; Esc or pressing it again cancels. Self-target skills (Grip Stance) act on the press.
-- **Follow-ups** (Bull Charge's charge) get their own button next to the squares, with the next number, only while they can be used.
 - Mouse first: the main target is a desktop browser on Windows. Touch works too, without polish.
 - Hover, or tap and hold, an enemy, keg or button for a card about it. Holding never acts. Exact numbers (HP, damage) are in the cards.
 - **Menu** opens the menu at any time; a fight in a run resumes from it.
@@ -48,7 +47,7 @@ Results show only when asked for, so working out incoming damage is part of the 
 - **Swift** (D-172): a Swift skill says so on its square, or in the top bar while you hover its tile (Shadow Leap). After using one, only your action plays and the top bar says "Your turn goes on: act again or End Turn". PP shows on a skill's square only when it has more than 1.
 - Top bar: HP, Momentum and Mana (each once the hero has a skill that spends it), and the floor, fight and turn. Each is one icon with a count ("4/6"); on the hero, Momentum is a diamond with its number left of the HP bar, Mana a blue dot with its number right of it (D-133); a Mana skill's square says its cost and greys out while Mana is short.
 - A skill has a square only when the loadout brings it (D-124). A mastered skill's square has a gold border and star (D-134).
-- **On a phone** the stat panel and then the squares (five across, the fifth kept for a follow-up) sit above the board, and the top bar wraps to two lines.
+- **On a phone** the stat panel and then the squares (four across) sit above the board, and the top bar wraps to two lines.
 - **The stat panel** (D-137): every stat, always shown, as small cells on the left of the battle and the map (two per row; on a narrow screen five across the top, the board below). Hovering a stat (holding it, on touch) shows where each part comes from and what it means in play, e.g. "Defense 30 = base 0 + tree 10 + Iron Helm 20 · You take 23% less damage". On the map, the gear slots sit above it.
 
 ## An easy way in

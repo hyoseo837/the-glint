@@ -210,7 +210,8 @@ function celebrate(id: string): void {
 function load(): void {
   numbers = recall(NUMBERS_KEY) === '1';
   try {
-    const saved = JSON.parse(recall(CHARACTERS_KEY) ?? 'null');
+    // Boulder Toss became Shoulder Ram (D-195): same place, same price.
+    const saved = JSON.parse(recall(CHARACTERS_KEY)?.replace(/"w-boulder(?=["?+])/g, '"w-ram') ?? 'null');
     if (saved?.v === 1) for (const c of saved.list as Character[]) refundAll(c, V1_COST);
     // Before mastery (D-125): no progress yet.
     if (saved?.v >= 1 && saved.v <= 3) for (const c of saved.list as Character[]) c.mastery = {};
@@ -223,7 +224,7 @@ function load(): void {
     // unreadable: a fresh character
   }
   try {
-    const data = JSON.parse(recall(SAVE_KEY) ?? 'null');
+    const data = JSON.parse(recall(SAVE_KEY)?.replace(/"w-boulder(?=["?+])/g, '"w-ram') ?? 'null');
     if (data?.v !== SAVE_VERSION) return;
     run = data.run;
     const fight = FIGHTS.find((f) => f.name === data.fight?.name);
@@ -494,7 +495,7 @@ function taps(choices: Choice[]): Tap[] {
     for (const t of tiles) taken.add(hexKey(t));
     const o = preview(battle, choice);
     const tap: Omit<Tap, 'tile'> = {
-      kind: effect?.type === 'dash' || effect?.type === 'charge' ? 'dash' : effect?.type === 'move' ? 'move' : 'attack',
+      kind: effect?.type === 'dash' ? 'dash' : effect?.type === 'move' ? 'move' : 'attack',
       cost: price(o),
       gain: [actionName(id), gain(o)].filter(Boolean).join('\n'),
       dealt: o.dealt,
@@ -544,7 +545,7 @@ function hint(): string {
   const rooted = session.hero.statuses.some((s) => s.id === 'rooted');
   const stuck = rooted && legalChoices(session.battle, session.hero)[0]?.action === WAIT;
   const netted = stuck ? 'Netted, nothing in reach: End Turn to pass. ' : rooted ? "Netted: you can't step this turn. " : '';
-  const goesOn = session.hero.charging ? 'Bull Charge is open: press it, or act as usual. ' : session.hero.used ? 'Your turn goes on: act again or End Turn. ' : '';
+  const goesOn = session.hero.used ? 'Your turn goes on: act again or End Turn. ' : '';
   return blame || `${goesOn}${netted}${where}${session.fight.name} · turn ${session.battle.tick + 1}`;
 }
 
@@ -659,8 +660,6 @@ function renderFight(): void {
     const mine = choices.find((c) => c.action.id === a.id);
     // While a turn plays the squares stay as they were, so they don't flicker.
     if (free) {
-      // A follow-up (Bull Charge) is there only while it can be used.
-      b.hidden = a.effect?.type === 'charge' && !mine;
       b.setAttribute('aria-disabled', String(!mine));
     }
     b.setAttribute('aria-pressed', String(a.id === armed));
@@ -686,8 +685,7 @@ function freeAttack(): string | undefined {
 
 /**
  * The skill squares: one per loadout slot, in slot order, an empty one for an empty slot; key 1 is the first. A skill
- * from outside the slots (an augment's, the Kick the first fight lends) takes an empty square or a new one; a
- * follow-up (Bull Charge) has its own button after them.
+ * from outside the slots (an augment's, the Kick the first fight lends) takes an empty square or a new one.
  */
 function showSkills(): void {
   const { hero, builds } = session!;
@@ -695,7 +693,7 @@ function showSkills(): void {
   const squares: (ActionDef | null)[] = Array.from({ length: SLOTS }, () => null);
   const outside: ActionDef[] = [];
   const skills = hero.skills.filter((a) => a.effect?.type !== 'move' && a.id !== free);
-  for (const a of skills.filter((a) => a.effect?.type !== 'charge')) {
+  for (const a of skills) {
     const id = builds.find((b) => (b.adds ?? b.weapon)?.id === a.id)?.id;
     const slot = id ? me().loadout.indexOf(id) : -1;
     if (slot >= 0 && !squares[slot]) squares[slot] = a;
@@ -705,16 +703,15 @@ function showSkills(): void {
     const empty = squares.indexOf(null);
     squares[empty < 0 ? squares.length : empty] = a;
   }
-  const follow = skills.filter((a) => a.effect?.type === 'charge');
   el('skills').replaceChildren(
-    ...[...squares, ...follow].map((a, i) => {
+    ...squares.map((a, i) => {
       if (!a) return Object.assign(document.createElement('div'), { className: 'empty', innerHTML: `<kbd>${i + 1}</kbd>` });
-      const b = Object.assign(document.createElement('button'), { id: a.id, hidden: a.effect?.type === 'charge' });
+      const b = Object.assign(document.createElement('button'), { id: a.id });
       b.dataset.key = String(i + 1);
       hoverableElement(b, {
         over: () => {
           if (playing) return;
-          const text = builds.find((x) => (x.adds ?? x.follow)?.id === a.id)?.text ?? '';
+          const text = builds.find((x) => x.adds?.id === a.id)?.text ?? '';
           const lines = a.effect?.type === 'line' ? [...attackLines(a, builds), (a.tags ?? []).join(', ')] : [text];
           showCard(BUTTON_CARDS[a.id] ?? { title: actionName(a.id), lines });
         },
@@ -1154,7 +1151,7 @@ window.addEventListener('keydown', (e) => {
   const n = Number(e.key) - 1;
   if (!el('menu').hidden || stray) return;
   const square = el('skills').children[n] as HTMLElement | undefined;
-  if (session && square && !square.hidden && square.id) press(square.id);
+  if (session && square?.id) press(square.id);
   const room = !session && run && nextRooms(run)[n];
   if (room) pickRoom(room.id);
   if (e.key === 'Escape' && armed) {

@@ -33,10 +33,10 @@
 - **Nodes never make other nodes useless.** Picks are permanent and passives always on.
 - **Trunk:** Sturdy Body (+10 Max HP) → Training (+10 Max HP, +1 Power), where the ring opens. Off its side: Kick (1) → Catch Your Breath (End Turn without having acted: Block 10).
 - **Warrior** (effects: the node cards and `tree.md` → 1. Warrior; no Cross-Hooks):
-  - Entry: Wrestler's Build (free) → Sturdy Legs; Grip Stance; Lift Slam; Boulder Toss.
+  - Entry: Wrestler's Build (free) → Sturdy Legs; Grip Stance; Lift Slam; Shoulder Ram.
   - Hold the Line: Iron Skin → Breathing → **Immovable King**; and Rebound → Outer Trip → **Inner Trip**, or Grit → **Echoing Body**.
   - Lift and Slam: Hurl Down → Tremor → **Earthquake**, or Bone Breaker → **Champion's Guillotine**; and Plant Feet → Monster Strength → **Overlord's Slam**.
-  - Boulders and Charge: Shrapnel → **Unstoppable**; and Relentless Stride → **Bull Charge**.
+  - Ram and Charge: Collision Shrapnel → **Unstoppable**; and Relentless Stride → **Bull Charge**.
 - **Rogue** (effects: the node cards and `tree.md` → 2. Rogue):
   - Entry: Light Feet (free) → Weak Spot, Pommel Strike; Shadow Leap; Flurry.
   - Shadow Leap: Instant Footwork → Behind the Lines → **Endless Shadow**; and Mirage → **Phantom Counter**.

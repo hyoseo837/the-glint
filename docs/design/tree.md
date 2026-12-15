@@ -44,7 +44,7 @@ The six directions of the meta tree, adopted 2026-12-14 (source: the director's 
 
 ## 1. Warrior: frontal fights, toughness, slam then finish
 
-Built, without the Cross-Hooks. Where the built rules differ (charges, majors at par, holding your ground), `progression.md`, `combat.md` and D-188 to D-193 win.
+Built, without the Cross-Hooks. Where the built rules differ (charges, majors at par, holding your ground), `progression.md`, `combat.md` and D-188 to D-195 win.
 
 Wins head-on: takes hits, sets up Dazed + Vulnerable, then breaks the target. Minors along every route add Max HP, Block and knockback resistance. Mostly Blunt; Internal (bone breaker, quake) and a Sharp option on Punch as alternatives.
 
@@ -80,15 +80,15 @@ Wins head-on: takes hits, sets up Dazed + Vulnerable, then breaks the target. Mi
   - `w-cross-2` [Shatter Echo] (Cross-Hook): a melee crit on a Burning, Frozen, impaled or Vulnerable enemy deals +25% Internal per status on it. *(Mage, Archer, Rogue)*
   - **★6 `w-one-blow` Overlord's Slam (Capstone):** a finisher skill (PP 1, cooldown 2): standing still, 420% Blunt and Internal to one target, knockback 3. *Cost:* next turn you can't use Swift skills and your Defense is halved. *Mastery (15 crits):* cooldown 1.
 
-**Axis 3: Boulders and Charge** (range support, closing in)
-- `w-boulder` Boulder Toss (Major skill, w-1): PP 2, cooldown 3. A straight line up to 4 tiles: 150% Blunt, knockback 1. *Mastery (30 hits):* PP 3.
-- *3-A Boulder Barrage (straight line)*
-  - `w-shatter-rock` Shrapnel (Minor): a boulder breaking on an enemy or wall deals 60% Sharp around it and makes the target Vulnerable.
-  - `w-cross-3` [Meteor Toss] (Cross-Hook): Boulder Toss also counts as a projectile; on a turn you used a ranged attack or spent Scrap, it costs 1 less cooldown. *(Archer, Engineer)*
-  - **★7 `w-boulder-storm` Unstoppable (Capstone):** a boulder that crits or kills gives its PP back and roots the target 1 turn. *Mastery (20):* range 5.
+**Axis 3: Ram and Charge** (melee: collisions, closing in; nothing here is ranged)
+- `w-ram` Shoulder Ram (Major skill, w-1): 2 charges, one back every 3 turns. An adjacent enemy: 100% Blunt, knockback 3. *Mastery (30 hits):* knockback 4.
+- *3-A Collisions (straight line)*
+  - `w-shatter-rock` Collision Shrapnel (Minor): an enemy you Rammed that collides with something deals 60% Sharp to the enemies around it and becomes Vulnerable.
+  - *(`w-cross-3` Meteor Toss: removed until it has a design without range.)*
+  - **★7 `w-boulder-storm` Unstoppable (Capstone):** a Ram that crits or kills returns a charge (once per enemy per turn) and roots the target 1 turn. *Mastery (20 crits):* knockback +1.
 - *3-B Bull Charge (straight line)*
-  - `w-bulldoze` Relentless Stride (Minor): after a boulder hit, your next Step toward that enemy is Swift, or your next melee hit deals +30%.
-  - **★8 `w-bull-charge` Bull Charge (Capstone):** right after a boulder hits, a Swift charge to the tile in front of that enemy unlocks; it pushes the enemy 1, and you can Lift Slam in the same turn. *Cost:* +20% damage from ranged hits. *Mastery (15 kills):* the charge also makes the target Vulnerable.
+  - `w-bulldoze` Relentless Stride (Minor): after a Ram, your next Step toward that enemy is Swift, or your next melee hit deals +30%, whichever comes first.
+  - **★8 `w-bull-charge` Bull Charge (Capstone):** Ram can target an enemy up to 3 tiles away in a straight line with nothing in between (you run up, then ram). A Ram that hits doesn't end your turn: you can chase and Ram again, or Lift Slam; your next non-Swift action that isn't a hitting Ram ends it. *Cost:* +20% damage from ranged hits. *Mastery (15 kills):* a Ram also makes its target Vulnerable.
 
 ---
 
@@ -329,7 +329,7 @@ Unlocked per **build**, not per direction: owning the key nodes of two builds re
 **Merged skills (one slot)**
 1. `h-talisman-dash` Seal Rush (Rogue Shadow Leap + Mage Talisman): the dash marks a talisman on every tile it crosses and sets off the one where it stops.
 2. `h-penitent-bulwark` Penitent Bulwark (Warrior Grip Stance + Cleric Blessing and Brand): gain Block and damage reduction, make yourself Vulnerable, and set off Resonance of Pain at once.
-3. `h-meteor-arrow` Meteor Arrow (Archer Short Arrow + Warrior Boulder Toss): a Swift piercing shot that makes targets Vulnerable, adds impaled, and pushes them for wall Dazes.
+3. `h-meteor-arrow` Meteor Arrow (Archer Short Arrow + Warrior Boulder Toss): a Swift piercing shot that makes targets Vulnerable, adds impaled, and pushes them for wall Dazes. *Needs a redesign: Boulder Toss is gone (D-195).*
 
 **Passives**
 4. `h-blood-chalice` Blood Chalice (Rogue Blood Letting + Cleric Overheal): Vital Point's self-damage becomes Grace, released as Internal on your next hit.

@@ -7,7 +7,7 @@ The Momentum brawl (D-088): you against a crowd, one tap per action, and most ac
 - One tap is one action. The player acts at once. Unless the action was Swift, every enemy then acts, then enemies decide what they'll do next and wait. Several players would choose at the same time and resolve together; the turn goes on only if everyone chose something Swift (`src/logic/turn.ts`).
 - **Swift and PP** (D-172, D-173): a **Swift** skill doesn't end the turn, so you act again before enemies move; only reactions (a Sentry, interrupts) happen in between. **PP** is how many times a skill can be used in one turn (1 unless it says more) and refills when the turn ends. A skill used this turn starts its cooldown with that turn, and its PP left can still be used. Step isn't Swift unless a node or augment makes it so. Today: Throwing Knife, and Shadow Leap with Instant Footwork.
 - Deterministic: no chance anywhere. A tap's result can be looked up before tapping, but only on request (`battle-ui.md` → Looking things up); working out the incoming damage is the player's job.
-- **Charges** (D-188): stored uses of a skill. Each use takes one, one comes back every few turns, up to the maximum; neither PP nor a cooldown limits it. Boulder Toss: 2, one back every 3 turns.
+- **Charges** (D-188): stored uses of a skill. Each use takes one, one comes back every few turns, up to the maximum; neither PP nor a cooldown limits it. Shoulder Ram: 2, one back every 3 turns.
 - **Mana** (D-116, D-180): everyone has 3; every fight starts full, and it refills 1 at the end of every turn. Never earned by hits. No built skill spends it yet, so its bar stays hidden (Mage will).
 - **Momentum** (0-6, start at 4): +1 per enemy hit by an attack or Kick (once per attack, however many hits), +1 per hit taken, +1 per crit (D-177). Only shown once a brought skill spends it (Shadow Leap). Kills don't heal (D-181).
 - **Block** (D-157, D-163): like Slay the Spire's Block. A unit gains Block, which soaks that much damage after a shield and before HP: hits, collisions, blasts, marks and Sentry strikes. Interrupts, daze and Momentum still happen on a fully soaked hit; Lifesteal counts only HP lost. Enemy Block lasts through your next tap; yours ends with the turn. A silver plate with the count on the HP bar's left end (D-133); "+N Block" pops when gained, a silver "-N" when it soaks. Previews count it (the top bar adds "Block soaks N"). Shields favour many small hits; Block favours big single hits.
@@ -33,8 +33,8 @@ What the hero can do comes from the character's tree (`progression.md`). Passive
   - **Grip Stance:** Swift, ready every third turn: until the turn ends, 20% less damage, 6 Block, no pushes.
   - **Lift Slam** (replaces Punch): 20 Blunt, Knockback 1; stopped by something, 10 more; into a rock, a Keg or the edge, Dazed.
   - **Overlord's Slam:** 84, Knockback 3; only if you didn't Step last turn (D-191). The turn after: no Swift skills, half Defense.
-  - **Boulder Toss:** 20 to the first enemy within 4 in a straight line, Knockback 1; 2 Charges.
-  - **Bull Charge** (D-190): a boulder that hits keeps the turn going; tap the lit tile to push that enemy 1 and move in next to it. One that hits nobody ends the turn.
+  - **Shoulder Ram:** 20 to an enemy next to you, Knockback 3; 2 Charges.
+  - **Bull Charge** (D-195): Shoulder Ram reaches an enemy up to 3 away in a straight line with nothing in between (you run up, then ram), and a Ram that hits keeps the turn going. One that hits nobody (a shield, a keg) ends it.
 - A back attack deals +50% (the Back Attack stat; Rogue nodes raise it); it isn't a crit (D-176). A hit on a Vulnerable enemy is a crit (`stats.md` → Crits). Both together multiply.
 - **No easing:** fights are the same from a character's first run (D-104). The first fight teaches the basics.
 

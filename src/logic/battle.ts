@@ -37,6 +37,8 @@ export type Effect =
       type: 'line';
       powerPercent: number;
       range: number;
+      /** Tiles the user can run first, along a straight line with nothing in the way, to get in range (Bull Charge). */
+      runUp?: number;
       /** Passes through everyone in the line (only along one of the six straight lines). */
       pierce?: boolean;
       /** Can be aimed at any tile within `range`, not only along the six straight lines (D-112). */
@@ -66,10 +68,6 @@ export type Effect =
    */
   /** `stance`: the user also takes this % less damage and can't be pushed until the turn ends (Grip Stance). */
   | { type: 'block'; powerPercent: number; pattern: Hex[]; stance?: number }
-  /**
-   * After a boulder hit (Bull Charge): push that enemy 1 tile along the throw and move in next to it, up to `range` tiles.
-   */
-  | { type: 'charge'; range: number }
   /** Calls a new unit onto a free tile next to the user, fixed when it starts; at most `max` of its own alive (D-121). */
   | { type: 'summon'; unit: Omit<UnitSpec, 'id' | 'pos' | 'team'>; max: number }
   | {
@@ -178,8 +176,6 @@ export interface Unit {
   /** Charges left by action id (missing = full), and the tick each one's next comes back. */
   charges?: Record<string, number>;
   refills?: Record<string, number>;
-  /** The enemy a Bull Charge can go for, and which way the boulder flew; until the turn ends. */
-  charging?: { id: string; dir: Direction };
   /** The enemy Relentless Stride is after: the next Step toward it is Swift, or the next melee hit is bigger. */
   stride?: string;
   /** The turn (tick) of its last Step. */
@@ -421,7 +417,9 @@ export function shotTarget(battle: Battle, from: Hex, to: Hex): Hex | null {
 export function lineTargets(battle: Battle, unit: Unit, effect: Extract<Effect, { type: 'line' }>, dir: Direction): Hex[] {
   const out: Hex[] = [];
   let h = unit.pos;
-  for (let n = 0; n < effect.range; n++) {
+  // A run-up (Bull Charge) needs its whole way clear, and legs that can move.
+  const run = hasRule(unit.statuses, 'preventsMoving') ? 0 : Math.max(0, effect.runUp ?? 0);
+  for (let n = 0; n < effect.range + run; n++) {
     h = hexAdd(h, HEX_DIRECTIONS[dir]!);
     const block = obstacleAt(battle, h);
     if (!inArena(battle, h) || (block?.blocksMovement && !block.blastPercent)) break;
@@ -429,7 +427,7 @@ export function lineTargets(battle: Battle, unit: Unit, effect: Extract<Effect, 
     if (block?.blocksMovement || (foe && foe.team !== unit.team)) {
       out.push(h);
       if (!effect.pierce) break;
-    }
+    } else if (run && !isFree(battle, h)) break;
   }
   return out;
 }
@@ -469,17 +467,6 @@ function refill(battle: Battle, unit: Unit): void {
     unit.refills[a.id] = battle.tick + wait;
     addCharge(unit, a, 1);
   }
-}
-
-/** Where a Bull Charge would end, or null if it can't go: next to the enemy, on the side the boulder came from. */
-export function chargeTo(battle: Battle, unit: Unit, range: number): Hex | null {
-  const foe = unit.charging && battle.units.find((u) => u.id === unit.charging!.id);
-  if (!foe) return null;
-  const dir = unit.charging!.dir;
-  // Pushed on, it leaves its tile to the hero; held, the hero stops in front of it.
-  const to = isFree(battle, hexAdd(foe.pos, HEX_DIRECTIONS[dir]!)) ? foe.pos : hexAdd(foe.pos, HEX_DIRECTIONS[(dir + 3) % 6]!);
-  const open = hexEquals(to, unit.pos) || hexEquals(to, foe.pos) || isFree(battle, to);
-  return open && hexDistance(unit.pos, to) <= range ? { ...to } : null;
 }
 
 /** PP left this turn, and off cooldown: one that starts this turn doesn't stop the uses left in it. */
@@ -825,11 +812,8 @@ function lineAttack(battle: Battle, unit: Unit, effect: Extract<Effect, { type: 
   const { knockback, collide, wallStatuses } = effect;
   const swing = (more: Partial<HitEffect>) => out.push(...resolveHit(battle, unit, { type: 'hit', powerPercent: effect.powerPercent, pattern: [], of: hits, ...(knockback && { knockback, collide, wallStatuses }), ...more }, targets));
   for (let i = 0; i < hits && (i === 0 || alive()); i++) swing({ first: i === 0, last: i === hits - 1, keepsVulnerable: !!effect.storm && i === hits - 1 });
-  // Bull Charge: a boulder that lands opens the charge; one that hits nobody ends the turn.
-  if (unit.current?.action.id === 'boulder toss' && unit.skills.some((a) => a.effect?.type === 'charge')) {
-    if (!out.some((e) => e.type === 'hit' && e.hits.some((h) => !h.blocked))) (unit.turn ??= {}).miss = 1;
-    else if (struck[0] && struck[0].hp > 0) unit.charging = { id: struck[0].id, dir };
-  }
+  // A Ram made Swift by Bull Charge ends the turn after all if it hits nobody.
+  if (effect.runUp !== undefined && isSwift(unit.current!.action) && !out.some((e) => e.type === 'hit' && e.hits.some((h) => !h.blocked))) (unit.turn ??= {}).miss = 1;
   if (effect.storm) {
     // Counted before the extra hits, which don't count themselves.
     const landed = unit.turn?.hits ?? 0;
@@ -1023,16 +1007,13 @@ function resolveEffect(battle: Battle, unit: Unit): TickEvent[] {
     if (unit.pos !== from) unit.stepped = battle.tick;
     if (run.action.id === 'stride') delete unit.stride;
   }
-  if (effect?.type === 'charge' && chargeTo(battle, unit, effect.range)) {
-    const foe = getUnit(battle, unit.charging!.id);
-    const dir = unit.charging!.dir;
-    delete unit.charging;
-    nudge(battle, foe, dir, out);
-    const to = hexAdd(foe.pos, HEX_DIRECTIONS[(dir + 3) % 6]!);
-    if (!hexEquals(to, unit.pos)) go(to);
-    if (foe.hp > 0 && unit.perks?.chargeExposes) afflict(battle, foe, [VULNERABLE]);
+  if (effect?.type === 'line') {
+    // Bull Charge: run up to the enemy first. A sentry can cut the run short.
+    const target = effect.runUp && lineTargets(battle, unit, effect, run.dir)[0];
+    const far = target ? hexDistance(unit.pos, target) : 1;
+    if (far > 1) go(ahead(far - 1));
+    if (unit.hp > 0) out.push(...lineAttack(battle, unit, effect, run.dir));
   }
-  if (effect?.type === 'line') out.push(...lineAttack(battle, unit, effect, run.dir));
   if (effect?.type === 'block') {
     if (effect.stance) (unit.turn ??= {}).stance = effect.stance;
     const amount = Math.round((unit.stats.power * effect.powerPercent) / 100);
@@ -1152,7 +1133,6 @@ export function* endTick(battle: Battle): Generator<TickEvent, void, void> {
   for (const unit of battle.units) {
     delete unit.used; // PP refills
     delete unit.turn;
-    delete unit.charging;
     if (!unit.current) continue;
     unit.current.elapsed++;
     if (unit.current.elapsed >= totalTicks(unit.current.action)) unit.current = null;

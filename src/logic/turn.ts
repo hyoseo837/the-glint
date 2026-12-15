@@ -2,7 +2,7 @@
 // Works for any number of players: wait for a choice from each, then resolve them together.
 
 import { chooseAction } from './ai.ts';
-import { type ActionDef, type Battle, type TickEvent, type Unit, battleResult, canStep, hitTiles, inArena, isFree, isFreeToAct, isReady, isSwift, kegAt, chargeTo, lineTargets, obstacleAt, shotTarget, startAction, swiftAct, tick, unitAt } from './battle.ts';
+import { type ActionDef, type Battle, type TickEvent, type Unit, battleResult, canStep, hitTiles, inArena, isFree, isFreeToAct, isReady, isSwift, kegAt, lineTargets, obstacleAt, shotTarget, startAction, swiftAct, tick, unitAt } from './battle.ts';
 import { type Direction, HEX_DIRECTIONS, type Hex, hexAdd, hexDistance, hexEquals, hexStraight, hexToward } from './hex.ts';
 
 export interface Choice {
@@ -31,7 +31,7 @@ export function startChoices(battle: Battle, choices: Choice[]): void {
 /** Only if every player chose something Swift does the turn go on. */
 export const endsTurn = (choices: Choice[]) => choices.length === 0 || choices.some((c) => !isSwift(c.action));
 
-/** A Swift action that ends the turn after all: a boulder that hit nobody, with Bull Charge. */
+/** A Swift action that ends the turn after all: a Ram that hit nobody, with Bull Charge. */
 export const missed = (battle: Battle) => battle.units.some((u) => u.turn?.miss);
 
 export function resolveTurn(battle: Battle, choices: Choice[]): TickEvent[] {
@@ -82,10 +82,6 @@ function choicesOf(battle: Battle, unit: Unit): Choice[] {
     if (effect?.type === 'move') {
       const closer = (dir: Direction) => !!prey && hexDistance(hexAdd(unit.pos, HEX_DIRECTIONS[dir]!), prey.pos) < hexDistance(unit.pos, prey.pos);
       return DIRECTIONS.filter((dir) => canStep(battle, unit, dir)).map((dir) => ({ ...base, dir, ...(action.id === 'step' && closer(dir) && unit.tally?.winded !== battle.tick && isReady(battle, unit, { ...action, id: 'stride' }) && { action: { ...action, id: 'stride', tags: ['swift' as const] } }) }));
-    }
-    if (effect?.type === 'charge') {
-      const target = chargeTo(battle, unit, effect.range);
-      return target ? [{ ...base, dir: unit.charging!.dir, target }] : [];
     }
     if (effect?.type === 'hit' && effect.radial) return hitTiles(battle, unit.pos, action, 0).some(foeOn) ? [base] : [];
     if (effect?.type === 'hit') return DIRECTIONS.filter((dir) => inArena(battle, hexAdd(unit.pos, HEX_DIRECTIONS[dir]!)) && hitTiles(battle, unit.pos, action, dir).some(foeOn)).map((dir) => ({ ...base, dir }));
