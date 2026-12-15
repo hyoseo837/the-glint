@@ -4,7 +4,7 @@ The six directions of the meta tree, adopted 2026-12-14 (source: the director's 
 
 ## Shared rules
 
-- **Three layers:** (1) the skeleton: each direction has 3 axes ending in 8 capstones ("conclusions"; Warrior and Mage have 9, Rogue 10). Paths only split, never merge, and every path ends in its own capstone (D-196); (2) the glue: Cross-Hook minors that reward a second direction, and 10 hidden nodes unlocked by owning two builds; (3) the flesh: clusters of minor nodes spread through the tree, added later (Layer 3, about 300-400 nodes in total).
+- **Three layers:** (1) the skeleton: each direction has 3 axes ending in 8 capstones ("conclusions"; Warrior, Archer, Mage and Cleric have 9, Rogue 10). Paths only split, never merge, and every path ends in its own capstone (D-196); (2) the glue: Cross-Hook minors that reward a second direction, and 10 hidden nodes unlocked by owning two builds; (3) the flesh: clusters of minor nodes spread through the tree, added later (Layer 3, about 300-400 nodes in total).
 - **No forced splash:** no build needs a toll node from another direction; other directions are attractive alternatives.
 - **Majors open, minors strengthen** (reaffirms D-097): a major adds a mechanic and starts roughly at par with the basic option it replaces (e.g. Flurry ≈ Punch); the minors around it make that mechanic strong.
 - **Measured trade-offs:** ordinary growth and alternative-nature nodes are pure upgrades; only keystones, main branches and rule-breaking capstones carry a clear cost.
@@ -297,57 +297,130 @@ Tags: (kept) unchanged from the built version, (promoted) was a minor, (new).
 
 ## 3. Archer: rules distance, stacks weak points
 
+*Not built yet.*
+
 Ranged tactician: pure growth on the minors and ammo alternatives, sharp choices on headshot size against frequency, and a risky close-range recall build.
 
+- **Bow** (a-bow, the direction's weapon): replaces Punch with Arrow Shot, a ranged Sharp attack at about Punch's damage. Every Archer path assumes it.
 - **Headshot:** a per-fight counter from 0, +1 per ranged shot; the 5th shot is a headshot for 220%.
-- **impaled:** ranged hits add stacks (max 5, lasts 3 turns); each stack makes the target take more damage; recall skills pull them out.
+- **impaled:** ranged hits add stacks (max 5, 3 turns); each stack makes the target take +8% damage. Recall pulls them out for damage.
 
-**Entry**
-- `a-1` Keen Sight (Minor): ranged skills +1 range, Crit Damage +15%.
-- `a-2` Barbed Heads (Minor, a-1): ranged hits add 1 impaled (+8% damage taken per stack).
+**Structure:** paths only split, never merge; every path ends in its own capstone (9). Every path passes at least 3 majors before its capstone. Brought skills: Bow (replaces the free attack) plus three actives (Short Arrow, Feather Recall, Snare Leap). 117 nodes: 18 majors + Bow, 9 capstones, 5 oaths, 6 Cross-Hooks, 78 minors.
 
-**Axis 1: Hundred-Step Shot** (headshot: size or frequency)
-- `a-headshot` Aim for the Vitals (Major passive, a-1): the headshot rule. *Mastery (25 kills):* 240%.
-- *1-A Heavy Sniper (straight line)*
-  - `a-heavy-draw` Heavy Draw (Trade-off minor): headshots +90%, ignore half of Defense as Internal. *Cost:* every 7th shot instead of 5th; you can't Step on a headshot turn.
-  - `a-pierce-line` Armour Piercer (Minor): headshots go through the whole line and make each target Vulnerable.
-  - `a-cross-1` [Resonant Shot] (Cross-Hook): shots at Dazed, Frozen or rooted enemies add 2 to the counter and count as back attacks. *(Warrior, Mage, Rogue)*
-  - **★1 `a-god-bow` Hundred-Step Strike (Capstone):** headshots +130% more and pierce Block and one shield. *Cost:* after a headshot, your Momentum drops to 0 at your next turn start. *Mastery (15 double kills):* every 6th shot.
-- *1-B Rapid Reload (straight line)*
-  - `a-light-bow` Light Bow (Trade-off minor): every 3rd shot; Swift shots count too. *Cost:* headshots -50%.
-  - `a-snap-reload` Snap Reload (Minor): a crit on a Vulnerable enemy adds 1 to the counter.
-  - **★2 `a-rapid-headshot` Gale Volley (Capstone):** every 2nd shot; a headshot crit gives 1 Momentum. *Cost:* headshots -20% more. *Mastery (40):* Crit Damage +25%.
+### Paths
 
-**Axis 2: Short Arrow and Strong Bow** (ammo types, impaled recall)
-- `a-pyeonjeon` Short Arrow (Major skill, a-1): Swift, PP 2. 70% Sharp within 3; makes the target Vulnerable and adds 1 impaled. *Mastery (30):* PP 3.
-- *2-A Ammo Change (straight line)*
-  - `a-blunt-head` Blunt Head (Minor): ranged attacks also count as Blunt and push 1.
-  - `a-wall-pin` Pinning Shot (Minor): pushing an enemy into a wall or rock with an arrow Dazes it (so it's Vulnerable).
-  - **★3 `a-heavy-bow` Armour-Breaker Bow (Capstone):** against an enemy with Defense or Block, your attacks take whichever nature it reacts to worst (Blunt or Internal), push 1 further, and deal double collision damage. *Mastery (20):* collisions deal extra per impaled stack.
-- *2-B Reckless Recall (branches at the end)*
-  - `a-impale` Barbed Arrow (Minor): ranged hits add 1 impaled.
-  - 2-B-1: `a-recall` Feather Recall (Trade-off minor): a skill: Swift, cooldown 2. Pull every arrow out of enemies within 2: 65% Internal per stack, 1 Momentum per stack. *Cost:* only within 2; afterwards your ranged attacks reach 1 tile this turn.
-    - **★4 `a-blood-quiver` Bloody Quiver (Capstone):** pulling 3+ stacks at once gives back all spent shot PP and makes the target Vulnerable; that turn's point-blank shots count as back attacks. *Cost:* while Recall is cooling down, Step cooldown +1. *Mastery (20):* recall reaches 3.
-  - 2-B-2: `a-heavy-shaft` Lead Shaft (Minor): impaled gives +13% per stack; at 3+ stacks the enemy is Chilled.
-    - **★5 `a-pin-cushion` Pin Cushion (Capstone):** 5 impaled bursts for 250% Internal and gives 2 impaled to adjacent enemies. *Mastery (15):* bursts at 4. Stacks passed on by a burst can set off another burst at once (each enemy bursts at most once per turn), so a crowd goes up in a chain.
+```
+Entry: a-1 Keen Sight → a-bow Bow (Major weapon; start of all three axes); side branches a-2 .. a-6
 
-**Axis 3: Hunting Ground** (measured kiting, ambushes)
-- `a-vault` Snare Leap (Major skill, a-1): Swift, PP 1, cooldown 3, 1 Momentum. Leave a snare (2 turns) and leap 2 tiles back. An enemy stepping on it is rooted 1 turn and Vulnerable. *Mastery (20):* cooldown 2.
-- *3-A Overwatch (straight line)*
-  - `a-overwatch` Overwatch (Minor): once a turn, when an enemy steps on your snare or ends a move in your range, fire a 110% Sharp reaction shot that ignores range and cover.
-  - `a-cross-2` [Powder Tips] (Cross-Hook): a snare going off, or a shot hitting a talisman tile, beacon or obstacle, explodes for 80% Internal around it. *(Mage, Engineer)*
-  - **★6 `a-predator` Shadow Ambush (Capstone):** reaction shots at snared enemies are headshots; a hit resets Snare Leap. *Cost:* your own shots reach 1 less. *Mastery (20):* 2 reaction shots a turn.
-- *3-B Domain and Wind Step (branches at the end)*
-  - `a-snare-net` Net Snare (Minor): a snare also roots enemies next to it and adds 1 impaled.
-  - 3-B-1: `a-driving-snare` Driving Snare (Major, new): when you place a snare you pick a direction (shown as an arrow). An enemy setting it off is pushed 2 tiles that way instead of being rooted (Net Snare's neighbours are still rooted). A pushed enemy landing on another snare sets it off too. *Mastery (30 pushes):* push 3.
-    - Minors: Rusty Teeth (snare pushes deal 60% Internal and lower Defense by 3 for the fight); Chain Snares (a snare set off by a pushed enemy pushes it 1 further); Funnel (enemies pushed by snares are Chilled next turn); Spare Snares (Snare Leap places 2 snares, the second on the first empty adjacent tile clockwise).
-    - **★7 `a-kill-zone` Kill Zone (Capstone):** mark up to 3 tiles at fight start and with each Snare Leap (moving the oldest mark). Enemies pushed onto or ending their move on a marked tile are Vulnerable and take +50% from you. Hitting an enemy on a marked tile gives 1 Momentum (once per enemy per turn). *Mastery (20 kills in the zone):* 4 marks.
-  - 3-B-2: `a-light-step` Wind Step (Minor): the first shot after Snare Leap deals +35% and back attacks +20%.
-    - **★8 `a-kite-master` Elusive Hunter (Capstone):** a crit or headshot gives 1 Momentum; your first Step each turn is Swift. *Cost:* Defense and Block gained -50%. *Mastery (25):* your first two Steps each turn.
+Axis 1 Hundred-Step Shot (37)
+a-bow → [M1] Aim for the Vitals
+  ├ 1-A Heavy Sniper: [M2] Heavy Draw
+  │    ├ 1-A-1 Pierce: [M3] Armour Piercer → a-cross-1 → [Oath] Sniper's Recoil → ★1 Hundred-Step Strike
+  │    └ 1-A-2 Trick:  [M4] Bank Shot → ★2 Trick Shot Master
+  └ 1-B Rapid:        [M5] Light Bow → [M6] Snap Reload → a-cross-4 → [Oath] Light Shafts → ★3 Gale Volley
+
+Axis 2 Short Arrow and Strong Bow (36)
+a-bow → [M7] Short Arrow
+  ├ 2-A Ammo:         [M8] Blunt Head → [M9] Pinning Shot → a-cross-5 → ★4 Armour-Breaker Bow
+  └ 2-B Impaled:      [M10] Barbed Arrow
+       ├ 2-B-1 Recall: [Oath] Reckless Archer → [M11] Feather Recall → ★5 Bloody Quiver
+       └ 2-B-2 Weight: [M12] Lead Shaft → a-cross-6 → ★6 Pin Cushion
+
+Axis 3 Hunting Ground (37)
+a-bow → [M13] Snare Leap
+  ├ 3-A Overwatch:    [M14] Overwatch → [M15] Ambush Sights → a-cross-2 → [Oath] Fixed Position → ★7 Shadow Ambush
+  └ 3-B Domain:       [M16] Net Snare
+       ├ 3-B-1 Herder: [M17] Driving Snare → ★8 Kill Zone
+       └ 3-B-2 Wind:   [M18] Wind Step → a-cross-3 → [Oath] Light Armour → ★9 Elusive Hunter
+```
+
+### Majors and capstones
+Tags: (kept) from the earlier tree.md, (promoted) was a minor, (new).
+
+- **a-bow Bow** (new as its own node): replaces Punch with Arrow Shot: Sharp, ranged, about Punch's damage, range 2 along the straight lines. *Mastery (40 shots):* range 3.
+
+**Axis 1: Hundred-Step Shot**
+- **[M1] Aim for the Vitals** (kept): turns on the headshot rule. *Mastery (25 headshot kills):* 250%.
+- **[M2] Heavy Draw** (promoted): headshots come every 7th shot instead of 5th, but deal +90%, and half of it is Internal ignoring defence. *Mastery (30):* Block 10 when your action ends on a headshot turn.
+- **[M3] Armour Piercer** (promoted): headshots go through every enemy in the line behind the first, making each Vulnerable for 1 turn. *Mastery (25):* +15% per enemy pierced, instead of falling off.
+- **[Oath] Sniper's Recoil:** after a headshot, your Momentum drops to 0 at your next turn start. *Mastery (15 double kills):* it drops by 2 instead.
+- **★1 Hundred-Step Strike** (reworked): headshots +130% more, and they pass through Block and one shield. *Mastery (15 double kills):* every 6th shot.
+- **[M4] Bank Shot** (new): you can aim a shot at a rock, wall or board edge; it bounces once by a fixed mirror rule (the path is drawn while aiming) and flies on to its range. A bounced hit counts as a back attack. *Mastery (35 bounced hits):* bounced shots add 1 to the headshot counter.
+- **★2 Trick Shot Master** (new): shots bounce twice; each bounce adds +30% damage; a bounced headshot pierces every enemy after the last bounce. *Mastery (20 kills with two bounces):* a two-bounce kill gives 1 PP back to a shooting skill (once per turn).
+- **[M5] Light Bow** (promoted): headshots every 3rd shot, and Swift shots count; headshots deal -50%. *Mastery (45):* -25%.
+- **[M6] Snap Reload** (promoted): a crit on a Vulnerable enemy adds 1 to the counter (once per enemy per turn). *Mastery (40):* a headshot makes your next ranged skill cost 1 less Momentum (min 0).
+- **[Oath] Light Shafts:** headshots deal -20% more. *Mastery (two headshots in one turn, 15 times):* the penalty goes.
+- **★3 Gale Volley** (reworked): headshots every 2nd shot. A headshot crit gives 1 Momentum and 1 PP back to its skill (once per enemy per turn). *Mastery (40):* headshots get +35% Crit Damage and add 1 Bleed.
+
+**Axis 2: Short Arrow and Strong Bow**
+- **[M7] Short Arrow** (kept): active, Swift, PP 2. 70% Sharp to an enemy within 3; it becomes Vulnerable for 1 turn and gets 1 impaled. *Mastery (30):* PP 3.
+- **[M8] Blunt Head** (promoted): ranged attacks also count as Blunt and push 1. *Mastery (30):* +20% ranged damage to enemies pushed this turn.
+- **[M9] Pinning Shot** (promoted): an enemy pushed by your shot into a wall, obstacle or unit is Dazed (so Vulnerable) and gets 1 impaled. *Mastery (20):* +50% Blunt on the collision.
+- **★4 Armour-Breaker Bow** (reworked): against an enemy with Defense or Block, your ranged attacks take whichever nature it reacts to worst, push 1 further, and deal double collision damage. *Mastery (20):* collisions deal 35% Internal ignoring defence per impaled stack.
+- **[M10] Barbed Arrow** (promoted): ranged hits add 1 more impaled, and impaled lasts 4 turns. *Mastery (50 stacks):* attacks on enemies with 3+ impaled ignore 3 Defense.
+- **[Oath] Reckless Archer:** after Feather Recall, your ranged attacks reach only 1 tile that turn, and while Recall cools down your Step cooldown is +1. *Mastery (20 close-range kills):* the Step penalty goes.
+- **[M11] Feather Recall** (promoted): active, Swift, PP 1, cooldown 2. Pull every arrow out of enemies within 2: 65% Internal per stack, 1 Momentum (once per enemy per turn). *Mastery (30 stacks):* range 3.
+- **★5 Bloody Quiver** (reworked): pulling 3+ stacks from one enemy gives back all PP spent on ranged skills this turn (once per enemy per turn) and makes it Vulnerable just before the damage; that turn's point-blank shots count as back attacks. *Mastery (20):* Block 4 per stack pulled when your action ends.
+- **[M12] Lead Shaft** (promoted): impaled gives +13% per stack; enemies with 3+ impaled are Chilled. *Mastery (30 turns):* impaled enemies lose 1 Defense per stack.
+- **★6 Pin Cushion** (reworked): reaching 5 impaled bursts all stacks for 250% Internal ignoring defence, and every adjacent enemy gets 2 impaled and becomes Vulnerable for 1 turn. Stacks passed on by a burst can set off another burst at once (each enemy bursts at most once per turn), so a crowd goes up in a chain. *Mastery (15):* bursts at 4.
+
+**Axis 3: Hunting Ground**
+- **[M13] Snare Leap** (kept): active, Swift, PP 1, cooldown 3, 1 Momentum. Leave a snare (2 turns) on your tile and leap 2 tiles back. An enemy stepping on it stops, is rooted 1 turn and becomes Vulnerable. *Mastery (20):* cooldown 2.
+- **[M14] Overwatch** (promoted): during the enemy turn, when an enemy steps on your snare or ends a move within your range, fire a 110% Sharp reaction shot that ignores range and cover (once per turn). *Mastery (25):* it adds 1 impaled and 1 to the headshot counter.
+- **[M15] Ambush Sights** (new): ending a turn without a Step puts you in ambush: Block 8 when your action ends, and Overwatch deals +35% this enemy turn. *Mastery (20):* ambush Overwatch hits Chill their target next turn.
+- **[Oath] Fixed Position:** ranged attacks reach 1 less. *Mastery (20 Overwatch kills):* the penalty goes.
+- **★7 Shadow Ambush** (reworked): Overwatch on a rooted or snared enemy is always a headshot, and a hit resets Snare Leap (once per enemy per turn). *Mastery (20):* 2 Overwatch shots a turn.
+- **[M16] Net Snare** (promoted): a snare going off also roots every enemy next to it for 1 turn and gives each 1 impaled. *Mastery (20):* rooting 2+ at once gives 1 Momentum (once per turn).
+- **[M17] Driving Snare** (new): when you place a snare you pick a direction (shown as an arrow). An enemy setting it off is pushed 2 tiles that way instead of being rooted (Net Snare's neighbours are still rooted). A pushed enemy landing on another snare sets it off too. *Mastery (30 pushes):* push 3.
+- **★8 Kill Zone** (new): mark up to 3 tiles at fight start and with each Snare Leap (moving the oldest mark). Enemies pushed onto or ending their move on a marked tile are Vulnerable and take +50% from you. Hitting an enemy on a marked tile gives 1 Momentum (once per enemy per turn). *Mastery (20 kills in the zone):* 4 marks.
+- **[M18] Wind Step** (promoted): on a turn you use Snare Leap, your next shot deals +35%, and +25% more from behind. *Mastery (25):* your first Step right after Snare Leap is Swift.
+- **[Oath] Light Armour:** take +20% damage from melee hits. *Mastery (30 turns without being hit):* +10%.
+- **★9 Elusive Hunter** (reworked): a crit or headshot gives 1 Momentum (once per enemy per turn); your first Step each turn is Swift; after a Step this turn, your shots get +12% Crit Damage per tile of distance to the target. *Mastery (25):* your first two Steps each turn are Swift.
+
+### Minors
+
+**Entry (6):** a-1 Keen Sight: ranged skills +1 range, Crit Damage +15%. a-2 Barbed Heads: ranged hits add 1 impaled. a-3 Light Quiver: Block 6 when your action ends with no enemy adjacent. a-4 Weakness Sight: +20% ranged Crit Damage on Vulnerable enemies. a-5 Wind Reader: your shots pass over the first rock in their way and deal +10%. a-6 Gilded Broadheads: +1 ranged damage per 50 gold held (max +12).
+
+**Axis 1 (24)**
+- M1 Aim for the Vitals: True Zero (+25% headshots); Spot the Vital (a headshot makes its target Vulnerable just before it hits, once per turn); Focused Breath (+1 Momentum on a headshot turn, once per turn); Opening Aim (the counter starts each fight at 2).
+- M2 Heavy Draw: Steel String (+40% headshot Crit Damage); Shock Warhead (headshots deal 45% Blunt to enemies adjacent to the target); Still Sniper (+35% Heavy Draw headshots if you didn't Step last turn); Perfect Draw (a Heavy Draw headshot kill starts the counter at 2).
+- M3 Armour Piercer: Shatter Warhead (pierced enemies lose 2 Defense for the fight); Terrain Breaker (headshots break breakable obstacles and one shield in the line and keep going); Chain Exposure (piercing 2+ gives 1 PP back to your next ranged skill, once per turn); Pierced Ankles (pierced enemies are Chilled next turn).
+- M4 Bank Shot: Angle Read (+1 range after a bounce); Ricochet Spin (+20% per bounce); Cornered (a bounced shot at an enemy next to a wall pushes it into the wall: collision); Hidden Line (bounced shots ignore the first unit in their path).
+- M5 Light Bow: Quick Pulls (from your second shot in a turn, +20%); Light Steps (after a headshot, your next Step is Swift, once per turn); Volley Guard (3+ shots in a turn give Block 8 when your action ends); Weak-Spot Flurry (a Light Bow headshot on a Vulnerable enemy adds 1 Bleed).
+- M6 Snap Reload: Gap Shot (+20% ranged damage to Vulnerable enemies); Lethal Reload (every 2 ranged crits lower your other ranged skills' cooldowns by 1, once per turn); Retrieve Round (a headshot kill gives 1 PP back to its skill, once per turn); Building Intent (+8% Crit Damage per counter step, reset on a headshot).
+
+**Axis 2 (24)**
+- M7 Short Arrow: Keen Short Arrow (+25% Short Arrow); Barrel Boost (Short Arrow range 4 and ignores 2 Defense); Ambush Arrow (a Short Arrow from behind gets +35% Crit Damage and gives 1 Momentum, once per enemy per turn); Quick Exit (after Short Arrow, a free Swift Step backward, once per turn).
+- M8 Blunt Head: Impact Arrow (Short Arrow pushes 2 with Blunt Head); Counterweight (+35% ranged Crit Damage on enemies pushed this turn); Off Balance (enemies pushed by shots are Chilled next turn); Splinters (shooting one enemy into another deals 45% Sharp to both).
+- M9 Pinning Shot: Nailed (an enemy Dazed by a pin is Chilled the turn after); Crush Arrow (+30% ranged damage to Dazed enemies); Wall Breaker (a pin Daze lowers Defense by 3 for the fight); Tactical Distance (a pin Daze gives Block 7 when your action ends).
+- M10 Barbed Arrow: Deep Barbs (impaled cap 7); Bleeding Barbs (hitting an enemy with 3+ impaled adds 1 Bleed, once per enemy per turn); Painful Steps (an impaled enemy takes 15% Internal per stack when it moves); Expose (Short Arrow on an enemy with 2+ impaled makes it Vulnerable just before it hits).
+- M11 Feather Recall: Sharp Extraction (85% per stack); Blood Shield (Block 3 per stack pulled); Lingering Barb (pulling 2+ leaves 1 stack behind); Recall Leap (after Recall, a free Swift Step backward, once per turn).
+- M12 Lead Shaft: Heavy Barbs (enemies with 2+ impaled deal -20% next attack); Overload (+40% Crit Damage on enemies with 4+ impaled); Splinter Spread (an impaled enemy dying gives half its stacks, rounded up, to adjacent enemies); Heavy Steps (Chilled enemies get 1 more impaled per hit).
+
+**Axis 3 (24)**
+- M13 Snare Leap: Double Snare (also a second snare on the first empty adjacent tile, clockwise); Emergency Dodge (Snare Leap gives Block 7 when your action ends); Leaping Shot (after the leap, an automatic 50% Sharp shot at the nearest enemy); Flexible Landing (leap 2 or 3 tiles).
+- M14 Overwatch: Precise Watch (140%); Stopping Shot (an Overwatch hit roots its target 1 turn); Watchful (+1 Momentum on an Overwatch shot, once per turn); Weak-Point Watch (Overwatch hits make the target Vulnerable for 1 turn).
+- M15 Ambush Sights: Concealment (+6 ambush Block); Camouflage (-35% damage from ranged hits while in ambush); Opening Shot (your first shot after a turn in ambush makes its target Vulnerable just before it hits); Blind Spot (+45% Crit Damage on ambush Overwatch).
+- M16 Net Snare: Tough Net (root lasts 2 turns, 1 on bosses); Entangle (netted enemies deal -25% next attack); Reuse Snare (a snare rooting an enemy lowers Snare Leap's cooldown by 1, once per turn); Prey Spotted (attacks on rooted enemies ignore Defense).
+- M17 Driving Snare: Rusty Teeth (snare pushes deal 60% Internal and lower Defense by 3 for the fight); Chain Snares (a snare set off by a pushed enemy pushes it 1 further); Funnel (enemies pushed by snares are Chilled next turn); Spare Snares (Snare Leap places 2 snares, the second on the first empty adjacent tile clockwise).
+- M18 Wind Step: Gale Steps (moving 2+ tiles this turn gives Block 7 when your action ends); Circling Shot (ranged back attacks add 1 more impaled); Wind's Blessing (Snare Leap gives 1 shield, twice per fight); Pursuit Shot (a ranged skill right after a Step costs 1 less Momentum, min 0, once per turn).
+
+**Cross-Hooks (6)**
+- a-cross-1 [Resonant Shot] (1-A-1; Warrior, Mage, Rogue): shooting a Dazed, Frozen, rooted or Bleeding enemy adds 2 to the counter and counts as a back attack (once per enemy per turn).
+- a-cross-2 [Powder Tips] (3-A; Mage, Engineer): your snare going off, or a shot hitting a talisman tile, beacon, turret or breakable obstacle, explodes for 80% Internal in radius 1 and adds 1 impaled (once per device per turn).
+- a-cross-3 [Smoke Archer] (3-B-2; Rogue, Mage): you can shoot from smoke (immune to its ranged block), and shots at enemies in smoke count as back attacks with +35% Crit Damage.
+- a-cross-4 [Arrow Rain Chain] (1-B; Rogue, Engineer): landing 3+ ranged hits in a turn sets off each damage-over-time status on the target once more (once per enemy per turn).
+- a-cross-5 [Shatter Tips] (2-A; Warrior, Mage): a ranged crit on an enemy pushed this turn or Frozen ignores Defense and deals +25% Internal per status on it.
+- a-cross-6 [Poison and Thorns] (2-B-2; Rogue, Cleric): hitting an enemy with 2+ impaled and Bleed or another debuff blocks its healing and Block for 1 turn and gives you Block 6 when your action ends.
 
 ### New systems this Archer needs
-- **Directional snares:** a direction picked on placing, which pushes whatever sets it off.
-- **Kill-zone marks:** marked tiles that make enemies on them Vulnerable.
+- **Headshot counter:** per fight, starts at 0 (or 2 with nodes), counts ranged shots, fires at a target number (2-7 by nodes), then resets.
+- **impaled:** a stacking debuff (cap 5, 7 with nodes; 3-4 turns) raising damage taken; Recall removes stacks for damage.
+- **Overwatch reactions:** a player shot during the enemy turn, after an enemy's move or a snare (like the Sentry's Guard, on the player's side).
+- **Snares:** tile objects that root and make Vulnerable, or push in a set direction (Driving Snare).
+- **Bouncing shots:** a fixed mirror rule off rocks, walls and the board edge, drawn while aiming.
+- **Kill-zone marks** on tiles.
+- **Shooting over a rock** (Wind Reader).
 
 ---
 
@@ -474,43 +547,128 @@ m-1 → [M13] Fleeting Moment
 
 ## 5. Cleric: honest sustain, then turning healing and self-debuffs into damage
 
-The healing direction. Deep in, healing and self-inflicted debuffs flip into volleys and blunt punishment.
+*Not built yet. Depends on Mage's Burn and Chill.*
 
-**Entry**
-- `c-1` Source of Vigour (Minor): Max HP +15, healing +15%.
-- `c-2` Firm Faith (Minor, c-1): at turn end, if you spent Mana or healed this turn, Block +4 and your debuffs last 1 turn less.
+The healing direction. Deep in, healing and self-inflicted debuffs flip into volleys, auras and blunt punishment. Healing is allowed here (with Warrior, the only directions that heal).
+
+**Structure:** paths only split, never merge; every path ends in its own capstone (9). Every path passes at least 3 majors before its capstone. Brought skills: the free attack plus three actives (Battle Heal, Blessing and Brand, Smite). Release Pain and Judgement of Karma are transformed versions of existing skills, not extra slots. 116 nodes: 18 majors, 9 capstones, 5 oaths, 6 Cross-Hooks, 78 minors.
+
+**Depends on Mage's statuses:** Penance Brand puts Burn and Chill on you, so Cleric is built after Mage (or those statuses come with it).
+
+### Paths
+
+```
+Entry (6 minors): c-1 Source of Vigour (start of all three axes); side branches c-2 .. c-6
+
+Axis 1 Healing Turned Around (36)
+c-1 → [M1] Battle Heal
+  ├ 1-A Overheal Battery: [M2] Healing Wave → [M3] Overflowing Life → c-cross-4 → [Oath] Vow of Peace → ★1 Life Overload
+  └ 1-B Pain:             [M4] Pain Deferred
+       ├ 1-B-1 Link:      [M5] Chalice of Endurance → c-cross-1 → ★2 Soul Link
+       └ 1-B-2 Aura:      [M6] Radiance of Grace → ★3 Sanctuary
+
+Axis 2 Karma and Penance (37)
+c-1 → [M7] Blessing and Brand
+  ├ [M8] Penance Brand
+  │    ├ 2-A Keep:    [M9] Resonance of Pain → c-cross-5 → [Oath] Refuse Healing → ★4 Vessel of Calamity
+  │    └ 2-B Release: [M10] Karma Ledger → c-cross-2 → [Oath] Open Atonement → ★5 Karma Release
+  └ 2-C Guardian:     [M11] Vow of Protection → [M12] Guiding Light → ★6 High Priest's Mandate
+
+Axis 3 Smite (37)
+c-1 → [M13] Smite
+  ├ 3-A Healing Mace: [M14] Consecrated Mace → [M15] Merciful Beating → c-cross-3 → ★7 Saint's Hammer
+  └ 3-B Shield or Blood: [M16] Shield Bash
+       ├ 3-B-1 Fortress: [M17] Bastion → c-cross-6 → [Oath] Heavy Plate → ★8 Unbreakable Judge
+       └ 3-B-2 Martyr:   [M18] Desperate Strength → [Oath] Blood Oath → ★9 Mad Martyr
+```
+
+### Majors and capstones
 
 **Axis 1: Healing Turned Around**
-- `c-heal` Battle Heal (Major skill, c-1): Swift, PP 2, 1 Mana. Heal 16% of Max HP. *Mastery (500 healed):* 20%.
-- *1-A Overheal Burst (straight line)*
-  - `c-healing-nova` Healing Wave (Minor): Battle Heal also deals 80% of the amount healed as Blunt to adjacent enemies.
-  - `c-overheal-store` Overflowing Life (Minor): overheal is kept as Grace (max 35); your next hit spends it all as Internal that ignores Defense.
-  - **★1 `c-overload-heal` Life Overload (Capstone):** Battle Heal can target an enemy within 3 for 150% of the heal as Internal; at full HP, overheal ×1.5 and Grace up to 80. *Cost:* weapon attacks -30%. *Mastery (25):* PP 3.
-- *1-B Delayed Pain (branches at the end)*
-  - `c-delay-pain` Pain Deferred (Minor): 30% of each hit is taken over the next 2 turns instead; the deferred amount is added to your next attack as Internal.
-  - `c-cross-1` [Cycle Grail] (Cross-Hook): spending Momentum or taking self-damage adds that much Grace. *(Rogue, Mage)*
-  - **★2 `c-vessel-pain` Vessel of Pain (Capstone):** a finisher, Release Pain: deals 45% of all HP you lost and healed this fight as Internal to one target, ignoring defence. *Mastery (10 elite or boss kills):* 55%.
-  - **★8 `c-sanctuary-aura` Sanctuary (Capstone):** at 20+ Grace, at turn end every enemy within 2 takes Internal equal to your Grace, and you and allies gain Block 5. *Mastery (25):* radius 3.
+- **[M1] Battle Heal** (kept): active, Swift, PP 2, 1 Mana. Heal yourself or an ally within 3 for 16% of Max HP. *Mastery (500 healed):* 20%.
+- **[M2] Healing Wave** (promoted): Battle Heal also deals 80% of the amount healed (overheal included) as Internal to every enemy next to the one healed. *Mastery (30):* 110%.
+- **[M3] Overflowing Life** (promoted): overheal is kept as **Grace** (max 35); your next hit spends it all as Internal that ignores Defense. *Mastery (25):* spending 20+ Grace makes the target Vulnerable just before the hit.
+- **[Oath] Vow of Peace:** your free attack and melee skills deal -30%. *Mastery (15 kills with Battle Heal):* -10%.
+- **★1 Life Overload** (reworked): Battle Heal can target an enemy within 3, dealing 150% of the heal as Internal ignoring defence. At full HP, Grace gained ×1.5 and the cap is 80. *Mastery (25):* PP 3.
+- **[M4] Pain Deferred** (promoted): 30% of each hit on you is taken over your next 2 turns instead; the deferred amount is added to your next melee hit as Internal ignoring defence. *Mastery (30):* 40%, and +1 Momentum when deferred damage lands (once per enemy per turn).
+- **[M5] Chalice of Endurance** (new): the Chalice counts HP you lost plus HP you healed this fight. +10% Internal per 50 counted (max +50%); healing also gives Grace equal to 30% of the heal. *Mastery (1,000 counted):* once per fight, a hit that would drop you to 0 leaves you at 1 HP and heals 25%.
+- **★2 Soul Link** (new, replaces Vessel of Pain): Battle Heal can **brand** an enemy within 3 instead (one at a time). While branded, half the damage you take is also dealt to it as Internal ignoring defence, and each of your heals deals it 50% of the amount. The brand moves to the nearest enemy when its target dies. *Mastery (10 elite or boss kills):* the full damage you take is mirrored.
+- **[M6] Radiance of Grace** (new): with 15+ Grace, your hits spend only 10 Grace at a time; while you hold Grace you take 20% less damage. *Mastery (25 turns holding Grace):* +1 Mana at your turn start while holding Grace (once per turn).
+- **★3 Sanctuary** (reworked): with 20+ Grace when your action ends, every enemy within 2 takes Internal equal to your Grace, ignoring defence, and you and allies in range gain Block 6. Grace isn't spent. *Mastery (25):* radius 3.
 
-**Axis 2: Karma and Penance** (self-debuff engine, purge volley)
-- `c-ward` Blessing and Brand (Major skill, c-1): Swift, PP 2, cooldown 2, 1 Mana. You get Guard for 2 turns (take 20% less damage; your first Step each turn is Swift); one enemy within 3 becomes Vulnerable. *Mastery (30 crits):* cooldown 1.
-- `c-penance` Penance Brand (Trade-off minor, c-ward): attacks and heals +35%. *Cost:* each skill use puts a debuff on you for 2 turns, the first you lack in this order: Burn, Chill, Vulnerable.
-- `c-martyr-aura` Resonance of Pain (Minor, c-penance): while debuffed, at turn start and on gaining a debuff, every enemy within 2 takes 30% Internal per debuff on you, ignoring defence; +3 Block per debuff.
-- *2-A Keep them:* **★3 `c-calamity-vessel` Vessel of Calamity (Capstone):** your debuffs' harm is halved; with 3+ kinds on you, each of your attacks makes its target Vulnerable just before it hits, and each turn gives 1 Momentum and 1 Mana. *Cost:* healing received -40%. *Mastery (30 kills):* +5 Block per debuff.
-- *2-B Release them:* **★4 `c-karma-volley` Karma Release (Capstone):** a skill, Judgement of Karma: remove all your debuffs and fire one 65% Internal beam per debuff removed at enemies within 3 (nearest first, then clockwise); the removed debuffs pass to the enemies hit. *Cost:* until your next turn, Block gained -50%. *Mastery (20 times 4+ at once):* 80% per beam.
+**Axis 2: Karma and Penance**
+- **[M7] Blessing and Brand** (kept): active, Swift, PP 2, cooldown 2, 1 Mana. You or an ally get **Guard** for 2 turns (20% less damage; the first Step each turn is Swift); one enemy within 3 becomes Vulnerable for 1 turn. *Mastery (30 crits):* cooldown 1.
+- **[M8] Penance Brand** (promoted): attacks and heals +35%. *Cost:* each active skill you use puts a debuff on you for 2 turns, the first you lack in this order: Burn, Chill, Vulnerable. *Mastery (40):* those debuffs harm you 25% less.
+- **[M9] Resonance of Pain** (promoted): at your turn start while debuffed, and whenever you gain a debuff, every enemy within 2 takes 35% Internal per kind of debuff on you, ignoring defence; Block +4 per kind when your action ends. *Mastery (35):* they're Chilled next turn.
+- **[Oath] Refuse Healing:** healing you receive -40%. *Mastery (30 kills with 3 kinds on you):* -15%.
+- **★4 Vessel of Calamity** (reworked): your debuffs harm you half as much; with 3+ kinds on you, each of your attacks makes its target Vulnerable just before it hits, and your turn start gives 1 Momentum and 1 Mana. *Mastery (30):* +7 Block per kind instead of +4.
+- **[M10] Karma Ledger** (new): gaining a debuff or taking debuff damage adds 1 Karma (max 6). +12% Crit Damage per Karma; each debuff that ends heals 4% of Max HP. *Mastery (40):* at 4+ Karma, your active skills cost 1 less Mana (min 0, once per turn).
+- **[Oath] Open Atonement:** after Judgement of Karma, take +20% damage until your next turn. *Mastery (20 Judgements):* +10%.
+- **★5 Karma Release** (reworked): with 3+ debuffs on you, Blessing and Brand becomes **Judgement of Karma**: remove all your debuffs and Karma, and fire one 75% Internal beam per thing removed at enemies within 3 (nearest first, ties clockwise from your front), ignoring defence; the removed debuffs pass to the enemies hit. *Mastery (20 volleys of 4+):* 95% per beam, and hits make targets Vulnerable.
+- **[M11] Vow of Protection** (new): Guard also covers one unit next to its target (a co-op ally, a decoy or a turret); an enemy that hits a Guarded unit becomes Vulnerable for 1 turn. *Mastery (25):* +1 Momentum when a Guarded unit is hit (once per turn).
+- **[M12] Guiding Light** (new): your hits on enemies made Vulnerable by Blessing and Brand ignore Defense; while Guarded, your first two Steps each turn are Swift and can pass through enemies. *Mastery (30 kills while Guarded):* a kill resets Blessing and Brand's cooldown (once per turn).
+- **★6 High Priest's Mandate** (new): while Guarded, your skills reach 2 further, your hits on Vulnerable enemies get +25% Crit Damage, and your first attack or heal each turn also reaches every unit next to its target at 60%. *Mastery (25):* 85%, and +1 Mana when it spreads (once per turn).
 
-**Axis 3: Smite** (Blunt punishment)
-- `c-smite` Smite (Major skill, c-1): PP 2, 1 Mana. 140% Blunt to an adjacent enemy; +40% if you healed or were buffed this turn. *Mastery (25 kills):* 160% and knockback 1.
-- *3-A Healing Mace (straight line)*
-  - `c-holy-mace` Consecrated Mace (Minor): +4% Blunt damage per 10 HP healed this fight.
-  - `c-heal-on-hit` Merciful Beating (Minor): Smite heals 15% of its damage and lowers the target's Defense by 3.
-  - **★5 `c-saint-hammer` Saint's Hammer (Capstone):** at 80% HP or more, melee Blunt attacks hit the 3 tiles in front, push 1, and Daze on collision. *Mastery (30):* 65%.
-- *3-B Bulwark and Zealot (branches at the end)*
-  - `c-armor-bash` Shield Bash (Minor): your Block no longer ends with the turn; melee attacks deal +100% of your Block as Blunt.
-  - 3-B-1: `c-bulwark-stance` Bulwark (Minor): attacking without stepping gives Block 6 and 25% less damage from the next hit.
-    - **★6 `c-unbreakable` Unbreakable Judge (Capstone):** Block can reach 30% of Max HP; at 15+ Block, Smite has no cooldown or Mana cost. *Cost:* Step cooldown +1; no Dash-type skills. *Mastery (25):* +3 Block per Smite.
-  - 3-B-2: `c-desperate-strength` Do or Die (Minor): +10% physical damage per 10% HP lost; double Momentum at half HP or less.
-    - **★7 `c-blood-zealot` Mad Martyr (Capstone):** melee attacks cost 10% of current HP and add 400% of it as Internal ignoring defence; kills give back 25% of HP lost. *Cost:* you can't heal above half HP in a fight. *Mastery (10 elite or boss kills at low HP):* 7%.
+**Axis 3: Smite**
+- **[M13] Smite** (kept): active, PP 2, 1 Mana. 140% Blunt to an adjacent enemy; +40% if you healed or gained a buff (Guard, Grace...) this turn. *Mastery (25 kills):* 160% and knockback 1.
+- **[M14] Consecrated Mace** (promoted): +5% Blunt damage per 15 HP healed this fight (max +60%). *Mastery (40):* with 200+ healed this fight, melee hits add 35% Internal ignoring defence.
+- **[M15] Merciful Beating** (promoted): Smite heals you for 15% of its damage and lowers the target's Defense by 3 for the fight. *Mastery (30):* a Smite crit heals 25% and gives 1 Momentum (once per enemy per turn).
+- **★7 Saint's Hammer** (reworked): at 80% HP or more, melee Blunt attacks hit the 3 tiles in front, push 1, and Daze on collision (so Vulnerable). *Mastery (30):* 65%.
+- **[M16] Shield Bash** (promoted): your Block doesn't vanish when your action ends: what's left after the enemy turn carries into your next turn. Melee hits deal extra Blunt equal to your Block (not spent). *Mastery (30):* with 10+ Block, melee hits make their target Vulnerable just before they land (once per enemy per turn).
+- **[M17] Bastion** (new, replaces the Bulwark copy): carried-over Block grows 25% at your turn start (up to 30% of Max HP). *Mastery (25):* +40% Smite Crit Damage while you hold 20+ Block.
+- **[Oath] Heavy Plate:** Step cooldown +1; no Dash-type skills. *Mastery (25 Smites at 15+ Block):* the Step penalty goes.
+- **★8 Unbreakable Judge** (reworked): Block can reach 40% of Max HP. At 15+ Block, Smite is Swift and costs no Mana or PP, once per enemy per turn, so you can hammer every adjacent enemy in one turn. *Mastery (25):* each Smite gives Block 4.
+- **[M18] Desperate Strength** (promoted): +12% physical damage per 10% HP lost; at half HP or less, Momentum gains are doubled. *Mastery (30):* at half HP or less, melee hits ignore half of Defense.
+- **[Oath] Blood Oath:** you can't heal above 50% of Max HP in a fight. *Mastery (10 elite or boss kills at half HP or less):* 65%.
+- **★9 Mad Martyr** (reworked): melee attacks cost 10% of current HP and add 400% of it as Internal ignoring defence; a kill heals 25% of HP lost and keeps the next attack's Vulnerable-before-hit. *Mastery (10):* the cost is 7% (damage still counts 10%).
+
+### Minors
+
+**Entry (6):** c-1 Source of Vigour: Max HP +15, healing +15%. c-2 Firm Faith: if you spent Mana or healed this turn, Block 5 when your action ends, and your debuffs last 1 turn less. c-3 Merciful Touch: each heal adds +4 to the Block you gain when your action ends; Crit Damage +15%. c-4 Ascetic Endurance: take 15% less damage while you have a debuff. c-5 Sacred Weight: Blunt attacks ignore 2 Defense and break Block at 1.5×. c-6 Alms of Grace: per 50 gold held, healing +3% (max +24%) and Max HP +2 (max +20).
+
+**Axis 1 (24)**
+- M1 Battle Heal: Swift Prayer (the first Battle Heal each fight costs no Mana); Cleansing Touch (Battle Heal removes the target's most recent debuff); Lingering Vigour (the healed unit gets Block 6 when your action ends); Healing Momentum (+25% to your next melee hit on a turn you healed).
+- M2 Healing Wave: Holy Impact (wave targets are pushed 1 outward); Holy Ring (hitting 2+ gives 1 Momentum, once per turn); Dazzling Wave (wave targets deal -20% next attack); Wide Wave (the 3 nearest enemies within 2 instead of the adjacent ones).
+- M3 Overflowing Life: Spring of Grace (Grace cap +15); Blessed Surplus (start fights with 10 Grace); Grace Burst (+35% Crit Damage when spending Grace); Holy Shield (spending 25+ Grace at once gives 1 shield, twice per fight).
+- M4 Pain Deferred: Endure (deferred damage lands 20% weaker); Patient Strike (+20% melee while damage is deferred); Pain Shield (on a turn damage was deferred, Block equal to half of it when your action ends); Purge Pain (Battle Heal clears deferred damage and adds it to the heal).
+- M5 Chalice of Endurance: Blood and Tears (losing HP gives Grace equal to 20% of it); Chalice Blessing (+5 Max HP for the fight per 100 counted); Focused Pain (with 150+ counted, +40% Internal Crit Damage); Cycle Prayer (a kill on a turn you healed gives 1 PP back to Battle Heal, once per turn).
+- M6 Radiance of Grace: Armour of Light (Defense +2 while holding 10+ Grace); Holy Steps (your first Step each turn is Swift while holding 15+ Grace); Halo (adjacent enemies deal -25% while you hold 20+ Grace); Keep Grace (spend 5 at a time instead of 10).
+
+**Axis 2 (24)**
+- M7 Blessing and Brand: Double Brand (also brands the first adjacent enemy clockwise); Warm Guard (Guard heals 8% of Max HP, 3 times per fight); Holy Brand (+30% Crit Damage on enemies it branded); Afterglow (Block 8 when your action ends on the turn Guard runs out).
+- M8 Penance Brand: Ascetic Vigour (gaining a debuff heals 4% of Max HP, once per turn); Painful Power (+12% spell and Internal damage per kind of debuff on you); Flagellation (while Burning, your next melee hit adds your Burn damage as Internal); Silent Practice (Chill doesn't stop your first Step each turn).
+- M9 Resonance of Pain: Wider Pain (radius 3); Contagious Pain (enemies hit by Resonance get a 1-turn copy of your first debuff, once per enemy per turn); Holy Penance (Defense +3 with 2+ kinds on you); Iron Spirit (while Vulnerable yourself, take 50% less from the bonus).
+- M10 Karma Ledger: Heavy Karma (cap 10); Karma Shield (each debuff you remove gives Block 6 when your action ends); Weight of Sin (hits ignore 1 Defense per Karma); Quick Atonement (at 3+ Karma, Firm Faith shortens debuffs by 1 more turn).
+- M11 Vow of Protection: Bond Wall (next to a Guarded ally, you both gain Block 6 when your action ends); Devoted Guard (a single hit on an adjacent ally hits you instead for 35% less, once per turn); Comradeship (guarding an ally gives 1 Momentum and 1 Mana, once per turn); Shared Strike (a Guarded ally's attack is joined by your 50% Blunt hit if within 3, once per turn).
+- M12 Guiding Light: Shining Charge (+12% to your next attack per tile moved while Guarded); Radiant Shield (moving 2+ tiles while Guarded gives 1 shield, twice per fight); Light of Judgement (hits on Vulnerable enemies remove one shield first); Holy Wind (your first Step after Blessing and Brand is Swift).
+
+**Axis 3 (24)**
+- M13 Smite: Holy Strike (+25% Smite); Breaking Smite (Smite breaks Block at 2× and ignores 3 Defense); Divine Punishment (a Smite crit adds 80% Internal ignoring defence); Faithful Flurry (a Smite kill gives 1 PP and 1 Mana back, once per turn).
+- M14 Consecrated Mace: Weight of Life (+35% Blunt Crit Damage at 80% HP or more); Healing Tremor (pushing an enemy with Blunt heals 3% of Max HP, once per enemy per turn); Holy Shockwave (a pushed enemy that collides deals 50% Internal to adjacent enemies); Holy Armour (Max HP +25, Defense +1).
+- M15 Merciful Beating: Penitent Blow (Smite on an enemy at 0 Defense makes it Vulnerable just before it hits); Saving Hand (overheal from Merciful Beating becomes Grace); Disabling Blow (Smitten enemies deal -25% next attack); Harsh Lesson (Defense -4 instead of -3).
+- M16 Shield Bash: Heavy Shield (Block gained +20%); Shield Shove (Shield Bash pushes 1 and Chills next turn); Keep the Wall (carried Block cap +15); Shield Counter (Block stopping a whole melee hit strikes back for half your Block as Blunt, once per enemy per turn).
+- M17 Bastion: Fortify (+6 Block when your action ends if you didn't Step this turn); Hold Formation (immune to knockback and Dazed while you hold 20+ Block); Solid Blow (+25% melee while you hold 20+ Block); Guard Focus (Block 4 per Mana left when your action ends).
+- M18 Desperate Strength: Last Stand (at half HP or less, Block equal to 15% of HP lost when your action ends); Berserker Rage (+10% Crit Damage per 10% HP lost); Death's Door (at 30% HP or less, melee hits make their target Vulnerable just before they land, once per enemy per turn); Blood Joy (a kill at half HP or less gives 2 Momentum, once per turn).
+
+**Cross-Hooks (6)**
+- c-cross-1 [Cycle Grail] (1-B-1; Rogue, Mage): spending Momentum or taking self-damage (Price of Blood, Price of Self-Harm, Mad Martyr...) gives that much Grace (max 25 a turn).
+- c-cross-2 [Atonement Transfer] (2-B; Warrior, Archer): hitting a Burning, Frozen, Bleeding, impaled or Dazed enemy removes one of your debuffs and sets off each of its damage-over-time statuses once more (once per enemy per turn).
+- c-cross-3 [Holy Fire Mace] (3-A; Mage): Smite on a Burning enemy or one on a talisman sets off the talisman, extends the Burn by 1 turn, and heals +30% more.
+- c-cross-4 [Holy Flame] (1-A; Mage, Archer): Battle Heal or Healing Wave hitting a Burning or impaled enemy deals 35% Internal ignoring defence per stack or turn (once per enemy per turn).
+- c-cross-5 [Cursed Relic] (2-A; Rogue, Mage): standing on smoke, or carrying self-harm or blood-magic penalties, counts as a debuff kind for Resonance of Pain and Vessel of Calamity.
+- c-cross-6 [Steel Citadel] (3-B-1; Warrior, Engineer): holding carried-over Block next to your turret or beacon, or blocking a hit, makes your nearest construct pulse once and gives +1 Defense for the fight (max 3).
+
+### New systems this Cleric needs
+- **Grace:** stored overheal (cap 35, up to 80 with nodes), spent on hits or kept for auras.
+- **Deferred damage:** part of each hit queued over the next 2 turns.
+- **Carried-over Block** (Shield Bash), an exception to "your Block ends with your action".
+- **Fixed-order self-debuffs** (Burn, Chill, Vulnerable).
+- **Per-fight totals:** HP healed and HP lost this fight.
+- **Soul Link brand:** mirroring damage you take onto one enemy.
+- **Guard** on allies (co-op allies, decoys, turrets).
+
+### Watch item
+- Self-harm builds now exist in three directions (Rogue Vital Point, Mage Blood Chant, Cleric Mad Martyr). Each works differently (turn-start tax, HP as Mana, HP per melee hit), but check in play that they feel distinct.
 
 ---
 

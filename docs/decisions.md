@@ -215,3 +215,4 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 - D-196 · 2026-12-14 · The tree only splits, never merges · Active
 - D-197 · 2026-12-14 · Warrior target redesign · Active
 - D-198 · 2026-12-14 · Builds reviewed for distinct feel · Active
+- D-199 · 2026-12-14 · Archer and Cleric target redesigns · Active
