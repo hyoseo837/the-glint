@@ -74,14 +74,25 @@ function choicesOf(battle: Battle, unit: Unit): Choice[] {
   };
   // Relentless Stride: a Step toward its enemy is Swift.
   const prey = battle.units.find((u) => u.id === unit.stride);
+  // Quick Step: the first Step of a turn is Swift. Rhythm Step: that, on the turn after a Flurry.
+  const quick = (!!unit.perks?.quickStep || unit.tally?.swiftStep === battle.tick) && unit.stepped !== battle.tick && unit.tally?.winded !== battle.tick;
   return unit.skills.flatMap((action): Choice[] => {
     const effect = action.effect;
     const base = { unitId: unit.id, action };
     if ((action.cost ?? 0) > unit.momentum || (action.mana ?? 0) > (unit.mana ?? 0) || !isReady(battle, unit, action)) return [];
     if (effect?.type === 'block') return [base];
+    if (effect?.type === 'decoy') return DIRECTIONS.filter((dir) => canStep(battle, unit, dir)).map((dir) => ({ ...base, dir }));
+    if (effect?.type === 'swap') return battle.units.some((u) => u.decoy) ? [base] : [];
+    if (effect?.type === 'line' && effect.loot && !unit.loot?.length) return [];
     if (effect?.type === 'move') {
       const closer = (dir: Direction) => !!prey && hexDistance(hexAdd(unit.pos, HEX_DIRECTIONS[dir]!), prey.pos) < hexDistance(unit.pos, prey.pos);
-      return DIRECTIONS.filter((dir) => canStep(battle, unit, dir)).map((dir) => ({ ...base, dir, ...(action.id === 'step' && closer(dir) && unit.tally?.winded !== battle.tick && isReady(battle, unit, { ...action, id: 'stride' }) && { action: { ...action, id: 'stride', tags: ['swift' as const] } }) }));
+      const swiftAs = (id: string) => isReady(battle, unit, { ...action, id }) && { action: { ...action, id, tags: ['swift' as const] } };
+      return DIRECTIONS.filter((dir) => canStep(battle, unit, dir)).map((dir) => ({
+        ...base,
+        dir,
+        ...(action.id === 'step' && quick && swiftAs('quick step')),
+        ...(action.id === 'step' && closer(dir) && unit.tally?.winded !== battle.tick && swiftAs('stride')),
+      }));
     }
     if (effect?.type === 'hit' && effect.radial) return hitTiles(battle, unit.pos, action, 0).some(foeOn) ? [base] : [];
     if (effect?.type === 'hit') return DIRECTIONS.filter((dir) => inArena(battle, hexAdd(unit.pos, HEX_DIRECTIONS[dir]!)) && hitTiles(battle, unit.pos, action, dir).some(foeOn)).map((dir) => ({ ...base, dir }));

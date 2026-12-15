@@ -1,7 +1,10 @@
 // Triggered effects: when something happens to a unit or because of it, something else follows. Builds are made of these.
 // Data on the unit. See docs/design/stats.md (Effect system).
 
-import { type Battle, type TickEvent, type Unit, absorb, addCharge, afflict, bump, counter, gainBlock, nudge } from './battle.ts';
+import { type Battle, type TickEvent, type Unit, absorb, addCharge, afflict, bump, counter, gainBlock, isSwift, nudge, turnToward } from './battle.ts';
+import { bleed } from './bleed.ts';
+import { decoyGone } from './decoy.ts';
+import { steal } from './loot.ts';
 import { type Hex, hexDistance, hexEquals, hexLine, hexToward } from './hex.ts';
 import { hitDamage } from './stats.ts';
 import type { StatusApplication } from './statuses.ts';
@@ -17,16 +20,27 @@ export interface Trigger {
    * uses a skill that gives Block (Brace). move: it leaves a tile. turn: every turn. slam: a unit it knocked back hits
    * something (D-125). pass: it ends its turn without having done anything. shielded: its shield stopped a hit.
    * use: it uses a skill. burst: it burst an enemy (Burst Vein). blocked: its Block or a shield stopped some of a melee hit.
+   * end: its action ends, before enemies act. avoided: a shield or an Evasion Charge stopped a whole hit. bleed: it
+   * added a stack of Bleed. attack: an attack of its landed `atLeast` hits. mark: it set off an afterimage mark.
+   * sprint: a Sprint hit. bounce: its knife bounced. steal: it took a weapon.
    */
-  on: 'execute' | 'blocked' | 'hit' | 'crit' | 'kill' | 'hurt' | 'block' | 'move' | 'turn' | 'slam' | 'pass' | 'shielded' | 'use' | 'burst';
+  on: 'execute' | 'blocked' | 'hit' | 'crit' | 'kill' | 'hurt' | 'block' | 'move' | 'turn' | 'slam' | 'pass' | 'shielded' | 'use' | 'burst' | 'end' | 'avoided' | 'bleed' | 'attack' | 'mark' | 'sprint' | 'bounce' | 'steal';
   /** Only for these actions (by id). */
   skills?: string[];
   /**
    * Only if this also holds. pastCover: a rock (anything that stops arrows) lies between it and where it happened.
    * back: it was a back attack. melee: the attack was a melee one. first: the first hit of its attack on that enemy.
    * stance: the unit was in its stance when hit. wall: the unit pushed into something was Dazed by it.
+   * side: from the side. sharp: a Sharp hit. last: its attack's last hit. low: the enemy was at half HP or less.
+   * moved: it moved this turn. thrown: a thrown weapon.
    */
-  when?: 'pastCover' | 'back' | 'melee' | 'first' | 'stance' | 'wall';
+  when?: 'pastCover' | 'back' | 'side' | 'melee' | 'sharp' | 'first' | 'last' | 'low' | 'stance' | 'wall' | 'moved';
+  /** Only the nth hit on that enemy this turn; only the unit's nth hit this turn; only attacks of this many hits. */
+  nthOn?: number;
+  nthHit?: number;
+  atLeast?: number;
+  /** Once a turn for each enemy. */
+  eachEnemy?: boolean;
   /** Only on the skill's nth use this turn. */
   nth?: number;
   /** Only at this % of Max HP or less. */
@@ -41,7 +55,23 @@ export interface Trigger {
 }
 
 export type TriggerEffect =
-  | { type: 'momentum' | 'heal' | 'mana' | 'block'; amount: number }
+  | { type: 'momentum' | 'heal' | 'mana'; amount: number }
+  /** `per`: the amount, times what was counted this turn (or the Momentum left). */
+  | { type: 'block'; amount: number; per?: 'spent' | 'momentum' | 'setoffs' | 'harm' }
+  /** Bleed on the other unit. */
+  | { type: 'bleed'; stacks: number }
+  /** The next Evasion Charge comes back a turn sooner. */
+  | { type: 'hasten' }
+  /** Adjacent enemies' shown attacks turn toward the unit, while it holds an Evasion Charge. */
+  | { type: 'taunt' }
+  /** Takes the other unit's weapon. */
+  | { type: 'steal' }
+  /** The next Swift skill this turn doesn't use up PP. */
+  | { type: 'freeUse' }
+  /** Gives back 1 PP of the skill used. */
+  | { type: 'pp' }
+  /** The first Step of the next turn is Swift. */
+  | { type: 'swiftStep' }
   /** Hurts every foe near where it happened. */
   | { type: 'blast'; powerPercent: number; radius: number }
   /** Hurts whoever attacked: a % of Power, or of Defense. */
@@ -69,14 +99,14 @@ export type TriggerEffect =
   | { type: 'status'; status: StatusApplication }
   /** Shields up to `amount` (never stacks past it). */
   | { type: 'shield'; amount: number }
-  /** Loses this % of its current HP: past Block and shields, never the last point. */
-  | { type: 'drain'; percent: number }
+  /** Loses a % of its current HP (the `drain` perk): past Block and shields, never the last point. */
+  | { type: 'drain' }
   /** Appears behind the other unit and hits it (Phantom Counter). */
   | { type: 'counter'; powerPercent: number }
   /** One step toward a node's mastery (D-125), counted on the battle for the run to collect. */
   | { type: 'progress'; node: string };
 
-export type StrikeKind = 'tremor' | 'echo' | 'blast' | 'mark' | 'strikeBack' | 'slam' | 'turncoat' | 'drain' | 'burst';
+export type StrikeKind = 'tremor' | 'echo' | 'blast' | 'mark' | 'strikeBack' | 'slam' | 'turncoat' | 'drain' | 'burst' | 'bleed' | 'overkill';
 
 export interface Struck {
   unitId: string;
@@ -93,17 +123,28 @@ export interface Struck {
  * Damage from something other than a hit. It never fires `hit`, but its kills fire `kill`, so a chain
  * ends when there's nobody left to kill.
  */
-export function strike(battle: Battle, by: Unit, kind: StrikeKind, victims: Unit[], damage: (v: Unit) => number, tiles: Hex[], out: TickEvent[], pos?: Hex): void {
+export function strike(battle: Battle, by: Unit, kind: StrikeKind, victims: Unit[], damage: (v: Unit) => number, tiles: Hex[], out: TickEvent[], pos?: Hex, pure = false): void {
   const lit: Hex[] = [];
   const hits = victims.map((v): Struck => {
     if (takeMark(v)) lit.push({ ...v.pos });
-    const { damage: dealt, ...soaked } = absorb(v, damage(v));
-    if (v.hp === 0) battle.units.splice(battle.units.indexOf(v), 1);
+    const { damage: dealt, ...soaked } = pure ? lose(v, damage(v)) : absorb(v, damage(v));
+    if (v.hp === 0 && !v.decoy) battle.units.splice(battle.units.indexOf(v), 1);
     return { unitId: v.id, pos: { ...v.pos }, damage: dealt, killed: v.hp === 0, ...soaked };
   });
   out.push({ type: 'strike', unitId: by.id, kind, tiles, hits, ...(pos ? { pos: { ...pos } } : {}) });
-  for (const h of hits) if (h.killed) fire(battle, by, 'kill', { skill: kind, pos: h.pos }, out);
+  for (const [i, h] of hits.entries()) {
+    if (!h.killed) continue;
+    if (victims[i]!.decoy) decoyGone(battle, victims[i]!, out);
+    else fire(battle, by, 'kill', { skill: kind, pos: h.pos }, out);
+  }
   setOffMarks(battle, by, lit, out);
+}
+
+/** HP straight off: no shield or Block stops it (Bleed). */
+function lose(unit: Unit, full: number): { damage: number } {
+  const damage = Math.min(unit.hp, full);
+  unit.hp -= damage;
+  return { damage };
 }
 
 /**
@@ -145,12 +186,15 @@ export interface Occasion {
   skill?: string;
   pos: Hex;
   other?: Unit;
-  hit?: { back?: boolean; melee?: boolean; first?: boolean; stance?: boolean; wall?: boolean };
+  hit?: { back?: boolean; side?: boolean; melee?: boolean; sharp?: boolean; first?: boolean; last?: boolean; low?: boolean; stance?: boolean; wall?: boolean };
+  /** How many hits the attack landed. */
+  count?: number;
   /** What the hit taken would have done with nothing in its way. */
   raw?: number;
 }
 
 function holds(battle: Battle, when: NonNullable<Trigger['when']>, unit: Unit, at: Occasion): boolean {
+  if (when === 'moved') return !!unit.turn?.moved;
   if (when !== 'pastCover') return !!at.hit?.[when];
   const between = hexLine(unit.pos, at.pos).slice(1, -1);
   return battle.obstacles.some((o) => o.blocksProjectiles && between.some((h) => hexEquals(h, o.pos)));
@@ -160,6 +204,13 @@ function holds(battle: Battle, when: NonNullable<Trigger['when']>, unit: Unit, a
 function ready(battle: Battle, unit: Unit, t: Trigger, key: string, at: Occasion): boolean {
   if (t.when && !holds(battle, t.when, unit, at)) return false;
   if (t.nth && unit.used?.[at.skill ?? ''] !== t.nth) return false;
+  if (t.nthOn && unit.turn?.[`hit:${at.other?.id}`] !== t.nthOn) return false;
+  if (t.nthHit && unit.turn?.hits !== t.nthHit) return false;
+  if (t.atLeast && (at.count ?? 0) < t.atLeast) return false;
+  if (t.eachEnemy) {
+    if (unit.turn?.[`${key}:${at.other?.id}`]) return false;
+    bump(unit, 'turn', `${key}:${at.other?.id}`);
+  }
   if (t.hpBelow && unit.hp * 100 > unit.stats.maxHp * t.hpBelow) return false;
   if (t.cooldown && (unit.cooldowns[key] ?? 0) > battle.tick) return false;
   if (t.every && bump(unit, 'tally', key) % t.every) return false;
@@ -218,14 +269,34 @@ export function fire(battle: Battle, unit: Unit, on: Trigger['on'], at: Occasion
         if (at.other && at.other.hp > 0) afflict(battle, at.other, [e.status]);
       } else if (e.type === 'shield') unit.shield = Math.max(unit.shield ?? 0, e.amount);
       else if (e.type === 'drain') {
-        const damage = Math.min(Math.floor((unit.hp * e.percent) / 100), unit.hp - 1);
+        const damage = Math.min(Math.floor((unit.hp * (unit.perks?.drain ?? 0)) / 100), unit.hp - 1);
         if (damage <= 0 || !battle.units.some((u) => u.team !== unit.team)) continue;
         unit.hp -= damage;
         out.push({ type: 'strike', unitId: unit.id, kind: 'drain', tiles: [], hits: [{ unitId: unit.id, pos: { ...unit.pos }, damage, killed: false }] });
-      } else if (e.type === 'counter') {
+        // It happens as the next turn starts: what goes by it looks at that turn.
+        Object.assign((unit.tally ??= {}), { harm: damage, harmAt: battle.tick + 1 });
+        if (unit.perks?.sublimation) {
+          unit.momentum = Math.min(MAX_MOMENTUM, unit.momentum + 1);
+          gainBlock(unit, 5, out);
+        }
+      } else if (e.type === 'bleed') {
+        if (at.other) bleed(battle, unit, at.other, e.stacks, out);
+      } else if (e.type === 'hasten') {
+        if (unit.evadeDue) unit.evadeDue--;
+      } else if (e.type === 'taunt') {
+        if (unit.evade) for (const u of battle.units) if (u.team !== unit.team && hexDistance(u.pos, unit.pos) === 1 && u.current?.action.effect?.type === 'hit' && u.current.elapsed <= u.current.action.windup) turnToward(battle, u, hexToward(u.pos, unit.pos));
+      } else if (e.type === 'steal') {
+        if (at.other && steal(battle, unit, at.other)) fire(battle, unit, 'steal', { pos: at.other.pos, other: at.other }, out);
+      } else if (e.type === 'freeUse') (unit.turn ??= {}).freeUse = 1;
+      else if (e.type === 'pp') bump(unit, 'turn', `pp:${at.skill}`);
+      else if (e.type === 'swiftStep') (unit.tally ??= {}).swiftStep = battle.tick + 1;
+      else if (e.type === 'counter') {
         if (at.other && at.other.hp > 0) counter(battle, unit, at.other, e.powerPercent, out);
       } else if (e.type === 'progress') (battle.progress ??= {})[e.node] = (battle.progress[e.node] ?? 0) + 1;
-      else if (e.type === 'block') gainBlock(unit, e.amount, out);
+      else if (e.type === 'block') {
+        const count = e.per === 'momentum' ? unit.momentum : e.per === 'harm' ? (unit.tally?.harmAt === battle.tick ? unit.tally.harm! : 0) : e.per ? (unit.turn?.[e.per] ?? 0) : 1;
+        if (Math.round(e.amount * count) > 0) gainBlock(unit, Math.round(e.amount * count), out);
+      }
       else if (e.type === 'mana') unit.mana = Math.min(unit.stats.maxMana, unit.mana + e.amount);
       else if (e.type === 'momentum') unit.momentum = Math.min(MAX_MOMENTUM, unit.momentum + e.amount);
       else {

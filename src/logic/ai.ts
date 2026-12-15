@@ -24,7 +24,8 @@ export function chooseAction(battle: Battle, unit: Unit): Choice | null {
   if (!isFreeToAct(unit)) return null;
   const foes = battle.units.filter((u) => u.team !== unit.team);
   if (foes.length === 0) return null;
-  const foe = foes.reduce((a, b) => (hexDistance(unit.pos, b.pos) < hexDistance(unit.pos, a.pos) ? b : a));
+  // The nearest; a decoy wins a tie: that's what it's for.
+  const foe = foes.reduce((a, b) => (hexDistance(unit.pos, b.pos) < hexDistance(unit.pos, a.pos) || (b.decoy && hexDistance(unit.pos, b.pos) === hexDistance(unit.pos, a.pos)) ? b : a));
 
   // A summoner calls whenever it can: off cooldown, under its cap, with a free tile next to it (D-121).
   const call = unit.skills.find((a) => a.effect?.type === 'summon' && cooldownLeft(battle, unit, a) === 0);

@@ -12,7 +12,7 @@ import type { StatusApplication } from '../logic/statuses.ts';
 import type { Trigger } from '../logic/triggers.ts';
 import { INSTANT, lineAttack } from './actions.ts';
 import { KEG, ROCK } from './obstacles.ts';
-import { FLURRY, KNIFE, ROGUE_BUILDS, SHADOW_LEAP } from './rogue.ts';
+import { DECOY, FLURRY, KNIFE, ROGUE_BUILDS, SHADOW_LEAP, THROW_LOOT } from './rogue.ts';
 import { GRIP_STANCE, LIFT_SLAM, OVERLORD_SLAM, SHOULDER_RAM, WARRIOR_BUILDS } from './warrior.ts';
 
 export const HERO_ID = 'hero';
@@ -40,7 +40,7 @@ const SWORD_SLASH = lineAttack('sword slash', ['melee', 'sharp'], { powerPercent
 // The player's Bow: 2 tiles along the six straight lines; tree nodes reach further and aim anywhere (D-112).
 const ARROW_SHOT = lineAttack('arrow shot', ['projectile', 'sharp'], { powerPercent: 200, range: 2 });
 const FIRE_BLAST = lineAttack('fire blast', ['spell', 'internal'], { powerPercent: 200, range: 2, burstPercent: 100 });
-const ATTACK_IDS = [PUNCH, SWORD_SLASH, ARROW_SHOT, FIRE_BLAST, FLURRY, KNIFE, LIFT_SLAM, OVERLORD_SLAM, SHOULDER_RAM].map((a) => a.id);
+const ATTACK_IDS = [PUNCH, SWORD_SLASH, ARROW_SHOT, FIRE_BLAST, FLURRY, KNIFE, LIFT_SLAM, OVERLORD_SLAM, SHOULDER_RAM, THROW_LOOT].map((a) => a.id);
 export const ATTACK_TEXT: Record<string, string> = {
   punch: '20 to an enemy next to you.',
   'sword slash': '40 to an enemy next to you.',
@@ -52,6 +52,7 @@ export const ATTACK_TEXT: Record<string, string> = {
   'shoulder ram': '20 to an enemy next to you, with Knockback 3. 2 Charges; one comes back every 3 turns.',
   'overlord slam': "84 to an enemy next to you, with Knockback 3. Only if you didn't Step last turn; ready every third turn.",
   'throwing knife': 'Swift, 2 PP: 12 to any enemy within 4 tiles.',
+  'throw loot': 'Throws the oldest Loot you hold at an enemy within reach, for 24.',
 };
 /** Through enemies, hurting nobody until tree nodes grow it. */
 const DASH: ActionDef = { id: 'dash', ...INSTANT, cost: 2, keywords: ['chip'], tags: ['sharp', 'swift'], effect: { type: 'dash', range: 2, powerPercent: 0 } };
@@ -83,7 +84,7 @@ export interface Build {
   /** Rules that change how hits are worked out (see PerkId). They add up. */
   perks?: Perks;
   /** Changes to the hero's skills, by id: `effect` sets fields, `add` adds to number fields (so small steps stack). */
-  skills?: Record<string, { cooldown?: number; charges?: number; tags?: AttackTag[]; effect?: object; add?: Record<string, number> }>;
+  skills?: Record<string, { cooldown?: number; charges?: number; pp?: number; tags?: AttackTag[]; effect?: object; add?: Record<string, number> }>;
   /** The first weapon takes Punch's place; each one adds its own attack. */
   weapon?: ActionDef;
   /** A skill that isn't an attack (Kick, Dash, ...). */
@@ -95,6 +96,10 @@ export interface Build {
    * what it gives is the hero's for good: better numbers, or a new effect (D-182).
    */
   mastery?: { goal: number; when: Omit<Trigger, 'do'>; counts: string; gives: string } & Pick<Build, 'skills' | 'triggers' | 'perks'>;
+  /** Only if one of these skills (by build id) is brought: an oath's penalty, and what hangs on it. */
+  needs?: string[];
+  /** Buttons it gives outside the slots, shown only while usable (Shadow Swap, Throw Loot). Not a loadout card. */
+  grants?: ActionDef[];
 }
 
 const VULNERABLE: StatusApplication = { id: 'vulnerable', ticks: 999 };
@@ -166,7 +171,8 @@ export const isActive = (b: Build) => !!(b.adds || b.weapon);
 
 /** What a character brings into a run: its free attack (Punch when none), every passive it owns, and its loadout's skills. */
 export function brought(owned: Build[], attack: string | null, loadout: (string | null)[]): string[] {
-  return [attack ?? 'punch', ...owned.filter((b) => !isActive(b) || (loadout.includes(b.id) && b.id !== attack)).map((b) => b.id)];
+  const has = (id: string) => id === attack || loadout.includes(id);
+  return [attack ?? 'punch', ...owned.filter((b) => (isActive(b) ? loadout.includes(b.id) && b.id !== attack : !b.needs || b.needs.some(has))).map((b) => b.id)];
 }
 
 /** The loadout a character gets without choosing: its first weapon as the attack, then its other skills in the order bought. */
@@ -406,7 +412,7 @@ export const FIGHTS: Fight[] = [
 const BOARD = hexBoard(8, 5, 5);
 
 /** Skills a build can add, in the order their buttons and taps are tried. */
-const ADDED = [KNIFE, ARCANE_BOLT, SHADOW_LEAP, DASH, KICK, UNLEASH, BRACE, GRIP_STANCE, OVERLORD_SLAM, SHOULDER_RAM].map((a) => a.id);
+const ADDED = [KNIFE, ARCANE_BOLT, SHADOW_LEAP, DECOY, DASH, KICK, UNLEASH, BRACE, GRIP_STANCE, OVERLORD_SLAM, SHOULDER_RAM].map((a) => a.id);
 
 /**
  * A fresh fight. Enemies haven't decided yet. In a run, the hero comes in with the run's HP and stats.
@@ -453,6 +459,7 @@ export function applyBuild(hero: Unit, b: Build): void {
   hero.skills = patchSkills(hero.skills, [b]);
   hero.triggers = [...hero.triggers, ...(b.triggers ?? [])];
   hero.perks = perksOf([hero, b]);
+  hero.stats = { ...hero.stats, damageTaken: hero.stats.damageTaken + (b.perks?.taken ?? 0) };
 }
 
 export const masteredSkills = (builds: Build[]) => new Set(builds.filter((b) => MASTERY_BUILDS.includes(b) && b.id.endsWith('+mastered')).flatMap((b) => Object.keys(b.skills ?? {})));
@@ -511,16 +518,19 @@ function freeTile(hero: Hex, taken: Hex[], enemies: Hex[], near: number): Hex | 
  * A fresh fight. Enemies haven't decided yet. In a run, the hero comes in with the run's HP and stats, and `foes`
  * are the depth's rules for this room (`roomFoes`); practice fights have none.
  */
-export function createBrawl(fight: Fight, builds: Build[], hero: { hp: number; stats: Stats; momentum?: number } = { hp: HERO_STATS.maxHp, stats: HERO_STATS }, foes: FoeRule[] = []): Battle {
+export function createBrawl(fight: Fight, builds: Build[], hero: { hp: number; stats: Stats; momentum?: number; gold?: number } = { hp: HERO_STATS.maxHp, stats: HERO_STATS }, foes: FoeRule[] = []): Battle {
   const added = builds.flatMap((b) => b.adds ?? []).sort((a, b) => ADDED.indexOf(a.id) - ADDED.indexOf(b.id));
-  const skills = patchSkills([STEP, ...attacks(builds), ...added], builds);
+  const skills = patchSkills([STEP, ...attacks(builds), ...added, ...builds.flatMap((b) => b.grants ?? [])], builds);
   const perks = perksOf(builds);
   const you: UnitSpec = {
     id: HERO_ID,
     team: 'player',
     pos: hex(...fight.hero),
     hp: hero.hp,
-    stats: perks.noDefense ? { ...hero.stats, defense: 0 } : hero.stats,
+    stats: { ...hero.stats, damageTaken: hero.stats.damageTaken + (perks.taken ?? 0) },
+    ...(hero.gold && { gold: hero.gold }),
+    ...(perks.evadeMax && { evade: 1 }),
+    ...(perks.rock && { loot: [{ nature: 'blunt' as const, from: '' }] }),
     perks,
     momentum: hero.momentum ?? 4,
     skills,

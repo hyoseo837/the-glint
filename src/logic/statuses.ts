@@ -1,7 +1,7 @@
 // Status effects: lasting conditions on a unit. See docs/design/keywords.md.
 // To add one: add its id to StatusId and a rule to STATUS_RULES. Hits apply them as data.
 
-export type StatusId = 'rooted' | 'dazed' | 'marked' | 'rage' | 'vulnerable' | 'brittle' | 'steadied' | 'tripped';
+export type StatusId = 'rooted' | 'dazed' | 'marked' | 'rage' | 'vulnerable' | 'brittle' | 'steadied' | 'tripped' | 'bleed' | 'chilled' | 'sealed' | 'afterimage';
 
 /** A status on a unit. */
 export interface Status {
@@ -12,6 +12,8 @@ export interface Status {
   potency: number;
   /** The tick it was applied in (that tick's end doesn't count). */
   appliedTick: number;
+  /** Who made it bleed: the Bleed is dealt with their Power. */
+  by?: string;
 }
 
 /** How a hit applies a status (content data). */
@@ -35,6 +37,8 @@ interface StatusRule {
   preventsMoving?: boolean;
   /** Block it gains is halved. */
   halvesBlock?: boolean;
+  /** It gains no Block at all. */
+  noBlock?: boolean;
 }
 
 export const STATUS_RULES: Record<StatusId, StatusRule> = {
@@ -44,11 +48,15 @@ export const STATUS_RULES: Record<StatusId, StatusRule> = {
   brittle: { halvesBlock: true },
   steadied: {}, // just over Dazed: a new Daze only leaves it Vulnerable (battle.ts)
   tripped: {}, // your next crit on it deals more (Inner Trip)
+  bleed: {}, // stacks, ticking at turn end (bleed.ts)
+  chilled: { preventsMoving: true },
+  sealed: { noBlock: true }, // Meridian Block
+  afterimage: {}, // passed by Shadow Leap: passing again this turn makes it Vulnerable
   marked: {}, // goes off when the unit is next hurt (triggers.ts)
   rage: { dealtPct: (s) => 100 + s.potency }, // grows every turn (the Glutton, D-119); potency = % added
 };
 
-export function hasRule(statuses: readonly Status[], flag: 'preventsActions' | 'preventsMoving' | 'critsAgainst' | 'halvesBlock'): boolean {
+export function hasRule(statuses: readonly Status[], flag: 'preventsActions' | 'preventsMoving' | 'critsAgainst' | 'halvesBlock' | 'noBlock'): boolean {
   return statuses.some((s) => STATUS_RULES[s.id][flag]);
 }
 

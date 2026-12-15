@@ -6,8 +6,11 @@ import { type Modifier, type Stats, withModifiers } from './stats.ts';
 
 export interface TreeNode {
   id: string;
-  /** root: where every character starts, always picked. major and capstone (the end of an axis): have mastery (D-125). minor: none. */
-  kind: 'root' | 'minor' | 'major' | 'capstone';
+  /**
+   * root: where every character starts, always picked. major and capstone (the end of an axis): have mastery (D-125).
+   * oath: a penalty only, the price of what's past it; its mastery shrinks it. minor: no mastery.
+   */
+  kind: 'root' | 'minor' | 'major' | 'capstone' | 'oath';
   /** For a node that isn't named by its build (a stat node with a name). */
   name?: string;
   /**
@@ -138,6 +141,36 @@ export function lockPicks(c: Character): void {
   c.fresh = [];
 }
 
+/**
+ * Some nodes are gone or changed: their price comes back, and so does the price of every pick that no longer connects
+ * to the root. `costOf` prices the gone ones.
+ */
+export function refundGone(tree: Tree, c: Character, gone: string[], costOf: (id: string) => number): void {
+  const back = new Set(c.picked.filter((id) => gone.includes(id) || !tree.has(id)));
+  c.points += [...back].reduce((sum, id) => sum + costOf(id), 0);
+  let kept = c.picked.filter((id) => !back.has(id));
+  const linked = new Set([rootOf(tree).id]);
+  for (let grew = true; grew; ) {
+    grew = false;
+    for (const id of kept) {
+      if (linked.has(id) || !tree.get(id)!.parents?.some((p) => linked.has(p))) continue;
+      linked.add(id);
+      grew = true;
+    }
+  }
+  for (const id of kept.filter((id) => !linked.has(id))) {
+    c.points += tree.get(id)!.cost;
+    back.add(id);
+  }
+  kept = kept.filter((id) => linked.has(id));
+  c.picked = kept;
+  c.fresh = c.fresh.filter((id) => !back.has(id));
+  c.loadout = c.loadout.map((id) => (id && back.has(id) ? null : id));
+  while (c.loadout.length && c.loadout[c.loadout.length - 1] === null) c.loadout.pop();
+  if (c.attack && back.has(c.attack)) c.attack = null;
+  for (const id of gone) delete c.mastery[id];
+}
+
 /** The hero a character's picks make: base stats plus every minor's modifiers, and every major's build it owns (what a run brings is the loadout's business, D-124). */
 export function heroFrom(tree: Tree, c: Character, base: Stats): { stats: Stats; builds: string[] } {
   const nodes = c.picked.map((id) => tree.get(id)).filter((n) => n !== undefined);
@@ -191,8 +224,8 @@ export function treeProblems(nodes: TreeNode[], builds: Set<string>, layout: Map
       else if (parent.direction && parent.direction !== n.direction) problems.push(`${n.id}: linked to ${p} in another direction`);
     }
     if (n.build && !builds.has(n.build)) problems.push(`${n.id}: no build ${n.build}`);
-    // A major or capstone node is one with mastery (D-125).
-    const big = n.kind === 'major' || n.kind === 'capstone';
+    // A major, capstone or oath node is one with mastery (D-125).
+    const big = n.kind === 'major' || n.kind === 'capstone' || n.kind === 'oath';
     if (n.kind !== 'root' && big !== (!!n.build && mastery.has(n.build))) problems.push(`${n.id}: ${big ? 'big node without mastery' : 'mastery on a minor node'}`);
     if (!layout.has(n.id)) problems.push(`${n.id}: no position`);
   }

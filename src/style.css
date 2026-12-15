@@ -428,6 +428,9 @@ button.celebrate {
   font: 11px system-ui, sans-serif;
   opacity: 0.6;
 }
+#skills > [hidden] {
+  display: none;
+}
 #skills .empty {
   border: 2px dashed #34343f;
   border-radius: 10px;

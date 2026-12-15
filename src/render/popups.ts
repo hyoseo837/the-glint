@@ -39,11 +39,15 @@ const STATUS_TEXT: Record<StatusId, string> = {
   rage: 'grows',
   vulnerable: 'vulnerable!',
   brittle: 'brittle!',
+  bleed: 'bleed!',
+  chilled: 'chilled!',
+  sealed: 'sealed!',
+  afterimage: 'marked!',
   steadied: 'steady',
   tripped: 'tripped!',
 };
 
-const STRIKE_TEXT: Record<StrikeKind, string> = { echo: '-# echo', tremor: '-# tremor', blast: '-# boom', mark: '-# BOOM', strikeBack: '-# thorns', slam: '-# slam!', turncoat: '-# oops!', drain: '-# blood', burst: '-# burst!' };
+const STRIKE_TEXT: Record<StrikeKind, string> = { echo: '-# echo', tremor: '-# tremor', blast: '-# boom', mark: '-# BOOM', strikeBack: '-# thorns', slam: '-# slam!', turncoat: '-# oops!', drain: '-# blood', burst: '-# burst!', bleed: '-# bleed', overkill: '-# overkill' };
 
 /** The popups one event produces: text, where, and how it looks. */
 function popupsFor(event: TickEvent, actorPos: Hex | undefined): Popup[] {
@@ -67,7 +71,7 @@ function popupsFor(event: TickEvent, actorPos: Hex | undefined): Popup[] {
     // happens where the unit lands, so the collision's numbers go above it instead of on top of it.
     const at = h.pos;
     const out: Popup[] = [];
-    if (h.blocked) out.push(['shield!', at, 'status', h.knockedTo ?? undefined]);
+    if (h.blocked) out.push([h.evaded ? 'dodged!' : 'shield!', at, 'status', h.knockedTo ?? undefined]);
     else if (h.damage || !h.absorbed) out.push([h.crit ? `-${h.damage} crit!` : `-${h.damage}`, at, 'damage', h.knockedTo ?? undefined]);
     if (h.absorbed) out.push([h.crit ? `-${h.absorbed} crit!` : `-${h.absorbed}`, at, 'block', h.knockedTo ?? undefined]);
     if (h.killed) out.push(['KO', at, 'status']);

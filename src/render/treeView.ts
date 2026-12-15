@@ -37,7 +37,9 @@ const TRUNK_COLOR = 0xd8d8e0;
 const LINK = 0x3a3a4a;
 const BACKGROUND = 0x15151c;
 const GOLD = 0xffc94a;
-const RADIUS = { root: 16, major: 17, capstone: 22, minor: 10 };
+const RADIUS = { root: 16, major: 17, capstone: 22, minor: 10, oath: 15 };
+/** An oath's outline: it's a price, not a prize. */
+const OATH = 0xe05a47;
 const ZOOM = { max: 2.5, open: 1, labels: 0.55 };
 /** A press that moves further than this (in pixels) is a drag, not a tap. */
 const DRAG_PX = 6;
@@ -78,13 +80,15 @@ export function createTreeView(root: Container, renderer: Renderer, screen: () =
     let t = textures.get(key);
     if (!t) {
       // A capstone has a second outline inside, so the three kinds read apart.
-      const g = new Graphics().circle(0, 0, RADIUS[n.kind]);
-      if (owned(state)) g.fill(color).stroke({ width: 2, color: 0xffffff, alpha: 0.8 });
+      // An oath is a diamond with a red edge.
+      const r = RADIUS[n.kind];
+      const g = n.kind === 'oath' ? new Graphics().poly([0, -r - 3, r + 3, 0, 0, r + 3, -r - 3, 0]) : new Graphics().circle(0, 0, r);
+      if (owned(state)) g.fill(color).stroke({ width: n.kind === 'oath' ? 3 : 2, color: n.kind === 'oath' ? OATH : 0xffffff, alpha: 0.8 });
       if (state === 'mastered') g.circle(0, 0, RADIUS[n.kind] + 5).stroke({ width: 3, color: 0xffd23c });
       else if (state === 'picked') { /* filled above */ }
       else if (state === 'open') g.fill(BACKGROUND).stroke({ width: 3, color: 0xffffff });
-      else if (state === 'near') g.fill(BACKGROUND).stroke({ width: 2, color });
-      else g.fill(BACKGROUND).stroke({ width: 2, color, alpha: 0.35 });
+      else if (state === 'near') g.fill(BACKGROUND).stroke({ width: 2, color: n.kind === 'oath' ? OATH : color });
+      else g.fill(BACKGROUND).stroke({ width: 2, color: n.kind === 'oath' ? OATH : color, alpha: 0.35 });
       if (n.kind === 'capstone') g.circle(0, 0, RADIUS[n.kind] - 7).stroke({ width: 2, color: owned(state) ? 0xffffff : color, alpha: state === 'locked' ? 0.35 : 1 });
       t = renderer.generateTexture({ target: g, resolution: 3, antialias: true });
       g.destroy();

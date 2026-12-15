@@ -100,7 +100,7 @@ export function drawBrawl(root: Container, battle: Battle, width: number, height
   const { size, x, y } = fit(battle.tiles, width, height);
   root.position.set(x, y);
   root.scale.set(size);
-  const hero = battle.units.find((u) => u.team === 'player');
+  const hero = battle.units.find((u) => u.team === 'player' && !u.decoy);
 
   const ground = new Graphics();
   for (const t of battle.tiles) ground.poly(tileCorners(t, 0.95)).fill(0x262631);
@@ -465,6 +465,12 @@ function drawUnit(unit: Unit, battle: Battle, size: number, show: BrawlShow, her
   // Grip Stance: a planted ring until the turn ends.
   if (unit.turn?.stance) base.ellipse(0, 0, 0.66 * size, 0.66 * SQUASH * size).stroke({ width: 0.11 * size, color: 0xc9a46a });
   view.addChild(base, body);
+  // The Shadow Decoy: the hero, seen through.
+  if (unit.decoy) body.alpha = 0.45;
+  // Chilled, and Shadow Leap's afterimage mark: rings at the feet.
+  for (const [id, color, at] of [['chilled', 0x8fd8ff, 0.5], ['afterimage', 0xb98cff, 0.58]] as const) {
+    if (unit.statuses.some((s) => s.id === id)) base.ellipse(0, 0, at * size, at * SQUASH * size).stroke({ width: 0.07 * size, color });
+  }
 
   const posture = lookOf(unit);
   const own = events.find((e) => e.type === 'hit' && e.unitId === unit.id);
@@ -587,7 +593,12 @@ function drawUnit(unit: Unit, battle: Battle, size: number, show: BrawlShow, her
   if (plateIcon) bar.addChild(plateIcon);
   if (unit.team === 'player' && unit.skills.some((a) => a.cost)) bar.addChild(counted(diamond(size, unit.momentum >= MAX_MOMENTUM ? 0xffc94a : 0xb08a30), String(unit.momentum), size, -w / 2 - (plateIcon ? 0.85 : 0.4) * size, top + h / 2));
   if (unit.team === 'player' && unit.skills.some((a) => a.mana)) bar.addChild(counted(new Graphics().circle(0, 0, 0.14 * size).fill(MANA).stroke({ width: 0.03 * size, color: 0x0c0c12 }), String(unit.mana), size, w / 2 + 0.2 * size, top + h / 2));
-  bar.visible = restingBar(unit) || hp < unit.stats.maxHp;
+  // Evasion Charges: a violet count, right of the HP bar (past Mana, if shown).
+  if (unit.evade) bar.addChild(counted(diamond(size, 0xb98cff), String(unit.evade), size, w / 2 + (unit.skills.some((a) => a.mana) ? 0.65 : 0.2) * size, top + h / 2));
+  // Bleed: its stacks, a red count at the right.
+  const stacks = unit.statuses.find((s) => s.id === 'bleed')?.potency;
+  if (stacks) bar.addChild(counted(new Graphics().circle(0, 0, 0.15 * size).fill(0xc0283c).stroke({ width: 0.03 * size, color: 0x0c0c12 }), String(stacks), size, w / 2 + 0.2 * size, top + h / 2));
+  bar.visible = restingBar(unit) || hp < unit.stats.maxHp || !!stacks;
   // Lasting states sit just left of the intent badge, level with it, so the two never cover each other.
   const BADGE_Y = -(UNIT_LIFT + look.radius + 0.5) * size;
   const SIDE_MARK = -0.62 * size;

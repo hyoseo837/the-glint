@@ -5,7 +5,7 @@ import { ACT_1 } from './content/acts.ts';
 import { DEPTHS, depthActs, depthRules } from './content/depths.ts';
 import { BUILDS, type Build, FIGHTS, type Fight, HERO_ID, HERO_STATS, AUGMENT_BUILDS, ATTACK_TEXT, MASTERY_BUILDS, PUNCH_BUILD, RETIRED_BUILDS, SLOTS, applyBuild, attackLines, brought, createBrawl, isActive, masteredId, masteredSkills, placeCard, titleCase, trackerId } from './content/brawl.ts';
 import { GROWTH } from './content/growth.ts';
-import { NODES, TREE, TUTORIAL_POINTS, oldCost } from './content/tree.ts';
+import { NODES, REWORKED_COSTS, TREE, TUTORIAL_POINTS, oldCost } from './content/tree.ts';
 import { HOME, LAYOUT, type Spot, TITLES } from './content/treeLayout.ts';
 import { stressTree } from './content/treeStress.ts';
 import { type ActionDef, endSwift, isReady, isSwift, chargesLeft, type Battle, type Obstacle, type Team, type TickEvent, type Unit, battleResult, cooldownLeft, endTick, lineTargets, teamSteps } from './logic/battle.ts';
@@ -13,7 +13,7 @@ import { xpToNext } from './logic/growth.ts';
 import { type Hex, hexDistance } from './logic/hex.ts';
 import { hexKey } from './logic/path.ts';
 import { type FoeRule, type Run, actName, nextAct, buyItem, priceOf, startMomentum, buyPotion, currentRoom, enterRoom, finishFight, heroStats, leaveShop, newRun, nextPick, nextRooms, pickAugment, roomFoes, statsIfWorn, takeDrop } from './logic/run.ts';
-import { type Character, type Tree, type TreeNode, canPick, canRefund, clearDepth, grantTutorial, heroFrom, investment, isPicked, isReachable, lockPicks, makeTree, newCharacter, openDepth, pick, refund, refundAll, runPay } from './logic/tree.ts';
+import { type Character, type Tree, type TreeNode, canPick, canRefund, clearDepth, grantTutorial, heroFrom, investment, isPicked, isReachable, lockPicks, makeTree, newCharacter, openDepth, pick, refund, refundAll, refundGone, runPay } from './logic/tree.ts';
 import { MAX_MOMENTUM } from './logic/triggers.ts';
 import { missed, endsTurn, type Choice, type Outcome, WAIT, choiceTile, endTurn, enemiesDecide, legalChoices, preview, startChoices } from './logic/turn.ts';
 import { boom, enemyStrike, heroStrike, impact, masteredBurst } from './render/brawlMotion.ts';
@@ -45,10 +45,10 @@ const BOOM_FIRST_MS = 90;
 const SAVE_KEY = 'glint';
 const SEEN_KEY = 'glint-brawl-seen';
 /** A run save from another version is dropped: 15 replaced the tree and its skills (D-180). */
-const SAVE_VERSION = 15;
+const SAVE_VERSION = 16;
 /** The characters: each one a tree and its points, apart from the run save. */
 const CHARACTERS_KEY = 'glint-characters';
-const CHARACTERS_VERSION = 6;
+const CHARACTERS_VERSION = 7;
 /** What version 1's picks cost (the trunk of D-096), to pay them back. */
 const V1_COST = (id: string) => (['bow', 'pierce', 'reaper'].includes(id) ? 5 : 2);
 /** Test tools (20 points to start, a reset, the thousand-node tree) when the address has ?dev. */
@@ -219,6 +219,8 @@ function load(): void {
     if (saved?.v >= 1 && saved.v <= 4) for (const c of saved.list as Character[]) Object.assign(c, { cleared: 0, depth: 1 });
     // The placeholder tree is gone (D-180): everything spent on it comes back.
     if (saved?.v >= 1 && saved.v <= 5) for (const c of saved.list as Character[]) refundAll(c, saved.v === 1 ? () => 0 : oldCost);
+    // The Rogue rework: points back for the nodes that changed or left, and whatever no longer connects.
+    if (saved?.v >= 1 && saved.v <= 6) for (const c of saved.list as Character[]) refundGone(TREE, c, Object.keys(REWORKED_COSTS), (id) => REWORKED_COSTS[id]!);
     if (saved?.v >= 1 && saved.v <= CHARACTERS_VERSION) characters = { ...saved, v: CHARACTERS_VERSION };
   } catch {
     // unreadable: a fresh character
@@ -238,7 +240,7 @@ function load(): void {
   }
 }
 
-function startFight(fight: Fight, builds: Build[], hero?: { hp: number; stats: Unit['stats']; momentum?: number }, foes: FoeRule[] = []): void {
+function startFight(fight: Fight, builds: Build[], hero?: { hp: number; stats: Unit['stats']; momentum?: number; gold?: number }, foes: FoeRule[] = []): void {
   remember(SEEN_KEY, '1');
   const battle = createBrawl(fight, builds, hero, foes);
   enemiesDecide(battle);
@@ -265,7 +267,7 @@ function startRoomFight(): void {
   const r = run!;
   // Each brought major node not mastered yet carries its condition, counting toward mastery (D-125).
   const tracked = r.powers.filter((id) => masteryOf(id) && !isMastered(me(), id)).map(trackerId);
-  startFight(FIGHTS.find((f) => f.name === currentRoom(r)!.encounter)!, buildsOf([...r.powers, ...tracked]), { hp: r.hp, stats: heroStats(r), momentum: startMomentum(r) }, roomFoes(r));
+  startFight(FIGHTS.find((f) => f.name === currentRoom(r)!.encounter)!, buildsOf([...r.powers, ...tracked]), { hp: r.hp, stats: heroStats(r), momentum: startMomentum(r), gold: r.gold }, roomFoes(r));
 }
 
 /** A run is over: it pays meta points by its depth (D-098, D-103, D-144), and a win opens the next depth. */
@@ -495,7 +497,7 @@ function taps(choices: Choice[]): Tap[] {
     for (const t of tiles) taken.add(hexKey(t));
     const o = preview(battle, choice);
     const tap: Omit<Tap, 'tile'> = {
-      kind: effect?.type === 'dash' ? 'dash' : effect?.type === 'move' ? 'move' : 'attack',
+      kind: effect?.type === 'dash' ? 'dash' : effect?.type === 'move' || effect?.type === 'decoy' ? 'move' : 'attack',
       cost: price(o),
       gain: [actionName(id), gain(o)].filter(Boolean).join('\n'),
       dealt: o.dealt,
@@ -512,7 +514,7 @@ function taps(choices: Choice[]): Tap[] {
 /** The HP a tap costs you: only with the learning aid on (D-094). */
 const price = (o: Outcome) => (numbers && o.hpLost ? `-${o.hpLost}` : '');
 
-const actionName = (id: string) => (id === 'stride' ? 'Swift Step' : titleCase(id));
+const actionName = (id: string) => (id === 'stride' || id === 'quick step' ? 'Swift Step' : titleCase(id));
 
 /** What else a tap does, in a word, shown under its name while its tile is hovered. Damage shows on the HP bars instead. */
 function gain(o: Outcome): string {
@@ -620,6 +622,9 @@ function statPanel(): HTMLElement {
     sources.push({ label: 'level-ups', modifiers: run.bonuses }, ...run.augments.map((a) => ({ label: a.name, modifiers: a.modifiers ?? [] })));
     sources.push(...Object.values(run.equipment).map((i) => ({ label: i.name, modifiers: i.modifiers })), ...run.potions.map((p) => ({ label: p.potion.name, modifiers: p.potion.modifiers })));
   }
+  // An oath's price is part of what the fight's build does, not of the character's stats.
+  const taken = session?.hero.perks?.taken;
+  if (taken) sources.push({ label: 'Shadow Pact', modifiers: [{ stat: 'damageTaken', add: taken }] });
   return drawStats(HERO_STATS, sources, (card) => showCard(card));
 }
 
@@ -663,9 +668,12 @@ function renderFight(): void {
       b.setAttribute('aria-disabled', String(!mine));
     }
     b.setAttribute('aria-pressed', String(a.id === armed));
+    if (free && a.extra) b.hidden = !mine;
     const down = cooldownLeft(battle, hero, a);
-    const held = a.planted && (hero.stepped ?? -2) >= battle.tick - 1;
-    const notes = [isSwift(a) && 'Swift', a.cost && `${a.cost} Momentum`, a.mana && `${a.mana} Mana`, pp(a), !isReady(battle, hero, a) && (held ? 'you Stepped' : down && !a.charges ? `ready in ${down}` : '')];
+    const planted = a.planted && (hero.stepped ?? -2) >= battle.tick - 1;
+    // What Throw Loot would throw next.
+    const held = a.effect?.type === 'line' && a.effect.loot ? (hero.loot ?? []).map((l) => titleCase(l.nature)).join(', ') : '';
+    const notes = [held, isSwift(a) && 'Swift', a.cost && `${a.cost} Momentum`, a.mana && `${a.mana} Mana`, pp(a), !isReady(battle, hero, a) && (planted ? 'you Stepped' : down && !a.charges ? `ready in ${down}` : '')];
     b.innerHTML = `<kbd>${b.dataset.key}</kbd><span>${actionName(a.id)}</span>${notes.filter(Boolean).map((n) => `<small>${n}</small>`).join('')}`;
   }
 
@@ -675,7 +683,7 @@ function renderFight(): void {
 }
 
 /** A skill with nothing to aim at: it acts as its button is pressed. */
-const onPress = (a: ActionDef) => a.effect?.type === 'block' || (a.effect?.type === 'hit' && !!a.effect.radial);
+const onPress = (a: ActionDef) => a.effect?.type === 'block' || a.effect?.type === 'swap' || (a.effect?.type === 'hit' && !!a.effect.radial);
 
 /** The attack a plain tap uses (Punch, or the weapon brought as the free one), by action id. It has no square. */
 function freeAttack(): string | undefined {
@@ -692,7 +700,7 @@ function showSkills(): void {
   const free = freeAttack();
   const squares: (ActionDef | null)[] = Array.from({ length: SLOTS }, () => null);
   const outside: ActionDef[] = [];
-  const skills = hero.skills.filter((a) => a.effect?.type !== 'move' && a.id !== free);
+  const skills = hero.skills.filter((a) => a.effect?.type !== 'move' && a.id !== free && !a.extra);
   for (const a of skills) {
     const id = builds.find((b) => (b.adds ?? b.weapon)?.id === a.id)?.id;
     const slot = id ? me().loadout.indexOf(id) : -1;
@@ -703,6 +711,8 @@ function showSkills(): void {
     const empty = squares.indexOf(null);
     squares[empty < 0 ? squares.length : empty] = a;
   }
+  // Extra buttons (Shadow Swap, Throw Loot) come after the squares and show only while usable.
+  squares.push(...hero.skills.filter((a) => a.extra));
   el('skills').replaceChildren(
     ...squares.map((a, i) => {
       if (!a) return Object.assign(document.createElement('div'), { className: 'empty', innerHTML: `<kbd>${i + 1}</kbd>` });
@@ -711,7 +721,7 @@ function showSkills(): void {
       hoverableElement(b, {
         over: () => {
           if (playing) return;
-          const text = builds.find((x) => x.adds?.id === a.id)?.text ?? '';
+          const text = builds.find((x) => x.adds?.id === a.id || x.grants?.some((g) => g.id === a.id))?.text ?? '';
           const lines = a.effect?.type === 'line' ? [...attackLines(a, builds), (a.tags ?? []).join(', ')] : [text];
           showCard(BUTTON_CARDS[a.id] ?? { title: actionName(a.id), lines });
         },

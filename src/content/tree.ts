@@ -14,7 +14,7 @@ import type { Modifier } from '../logic/stats.ts';
 export const DIRECTIONS = ['Warrior', 'Rogue', 'Archer', 'Mage', 'Cleric', 'Engineer'] as const;
 export type Direction = (typeof DIRECTIONS)[number];
 /** Stand-in costs in meta points. Trunk stat nodes and each direction's first minor are free (D-180). */
-export const COST = { free: 0, kick: 1, minor: 4, major: 6, capstone: 10 };
+export const COST = { free: 0, kick: 1, minor: 4, major: 6, capstone: 10, oath: 0 };
 /** What finishing (or skipping) the tutorial gives: Kick and Catch Your Breath, or a direction's first major. */
 export const TUTORIAL_POINTS = 6;
 
@@ -29,7 +29,7 @@ const warrior = (id: string, kind: 'minor' | 'major' | 'capstone', parent: strin
   node(id, kind, parent, cost, { direction: 'Warrior', build: id, ...extra });
 
 /** A Rogue node: its build has its id. */
-const rogue = (id: string, kind: 'minor' | 'major' | 'capstone', parent: string, cost = COST[kind], extra: Partial<TreeNode> = {}) =>
+const rogue = (id: string, kind: 'minor' | 'major' | 'capstone' | 'oath', parent: string, cost = COST[kind], extra: Partial<TreeNode> = {}) =>
   node(id, kind, parent, cost, { direction: 'Rogue', ...(id !== 'r-1' && { build: id }), ...extra });
 
 export const NODES: TreeNode[] = [
@@ -71,26 +71,86 @@ export const NODES: TreeNode[] = [
   warrior('w-bulldoze', 'minor', 'w-ram'),
   warrior('w-bull-charge', 'capstone', 'w-bulldoze'),
 
-  // Rogue. Entry:
+  // Rogue. Entry: Light Feet, the side minors, and the two axes built (Smoke comes in the second rework).
   rogue('r-1', 'minor', 't-4', COST.free, { name: 'Light Feet', modifiers: [{ stat: 'backAttack', add: 15 }, { stat: 'critDamage', add: 15 }] }),
   rogue('r-2', 'minor', 'r-1'),
-  // Axis 1, Shadow Leap: the swift assassin, then the afterimage.
+  rogue('r-3', 'minor', 'r-1'),
+  rogue('r-4', 'minor', 'r-1'),
+  rogue('r-5', 'minor', 'r-1', COST.minor, { modifiers: [{ stat: 'maxHp', add: 10 }] }),
+  rogue('r-6', 'minor', 'r-1'),
+  // Axis 1, Shadow Leap.
   rogue('r-dash', 'major', 'r-1'),
   rogue('r-swift-step', 'minor', 'r-dash'),
-  rogue('r-backstab-flow', 'minor', 'r-swift-step', COST.minor, { modifiers: [{ stat: 'backAttack', add: 25 }] }),
-  rogue('r-endless-shadow', 'capstone', 'r-backstab-flow', COST.capstone, { modifiers: [{ stat: 'damageTaken', add: 20 }] }),
-  rogue('r-afterimage', 'minor', 'r-dash'),
-  rogue('r-phantom-counter', 'capstone', 'r-afterimage'),
+  rogue('r-backstab-flow', 'minor', 'r-dash', COST.minor, { modifiers: [{ stat: 'backAttack', add: 25 }] }),
+  rogue('r-feint', 'minor', 'r-dash'),
+  rogue('r-shadow-wall', 'minor', 'r-dash'),
+  // 1-A, chain pierce.
+  rogue('r-pierce', 'major', 'r-dash'),
+  rogue('r-flash-chain', 'minor', 'r-pierce'),
+  rogue('r-harvest', 'minor', 'r-pierce'),
+  rogue('r-wind-cut', 'minor', 'r-pierce'),
+  rogue('r-cutting-arc', 'minor', 'r-pierce'),
+  rogue('r-sprint', 'major', 'r-pierce'),
+  rogue('r-quick-step', 'minor', 'r-sprint'),
+  rogue('r-thrust', 'minor', 'r-sprint'),
+  rogue('r-deadly-exit', 'minor', 'r-sprint'),
+  rogue('r-pact', 'oath', 'r-sprint'),
+  rogue('r-endless', 'capstone', 'r-pact'),
+  // 1-B, Mirage, which branches into the Decoy and the Pickpocket.
+  rogue('r-mirage', 'major', 'r-dash'),
+  rogue('r-lingering', 'minor', 'r-mirage'),
+  rogue('r-quick-reset', 'minor', 'r-mirage'),
+  rogue('r-keen', 'minor', 'r-mirage'),
+  rogue('r-taunt', 'minor', 'r-mirage'),
+  rogue('r-decoy', 'major', 'r-mirage'),
+  rogue('r-swap', 'minor', 'r-decoy'),
+  rogue('r-decoy-burst', 'minor', 'r-decoy'),
+  rogue('r-double', 'minor', 'r-decoy'),
+  rogue('r-counter', 'capstone', 'r-decoy'),
+  rogue('r-pickpocket', 'major', 'r-mirage'),
+  rogue('r-fingers', 'minor', 'r-pickpocket'),
+  rogue('r-fence', 'minor', 'r-pickpocket'),
+  rogue('r-heavy-loot', 'minor', 'r-pickpocket'),
+  rogue('r-long-arm', 'minor', 'r-pickpocket'),
+  rogue('r-thief', 'capstone', 'r-pickpocket'),
   // Axis 3, Flurry and Blood.
   rogue('r-flurry', 'major', 'r-1'),
-  rogue('r-bleed-edge', 'minor', 'r-flurry'),
-  rogue('r-crit-momentum', 'minor', 'r-bleed-edge'),
-  rogue('r-blood-storm', 'capstone', 'r-crit-momentum'),
-  rogue('r-chi-strike', 'minor', 'r-flurry'),
-  rogue('r-rupture', 'minor', 'r-chi-strike'),
-  rogue('r-heart-piercer', 'capstone', 'r-rupture'),
-  rogue('r-dart', 'minor', 'r-chi-strike'),
-  rogue('r-shadow-needle', 'capstone', 'r-dart'),
+  rogue('r-cuts', 'minor', 'r-flurry'),
+  rogue('r-gap', 'minor', 'r-flurry'),
+  rogue('r-rhythm', 'minor', 'r-flurry'),
+  // 3-A, the Bleed engine.
+  rogue('r-serrated', 'major', 'r-flurry'),
+  rogue('r-bleed-edge', 'minor', 'r-serrated'),
+  rogue('r-overbleed', 'minor', 'r-serrated'),
+  rogue('r-trail', 'minor', 'r-serrated'),
+  rogue('r-clot', 'minor', 'r-serrated'),
+  rogue('r-flow', 'major', 'r-serrated'),
+  rogue('r-release', 'minor', 'r-flow'),
+  rogue('r-adrenaline', 'minor', 'r-flow'),
+  rogue('r-execution', 'minor', 'r-flow'),
+  rogue('r-battle-rhythm', 'minor', 'r-flow'),
+  rogue('r-gale', 'minor', 'r-flow'),
+  rogue('r-seal', 'oath', 'r-flow'),
+  rogue('r-storm', 'capstone', 'r-seal'),
+  // 3-B, vitals: the self-harm, then Burst or Knives.
+  rogue('r-selfharm', 'oath', 'r-flurry'),
+  rogue('r-vital', 'major', 'r-selfharm'),
+  rogue('r-sublimation', 'minor', 'r-vital'),
+  rogue('r-resonance', 'minor', 'r-vital'),
+  rogue('r-do-or-die', 'minor', 'r-vital'),
+  rogue('r-blood-guard', 'minor', 'r-vital'),
+  rogue('r-pressure', 'major', 'r-vital'),
+  rogue('r-meridian', 'minor', 'r-pressure'),
+  rogue('r-backflow', 'minor', 'r-pressure'),
+  rogue('r-chain-wound', 'minor', 'r-pressure'),
+  rogue('r-stiffen', 'minor', 'r-pressure'),
+  rogue('r-burst', 'capstone', 'r-pressure'),
+  rogue('r-knife', 'major', 'r-vital'),
+  rogue('r-poisoned', 'minor', 'r-knife'),
+  rogue('r-retrieve', 'minor', 'r-knife'),
+  rogue('r-extra-knife', 'minor', 'r-knife'),
+  rogue('r-vital-knife', 'minor', 'r-knife'),
+  rogue('r-needle', 'capstone', 'r-knife'),
 ];
 
 export const TREE = makeTree(NODES);
@@ -98,3 +158,9 @@ export const TREE = makeTree(NODES);
 /** What the placeholder tree's nodes cost, to pay old characters back (everything not listed cost 4). */
 export const OLD_COSTS: Record<string, number> = { 't-hp': 0, 't-power': 0, kick: 1, brace: 6, dash: 6, arcane: 6, bow: 10, pierce: 10, 'bow-aim': 10, unleash: 10, reaper: 10 };
 export const oldCost = (id: string) => OLD_COSTS[id] ?? 4;
+
+/** The Rogue nodes that changed or left in the rework (version 7): what they cost. Their points come back. */
+export const REWORKED_COSTS: Record<string, number> = {
+  'r-afterimage': 4, 'r-crit-momentum': 4, 'r-chi-strike': 4, 'r-rupture': 4, 'r-dart': 4,
+  'r-endless-shadow': 10, 'r-phantom-counter': 10, 'r-blood-storm': 10, 'r-heart-piercer': 10, 'r-shadow-needle': 10,
+};
