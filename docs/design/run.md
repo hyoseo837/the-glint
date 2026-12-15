@@ -98,7 +98,7 @@ Boons that last only for the current run, like Slay the Spire's energy and HP re
   - The map's top line lists the ones you hold; the pick screen too. Seeded on their own stream, so reloading can't reroll an offer.
   - Placeholders (`src/content/growth.ts`), no balance yet:
     - General: **Spare Hand** (+1 skill slot for this run; names the skill it brings), **Field Dressing** (heal 12 after every won fight), **Campfire Cook** (rests heal twice as much), **Fat Purse** (fights pay 75% more gold), **Haggler** (shops a third cheaper), **Quick Study** (50% more XP).
-    - Warrior: **Battle Scars** (heal 35 after every elite you beat). Rogue: **Head Start** (every fight starts with full Momentum; needs Dash or Unleash). Archer: **Trophy Hunter** (elites pay double gold and XP). Mage: **Mana Spring** (Mana refills 2 a turn; needs Arcane Bolt).
+    - Warrior: **Battle Scars** (heal 35 after every elite you beat). Rogue: **Head Start** (every fight starts with full Momentum; needs Shadow Leap). Archer: **Trophy Hunter** (elites pay double gold and XP). Mage: **Mana Spring** (Mana refills 2 a turn; needs Arcane Bolt).
 
 ## Levels
 

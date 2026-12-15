@@ -17,7 +17,7 @@ A hit on an enemy that's still winding up **interrupts** it: the attack is cance
 | **unflinching** | no keyword | no |
 | any | **chip** | no |
 
-- **chip** (on the hit): deals damage but never interrupts. All the hero's line attacks (Punch, Sword, Bow, Fire Blast, Arcane Bolt) and Dash are chip, so in practice **Kick, Unleash and a Sentry's reaction** are what interrupt.
+- **chip** (on the hit): deals damage but never interrupts. All the hero's line attacks and dashes are chip, so in practice **Kick and a Sentry's reaction** are what interrupt.
 - **unflinching** (on the action being wound up): ordinary hits don't disturb it. The chief's stomp, and from depth 6 every wound-up attack in elite fights.
 - Dazed cancels any action, unflinching or not.
 
@@ -30,7 +30,8 @@ A hit can apply any number of statuses, each with a duration in turns and a pote
 | **rooted** | can't step (forced movement and Dash still work); a step already under way is blocked. On the hero it's "netted": a net at your feet and a line in the top bar. With nothing else to do, you can **Wait** (tap yourself) so the turn passes (D-118). |
 | **dazed** | can't act. Applying it cancels the current action, and also makes the unit **Vulnerable**, after the hit or collision that dazed it (that hit doesn't crit). Kicking an enemy into a rock, a keg or the edge dazes it; Stunning Blow's melee hits daze. |
 | **vulnerable** | the next hit on the unit crits, which uses it up (`stats.md` → Crits). No timer, no stacking. Dazed is its only source for now. |
-| **marked** | explodes the next time it's hurt (Arcane Mark). |
+| **marked** | explodes the next time it's hurt (Arcane Mark, off the tree). |
+| **brittle** | Block it gains is halved (Pressure Point: 2 turns). |
 | **rage** | deals *potency* % more damage; the Glutton's grows every turn it lives (D-119). |
 
 - **Duration:** counts turn ends, starting after the turn it was applied in. Dazed 1 = the unit loses its next turn.

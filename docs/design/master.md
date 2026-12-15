@@ -101,7 +101,6 @@ A reference list, not a build list: each is built when its direction is built. R
 
 ## Open
 
-- Does the kill heal (3 HP) stay, given healing should be rare?
 - Mage's Rewind (replacing "stop time") is a stand-in.
 - How many nodes in total: Path of Exile scale needs many minor nodes, while the identity goal wants few minors and strong majors.
 - Run-to-run variety: the tree and loadout are fixed per run, so most variety should come from encounters (enemy mixes, elites, bosses) once enemies are redesigned.

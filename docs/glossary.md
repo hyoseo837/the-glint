@@ -7,11 +7,12 @@ Use these terms consistently in code, docs and conversation.
 - **Floor**: one row of the run map. A route visits one room per floor.
 - **Node**: a point on the meta progression tree.
   - **Minor node** (small node): a node without mastery: a small step (stats, or a small change to one skill). Most of the tree.
-  - **Major node** (big node): a node with mastery. Usually also bigger, pricier, and changes a rule.
+  - **Major node:** a node with mastery: a skill, a rule change or the start of a build.
+  - **Capstone:** a node with mastery at the end of an axis; bends a rule.
 - **Root**: where every character starts on the tree: empty, so a new character has Step and Punch.
-- **Trunk**: the shared start of the tree, before the ring of directions: two free stat nodes, Kick, two more stat nodes.
+- **Trunk**: the shared start of the tree, before the ring of directions: Sturdy Body and Training, with Kick and Catch Your Breath off its side.
 - **Ring**: how the six directions are drawn around the trunk: Warrior, Rogue, Archer, Mage, Cleric, Engineer. Neighbours are only closer on screen; nothing links two directions.
-- **Node keyword**: a term inside a node's description (e.g. Dash, Momentum, Explosion), from one list and written the same way everywhere. Hovering it in a pinned card lights up every node that has it, and shows a one-line definition. Not an action keyword.
+- **Node keyword**: a term inside a node's description (e.g. Vulnerable, Momentum, Keg), from one list and written the same way everywhere. Hovering it in a pinned card lights up every node that has it, and shows a one-line definition. Not an action keyword.
 - **Character**: one saved tree and its meta points. Trying a different build means a new character.
 - **Meta points**: earned by runs, spent on nodes.
 - **Direction**: one of the six broad regions of the meta tree (sometimes called "classes"), around a ring. Not a class lock. Placeholders, in ring order: Warrior, Rogue, Archer, Mage, Cleric, Engineer.
@@ -22,18 +23,18 @@ Use these terms consistently in code, docs and conversation.
 - **Speed**: fixed unit property that orders the enemies within a turn (the player always acts first). There is no Speed stat.
 - **Stat**: a number on a unit that sources can change (Max HP, Power, Defense, ...). See `design/stats.md`.
 - **Loadout**: the active skills a character brings into a run, chosen in the lobby from those its tree owns; passive nodes need no slot.
-- **Mastery**: a major node's one improvement in numbers, earned by meeting its own condition (e.g. "kick enemies into something 20 times"); progress carries across runs, per character. A node that reached it is **mastered**.
+- **Mastery**: a major or capstone node's one improvement, earned by meeting its own condition; progress carries across runs, per character. A node that reached it is **mastered**.
 - **Modifier**: the one shared way any source (node, equipment, potion, augment) changes a stat.
 - **Triggered effect**: event → condition → effect (e.g. on a kill, gain Momentum). For one-off or conditional effects.
 - **Punch**: the classless basic attack every character starts with, until a weapon replaces it.
 - **Weapon**: a node that removes Punch and adds its own attack as a skill.
-- **Attack tag**: what kind of attack it is (melee, projectile, spell) and its nature (Sharp, Blunt, Explosive). Modifier nodes go by it; a nature does nothing by itself.
+- **Attack tag**: what kind of attack it is (melee, projectile, spell) and its nature (Sharp, Blunt, Internal). Modifier nodes go by it; a nature does nothing by itself.
 - **End Turn**: the button that passes the turn without acting.
 - **Kick**: the classless basic skill on the trunk: pushes one adjacent enemy 2 tiles, hurting more if it hits something.
-- **Momentum**: the resource earned by fighting and spent on dashes and Unleash.
+- **Momentum**: the resource earned by fighting and spent on Shadow Leap.
 - **Block**: damage a unit soaks before HP (after a shield); an enemy's lasts through your next tap, yours ends with the turn. A silver plate with a count.
 - **Shield**: one whole hit (or collision, or blast) an enemy blocks; it breaks for good. Shown as a shield icon with the count. **Netted**: rooted, on the hero.
-- **Mana**: the second resource: starts each fight full, refills 1 a turn, spent by direction skills (Arcane Bolt).
+- **Mana**: the second resource: starts each fight full, refills 1 a turn, spent by direction skills (none built yet).
 - **Intent**: what an enemy will do next, shown above its head.
 - **Learning aid**: a menu switch, off by default, that shows the HP every tap would cost you.
 - **Dazed**: can't act, and becomes Vulnerable. **Rage**: deals more damage; the Glutton's grows each turn. **Marked**: explodes the next time it's hurt. **Keg**: an obstacle that anything hitting it sets off (attacks, arrows, kicks, explosions), hurting everyone next to it, the hero too; kicked, it slides and explodes where it hits something.

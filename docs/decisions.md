@@ -91,7 +91,7 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 - D-099 · 2026-12-09 · Tests live in a top-level tests/ folder · Active
 - D-101 · 2026-12-09 · Keywords live in node descriptions · Active
 - D-102 · 2026-12-09 · Losses pay at every depth; each depth unlocks by winning the one before · Active
-- D-103 · 2026-12-09 · The tree is a ring with border zones; a short trunk · Active (border zones, links between neighbouring directions, where Dash, Brace and Unleash sit, and the layout superseded by D-105)
+- D-103 · 2026-12-09 · The tree is a ring with border zones; a short trunk · Active (border zones, links between neighbouring directions, where Dash, Brace and Unleash sit, and the layout superseded by D-105; the trunk superseded by D-180)
 - D-104 · 2026-12-09 · No easing; Kick pushes one enemy; the room you fall in pays · Active (what a kick kills superseded by D-114)
 - D-105 · 2026-12-09 · No border zones: each direction gives its own skills; the trunk sits in the middle · Active (layout superseded by D-110)
 - D-106 · 2026-12-09 · Normal fights ramp up by floor · Active
@@ -104,7 +104,7 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 - D-113 · 2026-12-09 · Anything that hits a keg sets it off; rocks are the cover · Active
 - D-114 · 2026-12-09 · Enemies are sturdy enough that small nodes never make one-hit kills · Active
 - D-115 · 2026-12-09 · Crits are visible before you hit · Active (crit rules superseded by D-174)
-- D-116 · 2026-12-09 · Mana: the patient resource · Active (Mana dots superseded by D-133)
+- D-116 · 2026-12-09 · Mana: the patient resource · Active (Mana dots superseded by D-133; the trunk Mana node superseded by D-180)
 - D-117 · 2026-12-09 · Augments: the system, with placeholders · Active (where augments come from superseded by D-128, D-138; the placeholders replaced by D-138)
 - D-118 · 2026-12-09 · Enemies with personality, step 1: the Shieldbearer and the Snarer · Active (shield pips superseded by D-133)
 - D-119 · 2026-12-09 · Enemies with personality, step 2: the Duelist and the Glutton · Active (combo dots superseded by D-133)
@@ -113,7 +113,7 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 - D-122 · 2026-12-09 · Enemies with personality, step 5: three elites, and keeping big fights readable · Active
 - D-123 · 2026-12-09 · Node mastery: the nodes you use get better · Active (counting uses, which nodes have mastery and the popup superseded by D-125; built in D-134)
 - D-124 · 2026-12-09 · A limited skill loadout · Active (slots, the attack and the build order settled by D-127)
-- D-125 · 2026-12-09 · Mastery conditions, and mastery defines major nodes · Active (built in D-134)
+- D-125 · 2026-12-09 · Mastery conditions, and mastery defines major nodes · Active (built in D-134; only numbers improving superseded by D-182)
 - D-126 · 2026-12-09 · Node prices follow a target pace · Active (target set in D-135)
 - D-127 · 2026-12-09 · The loadout: 4 slots, a free attack, built before mastery · Active
 - D-128 · 2026-12-09 · Augments come from level-ups; equipment takes over stats; no upgrade room · Active (the start-of-run pick superseded by D-138; the stat augments removed by D-130)
@@ -123,7 +123,7 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 - D-132 · 2026-12-09 · Enemies move toward where their attack works · Active
 - D-133 · 2026-12-09 · Counts are numbers on an icon, never repeated pips · Active (applied)
 - D-134 · 2026-12-09 · Mastery built: three placeholders, counted per turn · Active
-- D-135 · 2026-12-09 · The target pace and the prices that match it · Active
+- D-135 · 2026-12-09 · The target pace and the prices that match it · Active (starting points and costs superseded by D-180)
 - D-136 · 2026-12-09 · Equipment shown as slots · Active
 - D-137 · 2026-12-09 · The stat panel · Active
 - D-138 · 2026-12-09 · Augments are the engine and the run · Active
@@ -145,7 +145,7 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 - D-156 · 2026-12-10 · Depth rework details: two spares, depths 3 and 10 kept, the hero never dazed by a push · Active
 - D-157 · 2026-12-10 · Block, for both sides; enemies with more than attacks · Active
 - D-158 · 2026-12-10 · An End Turn button · Active
-- D-159 · 2026-12-10 · Damage natures as tags · Active (Explosive replaced by D-179, not built yet)
+- D-159 · 2026-12-10 · Damage natures as tags · Active (Explosive replaced by D-179)
 - D-160 · 2026-12-10 · The depth rework built: how the upgrades work · Active
 - D-161 · 2026-12-10 · Placeholder details are Claude's call · Active
 - D-162 · 2026-12-10 · Keeping manager mode's usage down · Active (manager mode and models superseded by D-168, D-171)
@@ -196,3 +196,8 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 - D-177 · 2026-12-14 · Momentum +1 per crit · Active
 - D-178 · 2026-12-14 · Direction: the master design · Active
 - D-179 · 2026-12-14 · The target tree's rule changes · Active
+- D-180 · 2026-12-14 · Tree rebuild: new trunk, Rogue first · Active
+- D-181 · 2026-12-14 · Kills don't heal · Active
+- D-182 · 2026-12-14 · Mastery may add new effects · Active
+- D-183 · 2026-12-14 · Refunds work once per enemy per turn · Active
+- D-184 · 2026-12-14 · Readings of the Rogue rules · Active

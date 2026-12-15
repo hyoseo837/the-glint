@@ -9,10 +9,10 @@ How fights are played and shown. Rules live in `combat.md`; the menu and map are
 
 ## Controls
 
-- Tap a tile: **blue** steps, **orange** attacks (or kicks, after the Kick button); once the loadout brings them, **green** dashes and tapping yourself braces.
+- Tap a tile: **blue** steps, **orange** attacks (or kicks, after the Kick button); once the loadout brings it, **green** is Shadow Leap.
 - Mouse first: the main target is a desktop browser on Windows. Touch works too, without polish.
 - With a second attack brought, the attack buttons at the bottom left (or keys 1, 2, ...) pick which attack a tap uses. Out of its reach, another one is used if it can be.
-- **Kick** then tap an enemy next to you; Esc cancels. **Unleash** and **Brace** are buttons.
+- **Kick** then tap an enemy next to you; Esc cancels. Throwing Knife is an attack button, like a second weapon.
 - Hover, or tap and hold, an enemy, keg or button for a card about it. Holding never acts. Exact numbers (HP, damage) are in the cards.
 - **Menu** opens the menu at any time; a fight in a run resumes from it.
 
@@ -30,7 +30,7 @@ Results show only when asked for, so working out incoming damage is part of the 
 - **Nothing hovered:** no damage numbers on the floor. Red tiles (this turn), outlined tiles (next turn) and the intent badges always show. An enemy attack that will reach a keg also marks the keg's blast as red tiles, outlined in orange (D-108).
 - **Hover an enemy** (or tap and hold it): only its attack shows, its tiles with the damage on each; everyone else dims. If it would set off a keg, the blast shows in orange with what it would do to you there. Its card stays.
 - **Hover a tile** (or tap and hold it): what that tap would do, and nothing else. On each enemy it would hurt, a white part of the HP bar is what it would lose (all of it: it dies). Every other enemy's bar hides meanwhile, so big fights stay readable. CRIT, DAZE or BOOM shows on the tile; a keg it would set off shows its blast in orange, with a red ring on you if you're in it; and the top bar names the action, how many it hits, whether it crits and why ("crit: dazed", "crit: from behind"), dazes and Momentum. Hovering Unleash does the same for Unleash.
-- **Learning aid** (menu, off by default, remembered): every tile shows the HP the tap costs you, in red, and the Brace and Unleash buttons too; the top bar adds HP lost and healed while hovering.
+- **Learning aid** (menu, off by default, remembered): every tile shows the HP the tap costs you, in red; the top bar adds HP lost and healed while hovering.
 
 ## What's on screen
 
@@ -44,9 +44,9 @@ Results show only when asked for, so working out incoming damage is part of the 
 - **Netted** (D-118): a net at your feet, and "Netted: you can't step this turn" in the top bar; the step tiles are gone. With nothing in reach, the top bar says "Netted, nothing in reach: End Turn to pass."
 - **End Turn** (D-158): a small unfilled button between the skills and Menu passes the turn (the enemies still act). Hover shows its card and the turn's preview; with the learning aid on, its HP cost. It replaced tapping your own tile to Wait.
 - **Vulnerable enemies** (D-115, D-174): a gold ring at its feet, and its card says so. The hover preview shows CRIT, and "from behind" for a back attack.
-- **Swift** (D-172): a Swift skill says so in its small text, or in the top bar while you hover its tile (Dash). After using one, only your action plays and the top bar says "Your turn goes on: act again or End Turn". PP shows on a skill's button only when it has more than 1.
+- **Swift** (D-172): a Swift skill says so in its small text, or in the top bar while you hover its tile (Shadow Leap). After using one, only your action plays and the top bar says "Your turn goes on: act again or End Turn". PP shows on a skill's button only when it has more than 1.
 - Top bar: HP, Momentum and Mana (each once the hero has a skill that spends it), and the floor, fight and turn. Each is one icon with a count ("4/6"); on the hero, Momentum is a diamond with its number left of the HP bar, Mana a blue dot with its number right of it (D-133); a Mana skill's button says its cost and greys out while Mana is short.
-- Kick, Unleash and Brace buttons show only when the loadout brings them (D-124). A mastered skill's button has a gold border and star (D-134).
+- The Kick button shows only when the loadout brings it (D-124). A mastered skill's button has a gold border and star (D-134).
 - **The stat panel** (D-137): every stat, always shown, as small cells on the left of the battle and the map (two per row; on a narrow screen five across the top, the board below). Hovering a stat (holding it, on touch) shows where each part comes from and what it means in play, e.g. "Defense 30 = base 0 + tree 10 + Iron Helm 20 · You take 23% less damage". On the map, the gear slots sit above it.
 
 ## An easy way in

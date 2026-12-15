@@ -5,12 +5,12 @@ The Momentum brawl (D-088): you against a crowd, one tap per action, and most ac
 ## A turn
 
 - One tap is one action. The player acts at once. Unless the action was Swift, every enemy then acts, then enemies decide what they'll do next and wait. Several players would choose at the same time and resolve together; the turn goes on only if everyone chose something Swift (`src/logic/turn.ts`).
-- **Swift and PP** (D-172, D-173): a **Swift** skill doesn't end the turn, so you act again before enemies move; only reactions (a Sentry, interrupts) happen in between. **PP** is how many times a skill can be used in one turn (1 unless it says more) and refills when the turn ends. A skill used this turn starts its cooldown with that turn, and its PP left can still be used. Step isn't Swift unless a node or augment makes it so. Dash is the only Swift skill today, a stand-in: in the target (`tree.md`), Shadow Leap is Swift only with Instant Footwork, changed when Rogue is built.
+- **Swift and PP** (D-172, D-173): a **Swift** skill doesn't end the turn, so you act again before enemies move; only reactions (a Sentry, interrupts) happen in between. **PP** is how many times a skill can be used in one turn (1 unless it says more) and refills when the turn ends. A skill used this turn starts its cooldown with that turn, and its PP left can still be used. Step isn't Swift unless a node or augment makes it so. Today: Throwing Knife, and Shadow Leap with Instant Footwork.
 - Deterministic: no chance anywhere. A tap's result can be looked up before tapping, but only on request (`battle-ui.md` → Looking things up); working out the incoming damage is the player's job.
-- **Mana** (D-116, 0 until the trunk's Mana node gives 3): every fight starts full, and it refills 1 at the end of every turn, whatever you do. Never earned by hits; a full bar wastes the refill, so it asks you to pick your moment and spend it. Only directions spend it: **Arcane Bolt** (Mage, placeholder), 3 Mana, 30 to any enemy within 3 tiles, nothing on the way stops it (a keg it hits explodes). Shown only once something spends it.
-- **Momentum** (0-6, start at 4): +1 per enemy hit by an attack or Kick, +1 per hit taken, +1 more per crit (D-177). Only shown once the tree gives something that spends it (Dash, Unleash). Kills heal 3.
+- **Mana** (D-116, D-180): everyone has 3; every fight starts full, and it refills 1 at the end of every turn. Never earned by hits. No built skill spends it yet, so its bar stays hidden (Mage will).
+- **Momentum** (0-6, start at 4): +1 per enemy hit by an attack or Kick (once per attack, however many hits), +1 per hit taken, +1 per crit (D-177). Only shown once a brought skill spends it (Shadow Leap). Kills don't heal (D-181).
 - **Block** (D-157, D-163): like Slay the Spire's Block. A unit gains Block, which soaks that much damage after a shield and before HP: hits, collisions, blasts, marks and Sentry strikes. Interrupts, daze and Momentum still happen on a fully soaked hit; Lifesteal counts only HP lost. Enemy Block lasts through your next tap; yours ends with the turn. A silver plate with the count on the HP bar's left end (D-133); "+N Block" pops when gained, a silver "-N" when it soaks. Previews count it (the top bar adds "Block soaks N"). Shields favour many small hits; Block favours big single hits.
-  - **Brace** (Warrior): gain 20 Block (200% of Power).
+  - **The hero's Block:** Catch Your Breath (End Turn without having acted; Swift skills count as acting) and Burst Vein. **Shields:** Mirage.
   - **Enemy patterns** (amounts are % of Power): the Brute hunkers every 4th turn with you within 3 tiles (Block 20); the Duelist's combo ends with a parry (Block 15) instead of a rest; the Shieldbearer covers each adjacent ally every 3rd turn if one is there (15 each); the Chief rallies every 4th turn (10 to itself and allies within 2). Badges read "Block N" or "+N"; hovering lights the tiles in silver.
 - **End Turn** (D-158): a button that ends the turn without acting, so you can always pass (e.g. netted with nothing in reach). Every other action that isn't Swift still ends the turn on its own, so ordinary play gets no extra click.
 - **The hero pushed into something** (a rock, a keg, the edge, a unit) takes the collision damage, 200% of the pusher's Power, but is never dazed (D-156). Each attack hits a unit at most once, even if a push moves it onto another of its tiles.
@@ -22,25 +22,22 @@ What the hero can do comes from the character's tree (`progression.md`). Passive
 
 - **Everyone:** **Step** (one tile) and **Punch**, the basic attack: 20 to an adjacent enemy. Weapon nodes replace Punch with their own attacks.
 - **Kick** (the trunk, D-104): pushes one adjacent enemy 2 tiles, for 10. If it hits something, 20 more: into a rock, a keg or the edge it's also Dazed (a keg explodes); into another enemy, that one takes 20 too. Ready every fourth turn. The damage is in where it lands: kicked into anything (30) and punched (20), an archer dies; a goblin kicked into a rock (30) is dazed, and the next Punch, a crit on a dazed enemy (30), kills it.
-- From the tree's directions (`progression.md`):
-  - **Dash** (Rogue): 2 Momentum, 2 tiles in a line through enemies, hurting nobody. The Dash chain grows it: 10 to each enemy passed, 10 more, 3 tiles, 1 Momentum per enemy hit.
-  - **Unleash** (Mage, a placeholder to be redesigned as a Momentum spender): 6 Momentum, 30 to everything within 2.
-  - **Brace** (Warrior): gain 20 Block.
-- A back attack deals 150%; it isn't a crit (D-176). A hit on a Vulnerable enemy is a crit (`stats.md` → Crits). Both together multiply.
+- **Rogue** (`progression.md`; numbers at Power 10):
+  - **Shadow Leap:** 1 Momentum, 2 PP, cooldown 2: dash 2-3 tiles in a line through enemies, 17 Sharp to each passed. Swift only with Instant Footwork.
+  - **Flurry** (replaces Punch): 3 hits of 8, Sharp.
+  - **Throwing Knife:** Swift, 2 PP, 12 Internal to any enemy within 4.
+  - **Phantom Counter:** in the enemy turn, when a shield stops a melee hit, the hero moves to a free back tile of the attacker (straight behind first, then clockwise), makes it Vulnerable and hits for 30.
+  - **Vital Point** costs 6% of current HP at each turn start, past Block and shields, never the last point.
+- A back attack deals +50% (the Back Attack stat; Rogue nodes raise it); it isn't a crit (D-176). A hit on a Vulnerable enemy is a crit (`stats.md` → Crits). Both together multiply.
 - **No easing:** fights are the same from a character's first run (D-104). The first fight teaches the basics.
 
 ## What nodes do in a fight
 
-Each node's effect is a **build** in `src/content/brawl.ts`: a weapon, a skill it adds, changes to one skill (set or added numbers, so small steps stack), a modifier for every attack with a tag, or triggers. Placeholders today:
-- **Bow** (D-112): **Arrow Shot**, projectile, 20 to the first enemy within 2 tiles along one of the six straight lines. Enemy archers are unchanged.
-- **Long Shot:** projectiles reach 1 tile further.
-- **Free Aim:** projectiles can be aimed at any tile within reach, not only along the straight lines. Off a straight line the shot hits only the first enemy or keg on its way; rocks still stop it.
-- **Piercing:** a projectile along a straight line goes through everyone in it. A shot aimed off the lines hits just its target.
-- **Reaper:** kills explode for 20.
+Each node's effect is a **build** in `src/content/brawl.ts`: a weapon, a skill it adds, changes to one skill (set or added fields, so small steps stack), a modifier for every attack with a tag, triggers, or **perks** (rules that change how hits are worked out: Saw Blade, Vital Point, Burst Vein...).
 
- One attack is free (Punch, or one weapon in its place); each further weapon brought adds its own attack and takes a skill slot (D-127). Modifiers apply by tag; Kick, Dash and Unleash have none.
+ One attack is free (Punch, or one weapon in its place); each further weapon brought adds its own attack and takes a skill slot (D-127).
 
-The prototype's other powers (Sword, Stunning Blow, Thorns, Wind, Fire Staff, Arcane Mark, Mines, Engine, Breaker) are off the tree (D-097). Their builds stay in the code, unused, so the engine features they rely on (dazing hits, marks, thorns, mines, kicked enemies hitting each other) stay tested.
+The prototype's and the old placeholder tree's powers are off the tree (D-097, D-180). Their builds stay in the code, so the engine features they rely on (dazing hits, marks, thorns, mines, bursts, piercing and aimed shots, Mana) stay tested.
 
 Attacks resolve in one fixed order: damage (setting off marks) → kegs explode → each enemy hit bursts → daze and mark go on whoever's left. So an attack never sets off its own mark.
 
@@ -65,7 +62,7 @@ Attacks resolve in one fixed order: damage (setting off marks) → kegs explode 
 | Shieldbearer (D-118) | 50 + 2 shields | runs up, then jabs 2 tiles straight ahead, 20. Each shield blocks one whole hit, collision or blast, then breaks for good | many small hits; kick it into something (the kick and the crash break both shields, and it's dazed); kegs |
 | Duelist (D-119) | 60 | a combo of three, one step a turn: a jab at the tile in front (10), a sweep at the three in front (10), then a turn's warning and a lunge 2 tiles ahead (25), then a rest | read the chain and step out of each; a kick (any push) sends it back to the first step |
 | Summoner (D-121) | 50 | every fourth turn, a turn's warning, then calls a goblin onto a free tile next to it (at most 2 of its own alive); pokes the tile in front for 10 | rush it; kick it while it's calling (the call is lost) |
-| Sentry (D-120) | 60 | never moves. While ready (its eye open), it hits whatever comes next to it, at once: a step, a dash or a push, you or its allies, 20. Then it rests through the next turn. On its own turn it hits you if you stand next to it | take one hit on purpose (Brace halves it), then punch it while it rests; shoot it; kick enemies into its reach |
+| Sentry (D-120) | 60 | never moves. While ready (its eye open), it hits whatever comes next to it, at once: a step, a dash or a push, you or its allies, 20. Then it rests through the next turn. On its own turn it hits you if you stand next to it | take one hit on purpose (Block soaks it), then punch it while it rests; shoot it; kick enemies into its reach |
 | Glutton (D-119) | 70 | a turn's warning, then bites the three tiles in front: 10, +5 every turn it lives, up to 40 | kill it first; don't leave it for last |
 | Snarer (D-118) | 50 | nets in straight lines 2-4 tiles away, 5, and you can't step next turn (Dash and Kick still work) | break its line with rocks, kill it before the goblins reach you |
 
