@@ -24,7 +24,7 @@ Built in Combat core (`combat.md`, `stats.md`, `keywords.md`): the hex board, Sw
 
 ## The meta tree
 
-- **About 300 nodes** (decided 2026-12-14, replacing "about a thousand"): every node should mean something. The screen and rules already hold far more, so the tree can grow later.
+- **About 300-400 nodes** (decided 2026-12-14, replacing "about a thousand"): every node should mean something. The screen and rules already hold far more, so the tree can grow later.
 
 - A central trunk, then **six directions** (Warrior, Rogue, Archer, Mage, Cleric, Engineer), each with **3-4 builds**. Directions can be mixed; hybrid nodes reward investing in two neighbours.
 - **Node kinds:**

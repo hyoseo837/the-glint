@@ -201,5 +201,6 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 - D-182 · 2026-12-14 · Mastery may add new effects · Active
 - D-183 · 2026-12-14 · Refunds work once per enemy per turn · Active
 - D-184 · 2026-12-14 · Readings of the Rogue rules · Active
-- D-185 · 2026-12-14 · About 300 nodes; what Layer 3 adds · Active
+- D-185 · 2026-12-14 · About 300 nodes; what Layer 3 adds · Active (the node count superseded by D-187)
 - D-186 · 2026-12-14 · Flurry starts at 2 hits · Active
+- D-187 · 2026-12-14 · Majors open at par, minors make them strong; 300-400 nodes · Active

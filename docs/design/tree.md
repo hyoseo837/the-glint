@@ -4,8 +4,9 @@ The six directions of the meta tree, adopted 2026-12-14 (source: the director's 
 
 ## Shared rules
 
-- **Three layers:** (1) the skeleton: each direction has 3 axes ending in 8 capstones ("conclusions"); (2) the glue: Cross-Hook minors that reward a second direction, and 10 hidden nodes unlocked by owning two builds; (3) the flesh: clusters of minor nodes spread through the tree, added later (Layer 3, about 300 nodes in total).
+- **Three layers:** (1) the skeleton: each direction has 3 axes ending in 8 capstones ("conclusions"); (2) the glue: Cross-Hook minors that reward a second direction, and 10 hidden nodes unlocked by owning two builds; (3) the flesh: clusters of minor nodes spread through the tree, added later (Layer 3, about 300-400 nodes in total).
 - **No forced splash:** no build needs a toll node from another direction; other directions are attractive alternatives.
+- **Majors open, minors strengthen** (reaffirms D-097): a major adds a mechanic and starts roughly at par with the basic option it replaces (e.g. Flurry ≈ Punch); the minors around it make that mechanic strong.
 - **Measured trade-offs:** ordinary growth and alternative-nature nodes are pure upgrades; only keystones, main branches and rule-breaking capstones carry a clear cost.
 - **The 4 skill slots stay:** few nodes add buttons. Only 3 hidden nodes merge two skills into one slot. Engineer is the exception: its nodes can add skill slots (decided 2026-12-14).
 - **Crits:** only on Vulnerable targets. No node grants a crit directly; where a node "guarantees a crit", it applies Vulnerable just before its hit instead.
@@ -21,7 +22,7 @@ The six directions of the meta tree, adopted 2026-12-14 (source: the director's 
 
 ## Layer 3: filling the tree (principles, 2026-12-14)
 
-**Target size: about 300 nodes** (the skeleton is about 170; Layer 3 adds about 130, roughly 4-5 clusters per direction). The structure and screen already hold far more, so clusters can be added later if the tree feels small.
+**Target size: about 300-400 nodes** (the skeleton is about 170; Layer 3 adds about 130-230, roughly 4-8 clusters per direction). The structure and screen already hold far more, so clusters can be added later if the tree feels small.
 
 "Layer 3" is when it's built (after the directions' skeletons, before or with balance), not where: clusters sit everywhere in the tree. Leave room for them when building each direction.
 - **Near the trunk:** shared clusters (HP, Block), reached early.
@@ -36,7 +37,7 @@ The six directions of the meta tree, adopted 2026-12-14 (source: the director's 
   - **Link clusters** (in directions that *lack* the mechanic): e.g. "+damage to Burning enemies" in Warrior or Rogue, inviting a second direction. Place them on side branches, not required paths; widen the condition with the direction's own mechanic where it fits ("Burning or Bleeding"); and give augments and items some sources of each status, so a link node can come alive in a lucky run or next to a co-op ally.
 - **Exclusive choices:** a few strong nodes far from the root where you pick one of two or three. The whole tree is visible, but one character owns only one path through it.
 - **Oath nodes** (a fourth node kind): a penalty only, placed right before a strong node, the price of reaching it. The penalty applies only when that build's skills are brought (like upgrades of a skill left at home). Oath nodes have mastery that shrinks the penalty with use, so a long-grown character outgrows its weakness. Drawn distinctly. This changes "every pick only adds" to "every pick only adds, except an oath's price inside its own build".
-- **Rogue Flurry cluster:** minors adding damage per Flurry hit; a 4th hit as a deep node on axis 3-A.
+- **Clusters make a major strong** (the shared rule above): its major starts at par, the cluster around it is where it grows. Example, the Rogue Flurry cluster: minors adding damage per Flurry hit; a 4th hit as a deep node on axis 3-A.
 - **Not chosen:** fog over unseen parts of the tree (it gets in the way of planning a build). *Later ideas:* an endless outer ring of small repeatable growth; socket nodes for jewels found in runs.
 
 ---
