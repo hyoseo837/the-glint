@@ -6,7 +6,7 @@
 import type { ActionDef, AttackTag, Battle, Effect, Nature, Perks, Unit, UnitSpec } from '../logic/battle.ts';
 import type { FightTier, FoeRule } from '../logic/run.ts';
 import { BASE_STATS, type Stats } from '../logic/stats.ts';
-import { createBattle } from '../logic/battle.ts';
+import { createBattle, runUpOf } from '../logic/battle.ts';
 import { type Hex, hexBoard, hexDistance } from '../logic/hex.ts';
 import type { StatusApplication } from '../logic/statuses.ts';
 import type { Trigger } from '../logic/triggers.ts';
@@ -243,7 +243,7 @@ export function powerText(b: Build, picked: Build[]): string {
 
 /** An attack's tooltip: what it does, then every modifier on it. */
 export function attackLines(attack: ActionDef, builds: Build[]): string[] {
-  const { range, runUp = 0 } = attack.effect?.type === 'line' ? attack.effect : { range: 1 };
+  const [range, runUp] = attack.effect?.type === 'line' ? [attack.effect.range, runUpOf(attack.effect)] : [1, 0];
   return [`Tap an enemy: ${ATTACK_TEXT[attack.id]}`, ...(runUp > 0 ? [`+ Bull Charge: from up to ${range + runUp} tiles away, you run up first.`] : []), ...builds.filter((b) => b.modifies && attack.tags?.includes(b.modifies.tag)).map((b) => `+ ${b.name}: ${b.text}`)];
 }
 

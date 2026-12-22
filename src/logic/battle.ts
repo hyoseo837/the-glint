@@ -64,7 +64,7 @@ export type Effect =
       type: 'line';
       powerPercent: number;
       range: number;
-      /** Tiles the user can run first, along a straight line with nothing in the way, to get in range (Bull Charge). */
+      /** Above 0: the user can run up first, along a clear straight line (Bull Charge). How far: `runUpOf`. */
       runUp?: number;
       /** Hits the 3 tiles in front, all pushed the same way (Shoulder Ram). */
       wide?: boolean;
@@ -504,12 +504,28 @@ export function shotTarget(battle: Battle, from: Hex, to: Hex): Hex | null {
   return null;
 }
 
+/**
+ * How many tiles it can run up: as far as it pushes, so an enemy just pushed can be hit again. `runUp` 2 is exactly
+ * that; less or more (Oath of Stillness) shortens or lengthens it.
+ */
+export const runUpOf = (effect: Extract<Effect, { type: 'line' }>) => (effect.runUp && effect.runUp > 0 ? effect.runUp + (effect.knockback ?? 0) - 2 : 0);
+
+/** The 3 tiles in front of a wide attack's user standing on `from`. */
+const arc = (from: Hex, dir: Direction) => [0, 1, 5].map((k) => hexAdd(from, HEX_DIRECTIONS[(dir + k) % 6]!));
+
+/** The tiles a wide attack covers, after its run-up (next to the straight target, if there is one). */
+export function wideTiles(battle: Battle, unit: Unit, effect: Extract<Effect, { type: 'line' }>, dir: Direction): Hex[] {
+  const first = lineTargets(battle, unit, effect, dir)[0];
+  const straight = first && hexToward(unit.pos, first) === dir;
+  return arc(straight ? hexAdd(first, HEX_DIRECTIONS[(dir + 3) % 6]!) : unit.pos, dir).filter((t) => inArena(battle, t));
+}
+
 /** The tiles a line attack from here would strike: the first foe or keg in the line, or all of them if it pierces. */
 export function lineTargets(battle: Battle, unit: Unit, effect: Extract<Effect, { type: 'line' }>, dir: Direction): Hex[] {
   const out: Hex[] = [];
   let h = unit.pos;
   // A run-up (Bull Charge) needs its whole way clear, and legs that can move.
-  const run = hasRule(unit.statuses, 'preventsMoving') ? 0 : Math.max(0, effect.runUp ?? 0);
+  const run = hasRule(unit.statuses, 'preventsMoving') ? 0 : runUpOf(effect);
   for (let n = 0; n < effect.range + run; n++) {
     h = hexAdd(h, HEX_DIRECTIONS[dir]!);
     const block = obstacleAt(battle, h);
@@ -523,9 +539,7 @@ export function lineTargets(battle: Battle, unit: Unit, effect: Extract<Effect, 
   if (!effect.wide) return out;
   // Wide: the 3 tiles in front, from next to the straight target if there is one (no run-up for the side ones alone).
   const from = out[0] ? hexAdd(out[0], HEX_DIRECTIONS[(dir + 3) % 6]!) : unit.pos;
-  return [0, 1, 5]
-    .map((k) => hexAdd(from, HEX_DIRECTIONS[(dir + k) % 6]!))
-    .filter((t) => kegAt(battle, t) || (unitAt(battle, t) && unitAt(battle, t)!.team !== unit.team));
+  return arc(from, dir).filter((t) => kegAt(battle, t) || (unitAt(battle, t) && unitAt(battle, t)!.team !== unit.team));
 }
 
 /** Ticks until the unit can start `action` again (0 = ready). */

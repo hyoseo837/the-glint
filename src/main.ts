@@ -8,7 +8,7 @@ import { GROWTH } from './content/growth.ts';
 import { NODES, REWORKED_COSTS, WARRIOR_COSTS, TREE, TUTORIAL_POINTS, oldCost } from './content/tree.ts';
 import { HOME, LAYOUT, type Spot, TITLES } from './content/treeLayout.ts';
 import { stressTree } from './content/treeStress.ts';
-import { type ActionDef, endSwift, isReady, isSwift, chargesLeft, type Battle, type Obstacle, type Team, type TickEvent, type Unit, battleResult, cooldownLeft, endTick, lineTargets, teamSteps } from './logic/battle.ts';
+import { type ActionDef, endSwift, isReady, isSwift, chargesLeft, type Battle, type Obstacle, type Team, type TickEvent, type Unit, battleResult, cooldownLeft, endTick, lineTargets, teamSteps, wideTiles } from './logic/battle.ts';
 import { xpToNext } from './logic/growth.ts';
 import { HEX_DIRECTIONS, type Hex, hexAdd, hexDistance, hexEquals, hexToward } from './logic/hex.ts';
 import { hexKey } from './logic/path.ts';
@@ -511,6 +511,7 @@ function taps(choices: Choice[]): Tap[] {
       dealt: o.dealt,
       absorbed: o.absorbed,
       blast: o.blast,
+      ...(effect?.type === 'line' && effect.wide && { area: wideTiles(battle, hero, effect, choice.dir!) }),
       onTap: () => void take(choice),
       onHover: (over) => (el('info').textContent = over ? describe(choice, o) : hint()),
     };

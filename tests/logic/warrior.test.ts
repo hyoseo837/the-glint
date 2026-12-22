@@ -284,3 +284,11 @@ test('Bull Charge: each further Ram on the same enemy hits harder; with a wall b
   assert.deepEqual(foe(wall).pos, at(6, 4));
   assert.ok(has(wall, 'dazed'));
 });
+
+test('Bull Charge: on a clear line the same enemy can be Rammed again at once', () => {
+  const b = arena([[6, 4]], ['w-ram', 'w-bull-charge']);
+  play(b, 'shoulder ram', 0);
+  const hp = foe(b).hp;
+  play(b, 'shoulder ram', 0);
+  assert.ok(foe(b).hp < hp);
+});

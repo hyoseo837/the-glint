@@ -136,3 +136,4 @@ Play it carelessly for two fights. Was it fun anyway? Then try once to be clever
 
 - **Answers:** Siege keeps the turn through Unstoppable Stride, and it ends by itself when nothing is in reach. Only rocks and the board edge pin a Bull Charge Ram.
 - **Calls:** a wide Ram is tapped by direction; a Siege run onto an adjacent enemy gives way to Punch on that tile; an enemy with no room still takes the hit; a keg in reach counts as something to use, so the turn doesn't end; the dev builds have every node on the path, no masteries, Shoulder Ram and Kick.
+- **Before playing (director):** the Bull Charge run-up reaches as far as the Ram pushes, and hovering a Ram outlines its 3 tiles.

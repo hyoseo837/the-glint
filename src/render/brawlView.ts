@@ -45,6 +45,8 @@ export interface Tap {
   dealt: Record<string, number>;
   /** What its Block would soak, by id: the plate's number shows what would be left. */
   absorbed: Record<string, number>;
+  /** The tiles a wide attack covers, outlined while hovered. */
+  area?: Hex[];
   /** Tiles a keg it sets off would blast: shown while hovered, so walking into your own blast is a visible choice. */
   blast: Hex[];
   onTap: () => void;
@@ -168,14 +170,19 @@ export function drawBrawl(root: Container, battle: Battle, width: number, height
     if (hero && tap.blast.some((t) => hexEquals(t, hero.pos))) blast.poly(tileCorners(hero.pos, 0.95)).stroke({ width: 0.09, color: DANGER });
     blast.visible = false;
     blast.eventMode = 'none';
+    // Everything a wide Ram covers.
+    const area = new Graphics();
+    for (const t of tap.area ?? []) area.poly(tileCorners(t, 0.9)).stroke({ width: 0.08, color: 0xffffff });
+    area.visible = false;
+    area.eventMode = 'none';
     const hovering = (on: boolean) => {
-      halo.visible = gain.visible = blast.visible = on;
+      halo.visible = gain.visible = blast.visible = area.visible = on;
       tap.onHover(on);
       if (thing) show.onInspect(on ? thing : null);
       handles.preview(on ? tap.dealt : null, tap.absorbed);
     };
     hoverable(target, { over: () => hovering(true), out: () => hovering(false), tap: tap.onTap });
-    root.addChild(target, halo, blast);
+    root.addChild(target, halo, blast, area);
   }
   // Enemies and kegs out of reach can be hovered too.
   if (show.waiting) {
