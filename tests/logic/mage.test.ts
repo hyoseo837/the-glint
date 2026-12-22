@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { BUILDS, FIGHTS, HERO_ID, MASTERY_BUILDS, createBrawl } from '../../src/content/brawl.ts';
 import { type Battle, type TickEvent, createBattle, getUnit } from '../../src/logic/battle.ts';
 import { hexBoard } from '../../src/logic/hex.ts';
-import { legalChoices, resolveTurn } from '../../src/logic/turn.ts';
+import { endTurn, enemiesDecide, legalChoices, resolveTurn } from '../../src/logic/turn.ts';
 
 const at = (q: number, r: number) => ({ q, r });
 
@@ -90,4 +90,40 @@ test('Great Mana Drain costs one more, and its mastery takes it back', () => {
   };
   assert.equal(cost(['m-great-mana-drain']), cost([]) + 1);
   assert.equal(cost(['m-great-mana-drain', 'm-great-mana-drain+mastered']), cost([]));
+});
+
+// --- Mirrors and Spell Blade -------------------------------------------------------------------
+
+const arrow = { id: 'shot', windup: 0, active: 1, recovery: 0, tags: ['projectile' as const], effect: { type: 'hit' as const, powerPercent: 100, pattern: [{ q: 3, r: 0 }] } };
+
+test('Water Mirror sends a ranged attack back at its caster', () => {
+  const b = arena([[6, 4]], ['m-water-mirror']);
+  foe(b).skills = [arrow];
+  foe(b).stats.power = 10;
+  enemiesDecide(b);
+  play(b, 'water mirror');
+  const hp = hero(b).hp;
+  resolveTurn(b, [endTurn(hero(b))!]);
+  assert.equal(hero(b).hp, hp);
+  assert.ok(foe(b).hp < 500);
+});
+
+test('Phase Swap trades places, and Space Weaver can trade two others', () => {
+  const b = arena([[5, 4]], ['m-phase-swap']);
+  play(b, 'phase swap', 5);
+  assert.deepEqual([hero(b).pos, foe(b).pos], [at(5, 4), at(3, 4)]);
+  const c = arena([[5, 4], [4, 4]], ['m-phase-swap', 'm-space-weaver']);
+  assert.ok(legalChoices(c, hero(c)).some((x) => x.action.id === 'phase swap' && x.from!.q === 5 && x.target!.q === 4));
+});
+
+test('Flying Slash spends all the Mana and cuts harder for it', () => {
+  const b = arena([[5, 4]], ['m-flying-slash']);
+  const dealt = (mana: number) => {
+    const c = structuredClone(b);
+    hero(c).mana = mana;
+    resolveTurn(c, [legalChoices(c, hero(c)).find((x) => x.action.id === 'flying slash' && x.dir === 0)!]);
+    assert.equal(hero(c).mana, Math.min(c.units[0]!.stats.maxMana, 1));
+    return 500 - foe(c).hp;
+  };
+  assert.ok(dealt(5) > dealt(1));
 });

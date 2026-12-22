@@ -45,8 +45,15 @@ Built with `?dev` buttons (src/logic/talisman.ts). Random fights over all 31 dev
 - Masteries the design didn't give for the new skills (Drawing Wind, Spreading Flame, Fireball, Frost Nova, Chain Blast's) are stand-ins of mine.
 - A fire blast or Fireball on smoke ignites it, as Ignite does.
 
+## Mage axis 2, Mirrors and Spell Blade (Kaleidoscope, Demon-Slaying Sword, Space Weaver)
+Built with `?dev` buttons (src/logic/mirror.ts). Random fights: no crash, previews match. Bots: the first two win every run (watch for too strong), Space Weaver half. No browser errors.
+- A ranged attack is any enemy attack that isn't melee. A reflection deals what the attack would have done to its caster.
+- Demon-Slaying Sword drinks its Mana once per swing; it goes past armour when the target has any (the only "worse nature" today).
+- Erode lowers Defense for your own hits that turn.
+- Masteries the design didn't give (Light Ray, Yin-Yang, Flying Slash, Phase Swap, Banish) are stand-ins of mine.
+
 ## Next
-Mage axis 2 (Mirrors), axis 3 (Time), then Cleric, then Engineer. Then the after-the-trees steps A to E.
+Mage axis 3 (Time), then Cleric, then Engineer. Then the after-the-trees steps A to E.
 
 ## Calls made
 - All Warrior points come back to old characters (every price changed).

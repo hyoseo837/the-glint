@@ -109,6 +109,16 @@ function choicesOf(battle: Battle, unit: Unit): Choice[] {
     if (effect?.type === 'detonate') return battle.talismans?.length ? [base] : [];
     if (effect?.type === 'gather') return battle.tiles.filter((t) => hexDistance(unit.pos, t) <= effect.range && foes.some((f) => hexDistance(f.pos, t) <= 2 && hexDistance(f.pos, t) > 0)).map(aimAt);
     if (effect?.type === 'flame') return foes.filter((f) => hexDistance(unit.pos, f.pos) <= effect.range).map((f) => aimAt(f.pos));
+    if (effect?.type === 'mirror') return [base];
+    if (effect?.type === 'phase') {
+      const near = battle.units.filter((u) => u !== unit && hexDistance(unit.pos, u.pos) <= effect.range);
+      if (!unit.perks?.weaver) return near.map((u) => aimAt(u.pos));
+      // Space Weaver: two taps, any two within reach, the hero one of them or not.
+      return near.flatMap((u) => [unit, ...near].filter((v) => v !== u).map((v) => ({ ...base, dir: hexToward(unit.pos, u.pos), from: u.pos, target: v.pos })));
+    }
+    if (effect?.type === 'banish') {
+      return foes.filter((f) => hexDistance(unit.pos, f.pos) <= effect.range).flatMap((f) => battle.tiles.filter((t) => hexDistance(f.pos, t) <= effect.range && isFree(battle, t)).map((target) => ({ ...base, dir: hexToward(unit.pos, f.pos), from: f.pos, target })));
+    }
     if (effect?.type === 'nova') return foes.some((f) => hexDistance(unit.pos, f.pos) === 1) ? [base] : [];
     if (effect?.type === 'area') return battle.tiles.filter((t) => hexDistance(unit.pos, t) <= effect.range && [t, ...hexNeighbors(t)].some(foeOn)).map(aimAt);
     if (effect?.type === 'bait') return battle.tiles.filter((t) => hexDistance(unit.pos, t) <= effect.range && isFree(battle, t)).map((target) => ({ ...base, dir: hexToward(unit.pos, target), target }));

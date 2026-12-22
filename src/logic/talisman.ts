@@ -29,8 +29,8 @@ export const burnOf = (unit: Unit) => unit.statuses.find((s) => s.id === 'burn')
 export const icy = (unit: Unit) => unit.statuses.some((s) => s.id === 'chilled' || s.id === 'frozen');
 const once = (unit: Unit, key: string) => !unit.turn?.[key] && !!bump(unit, 'turn', key);
 const doused = (unit: Unit) => (unit.statuses = unit.statuses.filter((s) => s.id !== 'burn'));
-/** +1 for every 50 gold held, up to 12 (design units). */
-export const gilt = (hero: Unit) => (hero.perks?.catalyst ?? 0) * Math.min(12, Math.floor((hero.gold ?? 0) / 50)) * 10;
+/** +1 for every 50 gold held, up to 12. */
+export const gilt = (hero: Unit) => (hero.perks?.catalyst ?? 0) * Math.min(12, Math.floor((hero.gold ?? 0) / 50));
 
 /** One turn of this hero's Burn on that unit. */
 export const burnDamage = (hero: Unit, victim: Unit) => hitDamage((BURN * (100 + (hero.perks?.fierce ?? 0))) / 100, hero.stats, { ...victim.stats, defense: 0 }, false);
