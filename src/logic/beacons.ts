@@ -10,7 +10,7 @@ import { hitDamage } from './stats.ts';
 import { burn } from './talisman.ts';
 import { MAX_MOMENTUM, strike } from './triggers.ts';
 
-export type Construct = 'turret' | 'beacon' | 'crate';
+export type Construct = 'turret' | 'beacon' | 'crate' | 'barricade';
 
 const enemiesOf = (battle: Battle, hero: Unit) => battle.units.filter((u) => u.team !== hero.team && u.hp > 0);
 const heroOf = (battle: Battle) => battle.units.find((u) => u.team === 'player' && !u.decoy);
@@ -20,7 +20,8 @@ const once = (unit: Unit, key: string) => !unit.turn?.[key] && !!bump(unit, 'tur
 const nearest = (units: Unit[], from: Hex) => [...units].sort((a, b) => hexDistance(a.pos, from) - hexDistance(b.pos, from))[0];
 
 export const maxLevel = (hero: Unit) => (hero.perks?.fortress ? 3 : hero.perks?.upgrade ? 2 : 1);
-export const canBuild = (battle: Battle, hero: Unit, kind: Construct) => constructs(battle, kind).length < 2 + (hero.perks?.moreBuilds ?? 0);
+export const canBuild = (battle: Battle, hero: Unit, kind: Construct) =>
+  constructs(battle, kind).length < (kind === 'barricade' ? 3 + (hero.perks?.moreWalls ?? 0) : kind === 'crate' ? 1 : 2 + (hero.perks?.moreBuilds ?? 0));
 /** What Deploy can upgrade: your own, next to you (within 3 with Remote Mod). */
 export const upgradable = (battle: Battle, hero: Unit, kind: Construct) =>
   constructs(battle, kind).filter((u) => (u.level ?? 1) < maxLevel(hero) && hexDistance(u.pos, hero.pos) <= (hero.perks?.remoteMod ? 3 : 1));
@@ -29,12 +30,15 @@ export function deploy(battle: Battle, hero: Unit, kind: Construct, at: Hex, out
   const perk = hero.perks ?? {};
   const old = constructAt(battle, at);
   if (old) return upgrade(battle, hero, old, out);
-  if (kind !== 'crate' && hero.tally) delete hero.tally.freeDeploy;
-  const hp = (kind === 'turret' ? 20 : kind === 'beacon' ? (perk.lightBeacons ?? 15) : 15 + (perk.nailedShut ?? 0)) + (perk.toughBuild ?? 0);
+  if (hero.tally) delete hero.tally.freeDeploy;
+  if (kind === 'barricade') (hero.tally ??= {}).walled = 1;
+  const base = kind === 'turret' ? 20 : kind === 'beacon' ? (perk.lightBeacons ?? 15) : kind === 'barricade' ? 12 + (perk.sturdy ?? 0) : 15 + (perk.nailedShut ?? 0);
+  const hp = base + (perk.toughBuild ?? 0);
   let n = 1;
   while (battle.units.some((u) => u.id === `${kind} ${n}`)) n++;
   const unit = createUnit({ id: `${kind} ${n}`, team: hero.team, pos: at, hp, facing: hero.facing });
   unit.decoy = true;
+  if (kind === 'barricade' && perk.rebar) unit.perks = { knockbackResist: 9 };
   unit.construct = kind;
   unit.born = battle.tick * 10 + n;
   battle.units.push(unit);

@@ -25,6 +25,13 @@ export const REMOTE_PULSE = swift('remote pulse', { type: 'remotePulse' }, { coo
 export const FOCUS_FIRE = swift('focus fire', { type: 'focusFire' }, { cooldown: 2 });
 export const RELOCATE = swift('relocate', { type: 'relocate' }, { cooldown: 1 });
 export const TEARDOWN = swift('teardown', { type: 'teardown' }, { extra: true, pp: 3 });
+export const BARRICADE = swift('barricade', { type: 'deploy', kind: 'barricade' }, { scrap: 1, pp: 3 });
+export const SLIDE = swift('slide', { type: 'slide', range: 2 }, { cooldown: 2 });
+export const MINE = swift('mine layer', { type: 'mine', range: 2 }, { scrap: 1, cooldown: 1 });
+export const CRATE = swift('crate', { type: 'deploy', kind: 'crate' }, { scrap: 1, cooldown: 3 });
+export const DETONATE = swift('detonate mines', { type: 'detonateMines' }, { extra: true });
+export const SATCHEL = swift('satchel charge', { type: 'satchel' }, { scrap: 1, cooldown: 2 });
+export const LAUNCHER: ActionDef = { ...lineAttack('launcher', ['melee', 'blunt'], { powerPercent: 160, range: 1, knockback: 3, collide: 100 }), cooldown: 2 };
 export const SCRAP_SHOT: ActionDef = { ...lineAttack('scrap shot', ['projectile', 'blunt'], { powerPercent: 240, range: 3, seeks: true }), cooldown: 1, scrap: 1 };
 
 const mastery = (goal: number, event: Trigger['on'], counts: string, gives: string, gain: Pick<Build, 'skills' | 'triggers' | 'perks'>, when: Omit<Trigger, 'do' | 'on'> = {}) => ({ goal, when: { on: event, ...when }, counts, gives, ...gain });
@@ -148,4 +155,53 @@ export const ENGINEER_BUILDS: Build[] = [
   { id: 'e-scrap-shot', name: 'Scrap Shot', text: 'A skill, 1 Scrap: 24 Blunt damage to an enemy within 3. A kill gives the Scrap back. Ready every other turn.', adds: SCRAP_SHOT, mastery: mastery(20, 'hit', 'shots that hit', 'it deals 4 more', { skills: { 'scrap shot': { add: { powerPercent: 40 } } } }, casts('scrap shot')) },
   { id: 'e-sharp-edges', name: 'Sharp Edges', text: 'Scrap Shot adds 1 Bleed.', perks: { sharpEdges: 1 } },
   { id: 'e-demolition-expert', name: 'Demolition Expert', text: 'A construct destroyed or torn down explodes: 36 past Defense within 2, Vulnerable; you get 1 Scrap and a free Deploy.', perks: { demolish: 2 }, mastery: mastery(25, 'use', 'teardowns', 'radius 3, and they Burn', { perks: { demolish: 1, demolishBurn: 1 } }, casts('teardown')) },
+
+  // --- Axis 3: Barricades and Mines ---
+  { id: 'e-gilded-tinker', name: 'Gilded Tinker', text: '1 more weapon and turret damage per 50 gold held, up to 12.', perks: { gold: 1 } },
+  { id: 'e-spare-parts', name: 'Spare Parts', text: 'Hold 10 Scrap. Each Scrap spent: 3 Block when your action ends.', perks: { scrapCap: 10, spare: 3 } },
+  { id: 'e-barricade', name: 'Barricade', text: 'A skill. Swift, 1 Scrap: a 12 HP wall on an empty tile within 2, up to 3. Break it yourself and the Scrap comes back.', adds: BARRICADE, perks: { deployer: 1 }, mastery: mastery(40, 'use', 'walls built', '4 at once', { perks: { moreWalls: 1 } }, casts('barricade')) },
+  { id: 'e-sturdy-frame', name: 'Sturdy Frame', text: 'Barricades have 6 more HP.', perks: { sturdy: 6 } },
+  { id: 'e-reinforced-walls', name: 'Reinforced Walls', text: 'Barricades have 10 more HP; side by side they share damage. An enemy that hits one loses 1 Defense.', perks: { sturdy: 10, reinforced: 1 }, mastery: mastery(30, 'use', 'walls built', 'they mend 3 each turn', { perks: { wallMend: 3 } }, casts('barricade')) },
+  { id: 'e-fast-mortar', name: 'Fast Mortar', text: 'Barricade reaches 3.', perks: { mortar: 1 } },
+  { id: 'e-taunt-post', name: 'Taunt Post', text: 'Enemies beside a barricade that can’t reach you hit it (they already do).' },
+  { id: 'e-overlapping-plates', name: 'Overlapping Plates', text: 'Barricades side by side give 3 Block each.', perks: { overlap: 3 } },
+  { id: 'e-rebar', name: 'Rebar', text: 'Barricades can’t be pushed.', perks: { rebar: 1 } },
+  { id: 'e-spiked-walls', name: 'Spiked Walls', text: 'An enemy that collides with your barricade takes double collision damage; the barricade loses 4 HP.', perks: { spiked: 1 }, mastery: mastery(30, 'slam', 'collisions', '1 Scrap back, once a turn', { perks: { spikeScrap: 1 } }) },
+  { id: 'e-impact-plates', name: 'Impact Plates', text: '50% more collision damage into your barricades.', perks: { impactPlates: 50 } },
+  { id: 'e-ricochet-wall', name: 'Ricochet Wall', text: 'What collides with your barricade bounces 1 back.', perks: { ricochet: 1 } },
+  { id: 'e-barbs-2', name: 'Barbs', text: 'An enemy hitting a barricade takes 6 Sharp and 1 Bleed.', perks: { wallBarbs: 60 } },
+  { id: 'e-splinters', name: 'Splinters', text: 'A broken barricade deals 12 Sharp to enemies beside it.', perks: { splinters: 120 } },
+  { id: 'e-slide', name: 'Slide', text: 'A skill. Swift: push one of your barricades up to 2 tiles in a straight line. Ready every third turn.', adds: SLIDE, mastery: mastery(15, 'use', 'slides', 'it is ready every other turn', { skills: { slide: { cooldown: 1 } } }, casts('slide')) },
+  { id: 'e-greased-rails', name: 'Greased Rails', text: 'Slide goes 3.', skills: { slide: { add: { range: 1 } } } },
+  { id: 'e-crushing-walls', name: 'Crushing Walls', text: 'Hitting your barricade slides it away from you; what’s in the way is pushed. Against a wall it is crushed for 40 Blunt.', perks: { crushing: 1 }, mastery: mastery(20, 'slam', 'crushes', 'slides go 2 tiles', { perks: { longSlide: 1 } }) },
+
+  // Mines.
+  { id: 'e-quick-build', name: 'Quick Build', text: 'The first Barricade each fight is free.', perks: { quickBuild: 1 } },
+  { id: 'e-cover', name: 'Cover', text: 'Beside your barricade, ranged hits deal 25% less.', perks: { cover: 25 } },
+  { id: 'e-scrap-wall', name: 'Scrap Wall', text: 'Breaking your own barricade: 6 Block when your action ends.', perks: { scrapWall: 6 } },
+  { id: 'e-mine-layer', name: 'Mine Layer', text: 'A skill. Swift, 1 Scrap: a mine within 2, up to 3. An enemy stepping or pushed onto it takes 20 Blunt, and those beside it are pushed 1.', adds: MINE, mastery: mastery(30, 'use', 'mines laid', 'it is ready every turn', { skills: { 'mine layer': { cooldown: 0 } } }, casts('mine layer')) },
+  { id: 'e-blast-radius', name: 'Blast Radius', text: 'Mines push 1 further.', perks: { blastRadius: 1 } },
+  { id: 'e-shaped-charges', name: 'Shaped Charges', text: 'Pick the way each mine blows: it pushes 2 along that line.', perks: { shaped: 1 }, mastery: mastery(25, 'use', 'mines laid', '25% more per mine in a chain', { perks: { chainBoom: 25 } }, casts('mine layer')) },
+  { id: 'e-long-shove', name: 'Long Shove', text: 'Shaped mines push 3.', perks: { longShove: 1 } },
+  { id: 'e-domino-primer', name: 'Domino Primer', text: 'A mine set off by a chain pushes 1 further.', perks: { domino2: 1 } },
+  { id: 'e-guide-lines', name: 'Guide Lines', text: 'Chains shown before they happen: not built yet.' },
+  { id: 'e-directed-shrapnel', name: 'Directed Shrapnel', text: '30% more to the one on the mine.', perks: { directed: 30 } },
+  { id: 'e-crate', name: 'Crate', text: 'A skill. Swift, 1 Scrap: a 15 HP crate within 2; enemies beside it hit it instead of you. Ready every fourth turn.', adds: CRATE, mastery: mastery(15, 'use', 'crates', 'it is ready a turn sooner', { skills: { crate: { cooldown: 2 } } }, casts('crate')) },
+  { id: 'e-nailed-shut', name: 'Nailed Shut', text: 'The crate has 10 more HP.', perks: { nailedShut: 10 } },
+  { id: 'e-unstable-payload', name: 'Unstable Payload', text: 'Oath: your mines hurt you (half) when you are beside them.', perks: { unstablePayload: 1 }, mastery: mastery(20, 'use', 'mines laid', 'they no longer do', { perks: { unstablePayload: -1 } }, casts('mine layer')) },
+  { id: 'e-detonation-network', name: 'Detonation Network', text: 'A Swift Detonate sets off all your mines, nearest first, each 20% harder than the last. Mines reach 3.', grants: [DETONATE], perks: { longMine: 1 }, mastery: mastery(20, 'use', 'detonations', '5 mines', { perks: { moreMines: 2 } }, casts('detonate mines')) },
+
+  // Bombs.
+  { id: 'e-primer', name: 'Primer', text: 'An enemy pushed onto a mine sets it off 50% harder.', perks: { primer: 50 } },
+  { id: 'e-lure', name: 'Lure', text: 'Enemies walk over mines on their way: not built (it changes how enemies think).' },
+  { id: 'e-recovery', name: 'Recovery', text: 'Step onto your own mine to pick it up and get the Scrap back.', perks: { recovery: 1 } },
+  { id: 'e-satchel-charge', name: 'Satchel Charge', text: 'A skill. Swift, 1 Scrap: stick a charge on an enemy beside you. After the enemies act it goes off: 30 Blunt to it and everyone beside it.', adds: SATCHEL, mastery: mastery(25, 'use', 'charges', 'it is ready every other turn', { skills: { 'satchel charge': { cooldown: 1 } } }, casts('satchel charge')) },
+  { id: 'e-heavy-charge', name: 'Heavy Charge', text: '50% bigger blast.', perks: { heavyCharge: 50 } },
+  { id: 'e-quick-stick', name: 'Quick Stick', text: 'Satchel Charge is ready a turn sooner.', skills: { 'satchel charge': { cooldown: 1 } } },
+  { id: 'e-marked-carrier', name: 'Marked Carrier', text: 'The carrier is Vulnerable.', perks: { markedCarrier: 1 } },
+  { id: 'e-wide-blast', name: 'Wide Blast', text: 'Charges reach 2 tiles, for 25% less.', perks: { wideBomb: 1 } },
+  { id: 'e-launcher', name: 'Launcher', text: 'A skill: 16 Blunt damage to an enemy next to you, pushed 3; a charge on it hits 50% harder. Ready every third turn.', adds: LAUNCHER, mastery: mastery(20, 'hit', 'launches that hit', 'it deals 4 more', { skills: { launcher: { add: { powerPercent: 40 } } } }, casts('launcher')) },
+  { id: 'e-spring-load', name: 'Spring Load', text: 'Launcher pushes 4.', skills: { launcher: { add: { knockback: 1 } } } },
+  { id: 'e-short-fuse', name: 'Short Fuse', text: 'Oath: a charge going off next to you hurts you in full.', perks: { shortFuse: 100 }, mastery: mastery(20, 'kill', 'kills', 'only half', { perks: { shortFuse: -50 } }) },
+  { id: 'e-sticky-bomb', name: 'Sticky Bomb', text: 'Charges stack on one enemy (each adds 100%), drop where it dies, and you can have 3 out. Satchel Charge 3 times a turn.', perks: { sticky: 1 }, skills: { 'satchel charge': { pp: 3, cooldown: 0 } }, mastery: mastery(20, 'use', 'charges', 'they Daze what they hit', { perks: { dazeBomb: 1 } }, casts('satchel charge')) },
 ];

@@ -36,6 +36,7 @@ export function scrapOf(unit: Unit, action: ActionDef): number {
   const perk = unit.perks ?? {};
   // Emergency Drop, and Demolition Expert's next one.
   if (action.effect?.type === 'deploy' && ((perk.freeDeploy && !unit.tally?.deployed) || unit.tally?.freeDeploy)) return 0;
+  if (perk.quickBuild && action.id === 'barricade' && !unit.tally?.walled) return 0;
   const free = action.effect?.type === 'temper' && (unit.turn?.tempers ?? 0) < (perk.freeSwaps ?? 0);
   const multi = perk.multitask && (unit.turn?.kinds ?? 0) >= 2 && !unit.turn?.multi ? 1 : 0;
   return free ? 0 : Math.max(0, action.scrap - multi - (unit.tally?.scrapUsed ? 0 : (perk.tuned ?? 0)));

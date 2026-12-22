@@ -106,8 +106,17 @@ Built with `?dev` buttons (src/logic/beacons.ts). Turrets are squares, beacons l
 - **Parked:** the penalties of Mana Rewiring and Light Beacons aren't counted toward "fights won" style masteries (stand-ins).
 - Masteries of mine: Remote Pulse, Focus Fire, Relocate, Scrap Shot, Mana Rewiring.
 
+## Engineer axis 3, Barricades and Mines (Crushing Walls, Detonation Network, Sticky Bomb). The Engineer is finished: all six directions are built.
+Built with `?dev` buttons (src/logic/walls.ts). Barricades are grey slabs, mines orange dots (a yellow pip shows a shaped one's way), charges a red ring. Random fights: no crash, previews match. Bots lose every run with these: they don't set anything up.
+- A shot stops on your own barricade, and so hits it (breaking it, or sliding it with Crushing Walls).
+- A charge goes off after the enemies of the same turn have acted.
+- Mine and barricade are separate skills in their own slots, as the newer tree file says.
+- Quick Stick: Satchel is already Swift in the newer text, so it readies a turn sooner instead.
+- **Parked:** Guide Lines (chain preview), Lure (changes how enemies think). Taunt Post is already how enemies behave.
+- Masteries of mine: Slide, Crate, Launcher.
+
 ## Next
-Engineer axis 3 (barricades). Then the after-the-trees steps A to E.
+The trees are done. Then the after-the-trees steps A to E.
 
 ## Calls made
 - All Warrior points come back to old characters (every price changed).

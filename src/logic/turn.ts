@@ -10,6 +10,7 @@ import { bounces } from './shot.ts';
 import { recallable } from './barb.ts';
 import { leapTiles } from './hunt.ts';
 import { isGuarded } from './karma.ts';
+import { bombsHeld, canMine } from './walls.ts';
 import { canBuild, constructs, upgradable } from './beacons.ts';
 import { holds, isWeapon, nailGun, overheated, scrapOf } from './forge.ts';
 import { judging } from './smite.ts';
@@ -134,14 +135,28 @@ function choicesOf(battle: Battle, unit: Unit): Choice[] {
     if (effect?.type === 'ripOut') return foes.some((f) => hexDistance(unit.pos, f.pos) <= 4 && f.statuses.some((s) => s.id === 'rooted')) ? [base] : [];
     if (effect?.type === 'magnet') return foes.filter((f) => hexDistance(unit.pos, f.pos) <= 3).map((f) => aimAt(f.pos));
     if (effect?.type === 'deploy') {
-      const up = effect.kind === 'crate' ? [] : upgradable(battle, unit, effect.kind).map((c) => c.pos);
-      const free = canBuild(battle, unit, effect.kind) ? battle.tiles.filter((t) => hexDistance(unit.pos, t) <= 2 && isFree(battle, t)) : [];
+      const up = effect.kind === 'crate' || effect.kind === 'barricade' ? [] : upgradable(battle, unit, effect.kind).map((c) => c.pos);
+      const reach = 2 + (effect.kind === 'barricade' ? (unit.perks?.mortar ?? 0) : 0);
+      const free = canBuild(battle, unit, effect.kind) ? battle.tiles.filter((t) => hexDistance(unit.pos, t) <= reach && isFree(battle, t)) : [];
       return [...free, ...up].map((t) => aimAt(t));
     }
     if (effect?.type === 'remotePulse') return constructs(battle, 'beacon').map((c) => aimAt(c.pos));
     if (effect?.type === 'focusFire') return constructs(battle, 'turret').length ? foes.map((f) => aimAt(f.pos)) : [];
     if (effect?.type === 'relocate') return constructs(battle).flatMap((c) => battle.tiles.filter((t) => hexDistance(c.pos, t) <= 3 && isFree(battle, t)).map((target) => ({ ...base, dir: hexToward(unit.pos, c.pos), from: c.pos, target })));
     if (effect?.type === 'teardown') return constructs(battle).filter((c) => hexDistance(unit.pos, c.pos) <= 2).map((c) => aimAt(c.pos));
+    if (effect?.type === 'mine') {
+      if (!canMine(battle, unit)) return [];
+      const spots = battle.tiles.filter((t) => hexDistance(unit.pos, t) <= effect.range + (unit.perks?.longMine ?? 0) && isFree(battle, t) && !battle.mines?.some((m) => hexEquals(m.pos, t)));
+      if (!unit.perks?.shaped) return spots.map((t) => aimAt(t));
+      // Two taps: where, then which way it blows.
+      return spots.flatMap((from) => DIRECTIONS.map((d) => hexAdd(from, HEX_DIRECTIONS[d]!)).filter((t) => inArena(battle, t)).map((target) => ({ ...base, dir: hexToward(unit.pos, from), from, target })));
+    }
+    if (effect?.type === 'slide') {
+      const far = effect.range + (unit.perks?.longSlide ?? 0);
+      return constructs(battle, 'barricade').filter((c) => hexDistance(unit.pos, c.pos) <= 3).flatMap((c) => battle.tiles.filter((t) => hexStraight(c.pos, t) && hexDistance(c.pos, t) >= 1 && hexDistance(c.pos, t) <= far).map((target) => ({ ...base, dir: hexToward(unit.pos, c.pos), from: c.pos, target })));
+    }
+    if (effect?.type === 'detonateMines') return battle.mines?.length ? [base] : [];
+    if (effect?.type === 'satchel') return foes.filter((f) => hexDistance(unit.pos, f.pos) === 1 && bombsHeld(battle) < (unit.perks?.sticky ? 3 : 9)).map((f) => aimAt(f.pos));
     if (effect?.type === 'vent') return overheated(unit) ? DIRECTIONS.map((dir) => ({ ...base, dir })) : [];
     if (effect?.type === 'leap') return battle.tiles.filter((t) => hexDistance(unit.pos, t) <= effect.range && isFree(battle, t)).map((t) => aimAt(t));
     if (effect?.type === 'blessing') {

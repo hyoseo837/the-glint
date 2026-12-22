@@ -5,6 +5,7 @@ import { type Direction, HEX_DIRECTIONS, type Hex, hexAdd, hexDistance } from '.
 import { hitDamage } from './stats.ts';
 import type { StatusApplication, StatusId } from './statuses.ts';
 import { explodeAt, fire, strike } from './triggers.ts';
+import { collidedWall } from './walls.ts';
 
 const DAZED: StatusApplication = { id: 'dazed', ticks: 1 };
 const VULNERABLE: StatusApplication = { id: 'vulnerable', ticks: 999 };
@@ -68,7 +69,10 @@ export function stagger(unit: Unit, out: TickEvent[], clash = false): void {
  * damage and are Staggered and Vulnerable. Returns the statuses put on it.
  */
 export function collide(battle: Battle, by: Unit, victim: Unit, next: Hex, how: Pushing, out: TickEvent[]): StatusId[] {
-  const other = unitAt(battle, next);
+  // A barricade is a wall to run into, not a body.
+  const there = unitAt(battle, next);
+  const fence = there?.construct === 'barricade' ? there : undefined;
+  const other = fence ? undefined : there;
   const rock = obstacleAt(battle, next);
   const mate = other?.team === victim.team ? other : undefined;
   const ours = by.team === 'player' && victim.team !== by.team;
@@ -89,7 +93,9 @@ export function collide(battle: Battle, by: Unit, victim: Unit, next: Hex, how: 
   if (how.collide && struck.length) {
     // Steel Shoulder: Charge and Ram collisions.
     const steel = how.skill === 'shoulder ram' || how.skill === 'charge' ? perk(by, 'steel') : 0;
-    const percent = (how.collide * (100 + perk(by, 'collidePct')) * (100 + perk(by, 'shrapnel')) * (100 + steel)) / 1000000;
+    // Spiked Walls and Impact Plates: harder into your own barricade.
+    const spikes = fence ? (perk(by, 'spiked') ? 2 : 1) * (100 + perk(by, 'impactPlates')) / 100 : 1;
+    const percent = (spikes * how.collide * (100 + perk(by, 'collidePct')) * (100 + perk(by, 'shrapnel')) * (100 + steel)) / 1000000;
     strike(battle, by, 'slam', struck, (v) => hitDamage(percent, by.stats, v.stats, false, 100, perk(by, 'collideFlat')), [], out);
   }
   fire(battle, by, 'slam', { skill: how.skill, pos: victim.pos, other: victim, hit: { wall: wall.includes('dazed'), solid: !other } }, out);
@@ -98,6 +104,7 @@ export function collide(battle: Battle, by: Unit, victim: Unit, next: Hex, how: 
   if (slam?.type === 'strike') slam.statuses = wall;
   explodeAt(battle, by, next, out);
   if (by.team !== 'player') return slam ? [] : wall;
+  if (fence) collidedWall(battle, by, fence, victim, out);
   const hurt = [victim, ...(mate ? [mate] : [])].filter((u) => u.hp > 0 && u.team !== by.team);
   if (perk(by, 'hold')) for (const u of hurt) afflict(battle, u, [{ id: 'held', ticks: 1 }]);
   if (victim.hp > 0) {

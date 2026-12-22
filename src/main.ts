@@ -501,7 +501,7 @@ function taps(choices: Choice[]): Tap[] {
   if (throws.length) {
     const foes = [...new Map(throws.map((c) => [hexKey(c.from!), c.from!])).values()];
     const picked = foes.length === 1 ? foes[0]! : foes.find((f) => thrown && hexEquals(f, thrown));
-    if (!picked) return foes.map((tile): Tap => ({ tile, kind: 'attack', cost: '', gain: actionName(armed!), dealt: {}, absorbed: {}, blast: [], shoves: [], onTap: () => ((thrown = tile), render()), onHover: (over) => (el('info').textContent = over ? (armed === 'whisper' ? 'Turn this one.' : armed === 'snare leap' ? 'Leap here.' : armed === 'relocate' ? 'Move this one.' : armed === 'phase swap' ? 'Swap this one.' : armed === 'banish' ? 'Banish this one.' : 'Throw this one.') : hint()) }));
+    if (!picked) return foes.map((tile): Tap => ({ tile, kind: 'attack', cost: '', gain: actionName(armed!), dealt: {}, absorbed: {}, blast: [], shoves: [], onTap: () => ((thrown = tile), render()), onHover: (over) => (el('info').textContent = over ? (armed === 'whisper' ? 'Turn this one.' : armed === 'snare leap' ? 'Leap here.' : armed === 'relocate' ? 'Move this one.' : armed === 'slide' ? 'Slide this one.' : armed === 'mine layer' ? 'Now tap the way it blows.' : armed === 'phase swap' ? 'Swap this one.' : armed === 'banish' ? 'Banish this one.' : 'Throw this one.') : hint()) }));
     choices = throws.filter((c) => hexEquals(c.from!, picked));
   }
   // A Siege run onto an enemy gives way to the attack on that tile: tapping an enemy next to you still punches it.

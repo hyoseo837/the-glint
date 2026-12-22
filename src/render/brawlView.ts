@@ -119,6 +119,12 @@ export function drawBrawl(root: Container, battle: Battle, width: number, height
     const c = tileCenter(o.pos);
     ground.ellipse(c.x, c.y, 0.32, 0.32 * SQUASH).fill(0x50545f).stroke({ width: 0.05, color: 0x8e93a0 }).circle(c.x, c.y, 0.07).fill(0xff5a4a);
   }
+  // The Engineer's mines and charges.
+  for (const m of battle.mines ?? []) {
+    ground.poly(tileCorners(m.pos, 0.45)).fill({ color: 0xff8a3a, alpha: 0.75 });
+    if (m.dir !== undefined) ground.poly(tileCorners({ q: m.pos.q + HEX_DIRECTIONS[m.dir]!.q * 0.5, r: m.pos.r + HEX_DIRECTIONS[m.dir]!.r * 0.5 }, 0.15)).fill(0xffe38a);
+  }
+  for (const b of battle.bombs ?? []) ground.poly(tileCorners(b.pos, 0.95)).stroke({ width: 3 + 2 * b.stack, color: 0xff5a2a });
   // Holy ground.
   if (battle.holy && battle.tick < battle.holy.until) for (const t of battle.holy.tiles) ground.poly(tileCorners(t, 0.95)).fill({ color: 0xffe38a, alpha: 0.2 });
   // Fire and ice on the floor, and talismans.
@@ -570,7 +576,7 @@ function drawUnit(unit: Unit, battle: Battle, size: number, show: BrawlShow, her
     const g = new Graphics();
     const [w, y] = [0.3 * size, -up];
     if (unit.construct === 'beacon') g.poly([0, y - w * 1.5, w, y, 0, y + w, -w, y]).fill(0x8fe3ff);
-    else g.rect(-w, y - w, w * 2, w * 2).fill(unit.construct === 'turret' ? 0xb8a26a : 0x8a6a48);
+    else g.rect(-w * (unit.construct === 'barricade' ? 1.6 : 1), y - w, w * (unit.construct === 'barricade' ? 3.2 : 2), w * 2).fill(unit.construct === 'turret' ? 0xb8a26a : unit.construct === 'barricade' ? 0x6d6d78 : 0x8a6a48);
     g.stroke({ width: 0.07 * size, color: 0x1a1a1a });
     for (let i = 1; i < (unit.level ?? 1); i++) g.circle(-w + i * w * 0.7, y - w * 1.8, 0.06 * size).fill(0xffe38a);
     body.addChild(g);

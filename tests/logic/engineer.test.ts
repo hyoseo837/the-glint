@@ -116,3 +116,39 @@ test('Demolition Expert: a construct torn down explodes', () => {
 test('Tool Belt and Mobile Fortress add skill slots', () => {
   assert.equal(slotsOf(BUILDS.filter((x) => ['e-tool-belt', 'e-mobile-fortress'].includes(x.id))), 6);
 });
+
+// --- Barricades and mines ----------------------------------------------------------------------
+
+test('your own hit breaks a barricade and the Scrap comes back', () => {
+  const b = arena([[7, 4]], ['e-1', 'e-barricade']);
+  play(b, 'barricade', 4);
+  assert.equal(hero(b).scrap, 1);
+  hitAt(b, 0);
+  assert.equal(built(b, 'barricade').length, 0);
+  assert.equal(hero(b).scrap, 2);
+});
+
+test('Crushing Walls: a hit slides the barricade and pushes what is in the way', () => {
+  const b = arena([[5, 4]], ['e-1', 'e-barricade', 'e-crushing-walls']);
+  play(b, 'barricade', 4);
+  hitAt(b, 0);
+  assert.deepEqual(built(b, 'barricade')[0]!.pos, at(5, 4));
+  assert.deepEqual(foe(b).pos, at(6, 4));
+});
+
+test('a mine goes off under an enemy and pushes those beside it', () => {
+  const b = arena([[5, 4], [6, 4]], ['e-1', 'e-mine-layer']);
+  b.mines = [{ pos: at(5, 4) }];
+  resolveTurn(b, [endTurn(hero(b))!]);
+  assert.equal(b.mines.length, 0);
+  assert.ok(foe(b).hp < 500);
+  assert.notDeepEqual(foe(b, 1).pos, at(6, 4));
+});
+
+test('a satchel charge goes off after the enemies act', () => {
+  const b = arena([[4, 4]], ['e-1', 'e-satchel-charge']);
+  play(b, 'satchel charge', 4);
+  assert.equal(foe(b).hp, 500);
+  resolveTurn(b, [endTurn(hero(b))!]);
+  assert.ok(foe(b).hp < 500);
+});
