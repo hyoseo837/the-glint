@@ -8,16 +8,15 @@ import { explodeAt, fire, strike } from './triggers.ts';
 
 const DAZED: StatusApplication = { id: 'dazed', ticks: 1 };
 const VULNERABLE: StatusApplication = { id: 'vulnerable', ticks: 999 };
-// Two ticks: it still can't step the turn after it wakes.
-const CHILLED: StatusApplication = { id: 'chilled', ticks: 2 };
+const CHILLED: StatusApplication = { id: 'chilled', ticks: 1 };
 
 /** What a push does when something stops it. */
 export interface Pushing {
   /** Collision damage, as a % of the pusher's Power. */
   collide?: number;
   wallStatuses?: StatusApplication[];
-  /** The wall statuses go on even when what stopped it is a unit (Lift Slam). */
-  dazeUnits?: boolean;
+  /** Sprint's mastery: it Dazes on anything it runs into. */
+  daze?: boolean;
   /** The attacking skill, for what a collision sets off. */
   skill?: string;
 }
@@ -32,7 +31,7 @@ export function shred(unit: Unit, by: number): void {
 /** It was pushed from `from`: recently pushed until the end of the pusher's next turn. */
 export function markPushed(battle: Battle, by: Unit, unit: Unit, from: Hex): void {
   if (by.team !== 'player' || unit.team === by.team || unit.hp <= 0) return;
-  afflict(battle, unit, [{ id: 'pushed', ticks: 1 }, ...(perk(by, 'disable') ? [{ id: 'weakened' as const, ticks: 2, potency: perk(by, 'disable') }] : [])]);
+  afflict(battle, unit, [{ id: 'pushed', ticks: 1 }, ...(perk(by, 'disable') ? [{ id: 'weakened' as const, ticks: 1, potency: perk(by, 'disable') }] : [])]);
   (by.tally ??= {})[`left:${from.q},${from.r}`] = battle.tick;
 }
 
@@ -51,9 +50,20 @@ export function breakRock(battle: Battle, by: Unit, rock: Obstacle, out: TickEve
 }
 
 /**
+ * The attack or call it was about to make is lost, unless it's unflinching. `clash`: from running into an enemy.
+ */
+function stagger(unit: Unit, out: TickEvent[], clash = false): void {
+  const run = unit.current;
+  const held = !!run?.action.keywords?.includes('unflinching');
+  out.push({ type: 'stagger', unitId: unit.id, ...(clash && { clash }), ...(held && { held }) });
+  const type = run?.action.effect?.type;
+  if (!held && run && (type === 'hit' || type === 'summon') && run.elapsed <= run.action.windup) cancelAction(unit);
+}
+
+/**
  * `victim` ran into what's on `next`: the damage, the statuses, and everything a collision of the hero's sets off.
- * Every collision of the hero's Dazes, and an enemy run into takes the same damage and is Dazed too.
- * Returns the statuses put on it.
+ * The hero's collisions come in two kinds: into a rock, a keg or the edge it is Dazed; into another enemy both take the
+ * damage and are Staggered and Vulnerable. Returns the statuses put on it.
  */
 export function collide(battle: Battle, by: Unit, victim: Unit, next: Hex, how: Pushing, out: TickEvent[]): StatusId[] {
   const other = unitAt(battle, next);
@@ -61,11 +71,15 @@ export function collide(battle: Battle, by: Unit, victim: Unit, next: Hex, how: 
   const mate = other?.team === victim.team ? other : undefined;
   const ours = by.team === 'player' && victim.team !== by.team;
   // The hero is never dazed by a push: losing a whole turn feels unfair (D-154).
-  const onWall = (how.wallStatuses ?? []).filter((a) => victim.team !== 'player' || a.id !== 'dazed');
-  const own = !other || how.dazeUnits ? onWall : [];
-  const statuses = ours ? [DAZED, ...own.filter((a) => a.id !== 'dazed')] : own;
-  const wall = statuses.length ? afflict(battle, victim, statuses) : [];
-  if (ours && mate) afflict(battle, mate, [DAZED]);
+  const onWall = other ? [] : (how.wallStatuses ?? []).filter((a) => victim.team !== 'player' || a.id !== 'dazed');
+  const daze = how.daze || (ours && !other);
+  const wall = daze || onWall.length ? afflict(battle, victim, [...(daze ? [DAZED] : []), ...onWall.filter((a) => !daze || a.id !== 'dazed')]) : [];
+  if (ours && !other) stagger(victim, out);
+  if (ours && mate) {
+    for (const u of [victim, mate]) stagger(u, out, true);
+    wall.push(...afflict(battle, victim, [VULNERABLE]));
+    afflict(battle, mate, [VULNERABLE]);
+  }
   const at = out.length;
   if (how.collide) {
     // Collision Shrapnel: Ram and Kick collisions.
@@ -115,20 +129,17 @@ export function push(battle: Battle, by: Unit, victim: Unit, dir: Direction, rea
     shown = true;
     out.splice(at, 0, { type: 'move', unitId: victim.id, actionId: 'push', from, to: { ...victim.pos }, moved: pushed > 0, ...(bump && { bump }) });
   };
-  /** Far enough to throw off a shown attack or call (unless it's unflinching). Before what it runs into. */
-  const stagger = () => {
-    const run = victim.current;
-    const type = run?.action.effect?.type;
-    if (pushed < 2 || by.team !== 'player' || victim.team === by.team || !run || (type !== 'hit' && type !== 'summon')) return;
-    if (run.elapsed <= run.action.windup && !run.action.keywords?.includes('unflinching')) cancelAction(victim);
+  /** Far enough to Stagger. Before what it runs into. */
+  const far = () => {
+    if (pushed >= 2 && by.team === 'player' && victim.team !== by.team) stagger(victim, out);
   };
   while (pushed < reach) {
     const next = hexAdd(victim.pos, HEX_DIRECTIONS[dir]!);
     if (!isFree(battle, next)) {
       stopped = true;
       const other = unitAt(battle, next);
-      stagger();
       slid(out.length, next);
+      far();
       put.push(...collide(battle, by, victim, next, how, out));
       if (other && other.team === victim.team && other.hp > 0 && perk(by, 'billiards') && !links.includes(other)) push(battle, by, other, dir, reach, how, out, links);
       else if (links.length > 1) endChain(battle, by, other ? [...links, other] : links, out);
@@ -145,7 +156,7 @@ export function push(battle: Battle, by: Unit, victim: Unit, dir: Direction, rea
     }
   }
   slid(out.length);
-  stagger();
+  if (!stopped) far();
   if (!stopped && links.length > 1) endChain(battle, by, links, out);
   if (pushed > 0 || stopped) markPushed(battle, by, victim, from);
   // Its attack moves with it, so it lands where the unit is seen swinging.

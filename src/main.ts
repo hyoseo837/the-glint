@@ -452,7 +452,7 @@ for (const type of ['pointerdown', 'keydown']) {
 function feedback(events: TickEvent[], link = 0): void {
   const { battle } = session!;
   for (const e of events) {
-    if (e.type === 'move' || e.type === 'shove' || (e.type === 'hit' && e.hits.length === 0)) continue;
+    if (e.type === 'move' || e.type === 'shove' || e.type === 'stagger' || (e.type === 'hit' && e.hits.length === 0)) continue;
     const pop = () => spawnPopups(popupLayer, app.ticker, e, battle.units.find((u) => u.id === e.unitId)?.pos);
     // An explosion first, then its numbers (D-108).
     if (isBoom(e)) window.setTimeout(pop, BOOM_FIRST_MS);

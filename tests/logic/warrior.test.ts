@@ -129,10 +129,10 @@ test('Draw Fire turns an adjacent attack toward the hero', () => {
   assert.ok(hero(b).hp < 100);
 });
 
-test('Lift Slam Dazes on a unit too, and a cracked rock breaks; Tremor spreads from a Dazed enemy', () => {
+test('Lift Slam into a unit leaves both Vulnerable, and a cracked rock breaks; Tremor spreads from a Dazed enemy', () => {
   const b = arena([[6, 4], [7, 4]], ['w-slam']);
   play(b, 'lift slam', 0);
-  assert.ok(has(b, 'dazed'));
+  assert.ok(has(b, 'vulnerable') && has(b, 'vulnerable', 1) && !has(b, 'dazed'));
   const c = arena([[6, 4], [7, 3]], ['w-slam', 'w-aftershock', 'w-heavy-slam'], [], [], [[7, 4]]);
   play(c, 'lift slam', 0);
   assert.equal(c.obstacles.length, 0);
@@ -307,19 +307,35 @@ test('A push of 2 or more loses a shown attack, unless it is unflinching', () =>
   }
 });
 
-test('Any collision Dazes; into another enemy, both take the same damage and both are Dazed', () => {
-  const b = arena([[6, 4], [7, 4]], ['w-ram']);
+test('Into another enemy: both hurt, Vulnerable and Staggered, never Dazed; into a wall: Dazed', () => {
+  const b = arena([[6, 4], [7, 4]], ['w-ram'], [club]);
+  enemiesDecide(b);
   const events = play(b, 'shoulder ram', 0);
-  assert.ok(has(b, 'dazed', 0) && has(b, 'dazed', 1));
+  assert.ok([0, 1].every((i) => has(b, 'vulnerable', i) && !has(b, 'dazed', i)));
+  assert.ok(!events.some((e) => e.type === 'hit' && e.unitId.startsWith('d')), 'neither swings');
   const [one, two] = strikes(events, 'slam');
   assert.equal(one!.damage, two!.damage);
+  const wall = arena([[6, 4]], ['w-ram'], [], [[7, 4]]);
+  play(wall, 'shoulder ram', 0);
+  assert.ok(has(wall, 'dazed'));
+});
+
+test('Unflinching ignores Stagger but not Daze', () => {
+  const stomp = { ...club, keywords: ['unflinching' as const] };
+  const open = arena([[6, 4], [7, 4]], ['w-ram'], [stomp]);
+  enemiesDecide(open);
+  assert.equal(preview(open, choose(open, 'shoulder ram', 0)!).shoves[0]!.held, true);
+  assert.ok(play(open, 'shoulder ram', 0).some((e) => e.type === 'hit' && e.unitId === 'd0'));
+  const wall = arena([[6, 4]], ['w-ram'], [stomp], [[7, 4]]);
+  enemiesDecide(wall);
+  assert.ok(!play(wall, 'shoulder ram', 0).some((e) => e.type === 'hit' && e.unitId === 'd0'));
 });
 
 test('A push is reported in order for the preview: where each went, what it hit, who is Dazed', () => {
   const b = arena([[6, 4], [8, 4]], ['w-ram', 'w-billiards']);
   const [first, second] = preview(b, choose(b, 'shoulder ram', 0)!).shoves;
-  assert.deepEqual([first!.path, first!.dazed], [[{ from: at(6, 4), to: at(7, 4), bump: at(8, 4) }], true]);
-  assert.deepEqual([second!.end, second!.dazed], [at(11, 4), true]);
+  assert.deepEqual([first!.path, first!.dazed, first!.clash], [[{ from: at(6, 4), to: at(7, 4), bump: at(8, 4) }], false, true]);
+  assert.deepEqual([second!.end, second!.stagger, second!.clash], [at(11, 4), true, true]);
 });
 
 test('Follow Through hits every recently pushed enemy wherever it is, and nobody else', () => {

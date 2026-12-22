@@ -1,3 +1,4 @@
+import type { TickEvent } from '../../src/logic/battle.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BUILDS, FIGHTS, HERO_ID, HERO_STATS, RETIRED_BUILDS, createBrawl } from '../../src/content/brawl.ts';
@@ -40,4 +41,12 @@ test('playback: one explosion per beat, never over the time limit, and it ends a
     }
   }
   assert.ok(chains > 0, 'no chains to check');
+});
+
+test('enemies struck by one hit fly in the same beat; collisions come one after another', () => {
+  const slide = (unitId: string): TickEvent => ({ type: 'move', unitId, actionId: 'push', from: { q: 0, r: 0 }, to: { q: 1, r: 0 }, moved: true });
+  const slam: TickEvent = { type: 'strike', unitId: 'hero', kind: 'slam', tiles: [], hits: [] };
+  const struck = (unitId: string) => ({ unitId, pos: { q: 0, r: 0 }, damage: 1, crit: false, back: false, interrupted: false, killed: false, statuses: [], knockedTo: null, raw: 1 });
+  const [beats] = plan([[{ type: 'hit', unitId: 'hero', actionId: 'shoulder ram', tiles: [], hits: [struck('a'), struck('b')], healed: 0 }, slide('a'), slam, slide('chain'), slide('b'), slam]], 900);
+  assert.deepEqual(beats!.map((b) => b.events.map((e) => (e.type === 'move' ? e.unitId : e.type))), [['hit', 'a', 'b'], ['strike'], ['chain'], ['strike']]);
 });

@@ -18,7 +18,7 @@ export interface Depth {
 /** Rules for the enemies, added to the act's. */
 const foes = (...rules: FoeRule[]) => (act: ActConfig): ActConfig => ({ ...act, foes: [...(act.foes ?? []), ...rules] });
 
-const UNSTOPPABLE = "can't be interrupted; only pushing it into something stops it.";
+const UNSTOPPABLE = "can't be interrupted; only a push into a rock, a keg or the edge stops it.";
 /**
  * Depth 5 (D-154): every enemy kind gets one upgrade of its own, named on its card. Called goblins are goblins too.
  */

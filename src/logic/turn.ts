@@ -218,14 +218,24 @@ export interface Shove {
   /** Where it ends up (or died). */
   end: Hex;
   dazed: boolean;
+  /** Staggered, or would be if its attack weren't unflinching (`held`); `clash`: from enemy running into enemy. */
+  stagger: boolean;
+  clash: boolean;
+  held: boolean;
   killed: boolean;
 }
 
 function shovesOf(before: Battle, after: Battle, events: TickEvent[]): Shove[] {
   const foes = new Map(before.units.filter((u) => u.team === 'enemy').map((u) => [u.id, u]));
   const out = new Map<string, Shove>();
-  const of = (id: string) => out.get(id) ?? out.set(id, { unitId: id, path: [], end: foes.get(id)!.pos, dazed: false, killed: false }).get(id)!;
+  const of = (id: string) => out.get(id) ?? out.set(id, { unitId: id, path: [], end: foes.get(id)!.pos, dazed: false, stagger: false, clash: false, held: false, killed: false }).get(id)!;
   for (const e of events) {
+    if (e.type === 'stagger' && foes.has(e.unitId)) {
+      const s = of(e.unitId);
+      s.stagger = true;
+      s.clash ||= !!e.clash;
+      s.held ||= !!e.held;
+    }
     if (e.type === 'move' && e.actionId === 'push' && foes.has(e.unitId)) {
       const s = of(e.unitId);
       s.path.push({ from: e.from, to: e.to, ...(e.bump && { bump: e.bump }) });
@@ -236,7 +246,7 @@ function shovesOf(before: Battle, after: Battle, events: TickEvent[]): Shove[] {
   const dazed = (u: Unit) => u.statuses.some((s) => s.id === 'dazed');
   for (const u of after.units) if (foes.has(u.id) && dazed(u) && !dazed(foes.get(u.id)!)) of(u.id).dazed = true;
   // A kill that moved nothing isn't a shove: its HP bar already says it.
-  return [...out.values()].filter((s) => s.path.length || s.dazed);
+  return [...out.values()].filter((s) => s.path.length || s.dazed || s.stagger);
 }
 
 /** What a choice would lead to this turn. Exact (nothing is random), unless another player gets in the way. */

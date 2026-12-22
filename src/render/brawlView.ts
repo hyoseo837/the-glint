@@ -310,7 +310,8 @@ function drawShoves(tap: Omit<Tap, 'tile'>, battle: Battle, size: number): Conta
     const end = tileCenter(s.end);
     if (s.path.length) g.circle(end.x, end.y - UNIT_LIFT, look.radius).fill({ color: look.color, alpha: 0.45 }).stroke({ width: 0.06, color: 0xffffff });
     const lost = tap.dealt[s.unitId] ?? 0;
-    const text = [s.killed ? 'KO' : s.dazed ? 'DAZE' : '', lost ? `-${lost}` : ''].filter(Boolean).join(' ');
+    const step = s.killed ? 'KO' : s.dazed ? 'DAZE' : !s.stagger ? '' : s.held ? (s.clash ? 'VULN' : 'HOLDS') : s.clash ? 'STAGGER+VULN' : 'STAGGER';
+    const text = [step, lost ? `-${lost}` : ''].filter(Boolean).join('\n');
     if (text) c.addChild(boldText(text, 0xffffff, 0.32, size, end.x, end.y - UNIT_LIFT));
   }
   return c;

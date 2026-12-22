@@ -9,22 +9,41 @@ export interface Beat {
   ms: number;
 }
 
-/** `knock`: a push's slide, one at a time; `slam`: the impact after it. */
+/** `knock`: a push's slide; `slam`: the impact after it. */
 const MS = { move: 60, miss: 100, hit: 160, knock: 190, slam: 200, boom: 120 };
 /** However much happens, one team's part of a turn never takes longer than this. */
-export const MAX_MS = { player: 1500, enemy: 900 };
+export const MAX_MS = { player: 900, enemy: 900 };
 
 export const isBoom = (e: TickEvent) => e.type === 'strike' && (e.kind === 'blast' || e.kind === 'mark');
 const isSlam = (e: TickEvent) => e.type === 'strike' && e.kind === 'slam';
 export const isShove = (e: TickEvent) => e.type === 'move' && e.actionId === 'push';
 
+/** Everyone a hit struck flies along with it; what follows keeps its order. */
+function together(events: TickEvent[]): { events: TickEvent[]; flights: Set<TickEvent> } {
+  const out = [...events];
+  const flights = new Set<TickEvent>();
+  for (const hit of events) {
+    if (hit.type !== 'hit') continue;
+    const waiting = new Set(hit.hits.map((h) => h.unitId));
+    const mine: TickEvent[] = [];
+    for (let i = out.indexOf(hit) + 1; i < out.length && out[i]!.type !== 'hit'; i++) {
+      const e = out[i]!;
+      if (e.type === 'move' && isShove(e) && waiting.delete(e.unitId)) mine.push(...out.splice(i--, 1));
+    }
+    out.splice(out.indexOf(hit) + 1, 0, ...mine);
+    for (const e of mine) flights.add(e);
+  }
+  return { events: out, flights };
+}
+
 /** Splits each action into beats: the action itself, then each impact and explosion it sets off. */
 export function plan(actions: TickEvent[][], maxMs: number): Beat[][] {
-  const out = actions.map((events) => {
+  const out = actions.map((action) => {
+    const { events, flights } = together(action);
     const beats: Beat[] = [{ events: [], ms: 0 }];
     for (const e of events) {
       let beat = beats.at(-1)!;
-      if ((isBoom(e) || isSlam(e) || isShove(e)) && beat.events.length > 0) beats.push((beat = { events: [], ms: 0 }));
+      if ((isBoom(e) || isSlam(e) || (isShove(e) && !flights.has(e))) && beat.events.length > 0) beats.push((beat = { events: [], ms: 0 }));
       beat.events.push(e);
       const knocked = isShove(e) || e.type === 'shove';
       const ms = isBoom(e) ? MS.boom : isSlam(e) ? MS.slam : knocked ? MS.knock : e.type === 'move' ? MS.move : e.type === 'hit' ? (e.hits.length ? MS.hit : MS.miss) : 0;

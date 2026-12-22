@@ -392,13 +392,13 @@ test('an enemy\'s card names the rules that touch it: its own upgrade, the added
   assert.deepEqual(lines('archer 1'), ['Depth 5:', 'Depth 9:']);
   const elite = fought('Brutes', 10, 'elite', 5);
   const brute = elite.foes.filter((r) => foeFits(r, elite.units.find((u) => u.id === 'brute 1')!)).map((r) => r.text);
-  assert.deepEqual(brute, ["Depth 5: its stomp can't be interrupted; only pushing it into something stops it.", 'Depth 9: starts each of your turns with 5 Block.']);
+  assert.deepEqual(brute, ["Depth 5: its stomp can't be interrupted; only a push into a rock, a keg or the edge stops it.", 'Depth 9: starts each of your turns with 5 Block.']);
 });
 
 test('a run saved with the first depth rules keeps them: shields, unflinching elite hits, growing goblins', () => {
   const old: FoeRule[] = [
     { text: 'Depth 5: carries 3 shields.', kinds: ['shieldbearer'], shield: 3 },
-    { text: "Depth 6: its big hit can't be interrupted; only pushing it into something stops it.", tiers: ['elite'], unflinching: true },
+    { text: "Depth 6: its big hit can't be interrupted; only a push into a rock, a keg or the edge stops it.", tiers: ['elite'], unflinching: true },
     { text: 'Depth 8: hits 10% harder every turn it lives, up to +50%.', kinds: ['goblin'], triggers: [{ on: 'turn', do: [{ type: 'grow', percent: 10, max: 50 }] }] },
   ];
   const run = { act: { ...ACT_1, foes: old }, path: [0], rooms: [{ id: 0, type: 'elite', floor: 6 }] } as unknown as Run;

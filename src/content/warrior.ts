@@ -14,7 +14,7 @@ const WEAK = (percent: number): StatusApplication => ({ id: 'weakened', ticks: 1
 const RAM = ['shoulder ram'];
 const SLAM = ['lift slam'];
 
-export const LIFT_SLAM: ActionDef = { id: 'lift slam', ...INSTANT, keywords: ['chip'], tags: ['melee', 'blunt'], effect: { type: 'line', powerPercent: 200, range: 1, knockback: 1, collide: 100, wallStatuses: [DAZED], dazeUnits: true } };
+export const LIFT_SLAM: ActionDef = { id: 'lift slam', ...INSTANT, keywords: ['chip'], tags: ['melee', 'blunt'], effect: { type: 'line', powerPercent: 200, range: 1, knockback: 1, collide: 100, wallStatuses: [DAZED] } };
 /** `runUp`: tiles it can run first, along its line, to get there (Bull Charge gives them). */
 export const SHOULDER_RAM: ActionDef = { id: 'shoulder ram', ...INSTANT, charges: 2, recharge: 3, keywords: ['chip'], tags: ['melee', 'blunt'], effect: { type: 'line', powerPercent: 200, range: 1, wide: true, knockback: 3, collide: 100 } };
 /** Swift: less damage, a little Block and no pushes until the turn ends. */
@@ -92,10 +92,10 @@ export const WARRIOR_BUILDS: Build[] = [
   { id: 'w-strong-back', name: 'Strong Back', text: 'Lift Slam deals 5 more.', skills: slam({ powerPercent: 50 }) },
   { id: 'w-big-throw', name: 'Big Throw', text: 'Lift Slam has Knockback 2.', skills: slam({ knockback: 1 }) },
   { id: 'w-crushing-impact', name: 'Crushing Impact', text: 'Enemies you push into something take twice the damage.', perks: { collidePct: 100 } },
-  { id: 'w-repeat-slam', name: 'Repeat Slam', text: '1 Momentum when Lift Slam leaves an enemy Dazed, once per enemy per turn.', triggers: [on('slam', [momentum], { skills: SLAM, when: 'wall', eachEnemy: true })] },
+  { id: 'w-repeat-slam', name: 'Repeat Slam', text: '1 Momentum when Lift Slam pushes an enemy into something, once per enemy per turn.', triggers: [on('slam', [momentum], { skills: SLAM, eachEnemy: true })] },
 
   { id: 'w-heavy-slam', name: 'Hurl Down', text: 'An enemy you push into a wall or obstacle loses 2 Defense for the fight. A cracked rock breaks, and the enemy is Vulnerable again.', perks: { hurlDown: 20 }, mastery: mastery(25, 'slam', 'enemies pushed into walls', '30% more Crit Damage, and a collision deals 8 more Blunt damage', { perks: { hurlCrit: 30, hurlSplash: 80 } }, { when: 'solid' }) },
-  { id: 'w-footlock', name: 'Footlock', text: "An enemy you push into something can't Step the turn after it wakes.", perks: { footlock: 1 } },
+  { id: 'w-footlock', name: 'Footlock', text: 'Enemies you push into something are Chilled.', perks: { footlock: 1 } },
   { id: 'w-domino', name: 'Domino', text: 'Two enemies colliding both take 10 more Blunt damage.', perks: { domino: 100 } },
   { id: 'w-takedown', name: 'Takedown Kick', text: 'A kicked enemy that hits something takes twice the damage.', skills: { kick: { add: { collide: 200 } } } },
   { id: 'w-battle-surge', name: 'Battle Surge', text: 'Pushing an enemy into a wall or obstacle gives 6 Block.', triggers: [on('slam', [block(6)], { when: 'solid' })] },
@@ -142,11 +142,11 @@ export const WARRIOR_BUILDS: Build[] = [
   { id: 'w-accelerated', name: 'Accelerated Impact', text: 'Collisions deal 35% more.', perks: { accel: 35 } },
   { id: 'w-shattered', name: 'Shattered Bones', text: 'An enemy that collides loses 2 Defense for the fight.', perks: { collideShred: 20 } },
   { id: 'w-bank-off', name: 'Bank Off', text: 'An enemy pushed into the edge of the board slides 1 tile along it.', perks: { bankOff: 1 } },
-  { id: 'w-impact-stun', name: 'Impact Stun', text: "An enemy that collides can't Step the turn after it wakes.", perks: { footlock: 1 } },
+  { id: 'w-impact-stun', name: 'Impact Stun', text: 'An enemy that collides is Chilled.', perks: { footlock: 1 } },
 
   { id: 'w-breaker-lines', name: 'Breaker of Lines', text: 'Melee hits on a recently pushed enemy ignore its Defense and have 35% more Crit Damage. Recently pushed: until your next turn ends.', perks: { linebreak: 35 }, mastery: mastery(25, 'hit', 'hits on pushed enemies', 'killing a pushed enemy gives back a Ram Charge', { triggers: [on('kill', [{ type: 'ramCharge' }], { when: 'pushed' })] }, { when: 'pushed' }) },
   { id: 'w-chasing', name: 'Chasing Blow', text: '25% more damage to recently pushed enemies.', perks: { chasing: 25 } },
-  { id: 'w-disable', name: 'Disable', text: 'Enemies you push deal 25% less for this turn and the next.', perks: { disable: 25 } },
+  { id: 'w-disable', name: 'Disable', text: 'Enemies you push deal 25% less with their next attack.', perks: { disable: 25 } },
   { id: 'w-rubble', name: 'Rubble', text: 'Breaking a cracked rock with an enemy gives 10 Block.', perks: { rubble: 10 } },
   { id: 'w-breakthrough', name: 'Breakthrough', text: '35% more Crit Damage on enemies with no Defense.', perks: { breakthrough: 35 } },
 

@@ -158,7 +158,7 @@ test('kicked into a rock: hurt, dazed, and hit half again as hard', () => {
 
 test('a kick into a keg plays as a chain: the kick and slide, then the impact and daze, then the explosion', () => {
   const b = arena([[6, 4]], [], [], [keg(8, 4)]);
-  const beats = plan([resolveTurn(b, [pickChoice(b, 'kick', 0)]).filter((e) => e.type !== 'move')], MAX_MS.player)[0]!;
+  const beats = plan([resolveTurn(b, [pickChoice(b, 'kick', 0)]).filter((e) => e.type !== 'move' && e.type !== 'stagger')], MAX_MS.player)[0]!;
   const kinds = beats.map((beat) => beat.events.map((e) => (e.type === 'strike' ? e.kind : e.type)).join('+'));
   assert.deepEqual(kinds, ['hit', 'slam', 'blast']);
   const slam = beats[1]!.events[0]!;

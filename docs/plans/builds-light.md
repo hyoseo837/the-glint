@@ -144,3 +144,9 @@ Did I weigh two options in most turns, and did I use at least three of my slots?
 - **Director:** one push rule (2 or more loses a shown attack; any collision Dazes; enemy into enemy hurts and Dazes both); no splash from pushes; the whole push previewed and played in order; new major Follow Through before Billiards. A collision stops an unflinching wind-up too.
 - **Replacements for nodes the rule broke:** Shrapnel +50% Ram and Kick collisions; Shattered Bones -2 Defense on a collision; Impact Stun and Footlock keep it from Stepping after it wakes; Disable lasts a turn longer; Billiards mastery gives a Ram Charge for a chain of 3; Sprint mastery pushes 1 further; Hurl Down mastery adds its damage to the pushed; the retired Breaker just collides for 40.
 - **Not changed:** Tremor and Earthquake still hit neighbours.
+
+## Before playing round 2: too much Daze (director)
+
+- **Every push by the hero, three steps:** 2 or more tiles Staggers (the attack about to be made is lost, a wind-up too); into another enemy, both take the damage and are Staggered and Vulnerable; into a rock, a keg or the edge, Dazed. Unflinching ignores Stagger, not Daze.
+- **Nodes:** Footlock, Disable and the Sprint mastery are as before round 2; Impact Stun Chills a collided enemy; Repeat Slam pays for any Lift Slam collision; Billiards' mastery still gives a Ram Charge, Shattered Bones still lowers Defense.
+- **Playback:** everyone one hit struck flies together, what follows comes one after another, 0.9 s at most.

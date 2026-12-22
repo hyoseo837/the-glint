@@ -110,8 +110,6 @@ export type Effect =
       knockback?: number;
       collide?: number;
       wallStatuses?: StatusApplication[];
-      /** The wall statuses go on even when a unit stops it (Lift Slam). */
-      dazeUnits?: boolean;
     }
   /** Heavenly Throw: an adjacent enemy, up to `range` tiles on; `powerPercent` is its collision damage. */
   | { type: 'throw'; range: number; powerPercent: number }
@@ -161,7 +159,6 @@ export type Effect =
       bleedBonus?: number;
       /** Each further unit this hit reaches takes this % more. */
       ramp?: number;
-      dazeUnits?: boolean;
       /** Instead of the current action's nature and tags. */
       nature?: Nature;
       tags?: AttackTag[];
@@ -180,7 +177,7 @@ export type PerkId = 'burstEvery' | 'burstPenalty' | 'sawFlat' | 'sawCrit' | 'vi
   | 'accel' | 'shrapnel' | 'collideShred' | 'bankOff' | 'linebreak' | 'chasing' | 'disable' | 'rubble' | 'breakthrough' | 'billiards'
   | 'chargeMomentum' | 'kickFollow' | 'advance' | 'vanguard' | 'vanguardExpose' | 'linePressure' | 'crushAdvance' | 'siege' | 'bull' | 'openStep' | 'frenzy' | 'doubleRam' | 'raging'
   // Rogue (content/rogue.ts)
-  | 'taken' | 'drain' | 'weakness' | 'backCrit' | 'gold' | 'overbleed' | 'bleedPierce' | 'bloodTrail' | 'clot' | 'release' | 'sublimation' | 'resonance' | 'doOrDie' | 'lowInternal' | 'meridian' | 'backflow' | 'chainWound' | 'stiffen' | 'sprint' | 'sprintFar' | 'thrust' | 'deadlyExit' | 'quickStep' | 'rock' | 'lootMax' | 'fence' | 'heavyLoot' | 'thief' | 'evadeMax' | 'evadeAt' | 'doubleImage' | 'decoyBurst' | 'decoyBack';
+  | 'taken' | 'drain' | 'weakness' | 'backCrit' | 'gold' | 'overbleed' | 'bleedPierce' | 'bloodTrail' | 'clot' | 'release' | 'sublimation' | 'resonance' | 'doOrDie' | 'lowInternal' | 'meridian' | 'backflow' | 'chainWound' | 'stiffen' | 'sprint' | 'sprintDaze' | 'thrust' | 'deadlyExit' | 'quickStep' | 'rock' | 'lootMax' | 'fence' | 'heavyLoot' | 'thief' | 'evadeMax' | 'evadeAt' | 'doubleImage' | 'decoyBurst' | 'decoyBack';
 export type Perks = Partial<Record<PerkId, number>>;
 /** An action: timing in ticks, effect, keywords. Content data. */
 export type AttackTag = 'melee' | 'projectile' | 'spell' | 'swift' | Nature;
@@ -681,6 +678,8 @@ export interface HitResult {
 
 /** One step of a tick, in order. Views play these one by one (later: animations). */
 export type TickEvent =
+  /** A push of the hero's Staggered it (`clash`: by running into an enemy), or would have if not unflinching (`held`). */
+  | { type: 'stagger'; unitId: string; clash?: boolean; held?: boolean }
   /** `bump`: the tile a push ran into. */
   | { type: 'move'; unitId: string; actionId: string; from: Hex; to: Hex; moved: boolean; bump?: Hex }
   /** `healed`: HP the attacker got back from Lifesteal. */
@@ -864,7 +863,7 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
   // Nothing pushes Grip Stance, or Plant Feet holding its ground.
   const anchored = !!victim.turn?.stance || (!!victim.perks?.anchor && planted(battle, victim));
   const more = effect.knockback ? kickRun + (held ? perk('unshaken') : 0) + (rooted ? perk('lever') : 0) : 0;
-  const reach = anchored || pinned ? 0 : Math.max(0, (effect.knockback ?? 0) + more + (sprinting ? 1 + perk('sprintFar') : 0) - (victim.perks?.knockbackResist ?? 0));
+  const reach = anchored || pinned ? 0 : Math.max(0, (effect.knockback ?? 0) + more + (sprinting ? 1 : 0) - (victim.perks?.knockbackResist ?? 0));
   // Clinch: the melee hit holds it where the push leaves it.
   if (melee && perk('clinch') && attacker.team === 'player') {
     result.statuses.push(...afflict(battle, victim, [{ id: 'rooted', ticks: perk('tight') && !victim.boss ? 2 : 1 }]));
@@ -875,7 +874,7 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
   if (reach && victim.combo) victim.combo = 0; // pushed: its combo starts over (D-119)
   const before = victim.pos;
   // A radial hit (the upgraded flail) pushes away from the attacker; any other, along its own direction.
-  result.statuses.push(...push(battle, attacker, victim, from, reach, { collide: effect.collide, wallStatuses: effect.wallStatuses, dazeUnits: effect.dazeUnits, skill: attacker.current?.action.id, }, out));
+  result.statuses.push(...push(battle, attacker, victim, from, reach, { collide: effect.collide, wallStatuses: effect.wallStatuses, skill: attacker.current?.action.id, daze: sprinting && !!perk('sprintDaze') }, out));
   result.interrupted ||= wasActing && !victim.current;
   if (effect.turncoat && victim.hp > 0) victim.turned = { tick: battle.tick, by: attacker.id };
   if (!hexEquals(before, victim.pos)) {
@@ -1015,8 +1014,8 @@ function lineAttack(battle: Battle, unit: Unit, effect: Extract<Effect, { type: 
   if (main && effect.finisher && main.hp * 100 <= main.stats.maxHp * effect.finisher) expose();
   if (main && effect.vital && isBackAttack(main, dir)) expose();
   const exposed = !!main && isVulnerable(main);
-  const { knockback, collide, wallStatuses, dazeUnits } = effect;
-  const swing = (more: Partial<HitEffect>) => out.push(...resolveHit(battle, unit, { type: 'hit', powerPercent: effect.powerPercent, pattern: [], of: hits, ...(knockback && { knockback, collide, wallStatuses, dazeUnits }), ...(effect.bleedBonus && { bleedBonus: effect.bleedBonus }), ...thrown, ...more }, targets));
+  const { knockback, collide, wallStatuses } = effect;
+  const swing = (more: Partial<HitEffect>) => out.push(...resolveHit(battle, unit, { type: 'hit', powerPercent: effect.powerPercent, pattern: [], of: hits, ...(knockback && { knockback, collide, wallStatuses }), ...(effect.bleedBonus && { bleedBonus: effect.bleedBonus }), ...thrown, ...more }, targets));
   const landed = () => out.reduce((n, e) => n + (e.type === 'hit' ? e.hits.filter((h) => !h.blocked).length : 0), 0);
   for (let i = 0; i < hits && (i === 0 || alive()); i++) {
     if (effect.gap && i === hits - 1) expose();
