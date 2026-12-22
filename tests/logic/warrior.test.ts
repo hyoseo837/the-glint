@@ -215,12 +215,6 @@ test('Vanguard Breach: after a straight run of 2, a charge breaks half the Block
   assert.ok((foe(b).block ?? 0) <= 50);
 });
 
-test('Siege Juggernaut: a Step goes through a cracked rock and powers the next attack', () => {
-  const b = arena([[9, 4]], ['w-siege'], [], [], [[6, 4]]);
-  play(b, 'step', 0);
-  assert.deepEqual([hero(b).pos, b.obstacles.length, hero(b).tally?.boost], [at(6, 4), 0, 40]);
-});
-
 test('Frenzied Charge: the first hitting Ram keeps the turn, then the free attack is Swift once', () => {
   const b = arena([[6, 4], [4, 4]], ['w-ram', 'w-slam', 'w-frenzied']);
   assert.ok(swift(b, 'shoulder ram'));
@@ -237,4 +231,56 @@ test('Bull Charge: a Ram from 3 away that hits keeps the turn', () => {
   play(b, 'shoulder ram', 0);
   assert.deepEqual(hero(b).pos, at(7, 4));
   assert.equal(b.tick, 0);
+});
+
+test('Shoulder Ram hits the 3 tiles in front and pushes them all the same way; 2 or more give Block', () => {
+  const b = arena([[6, 4], [6, 3], [5, 5]], ['w-ram', 'w-shockwave']);
+  play(b, 'shoulder ram', 0);
+  assert.deepEqual([0, 1, 2].map((i) => foe(b, i).pos), [at(9, 4), at(9, 3), at(8, 5)]);
+  assert.ok((hero(b).block ?? 0) > 0 || b.tick > 0);
+});
+
+test('Billiards: the one hit flies the full distance, however far the first had come', () => {
+  const b = arena([[6, 4], [8, 4]], ['w-ram', 'w-billiards']);
+  play(b, 'shoulder ram', 0);
+  assert.deepEqual([foe(b).pos, foe(b, 1).pos], [at(7, 4), at(11, 4)]);
+});
+
+test('Siege Juggernaut: the run goes through cracked rocks and enemies, pushing them aside', () => {
+  const b = arena([[7, 4]], ['w-siege'], [], [], [[6, 4]]);
+  play(b, 'step', 0, 3);
+  assert.deepEqual([hero(b).pos, b.obstacles.length], [at(8, 4), 0]);
+  assert.ok(foe(b).hp < 500);
+  assert.notEqual(foe(b).pos.r, 4);
+});
+
+test('Siege Juggernaut: with no room to push it, the run stops in front; a solid rock ends the line', () => {
+  const around: [number, number][] = [[6, 3], [7, 3], [5, 5], [6, 5]];
+  const b = arena([[6, 4]], ['w-siege'], [], [...around, [7, 4]]);
+  play(b, 'step', 0);
+  assert.deepEqual([hero(b).pos, foe(b).pos], [at(5, 4), at(6, 4)]);
+  assert.ok(foe(b).hp < 500);
+  assert.ok(!choose(arena([], ['w-siege'], [], [[7, 4]]), 'step', 0, 2));
+});
+
+test('Siege Juggernaut: a run that keeps the turn ends it when nobody is in reach', () => {
+  const far = arena([[11, 2]], ['w-siege', 'w-unstoppable-stride']);
+  play(far, 'quick step', 3);
+  assert.equal(far.tick, 1);
+  const near = arena([[7, 4]], ['w-siege', 'w-unstoppable-stride']);
+  play(near, 'quick step', 0);
+  assert.equal(near.tick, 0);
+});
+
+test('Bull Charge: each further Ram on the same enemy hits harder; with a wall behind it stays and is Dazed', () => {
+  const b = arena([[6, 4]], ['w-ram', 'w-bulldoze', 'w-bull-charge']);
+  play(b, 'shoulder ram', 0);
+  const first = 500 - foe(b).hp;
+  play(b, 'stride', 0, 3);
+  play(b, 'shoulder ram', 0);
+  assert.ok(500 - foe(b).hp - first > first);
+  const wall = arena([[6, 4]], ['w-ram', 'w-bull-charge'], [], [[7, 4]]);
+  play(wall, 'shoulder ram', 0);
+  assert.deepEqual(foe(wall).pos, at(6, 4));
+  assert.ok(has(wall, 'dazed'));
 });

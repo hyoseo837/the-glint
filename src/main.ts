@@ -10,7 +10,7 @@ import { HOME, LAYOUT, type Spot, TITLES } from './content/treeLayout.ts';
 import { stressTree } from './content/treeStress.ts';
 import { type ActionDef, endSwift, isReady, isSwift, chargesLeft, type Battle, type Obstacle, type Team, type TickEvent, type Unit, battleResult, cooldownLeft, endTick, lineTargets, teamSteps } from './logic/battle.ts';
 import { xpToNext } from './logic/growth.ts';
-import { type Hex, hexDistance } from './logic/hex.ts';
+import { HEX_DIRECTIONS, type Hex, hexAdd, hexDistance, hexEquals, hexToward } from './logic/hex.ts';
 import { hexKey } from './logic/path.ts';
 import { type FoeRule, type Run, actName, nextAct, buyItem, priceOf, startMomentum, buyPotion, currentRoom, enterRoom, finishFight, heroStats, leaveShop, newRun, nextPick, nextRooms, pickAugment, roomFoes, statsIfWorn, takeDrop } from './logic/run.ts';
 import { type Character, type Tree, type TreeNode, canPick, canRefund, clearDepth, grantTutorial, heroFrom, investment, isPicked, isReachable, lockPicks, makeTree, newCharacter, openDepth, pick, refund, refundAll, refundGone, runPay } from './logic/tree.ts';
@@ -343,7 +343,7 @@ async function take(choice: Choice): Promise<void> {
 
   const { effect } = choice.action;
   if ((effect?.type === 'line' || choice.action.id === 'kick') && choice.dir !== undefined) {
-    const last = effect?.type === 'line' ? (choice.target ?? lineTargets(battle, hero, effect, choice.dir).at(-1)) : undefined;
+    const last = effect?.type === 'line' ? (choice.target ?? lineTargets(battle, hero, effect, choice.dir).at(effect.wide ? 0 : -1)) : undefined;
     heroStrike(fxLayer, app.ticker, hero, choice.dir, last && hexDistance(last, hero.pos) > 1 ? tileCenter(last) : null, choice.action.tags?.includes('spell') ? 0xff8a3c : 0xbfe0ff);
   }
   startChoices(battle, [choice]);
@@ -489,13 +489,17 @@ function taps(choices: Choice[]): Tap[] {
   const { battle, hero } = session!;
   const free = freeAttack();
   const taken = new Set<string>();
-  return choices.flatMap((choice): Tap[] => {
+  // A Siege run onto an enemy gives way to the attack on that tile: tapping an enemy next to you still punches it.
+  const runsOver = (c: Choice) => c.action.effect?.type === 'move' && battle.units.some((u) => u.team === 'enemy' && hexEquals(u.pos, choiceTile(hero, c)!));
+  return [...choices].sort((a, b) => Number(runsOver(a)) - Number(runsOver(b))).flatMap((choice): Tap[] => {
     const { id, effect } = choice.action;
     // The armed skill's tiles; with none armed, Steps and the free attack. Passing is the End Turn button's (D-158).
     if (id === 'wait' || (armed ? id !== armed : effect?.type !== 'move' && id !== free)) return [];
     const at = choiceTile(hero, choice);
     // A straight shot can be tapped anywhere along its line; an aimed one (Free Aim) on its target.
-    const all: Hex[] = effect?.type === 'line' && !choice.target ? lineTargets(battle, hero, effect, choice.dir!) : at ? [at] : [];
+    let all: Hex[] = effect?.type === 'line' && !choice.target ? lineTargets(battle, hero, effect, choice.dir!) : at ? [at] : [];
+    // A wide Ram is tapped by its direction: the enemy straight ahead, or the empty tile in front of you.
+    if (effect?.type === 'line' && effect.wide) all = [all[0] && hexToward(hero.pos, all[0]) === choice.dir ? all[0] : hexAdd(hero.pos, HEX_DIRECTIONS[choice.dir!]!)];
     const tiles = all.filter((t) => !taken.has(hexKey(t)));
     if (tiles.length === 0) return [];
     for (const t of tiles) taken.add(hexKey(t));
@@ -1143,6 +1147,16 @@ function openMenu(): void {
           },
           onPoints: () => {
             c.points += 20;
+            saveCharacters();
+            openMenu();
+          },
+          // Prove: a finished axis 3 build, every node on its path, masteries not yet earned.
+          onBuild: r ? null : (capstone) => {
+            const path: string[] = [];
+            for (let id: string | undefined = capstone; id && id !== 'root'; id = TREE.get(id)!.parents![0]) path.push(id);
+            const minors = NODES.filter((n) => n.kind === 'minor' && path.some((p) => TREE.get(p)!.kind !== 'minor' && n.parents?.[0] === p)).map((n) => n.id);
+            const picked = [...path, ...minors, 't-kick'];
+            characters.list = characters.list.map((x) => (x.id === c.id ? { ...newCharacter(c.id), picked, loadout: ['w-ram', 'kick'], cleared: c.cleared, depth: c.depth, taught: true } : x));
             saveCharacters();
             openMenu();
           },

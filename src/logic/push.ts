@@ -93,8 +93,8 @@ export function collide(battle: Battle, by: Unit, victim: Unit, next: Hex, tiles
 }
 
 /**
- * Pushes `victim` up to `reach` tiles. Stopped by something, it collides; with Billiards, a unit it hits flies on for
- * the tiles left (`chain`: the units in the chain so far). Returns what was put on the victim outside the impact.
+ * Pushes `victim` up to `reach` tiles. Stopped by something, it collides; with Billiards, a unit it hits flies the
+ * full distance again (`chain`: the units in the chain so far). Returns what was put on the victim outside the impact.
  */
 export function push(battle: Battle, by: Unit, victim: Unit, dir: Direction, reach: number, how: Pushing, out: TickEvent[], chain: Unit[] = []): StatusId[] {
   const from = { ...victim.pos };
@@ -108,7 +108,7 @@ export function push(battle: Battle, by: Unit, victim: Unit, dir: Direction, rea
       stopped = true;
       const other = unitAt(battle, next);
       put.push(...collide(battle, by, victim, next, pushed, how, out));
-      if (other && other.team === victim.team && other.hp > 0 && perk(by, 'billiards') && reach > pushed) push(battle, by, other, dir, reach - pushed, how, out, links);
+      if (other && other.team === victim.team && other.hp > 0 && perk(by, 'billiards') && !links.includes(other)) push(battle, by, other, dir, reach, how, out, links);
       else if (links.length > 1) endChain(battle, by, other ? [...links, other] : links, out);
       // Bank Off: at the edge of the board it slides along it, clockwise first.
       if (!inArena(battle, next) && victim.hp > 0 && perk(by, 'bankOff')) void ([5, 1].some((k) => nudge(battle, victim, ((dir + k) % 6) as Direction, out)));

@@ -67,6 +67,8 @@ export function might(battle: Battle, attacker: Unit, victim: Unit, skill: strin
   if (skill === SLAM && attacker.turn?.[`rammed:${victim.id}`]) up('frenzy');
   if (is('pushed')) up('chasing');
   if (skill === RAM && (attacker.used?.[RAM] ?? 0) >= 2) up('doubleRam');
+  // Bull Charge: each further Ram on the same enemy this turn.
+  if (skill === RAM) up('bull', attacker.turn?.[`rammed:${victim.id}`] ?? 0);
   if (skill === RAM || skill === SLAM) {
     up('chargeMomentum', moved);
     if (attacker.momentum >= 4) m.critDamage += perk(attacker, 'raging');
@@ -86,7 +88,6 @@ export function might(battle: Battle, attacker: Unit, victim: Unit, skill: strin
   if (victim.stats.defense === 0) m.critDamage += perk(attacker, 'breakthrough');
   if (held) m.ignore += perk(attacker, 'mountain');
   if (is('rooted')) m.ignore += perk(attacker, 'clinchShred');
-  m.ignore += perk(attacker, 'siege') * moved;
   m.flat += perk(attacker, 'boneDefense') * Math.floor(victim.stats.defense / 10);
   return m;
 }

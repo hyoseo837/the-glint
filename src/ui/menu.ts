@@ -32,7 +32,7 @@ export interface MenuState {
   depths: { note: string; locked: boolean }[];
   onDepth: (n: number) => void;
   /** Test tools, behind ?dev in the address. */
-  dev: { onSkipAct: (() => void) | null; onDepths: () => void; onReset: () => void; onPoints: () => void; onStress: () => void } | null;
+  dev: { onSkipAct: (() => void) | null; onDepths: () => void; onReset: () => void; onPoints: () => void; onBuild: ((capstone: string) => void) | null; onStress: () => void } | null;
 }
 
 export interface Option {
@@ -181,6 +181,7 @@ export function drawMenu(root: HTMLElement, s: MenuState): void {
       { name: 'Open all depths', note: 'every depth can be picked', onClick: s.dev.onDepths },
       { name: 'Reset the character', note: 'a fresh tree with 20 points', onClick: s.dev.onReset },
       { name: '+20 points', note: 'for the current character, keeping its tree', onClick: s.dev.onPoints },
+      ...[['Billiards', 'w-billiards'], ['Siege Juggernaut', 'w-siege'], ['Bull Charge', 'w-bull-charge']].map(([name, id]) => ({ name: `Build: ${name}`, note: 'replaces the tree with this finished build and its loadout; not during a run', disabled: !s.dev!.onBuild, onClick: () => s.dev!.onBuild?.(id!) })),
       { name: 'Thousand-node tree', note: 'a made-up tree for the scale check; picks there are not saved', onClick: s.dev.onStress },
     ]));
   }

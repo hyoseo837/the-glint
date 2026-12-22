@@ -34,7 +34,11 @@ export function startChoices(battle: Battle, choices: Choice[]): void {
 export const endsTurn = (choices: Choice[]) => choices.length === 0 || choices.some((c) => !isSwift(c.action));
 
 /** A Swift action that ends the turn after all: a Ram that hit nobody, with Bull Charge. */
-export const missed = (battle: Battle) => battle.units.some((u) => u.turn?.miss);
+export const missed = (battle: Battle) => battle.units.some((u) => u.turn?.miss || (u.turn?.ran && nothingInReach(battle, u)));
+
+/** After a Siege run: no attack has anyone (or a keg) to hit, so the turn ends by itself. */
+const nothingInReach = (battle: Battle, unit: Unit) =>
+  !choicesOf(battle, { ...unit, current: null }).some((c) => ['line', 'hit', 'throw'].includes(c.action.effect?.type ?? ''));
 
 export function resolveTurn(battle: Battle, choices: Choice[]): TickEvent[] {
   startChoices(battle, choices);
@@ -93,6 +97,27 @@ function choicesOf(battle: Battle, unit: Unit): Choice[] {
       const closer = (dir: Direction) => !!prey && hexDistance(hexAdd(unit.pos, HEX_DIRECTIONS[dir]!), prey.pos) < hexDistance(unit.pos, prey.pos);
       const swiftAs = (id: string) => isReady(battle, unit, { ...action, id }) && { action: { ...action, id, tags: ['swift' as const] } };
       const free = unit.tally?.winded !== battle.tick;
+      // Siege Juggernaut: a straight run of up to 3, through enemies and cracked rocks.
+      if (unit.perks?.siege) {
+        if (hasRule(unit.statuses, 'preventsMoving')) return [];
+        return DIRECTIONS.flatMap((dir) => {
+          const out: Choice[] = [];
+          let h = unit.pos;
+          for (let distance = 1; distance <= 3; distance++) {
+            h = hexAdd(h, HEX_DIRECTIONS[dir]!);
+            const block = obstacleAt(battle, h);
+            if (!inArena(battle, h) || (block?.blocksMovement && !block.breakable)) break;
+            out.push({
+              ...base,
+              dir,
+              ...(distance > 1 && { distance }),
+              ...(action.id === 'step' && quick && swiftAs('quick step')),
+              ...(action.id === 'step' && closer(dir) && free && swiftAs('stride')),
+            });
+          }
+          return out;
+        });
+      }
       const steps = DIRECTIONS.filter((dir) => canStep(battle, unit, dir)).map((dir): Choice => ({
         ...base,
         dir,

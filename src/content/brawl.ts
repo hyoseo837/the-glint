@@ -40,7 +40,7 @@ const SWORD_SLASH = lineAttack('sword slash', ['melee', 'sharp'], { powerPercent
 // The player's Bow: 2 tiles along the six straight lines; tree nodes reach further and aim anywhere (D-112).
 const ARROW_SHOT = lineAttack('arrow shot', ['projectile', 'sharp'], { powerPercent: 200, range: 2 });
 const FIRE_BLAST = lineAttack('fire blast', ['spell', 'internal'], { powerPercent: 200, range: 2, burstPercent: 100 });
-const ATTACK_IDS = [PUNCH, SWORD_SLASH, ARROW_SHOT, FIRE_BLAST, FLURRY, KNIFE, LIFT_SLAM, SHOULDER_RAM, THROW_LOOT].map((a) => a.id);
+const ATTACK_IDS = [PUNCH, SWORD_SLASH, ARROW_SHOT, FIRE_BLAST, FLURRY, KNIFE, LIFT_SLAM, SHOULDER_RAM, THROW_LOOT].map((a) => a.id).concat('siege run');
 export const ATTACK_TEXT: Record<string, string> = {
   punch: '20 to an enemy next to you.',
   'sword slash': '40 to an enemy next to you.',
@@ -49,7 +49,7 @@ export const ATTACK_TEXT: Record<string, string> = {
   'arcane bolt': 'Spend 3 Mana: 30 to any enemy within 3 tiles. Nothing on the way stops it.',
   flurry: '2 hits of 10 on an enemy next to you.',
   'lift slam': '20 to an enemy next to you, with Knockback 1. Stopped by something, 10 more, and it is Dazed.',
-  'shoulder ram': '20 to an enemy next to you, with Knockback 3. 2 Charges; one comes back every 3 turns.',
+  'shoulder ram': '20 to each enemy in the 3 tiles in front of you, all pushed the same way with Knockback 3. 2 Charges; one comes back every 3 turns.',
   'throwing knife': 'Swift, 2 PP: 12 to any enemy within 4 tiles.',
   'throw loot': 'Throws the oldest Loot you hold at an enemy within reach, for 24.',
 };
