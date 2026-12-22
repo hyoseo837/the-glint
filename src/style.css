@@ -103,6 +103,13 @@ footer {
   text-shadow: 0 0 3px #000, 0 0 3px #000;
 }
 
+/* The Rogue's Chain, after the Momentum count. */
+#momentum span {
+  margin-left: 14px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
 #info {
   flex: 1;
   min-width: 0;
