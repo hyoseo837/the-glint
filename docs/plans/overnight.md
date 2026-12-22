@@ -53,7 +53,7 @@ Last checks: 1,500 random fights over the 25 dev builds (no crash, no endless tu
 - Gatekeeper no longer needs Grip Stance brought.
 - All Rogue points come back to old characters too.
 - Chain counts different skills used before the attack that ends the turn; Step, Punch, Flurry and Lift Slam don't count as skills.
-- Rupture's "other things that tick" are left out until Poison and Burn exist.
+- Rupture cashes Poison (as if it wore off) and Impaled (an arrow as a stack of Bleed) at half. Burn once fire exists.
 - Burst Vein dev build also takes the Throwing Knife branch, for a third skill.
 - Sprint is the attack that ends the turn, after 3 tiles; Swift attacks don't use it.
 - Shadow Swap's "between the two" also counts enemies on the straight line between you and the Decoy.
