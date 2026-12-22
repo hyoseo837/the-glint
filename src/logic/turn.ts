@@ -96,7 +96,8 @@ function choicesOf(battle: Battle, unit: Unit): Choice[] {
   const ambush = !!unit.perks?.ambushStep && smokeAt(battle, unit.pos) && unit.stepped !== battle.tick;
   const elusive = (unit.turn?.moved ?? 0) < (unit.perks?.elusiveSteps ?? 0);
   const haste = !!unit.turn?.haste && (unit.turn.moved ?? 0) < 2;
-  const quick = open || ambush || elusive || haste || !!unit.turn?.freeStep || ((!!unit.perks?.quickStep || unit.tally?.swiftStep === battle.tick) && unit.stepped !== battle.tick);
+  const holy = !!unit.perks?.holySteps && (unit.grace ?? 0) >= 15 && !unit.turn?.moved;
+  const quick = open || ambush || elusive || haste || holy || !!unit.turn?.freeStep || ((!!unit.perks?.quickStep || unit.tally?.swiftStep === battle.tick) && unit.stepped !== battle.tick);
   return unit.skills.flatMap((action): Choice[] => {
     const effect = action.effect;
     const base = { unitId: unit.id, action };
@@ -111,7 +112,13 @@ function choicesOf(battle: Battle, unit: Unit): Choice[] {
     if (effect?.type === 'detonate') return battle.talismans?.length ? [base] : [];
     if (effect?.type === 'gather') return battle.tiles.filter((t) => hexDistance(unit.pos, t) <= effect.range && foes.some((f) => hexDistance(f.pos, t) <= 2 && hexDistance(f.pos, t) > 0)).map(aimAt);
     if (effect?.type === 'flame') return foes.filter((f) => hexDistance(unit.pos, f.pos) <= effect.range).map((f) => aimAt(f.pos));
-    if (effect?.type === 'mirror' || effect?.type === 'manaSurge') return [base];
+    if (effect?.type === 'mirror' || effect?.type === 'manaSurge' || effect?.type === 'consecrate') return [base];
+    if (effect?.type === 'holyBurst') return unit.grace ? [base] : [];
+    // Yourself or an ally; an enemy too once a capstone lets it.
+    if (effect?.type === 'mend') {
+      const others = battle.units.filter((u) => u !== unit && (u.team === unit.team || unit.perks?.overload || unit.perks?.soulLink));
+      return [base, ...others.filter((u) => hexDistance(unit.pos, u.pos) <= effect.range).map((u) => aimAt(u.pos))];
+    }
     // On yourself, or on an enemy that is about to do something.
     if (effect?.type === 'moment') return [base, ...foes.filter((f) => f.current && hexDistance(unit.pos, f.pos) <= effect.range).map((f) => aimAt(f.pos))];
     if (effect?.type === 'echo') {

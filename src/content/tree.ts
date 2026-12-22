@@ -30,7 +30,7 @@ const stats = (maxHp: number, power = 0): Modifier[] => [...(power ? [{ stat: 'p
  */
 const STEPS = { free: ['minor', 0], way: ['minor', 1], twig: ['minor', 2], notable: ['notable', 4], major: ['major', 4], oath: ['oath', 0], capstone: ['capstone', 10] } as const;
 type Row = [id: string, step: keyof typeof STEPS, parent: string, extra?: Partial<TreeNode>];
-const DIRECTION_OF = { w: 'Warrior', r: 'Rogue', a: 'Archer', m: 'Mage' } as const;
+const DIRECTION_OF = { w: 'Warrior', r: 'Rogue', a: 'Archer', m: 'Mage', c: 'Cleric' } as const;
 /** A direction's nodes, one line each. A node's build has its id (the first node is only stats). */
 const path = (letter: keyof typeof DIRECTION_OF, entry: string, rows: Row[]): TreeNode[] =>
   rows.map(([id, step, parent, extra]) => {
@@ -459,6 +459,53 @@ export const NODES: TreeNode[] = [
     ['m-space-weaver', 'capstone', 'm-dizzy-landing'],
   ]),
   // Rogue. Entry: Light Feet, the side minors, and the two axes built (Smoke comes in the second rework).
+  ...path('c', 't-4', [
+    ['c-1', 'free', 't-4', { build: 'c-1', modifiers: [maxHp(15), { stat: 'healingBonus', add: 15 }] }],
+    ['c-ascetic-endurance', 'way', 'c-1'],
+    ['c-merciful-touch', 'notable', 'c-ascetic-endurance', { modifiers: [{ stat: 'critDamage', add: 15 }] }],
+    ['c-sacred-weight', 'way', 'c-1'],
+    // Healing Turned Around.
+    ['c-battle-heal', 'major', 'c-ascetic-endurance'],
+    ['c-swift-prayer', 'way', 'c-battle-heal'],
+    ['c-lingering-vigour', 'twig', 'c-swift-prayer'],
+    ['c-cleansing-touch', 'notable', 'c-lingering-vigour'],
+    ['c-healing-wave', 'major', 'c-swift-prayer'],
+    ['c-holy-impact', 'way', 'c-healing-wave'],
+    ['c-holy-ring', 'twig', 'c-holy-impact'],
+    ['c-wide-wave', 'notable', 'c-holy-ring'],
+    ['c-dazzling-wave', 'way', 'c-holy-impact'],
+    ['c-overflowing-life', 'major', 'c-dazzling-wave'],
+    ['c-spring-of-grace', 'way', 'c-overflowing-life'],
+    ['c-grace-burst', 'twig', 'c-spring-of-grace'],
+    ['c-holy-shield', 'notable', 'c-grace-burst'],
+    ['c-blessed-surplus', 'way', 'c-spring-of-grace'],
+    ['c-holy-burst', 'major', 'c-blessed-surplus'],
+    ['c-afterglow-prayer', 'way', 'c-holy-burst'],
+    ['c-vow-of-peace', 'oath', 'c-afterglow-prayer'],
+    ['c-life-overload', 'capstone', 'c-vow-of-peace'],
+    ['c-healing-momentum', 'way', 'c-battle-heal'],
+    ['c-pain-deferred', 'major', 'c-healing-momentum'],
+    ['c-endure', 'way', 'c-pain-deferred'],
+    ['c-chalice-of-endurance', 'major', 'c-endure'],
+    ['c-chalice-blessing', 'way', 'c-chalice-of-endurance'],
+    ['c-focused-pain', 'twig', 'c-chalice-blessing'],
+    ['c-cycle-prayer', 'notable', 'c-focused-pain'],
+    ['c-blood-and-tears', 'way', 'c-chalice-blessing'],
+    ['c-offering', 'major', 'c-blood-and-tears'],
+    ['c-willing-heart', 'way', 'c-offering'],
+    ['c-soul-link', 'capstone', 'c-willing-heart'],
+    ['c-patient-strike', 'way', 'c-pain-deferred'],
+    ['c-purge-pain', 'twig', 'c-patient-strike'],
+    ['c-pain-shield', 'notable', 'c-purge-pain'],
+    ['c-radiance-of-grace', 'major', 'c-patient-strike'],
+    ['c-keep-grace', 'way', 'c-radiance-of-grace'],
+    ['c-halo', 'twig', 'c-keep-grace'],
+    ['c-holy-steps', 'notable', 'c-halo'],
+    ['c-armour-of-light', 'way', 'c-keep-grace'],
+    ['c-consecrate', 'major', 'c-armour-of-light'],
+    ['c-wide-circle', 'way', 'c-consecrate'],
+    ['c-sanctuary', 'capstone', 'c-wide-circle'],
+  ]),
   ...path('r', 't-4', [
     ['r-1', 'free', 't-4', { name: 'Light Feet', build: 'r-1', modifiers: [{ stat: 'backAttack', add: 15 }, { stat: 'critDamage', add: 15 }] }],
     ['r-3', 'way', 'r-1'],
@@ -621,6 +668,9 @@ export const DEV_BUILDS: { capstone: string; loadout: string[]; attack?: string;
   { capstone: 'm-clockwork-sage', loadout: ['m-fleeting-moment', 'm-echo'] },
   { capstone: 'm-blood-frenzy', loadout: ['m-fleeting-moment', 'm-forbidden-chant', 'm-blood-spear'] },
   { capstone: 'm-mana-backlash', loadout: ['m-fleeting-moment', 'm-forbidden-chant', 'm-mana-surge'] },
+  { capstone: 'c-life-overload', loadout: ['c-battle-heal', 'c-holy-burst'] },
+  { capstone: 'c-soul-link', loadout: ['c-battle-heal', 'c-offering'] },
+  { capstone: 'c-sanctuary', loadout: ['c-battle-heal', 'c-consecrate'] },
   { capstone: 'r-betrayal', loadout: ['r-smoke', 'r-whisper'] },
   { capstone: 'r-choking', loadout: ['r-smoke', 'r-venom', 'r-ignite'] },
   { capstone: 'r-unseen', loadout: ['r-smoke', 'r-vanish', 'r-assassinate'] },

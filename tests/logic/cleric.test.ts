@@ -1,0 +1,105 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { BUILDS, FIGHTS, HERO_ID, MASTERY_BUILDS, createBrawl } from '../../src/content/brawl.ts';
+import { type Battle, type TickEvent, createBattle, getUnit } from '../../src/logic/battle.ts';
+import { hexBoard } from '../../src/logic/hex.ts';
+import { endTurn, enemiesDecide, legalChoices, resolveTurn } from '../../src/logic/turn.ts';
+
+const at = (q: number, r: number) => ({ q, r });
+
+/** The hero at (3,4) with these builds and plenty of Mana; dummies do nothing. */
+function arena(dummies: [q: number, r: number][], ids: string[]): Battle {
+  const builds = [...BUILDS, ...MASTERY_BUILDS].filter((b) => ids.includes(b.id));
+  const { pos: _, id: __, ...you } = getUnit(createBrawl(FIGHTS[1]!, builds), HERO_ID);
+  const b = createBattle(hexBoard(8, 5, 5), [{ ...you, id: HERO_ID, pos: at(3, 4) }, ...dummies.map(([q, r], i) => ({ id: `d${i}`, team: 'enemy' as const, pos: at(q, r), hp: 500, facing: 3 as const }))]);
+  hero(b).stats.maxMana = hero(b).mana = 20;
+  return b;
+}
+const hero = (b: Battle) => getUnit(b, HERO_ID);
+const foe = (b: Battle, i = 0) => getUnit(b, `d${i}`);
+const has = (b: Battle, id: string, i = 0) => foe(b, i).statuses.some((s) => s.id === id);
+const choose = (b: Battle, id: string, q?: number, r = 4) => legalChoices(b, hero(b)).find((c) => c.action.id === id && (q === undefined || (c.target?.q === q && c.target.r === r)));
+const play = (b: Battle, id: string, q?: number, r = 4): TickEvent[] => {
+  const c = choose(b, id, q, r);
+  assert.ok(c, `${id} ${q} isn't legal`);
+  return resolveTurn(b, [c]);
+};
+const punch = (b: Battle) => resolveTurn(b, [legalChoices(b, hero(b)).find((c) => c.action.id === 'punch' && c.dir === 0)!]);
+
+test('a talisman waits under an enemy, and your hit on it sets it off on everyone around', () => {
+  const b = arena([[4, 4], [5, 4]], ['m-five-element-talisman']);
+  play(b, 'talisman', 4);
+  assert.equal(b.tick, 0, 'Swift');
+  assert.equal(foe(b, 1).hp, 500);
+  punch(b);
+  assert.equal(b.talismans!.length, 0);
+  assert.ok(foe(b, 1).hp < 500);
+});
+
+const slam = { id: 'slam it', windup: 0, active: 1, recovery: 0, tags: ['melee' as const], effect: { type: 'hit' as const, powerPercent: 100, pattern: [{ q: 1, r: 0 }] } };
+const attacked = (b: Battle) => {
+  foe(b).skills = [slam];
+  foe(b).stats.power = 20;
+  enemiesDecide(b);
+};
+
+test('Battle Heal heals, and Healing Wave turns it on the enemies beside', () => {
+  const b = arena([[4, 4]], ['c-battle-heal', 'c-healing-wave']);
+  hero(b).hp = 50;
+  play(b, 'battle heal');
+  assert.ok(hero(b).hp > 50);
+  assert.ok(foe(b).hp < 500);
+});
+
+test('Overheal becomes Grace, and the next hit spends it', () => {
+  const b = arena([[4, 4]], ['c-battle-heal', 'c-overflowing-life']);
+  play(b, 'battle heal');
+  const grace = hero(b).grace!;
+  assert.ok(grace > 0);
+  const plain = structuredClone(b);
+  delete hero(plain).grace;
+  punch(plain);
+  punch(b);
+  assert.equal(foe(plain).hp - foe(b).hp, grace);
+  assert.ok(!hero(b).grace);
+});
+
+test('Holy Burst spends all the Grace on everyone near', () => {
+  const b = arena([[5, 4]], ['c-holy-burst']);
+  assert.ok(!choose(b, 'holy burst'));
+  hero(b).grace = 30;
+  play(b, 'holy burst');
+  assert.equal(foe(b).hp, 470);
+  assert.ok(!hero(b).grace);
+});
+
+test('Pain Deferred: part of a hit lands on later turns', () => {
+  const b = arena([[4, 4]], ['c-pain-deferred']);
+  foe(b).facing = 3;
+  attacked(b);
+  const whole = structuredClone(b);
+  delete hero(whole).perks!.defer;
+  resolveTurn(whole, [endTurn(hero(whole))!]);
+  const hp = hero(b).hp;
+  resolveTurn(b, [endTurn(hero(b))!]);
+  assert.ok(hp - hero(b).hp < hp - hero(whole).hp + 1);
+  assert.ok(hero(b).deferred);
+});
+
+test('Soul Link: the branded enemy shares your pain', () => {
+  const b = arena([[4, 4], [6, 4]], ['c-battle-heal', 'c-soul-link']);
+  play(b, 'battle heal', 6);
+  assert.equal(hero(b).brand, 'd1');
+  attacked(b);
+  resolveTurn(b, [endTurn(hero(b))!]);
+  assert.ok(foe(b, 1).hp < 500);
+});
+
+test('Consecrated ground: you take less and enemies take more', () => {
+  const b = arena([[4, 4]], ['c-consecrate']);
+  const plain = structuredClone(b);
+  punch(plain);
+  play(b, 'consecrate');
+  punch(b);
+  assert.ok(foe(b).hp < foe(plain).hp);
+});

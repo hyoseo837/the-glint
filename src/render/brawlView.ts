@@ -119,6 +119,8 @@ export function drawBrawl(root: Container, battle: Battle, width: number, height
     const c = tileCenter(o.pos);
     ground.ellipse(c.x, c.y, 0.32, 0.32 * SQUASH).fill(0x50545f).stroke({ width: 0.05, color: 0x8e93a0 }).circle(c.x, c.y, 0.07).fill(0xff5a4a);
   }
+  // Holy ground.
+  if (battle.holy && battle.tick < battle.holy.until) for (const t of battle.holy.tiles) ground.poly(tileCorners(t, 0.95)).fill({ color: 0xffe38a, alpha: 0.2 });
   // Fire and ice on the floor, and talismans.
   for (const f of battle.floor ?? []) ground.poly(tileCorners(f.pos, 0.95)).fill({ color: f.kind === 'fire' ? 0xff7a2a : 0x8fd8ff, alpha: 0.3 });
   for (const t of battle.talismans ?? []) {

@@ -61,6 +61,16 @@ Fixed on the way: with Lifesteal, the preview left out what the Decoy's hit heal
 - Fine Gears takes a turn off spells of 3 or more.
 - Masteries the design didn't give are stand-ins of mine.
 
+## Cleric axis 1, Healing Turned Around (Life Overload, Soul Link, Sanctuary)
+Built with `?dev` buttons (src/logic/cleric.ts, src/content/cleric.ts). Random fights: no crash, previews match. Bots: the first two win every run, Sanctuary 3 in 4. No browser errors.
+- The Cleric's first link crossed the trunk's side branch (Kick, Catch Your Breath), so that branch now sits just under the trunk.
+- Only skill heals make Grace and count for the Chalice; Lifesteal doesn't.
+- Grace and put-off damage sit on top of the hit: Block takes them, Defense doesn't.
+- Put-off damage lands half on each of the next two turns.
+- Healing Wave is reduced by Defense (the design doesn't say it ignores it).
+- Grace and delayed damage show as small numbers beside Mana; holy ground is pale gold.
+- Masteries of mine: Holy Burst, Offering, Consecrate.
+
 ## Next
 Cleric, then Engineer. Then the after-the-trees steps A to E.
 

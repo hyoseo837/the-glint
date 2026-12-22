@@ -28,9 +28,9 @@ export const LAYOUT = new Map<string, Spot>([
   ['root', { x: 0, y: 2 * TRUNK_STEP }],
   ['t-1', { x: 0, y: TRUNK_STEP }],
   ['t-4', { x: 0, y: 0 }],
-  // Kick and Catch Your Breath branch off its side.
-  ['t-kick', { x: -60, y: TRUNK_STEP + 10 }],
-  ['t-3', { x: -115, y: TRUNK_STEP + 25 }],
+  // Kick and Catch Your Breath branch off its side, close under it: the Cleric's first link runs past on the left.
+  ['t-kick', { x: -30, y: 2 * TRUNK_STEP + 20 }],
+  ['t-3', { x: -35, y: 2 * TRUNK_STEP + 70 }],
   // The six directions, each in its own 60° slice (scripts/layout-tree.ts).
   ...Object.entries(SPOTS).map(([id, [x, y]]): [string, Spot] => [id, { x, y }]),
 ]);

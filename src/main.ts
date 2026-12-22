@@ -679,7 +679,7 @@ function renderFight(): void {
   meter(staged?.hp.get(HERO_ID) ?? hero.hp, hero.stats.maxHp);
   // One icon and a number each, never a row of pips (D-133).
   el('momentum').innerHTML = `<i class="${hero.momentum >= MAX_MOMENTUM ? 'on' : ''}"></i><b>${hero.momentum}/${MAX_MOMENTUM}</b>${hero.perks?.chain ? `<span>Chain ${chainOf(hero)}</span>` : ''}${hero.perks?.headshot ? `<span>${hero.tally?.heavy ? 'Drawn' : `Shot ${Math.min(shotCount(hero), headEvery(hero) - 1)}/${headEvery(hero)}`}</span>` : ''}`;
-  el('mana').innerHTML = `<i></i><b>${hero.mana}/${hero.stats.maxMana}</b>`;
+  el('mana').innerHTML = `<i></i><b>${hero.mana}/${hero.stats.maxMana}</b>${hero.grace ? `<span>Grace ${hero.grace}</span>` : ''}${hero.deferred ? `<span>${hero.deferred.reduce((a, b) => a + b, 0)} delayed</span>` : ''}`;
   el('info').textContent = hint();
   const lesson = session!.lessons && currentLesson(session!.lessons, hero.skills.map((a) => a.id));
   el('coach').hidden = !lesson;
