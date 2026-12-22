@@ -131,3 +131,8 @@ Also: the minor Shockwave becomes Heavy Shoulder (a Ram hitting 2+ gives 6 Block
 ## To judge, per build
 
 Play it carelessly for two fights. Was it fun anyway? Then try once to be clever. Did it pay off?
+
+## Prove notes: Warrior axis 3 (2026-12-21, awaiting the verdict)
+
+- **Answers:** Siege keeps the turn through Unstoppable Stride, and it ends by itself when nothing is in reach. Only rocks and the board edge pin a Bull Charge Ram.
+- **Calls:** a wide Ram is tapped by direction; a Siege run onto an adjacent enemy gives way to Punch on that tile; an enemy with no room still takes the hit; a keg in reach counts as something to use, so the turn doesn't end; the dev builds have every node on the path, no masteries, Shoulder Ram and Kick.
