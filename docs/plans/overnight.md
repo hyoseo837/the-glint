@@ -30,6 +30,13 @@ Fixed on the way: Vanish could be pressed forever while standing in smoke.
 Positions are computed (scripts/layout-tree.ts writes src/content/treeSpots.ts; run it after adding or re-wiring nodes). Every direction keeps its own 60°, reaches about as far, and a test checks slices, overlaps and crossings.
 - My take: Rogue zigzags, the Warrior swings gently, the Archer runs straight.
 
+## Archer axis 3, Hunting Ground (Shadow Ambush, Kill Zone, Elusive Hunter). The Archer is finished.
+Built with `?dev` buttons (src/logic/hunt.ts). Bots: Shadow Ambush wins every run, Elusive Hunter three in four, Kill Zone none (bots lay snares badly; try by hand). Random fights: no crash, previews match.
+Fixed on the way: "ranged skills reach 1 further" only reached the basic shot, never the Archer's skills; Rope Arrow's mastery did nothing.
+- Snare Leap can land in any direction, not only backward. A Driving Snare is two taps: where to land, then which tile beside you it throws toward.
+- Overwatch counts range by distance, not straight lines. It shoots an enemy before it acts, or after it walks into range.
+- Bait turns enemies within 3 around at once, including the step they were about to take.
+
 ## Next
 Stopped here at a finished state (my call, not a failure). Not built: Archer axis 3 (Hunting Ground: snares, Overwatch, bait), Mage, Cleric, Engineer.
 Before those: the tree layout. Rogue and Archer already spill past their 60° slices and there is no room for the next directions; each direction needs to fit its slice by growing outward.

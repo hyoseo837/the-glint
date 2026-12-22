@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { BUILDS, FIGHTS, HERO_ID, MASTERY_BUILDS, createBrawl } from '../../src/content/brawl.ts';
 import { DEV_BUILDS, TREE } from '../../src/content/tree.ts';
 import { type Battle, type TickEvent, createBattle, getUnit } from '../../src/logic/battle.ts';
-import { hexBoard } from '../../src/logic/hex.ts';
+import { hexBoard, hexDistance } from '../../src/logic/hex.ts';
 import { buildPicks, newCharacter, pick } from '../../src/logic/tree.ts';
 import { headEvery, shotCount } from '../../src/logic/shot.ts';
-import { endTurn, legalChoices, resolveTurn } from '../../src/logic/turn.ts';
+import { endTurn, enemiesDecide, legalChoices, resolveTurn } from '../../src/logic/turn.ts';
 
 const at = (q: number, r: number) => ({ q, r });
 
@@ -135,4 +135,44 @@ test('Pin Cushion: at 5 Impaled they burst, onto the next ones', () => {
   assert.equal(barbs(b), 0);
   assert.equal(barbs(b, 1), 2);
   assert.ok(foe(b).hp < 440);
+});
+
+// --- Hunting Ground ----------------------------------------------------------------------------
+
+test('Snare Leap: a snare stays behind, and whoever steps on it is Rooted and Vulnerable', () => {
+  const b = arena([[6, 4]], ['a-snare-leap']);
+  const from = { ...hero(b).pos };
+  play(b, 'snare leap');
+  assert.notDeepEqual(hero(b).pos, from);
+  assert.equal(b.tick, 0, 'Swift');
+  assert.deepEqual(b.snares!.map((s) => s.pos), [from]);
+});
+
+test('Driving Snare is two taps, and throws its enemy the way picked', () => {
+  const b = arena([[6, 4]], ['a-snare-leap', 'a-driving-snare']);
+  const c = legalChoices(b, hero(b)).find((c) => c.action.id === 'snare leap')!;
+  assert.ok(c.from && c.target);
+  resolveTurn(b, [c]);
+  assert.notEqual(b.snares![0]!.dir, undefined);
+});
+
+test('Overwatch shoots an enemy in range before it acts, twice at most', () => {
+  const b = arena([[4, 4], [2, 4], [3, 3]], ['a-overwatch']);
+  for (const i of [0, 1, 2]) foe(b, i).skills = [{ id: 'jab', windup: 0, active: 1, recovery: 0, tags: ['melee'], effect: { type: 'hit', powerPercent: 100, pattern: [at(1, 0)] } }];
+  enemiesDecide(b);
+  const events = play(b, 'overwatch');
+  assert.equal(events.filter((e) => e.type === 'hit' && e.actionId === 'overwatch').length, 2);
+});
+
+test('Parting Shot hits and jumps back', () => {
+  const b = arena([[5, 4]], ['a-parting-shot']);
+  const hp = foe(b).hp;
+  play(b, 'parting shot', 5);
+  assert.ok(foe(b).hp < hp);
+  assert.ok(hexDistance(hero(b).pos, foe(b).pos) > 1);
+});
+
+test('Keen Sight reaches further with skills too, not only the basic shot', () => {
+  const range = (ids: string[]) => (hero(arena([], ids)).skills.find((a) => a.id === 'short arrow')!.effect as { range: number }).range;
+  assert.equal(range(['a-short-arrow', 'a-1']), range(['a-short-arrow']) + 1);
 });

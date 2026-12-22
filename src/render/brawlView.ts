@@ -3,7 +3,7 @@
 import { Container, Graphics, Rectangle, Text } from 'pixi.js';
 import { type Battle, type Effect, type Obstacle, type TickEvent, type Unit, blastArea, isVulnerable, guardReady, kegAt, phaseOf, pushedByMe, ticksToStrike, knifeAt, knivesOf } from '../logic/battle.ts';
 import type { Shove } from '../logic/turn.ts';
-import { HEX_DIRECTIONS, type Hex, hexEquals, hexNeighbors } from '../logic/hex.ts';
+import { HEX_DIRECTIONS, type Hex, hexEquals, hexNeighbors, hexAdd } from '../logic/hex.ts';
 import { hexKey } from '../logic/path.ts';
 import { hitDamage } from '../logic/stats.ts';
 import { dealtPercent, hasRule } from '../logic/statuses.ts';
@@ -118,6 +118,19 @@ export function drawBrawl(root: Container, battle: Battle, width: number, height
   for (const o of battle.obstacles.filter((o) => o.kind === 'mine')) {
     const c = tileCenter(o.pos);
     ground.ellipse(c.x, c.y, 0.32, 0.32 * SQUASH).fill(0x50545f).stroke({ width: 0.05, color: 0x8e93a0 }).circle(c.x, c.y, 0.07).fill(0xff5a4a);
+  }
+  // Snares (a Driving Snare has a tick the way it throws) and bait.
+  for (const s of battle.snares ?? []) {
+    const c = tileCenter(s.pos);
+    ground.ellipse(c.x, c.y, 0.42, 0.42 * SQUASH).stroke({ width: 0.07, color: 0x7ee08a }).ellipse(c.x, c.y, 0.18, 0.18 * SQUASH).stroke({ width: 0.05, color: 0x7ee08a });
+    if (s.dir !== undefined) {
+      const to = tileCenter(hexAdd(s.pos, HEX_DIRECTIONS[s.dir]!));
+      ground.moveTo(c.x, c.y).lineTo(c.x + (to.x - c.x) * 0.45, c.y + (to.y - c.y) * 0.45).stroke({ width: 0.09, color: 0x7ee08a });
+    }
+  }
+  if (battle.bait) {
+    const c = tileCenter(battle.bait.pos);
+    ground.circle(c.x, c.y - 0.15, 0.2).fill(0xff8a6a).stroke({ width: 0.05, color: 0x7a2a1a });
   }
   for (const s of battle.smoke ?? []) ground.poly(tileCorners(s.pos, 0.95)).fill({ color: 0x9aa0b4, alpha: 0.32 });
   for (const o of battle.obstacles.filter((o) => o.kind === 'coin')) {

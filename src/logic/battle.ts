@@ -14,6 +14,7 @@ import {
 } from './statuses.ts';
 import { BLEED_PERCENT, bleed, chill, setOffBleed, stacksOf } from './bleed.ts';
 import { poisonOf, assassinate, bomb, ignite, inSmoke, isHidden, poisonTick, smokeAt, smokeEnd, smokeTurn, strikeCoins, toss as flip, turnedStrike, unhide, vanish, venom, whisper } from './smoke.ts';
+import { type Snare, baited, hopBack, huntEnd, huntTurn, nearBait, nearSnare, overwatch, placeBait, snareLeap, springSnares, watch } from './hunt.ts';
 import { barbEnd, barbLanded, barbsOf, burstBarbs, impale, painfulStep, recall, rope } from './barb.ts';
 import { aim, arrowLanded, bounces, shotEnd, shotTurn, spot, wallBy } from './shot.ts';
 import { hexKey } from './path.ts';
@@ -63,6 +64,8 @@ export type Effect =
   /** Hits the first foe in a straight line. How its modifiers combine: see `lineAttack` below. */
   | {
       type: 'line';
+      /** Parting Shot: the hero jumps a tile back afterwards. */
+      hop?: true;
       /** Leaves this many arrows stuck in (Short Arrow, Lead Shaft). */
       impale?: number;
       /** An arrow that only goes by bouncing (Bank Shot), this many times at most. */
@@ -143,6 +146,9 @@ export type Effect =
   /** Steal: takes the weapon of an enemy next to the user. */
   | { type: 'filch' }
   | { type: 'recall'; radius: number; powerPercent: number }
+  | { type: 'snare'; far: number }
+  | { type: 'watch' }
+  | { type: 'bait'; range: number }
   | { type: 'rope'; range: number; tiles: number }
   /** The Archer: the next shot is a headshot; arrows on a tile and around it (shot.ts). */
   | { type: 'draw' }
@@ -230,6 +236,7 @@ export type PerkId = 'chain' | 'sawFlat' | 'vitalPoint' | 'thrown' | 'burst' | '
   // Rogue (content/rogue.ts)
   | 'taken' | 'drain' | 'weakness' | 'backCrit' | 'gold' | 'overbleed' | 'bleedPierce' | 'bloodTrail' | 'clot' | 'resonance' | 'doOrDie' | 'meridian' | 'backflow' | 'chainWound' | 'mist' | 'distrust' | 'contagion' | 'inciteBlood' | 'misfire' | 'incite' | 'betrayal' | 'bystander' | 'concentrate' | 'choke' | 'erosion' | 'aftermath' | 'embers' | 'choking' | 'footprints' | 'smokeRest' | 'veil' | 'ambushStep' | 'patience' | 'quiet' | 'markPrey' | 'fangs' | 'exposed' | 'unseen' | 'lucky' | 'openingSmoke' | 'goldShield' | 'bribe' | 'highRoller' | 'ricochet' | 'called' | 'trickster'
   | 'bluntHead' | 'impact' | 'counterweight' | 'splinters' | 'shotChill' | 'crush' | 'tactical' | 'nailed' | 'wallBreaker' | 'armourBow' | 'shoveAim' | 'barrel' | 'quickExit' | 'ambush' | 'barbed' | 'barbCap' | 'barbPierce' | 'sharpExtract' | 'lingeringBarb' | 'recallLeap' | 'bloodShield' | 'quiver' | 'quiverBlock' | 'painful' | 'bleedBarbs' | 'expose' | 'heavySteps' | 'heavyBarbs' | 'spread' | 'overload' | 'cushion'
+  | 'weakCrit' | 'windReader' | 'leapShot' | 'moreSnares' | 'windFirst' | 'blessing' | 'net' | 'netMomentum' | 'toughNet' | 'entangle' | 'prey' | 'reuseSnare' | 'driving' | 'snarePush' | 'funnel' | 'rusty' | 'chainSnares' | 'killZone' | 'freshBait' | 'watchPower' | 'watchful' | 'weakWatch' | 'stopping' | 'lurk' | 'watchAmbush' | 'watchChill' | 'camouflage' | 'opening' | 'blindSpot' | 'shadowAmbush' | 'emergency' | 'galeSteps' | 'lightLanding' | 'windStep' | 'circling' | 'pursuit' | 'lightArmour' | 'elusive' | 'elusiveSteps'
   | 'headshot' | 'headAdd' | 'headCrit' | 'armourPiercer' | 'ankles' | 'exposure' | 'breaker' | 'shatterHead' | 'longShaft' | 'recoil' | 'through' | 'perfect' | 'stillSniper' | 'shockHead' | 'bounceAdd' | 'hiddenLine' | 'cornered' | 'angleRead' | 'thirdHead' | 'trick' | 'openAim' | 'focused' | 'spotVital' | 'lightBow' | 'quickPulls' | 'weakFlurry' | 'lightSteps' | 'volleyGuard' | 'gapShot' | 'retrieve2' | 'lethal' | 'building' | 'heavyRain' | 'gale' | 'impale' | 'lightQuiver' | 'broadheads'
   | 'sprint' | 'sprintDaze' | 'marks' | 'endless' | 'tauntDecoy' | 'fingers' | 'thrust' | 'deadlyExit' | 'quickStep' | 'rock' | 'lootMax' | 'fence' | 'heavyLoot' | 'thief' | 'evadeMax' | 'evadeAt' | 'doubleImage' | 'decoyBurst' | 'decoyBack';
 export type Perks = Partial<Record<PerkId, number>>;
@@ -414,6 +421,9 @@ export interface Battle {
   tiles: Hex[];
   obstacles: Obstacle[];
   /** Tiles of smoke and the last turn (tick) each stays. */
+  /** The Archer's snares and bait (hunt.ts). */
+  snares?: Snare[];
+  bait?: { pos: Hex; expires: number };
   smoke?: { pos: Hex; until: number }[];
   /** Living units. Units are removed when their HP reaches 0. */
   units: Unit[];
@@ -606,9 +616,15 @@ export function lineTargets(battle: Battle, unit: Unit, effect: Extract<Effect, 
   if (effect.wide) return arc(unit.pos, dir).filter((t) => kegAt(battle, t) || (unitAt(battle, t) && unitAt(battle, t)!.team !== unit.team));
   const out: Hex[] = [];
   let h = unit.pos;
+  // Wind Reader: an arrow passes over the first rock in its way.
+  let over = !!unit.perks?.windReader && !effect.wide;
   for (let n = 0; n < effect.range; n++) {
     h = hexAdd(h, HEX_DIRECTIONS[dir]!);
     const block = obstacleAt(battle, h);
+    if (inArena(battle, h) && block?.blocksProjectiles && !block.blastPercent && over) {
+      over = false;
+      continue;
+    }
     if (!inArena(battle, h) || (block?.blocksMovement && !block.blastPercent)) break;
     const foe = unitAt(battle, h);
     if (block?.blocksMovement || (foe && foe.team !== unit.team)) {
@@ -649,6 +665,9 @@ export function heldBy(battle: Battle, hero: Unit): Unit | undefined {
 
 /** A Swift action doesn't end the turn: the player acts again before time moves on. */
 export const isSwift = (action: ActionDef) => !!action.tags?.includes('swift');
+/** Momentum it takes. Pursuit Shot: a ranged skill right after a Step costs 1 less, once a turn. */
+export const costOf = (battle: Battle, unit: Unit, action: ActionDef) =>
+  Math.max(0, (action.cost ?? 0) - (unit.perks?.pursuit && action.tags?.includes('projectile') && unit.stepped === battle.tick && !unit.turn?.pursued ? 1 : 0));
 
 export const chargesLeft = (unit: Unit, action: ActionDef) => unit.charges?.[action.id] ?? action.charges ?? 0;
 
@@ -710,7 +729,7 @@ export function startAction(battle: Battle, unitId: string, action: ActionDef, d
   }
   if (!isReady(battle, unit, action)) throw new Error(`${action.id} is on cooldown or out of PP`);
   if (isSwift(action) && (action.windup > 0 || action.recovery > 0)) throw new Error(`A Swift action fires at once: ${action.id}`);
-  if ((action.cost ?? 0) > unit.momentum) throw new Error(`Not enough Momentum for ${action.id}`);
+  if (costOf(battle, unit, action) > unit.momentum) throw new Error(`Not enough Momentum for ${action.id}`);
   if ((action.mana ?? 0) > (unit.mana ?? 0)) throw new Error(`Not enough Mana for ${action.id}`);
   const facing = dir ?? unit.facing;
   const effect = action.effect;
@@ -872,6 +891,21 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
   if (ranged && perk('crush') && victim.statuses.some((s) => s.id === 'dazed')) up(perk('crush'));
   if (ranged && attacker.turn?.quiver && hexDistance(attacker.pos, victim.pos) === 1) back = true;
   if (skill === 'short arrow' && perk('expose') && barbsOf(victim) >= 2) afflict(battle, victim, [VULNERABLE]);
+  const hunter = attacker.team === 'player';
+  const zone = hunter && !!perk('killZone') && nearSnare(battle, victim.pos);
+  if (zone) {
+    afflict(battle, victim, [VULNERABLE]);
+    up(perk('killZone'));
+  }
+  if (ranged && perk('opening') && attacker.tally?.opening === battle.tick) {
+    delete attacker.tally.opening;
+    afflict(battle, victim, [VULNERABLE]);
+  }
+  if (hunter && nearBait(battle, victim.pos)) up(perk('freshBait'));
+  if (ranged && perk('windReader')) up(10);
+  if (ranged && perk('windStep') && attacker.turn?.snared && !attacker.turn.windShot) up(perk('windStep') + (back ? 25 : 0));
+  if (!hunter && melee) up(victim.perks?.lightArmour ?? 0);
+  if (!hunter && !melee && victim.turn?.ambush) up(-(victim.perks?.camouflage ?? 0));
   if (ranged && perk('gapShot') && isVulnerable(victim)) up(perk('gapShot'));
   if (ranged && perk('quickPulls') && (attacker.turn?.shots ?? 0) >= 2) up(perk('quickPulls'));
   if (skill === 'arrow rain' && perk('heavyRain') && victim.tally?.shotAt === battle.tick - 1) up(perk('heavyRain'));
@@ -919,11 +953,13 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
   if (stacksOf(victim) >= 3) defense = Math.max(0, defense - perk('bleedPierce'));
   if (barbsOf(victim) >= 3) defense = Math.max(0, defense - perk('barbPierce'));
   if (skill === 'short arrow') defense = Math.max(0, defense - perk('barrel'));
-  if (pierce || breaks || effect.noDefense) defense = 0;
+  if (pierce || breaks || effect.noDefense || (perk('prey') && victim.statuses.some((s) => s.id === 'rooted'))) defense = 0;
   const on = { ...victim.stats, defense };
   const gold = perk('gold') * Math.min(12, Math.floor((attacker.gold ?? 0) / 50));
   const sharper = cloaked && perk('fangs') ? { ...by, critDamage: by.critDamage + perk('fangs') } : by;
-  const keen = (ranged ? (effect.head ? perk('headCrit') : 0) + perk('building') * (attacker.tally?.shots ?? 0) + (shoved ? perk('counterweight') : 0) + (back && skill === 'short arrow' ? perk('ambush') : 0) : 0)
+  const afar = ranged && perk('elusive') && attacker.stepped === battle.tick ? 12 * hexDistance(attacker.pos, victim.pos) : 0;
+  const hunted = ranged ? (isVulnerable(victim) ? perk('weakCrit') : 0) + (skill === 'overwatch' && attacker.turn?.ambush ? perk('blindSpot') : 0) + afar : 0;
+  const keen = hunted + (ranged ? (effect.head ? perk('headCrit') : 0) + perk('building') * (attacker.tally?.shots ?? 0) + (shoved ? perk('counterweight') : 0) + (back && skill === 'short arrow' ? perk('ambush') : 0) : 0)
     + (attacker.team === 'player' && barbsOf(victim) >= 4 ? perk('overload') : 0);
   const barbs = ranged ? perk('broadheads') * Math.min(12, Math.floor((attacker.gold ?? 0) / 50)) : 0;
   if (effect.through && victim.shield) victim.shield--;
@@ -945,6 +981,12 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
   // Armour Crush: Bone Breaker takes the Block off twice as fast.
   if (breaks && perk('armourCrush') && victim.block) victim.block = Math.max(0, victim.block - Math.min(victim.block, full));
   let { damage, ...soaked } = absorb(victim, full, pierce || !!effect.through);
+  if (ranged && perk('windStep') && attacker.turn?.snared) attacker.turn.windShot = 1;
+  if (ranged && back && perk('circling') && victim.hp > 0) impale(battle, attacker, victim, perk('circling') - (perk('barbed') ? 1 : 0));
+  if (((zone) || (perk('elusive') && (crit || effect.head))) && !attacker.turn?.[`zone:${victim.id}`]) {
+    (attacker.turn ??= {})[`zone:${victim.id}`] = 1;
+    attacker.momentum = Math.min(MAX_MOMENTUM, attacker.momentum + 1);
+  }
   if (ranged && damage) {
     if (perk('impale')) impale(battle, attacker, victim);
     (victim.tally ??= {}).shotAt = battle.tick;
@@ -1212,6 +1254,7 @@ function lineAttack(battle: Battle, unit: Unit, effect: Extract<Effect, { type: 
   fire(battle, unit, 'attack', { skill: unit.current!.action.id, pos: unit.pos, count: landed() }, out);
   if (loot && main) afterThrow(battle, unit, loot, main, out);
   if (shot) arrowLanded(battle, unit, shot, out.flatMap((e) => (e.type === 'hit' && e.unitId === unit.id ? e.hits : [])), unit.current!.action.id, out);
+  if (effect.hop && struck[0]) hopBack(battle, unit, struck[0].pos, out);
   if (arrow) {
     if (effect.impale) for (const u of struck) impale(battle, unit, u, effect.impale);
     barbLanded(battle, unit, unit.current!.action.id, [...out], out);
@@ -1500,14 +1543,21 @@ function resolveEffect(battle: Battle, unit: Unit): TickEvent[] {
       return stopped;
     }
   }
+  // Overwatch: it is shot before it acts.
+  const watched: TickEvent[] = [];
+  const acts = unit.team === 'enemy' && (effect?.type === 'move' || effect?.type === 'hit');
+  const shot = acts && overwatch(battle, unit, watched);
+  if (shot && (unit.hp <= 0 || !unit.current)) return watched;
   startCooldown(battle, unit, run.action); // the action fires now
   if (run.action.charges) {
     addCharge(unit, run.action, -1);
     (unit.refills ??= {})[run.action.id] ??= battle.tick + 1 + reduceByPercent(run.action.recharge!, unit.stats.cooldownReduction);
   }
   (unit.used ??= {})[run.action.id] = (unit.used[run.action.id] ?? 0) + 1;
-  unit.momentum -= run.action.cost ?? 0;
-  if (run.action.cost) bump(unit, 'turn', 'spent', run.action.cost);
+  const cost = costOf(battle, unit, run.action);
+  if (cost < (run.action.cost ?? 0)) (unit.turn ??= {}).pursued = 1;
+  unit.momentum -= cost;
+  if (cost) bump(unit, 'turn', 'spent', cost);
   if (unit.turn?.freeUse && isSwift(run.action)) {
     delete unit.turn.freeUse;
     bump(unit, 'turn', `pp:${run.action.id}`);
@@ -1517,6 +1567,10 @@ function resolveEffect(battle: Battle, unit: Unit): TickEvent[] {
   const ahead = (n: number) => ({ q: unit.pos.q + HEX_DIRECTIONS[run.dir]!.q * n, r: unit.pos.r + HEX_DIRECTIONS[run.dir]!.r * n });
   const out: TickEvent[] = [];
   fire(battle, unit, 'use', { skill: run.action.id, pos: unit.pos }, out);
+  out.unshift(...watched);
+  if (effect?.type === 'snare' && run.target) snareLeap(battle, unit, run.from ?? run.target, run.from ? run.target : undefined, out);
+  if (effect?.type === 'watch') watch(unit);
+  if (effect?.type === 'bait' && run.target) placeBait(battle, unit, run.target);
   // Ending the turn having done nothing: Swift uses this turn are doing something.
   if (!effect && Object.keys(unit.used).length === 1) fire(battle, unit, 'pass', { pos: unit.pos }, out);
   // A run that goes through cracked rocks (Siege, Trample) breaks the one in its way.
@@ -1751,7 +1805,12 @@ function resolveEffect(battle: Battle, unit: Unit): TickEvent[] {
       if (allies.length) strike(battle, turner, 'turncoat', allies, damage, run.tiles, out);
     }
   }
-  if (unit.team === 'enemy' && effect?.type === 'move' && out.some((e) => e.type === 'move' && e.moved)) painfulStep(battle, unit, out);
+  if (unit.team === 'enemy' && effect?.type === 'move' && out.some((e) => e.type === 'move' && e.unitId === unit.id && e.moved)) {
+    painfulStep(battle, unit, out);
+    // Moved into range: Overwatch catches it there.
+    if (!shot && unit.hp > 0) overwatch(battle, unit, out);
+  }
+  if (battle.snares?.length) springSnares(battle, out);
   if (unit.team === 'player') {
     burstBarbs(battle, unit, out);
     const landed = out.flatMap((e) => (e.type === 'hit' && e.unitId === unit.id && e.actionId !== 'coin' ? e.hits : []));
@@ -1800,6 +1859,7 @@ export function* teamSteps(battle: Battle, team: Team): Generator<TickEvent[], v
       smokeEnd(battle, u, out);
       shotEnd(battle, u, out);
       barbEnd(u, out);
+      huntEnd(battle, u, out);
       fire(battle, u, 'end', { pos: u.pos }, out);
     }
     if (out.length) yield out;
@@ -1865,6 +1925,7 @@ export function* endTick(battle: Battle): Generator<TickEvent, void, void> {
   }
   smokeTurn(battle);
   battle.tick++;
+  huntTurn(battle);
   for (const unit of battle.units) {
     refill(battle, unit);
     if (unit.team === 'player') shotTurn(unit);

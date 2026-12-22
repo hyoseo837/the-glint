@@ -13,7 +13,7 @@ import type { Trigger } from '../logic/triggers.ts';
 import { INSTANT, lineAttack } from './actions.ts';
 import { CRACKED, KEG, ROCK } from './obstacles.ts';
 import { DECOY, FLURRY, KNIFE, ROGUE_BUILDS, SHADOW_LEAP, THROW_LOOT, BLINK, PRESSURE, RUPTURE, SIDESTEP, SNAP_BACK, STEAL, SMOKE_BOMB, WHISPER, VENOM, IGNITE, VANISH, ASSASSINATE, COIN_TOSS } from './rogue.ts';
-import { ARCHER_BUILDS, ARROW_RAIN, ARROW_SHOT, BANK_SHOT, HEAVY_DRAW, PIERCING_ARROW, SNAP_RELOAD, SPLIT_ARROW, SHORT_ARROW, PINNING_SHOT, ROPE_ARROW, FEATHER_RECALL, LEAD_SHAFT } from './archer.ts';
+import { ARCHER_BUILDS, ARROW_RAIN, ARROW_SHOT, BANK_SHOT, HEAVY_DRAW, PIERCING_ARROW, SNAP_RELOAD, SPLIT_ARROW, SHORT_ARROW, PINNING_SHOT, ROPE_ARROW, FEATHER_RECALL, LEAD_SHAFT, SNARE_LEAP, OVERWATCH, BAIT, PARTING_SHOT } from './archer.ts';
 import { CHARGE, FINISHER, FOLLOW_THROUGH, GRIP_STANCE, GRUDGE_BLOW, HARD_STOP, HIP_TOSS, HUMAN_SHIELD, LIFT_SLAM, PILE_DRIVER, PROVOKE, REVERSAL, SHATTER, SHOULDER_RAM, STOMP, THROW, TRAMPLE, WAR_CRY, WARRIOR_BUILDS } from './warrior.ts';
 
 export const HERO_ID = 'hero';
@@ -94,7 +94,7 @@ export interface Build {
    * A major node's mastery (D-125): its own condition on the trigger layer, counted to `goal` across runs; then
    * what it gives is the hero's for good: better numbers, or a new effect (D-182).
    */
-  mastery?: { goal: number; when: Omit<Trigger, 'do'>; counts: string; gives: string } & Pick<Build, 'skills' | 'triggers' | 'perks'>;
+  mastery?: { goal: number; when: Omit<Trigger, 'do'>; counts: string; gives: string } & Pick<Build, 'skills' | 'triggers' | 'perks' | 'modifies'>;
   /** Only if one of these skills (by build id) is brought: an oath's penalty, and what hangs on it. */
   needs?: string[];
   /** Buttons it gives outside the slots, shown only while usable (Shadow Swap, Throw Loot). Not a loadout card. */
@@ -213,6 +213,15 @@ export function placeCard(s: Loadout, id: string, to: 'attack' | 'home' | number
   else if (from === 'attack') attack = there && isWeapon(there) ? there : null;
   slots[to] = id;
   return { attack, loadout: trim(slots) };
+}
+
+/** "Ranged skills reach 1 tile further": a build's reach goes for the skills with its tag too, not only the attacks. */
+function longer(skills: ActionDef[], builds: Build[]): ActionDef[] {
+  return skills.map((a) => {
+    const effect = a.effect;
+    const more = builds.reduce((n, { modifies: m }) => n + (m && a.tags?.includes(m.tag) ? (m.reach ?? 0) : 0), 0);
+    return more && effect?.type === 'line' ? { ...a, effect: { ...effect, range: effect.range + more } } : a;
+  });
 }
 
 /** The hero's attacks: every weapon's, each with the modifiers for its tag. */
@@ -411,7 +420,7 @@ export const FIGHTS: Fight[] = [
 const BOARD = hexBoard(8, 5, 5);
 
 /** Skills a build can add, in the order their buttons and taps are tried. */
-const ADDED = [KNIFE, ARCANE_BOLT, SHADOW_LEAP, DECOY, DASH, KICK, UNLEASH, BRACE, GRIP_STANCE, CHARGE, SHOULDER_RAM, FOLLOW_THROUGH, TRAMPLE, HARD_STOP, WAR_CRY, PILE_DRIVER, HIP_TOSS, STOMP, SHATTER, FINISHER, HUMAN_SHIELD, THROW, PROVOKE, REVERSAL, GRUDGE_BLOW, RUPTURE, SIDESTEP, PRESSURE, BLINK, SNAP_BACK, STEAL, SMOKE_BOMB, WHISPER, VENOM, IGNITE, VANISH, ASSASSINATE, COIN_TOSS, HEAVY_DRAW, PIERCING_ARROW, BANK_SHOT, SPLIT_ARROW, SNAP_RELOAD, ARROW_RAIN, SHORT_ARROW, PINNING_SHOT, ROPE_ARROW, FEATHER_RECALL, LEAD_SHAFT].map((a) => a.id);
+const ADDED = [KNIFE, ARCANE_BOLT, SHADOW_LEAP, DECOY, DASH, KICK, UNLEASH, BRACE, GRIP_STANCE, CHARGE, SHOULDER_RAM, FOLLOW_THROUGH, TRAMPLE, HARD_STOP, WAR_CRY, PILE_DRIVER, HIP_TOSS, STOMP, SHATTER, FINISHER, HUMAN_SHIELD, THROW, PROVOKE, REVERSAL, GRUDGE_BLOW, RUPTURE, SIDESTEP, PRESSURE, BLINK, SNAP_BACK, STEAL, SMOKE_BOMB, WHISPER, VENOM, IGNITE, VANISH, ASSASSINATE, COIN_TOSS, HEAVY_DRAW, PIERCING_ARROW, BANK_SHOT, SPLIT_ARROW, SNAP_RELOAD, ARROW_RAIN, SHORT_ARROW, PINNING_SHOT, ROPE_ARROW, FEATHER_RECALL, LEAD_SHAFT, SNARE_LEAP, OVERWATCH, BAIT, PARTING_SHOT].map((a) => a.id);
 
 /**
  * A fresh fight. Enemies haven't decided yet. In a run, the hero comes in with the run's HP and stats.
@@ -440,7 +449,7 @@ export const MASTERY_BUILDS: Build[] = BUILDS.flatMap((b) =>
   b.mastery
     ? [
         { id: trackerId(b.id), name: b.name, text: '', triggers: [{ ...b.mastery.when, do: [{ type: 'progress', node: b.id }] }] },
-        { id: masteredId(b.id), name: `${b.name} (mastered)`, text: b.mastery.gives, skills: b.mastery.skills, triggers: b.mastery.triggers, perks: b.mastery.perks },
+        { id: masteredId(b.id), name: `${b.name} (mastered)`, text: b.mastery.gives, skills: b.mastery.skills, triggers: b.mastery.triggers, perks: b.mastery.perks, modifies: b.mastery.modifies },
       ]
     : [],
 );
@@ -519,7 +528,7 @@ function freeTile(hero: Hex, taken: Hex[], enemies: Hex[], near: number): Hex | 
  */
 export function createBrawl(fight: Fight, builds: Build[], hero: { hp: number; stats: Stats; momentum?: number; gold?: number } = { hp: HERO_STATS.maxHp, stats: HERO_STATS }, foes: FoeRule[] = []): Battle {
   const added = builds.flatMap((b) => b.adds ?? []).sort((a, b) => ADDED.indexOf(a.id) - ADDED.indexOf(b.id));
-  const skills = patchSkills([STEP, ...attacks(builds), ...added, ...builds.flatMap((b) => b.grants ?? [])], builds);
+  const skills = patchSkills([STEP, ...attacks(builds), ...longer(added, builds), ...builds.flatMap((b) => b.grants ?? [])], builds);
   const perks = perksOf(builds);
   // Golden Armour: more Max HP for the gold held.
   const gilded = Math.min(30, (perks.golden ?? 0) * Math.floor((hero.gold ?? 0) / 50));

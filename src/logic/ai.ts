@@ -2,6 +2,7 @@
 
 import { type ActionDef, type Battle, type Unit, blastArea, canStep, cooldownLeft, hitTiles, isFree, isFreeToAct } from './battle.ts';
 import { type Direction, type Hex, HEX_DIRECTIONS, hexAdd, hexDistance, hexEquals, hexToward } from './hex.ts';
+import { baitStep, baited } from './hunt.ts';
 import { isHidden, smokeAt } from './smoke.ts';
 import { hexKey, walkDistances, walkDistancesTo } from './path.ts';
 
@@ -44,6 +45,14 @@ export function chooseAction(battle: Battle, unit: Unit): Choice | null {
     const covers = tiles.some((t) => battle.units.some((u) => u !== unit && u.team === unit.team && hexEquals(u.pos, t)));
     const selfOnly = action.effect.pattern.every((o) => o.q === 0 && o.r === 0);
     if (action.combo || (selfOnly ? hexDistance(unit.pos, foe.pos) <= 3 : covers)) return { action, dir };
+  }
+
+  // Bait draws whoever is near it: they walk, and do nothing else on the way.
+  const bait = baited(battle, unit);
+  const walk = unit.skills.find((a) => a.effect?.type === 'move' && cooldownLeft(battle, unit, a) === 0);
+  if (bait && walk && hexDistance(unit.pos, bait) > 1) {
+    const dir = baitStep(battle, unit, bait);
+    if (dir !== undefined) return { action: walk, dir };
   }
 
   // Try the current facing first, so an enemy already lined up doesn't turn for no reason.

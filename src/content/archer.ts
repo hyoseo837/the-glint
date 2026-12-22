@@ -20,9 +20,14 @@ export const ROPE_ARROW: ActionDef = { id: 'rope arrow', ...INSTANT, cooldown: 2
 export const FEATHER_RECALL: ActionDef = { id: 'feather recall', ...INSTANT, cooldown: 2, tags: ['swift', 'internal'], effect: { type: 'recall', radius: 2, powerPercent: 130 } };
 export const LEAD_SHAFT: ActionDef = { ...lineAttack('lead shaft', ['projectile', 'sharp'], { powerPercent: 240, range: 2, seeks: true, impale: 2 }), cooldown: 2 };
 
+export const SNARE_LEAP: ActionDef = { id: 'snare leap', ...INSTANT, cooldown: 3, cost: 1, pp: 1, tags: ['swift'], effect: { type: 'snare', far: 2 } };
+export const OVERWATCH: ActionDef = { id: 'overwatch', ...INSTANT, cooldown: 2, tags: ['projectile', 'sharp'], effect: { type: 'watch' } };
+export const BAIT: ActionDef = { id: 'bait', ...INSTANT, cooldown: 3, tags: ['swift'], effect: { type: 'bait', range: 4 } };
+export const PARTING_SHOT: ActionDef = { ...lineAttack('parting shot', ['projectile', 'sharp', 'swift'], { powerPercent: 160, range: 2, seeks: true, hop: true }), cooldown: 2 };
+
 const skill = (id: string, add: Record<string, number>) => ({ [id]: { add } });
 const on = (event: Trigger['on'], effects: TriggerEffect[], more: Partial<Trigger> = {}): Trigger => ({ on: event, ...more, do: effects });
-const mastery = (goal: number, event: Trigger['on'], counts: string, gives: string, gain: Pick<Build, 'skills' | 'triggers' | 'perks'>, when: Omit<Trigger, 'do' | 'on'> = {}) => ({ goal, when: { on: event, ...when }, counts, gives, ...gain });
+const mastery = (goal: number, event: Trigger['on'], counts: string, gives: string, gain: Pick<Build, 'skills' | 'triggers' | 'perks' | 'modifies'>, when: Omit<Trigger, 'do' | 'on'> = {}) => ({ goal, when: { on: event, ...when }, counts, gives, ...gain });
 const shoots = (id: string) => ({ skills: [id] });
 
 export const ARCHER_BUILDS: Build[] = [
@@ -97,7 +102,7 @@ export const ARCHER_BUILDS: Build[] = [
   { id: 'a-tactical-distance', name: 'Tactical Distance', text: 'An enemy Dazed by your arrow’s push gives 7 Block when your action ends.', perks: { tactical: 7 } },
   { id: 'a-nailed', name: 'Nailed', text: 'An enemy Dazed by your arrow’s push is Chilled the turn after.', perks: { nailed: 1 } },
   { id: 'a-wall-breaker', name: 'Wall Breaker', text: 'An enemy Dazed by your arrow’s push loses 3 Defense for the fight.', perks: { wallBreaker: 30 } },
-  { id: 'a-rope-arrow', name: 'Rope Arrow', text: 'A skill. Swift: pull an enemy within 4 up to 2 tiles toward you. Ready every third turn.', adds: ROPE_ARROW, mastery: mastery(20, 'use', 'ropes shot', 'it is ready a turn sooner', { skills: skill('rope arrow', { cooldown: -1 }) }, shoots('rope arrow')) },
+  { id: 'a-rope-arrow', name: 'Rope Arrow', text: 'A skill. Swift: pull an enemy within 4 up to 2 tiles toward you. Ready every third turn.', adds: ROPE_ARROW, mastery: mastery(20, 'use', 'ropes shot', 'it is ready a turn sooner', { skills: { 'rope arrow': { cooldown: 1 } } }, shoots('rope arrow')) },
   { id: 'a-strong-rope', name: 'Strong Rope', text: 'Rope Arrow pulls 3 tiles.', skills: skill('rope arrow', { tiles: 1 }) },
   { id: 'a-armour-breaker-bow', name: 'Armour-Breaker Bow', text: 'Your arrows’ pushes go 1 tile further, and their collisions deal double.', perks: { armourBow: 1 }, mastery: mastery(15, 'kill', 'kills', '20% more arrow damage to Dazed enemies', { perks: { crush: 20 } }) },
 
@@ -125,4 +130,53 @@ export const ARCHER_BUILDS: Build[] = [
   { id: 'a-splinter-spread', name: 'Splinter Spread', text: 'An Impaled enemy that dies gives half of it to the enemies next to it.', perks: { spread: 1 } },
   { id: 'a-overload', name: 'Overload', text: '40% more Crit Damage on enemies with 4 or more Impaled.', perks: { overload: 40 } },
   { id: 'a-pin-cushion', name: 'Pin Cushion', text: 'An enemy that reaches 5 Impaled bursts for 50 damage past Defense; every enemy next to it gets 2 Impaled and is Vulnerable for a turn, and can burst in turn. Once per enemy per turn.', perks: { cushion: 5 }, mastery: mastery(15, 'kill', 'kills', 'they burst at 4', { perks: { cushion: -1 } }) },
+
+  // --- Axis 3: Hunting Ground ---
+  { id: 'a-weakness-sight', name: 'Weakness Sight', text: '20% more arrow Crit Damage on Vulnerable enemies.', perks: { weakCrit: 20 } },
+  { id: 'a-wind-reader', name: 'Wind Reader', text: 'Your arrows pass over the first rock in their way and deal 10% more.', perks: { windReader: 1 } },
+  { id: 'a-snare-leap', name: 'Snare Leap', text: 'A skill. Swift, 1 Momentum, once a turn: leave a snare for 2 turns where you stand and leap 2 tiles. An enemy on it is Rooted a turn and Vulnerable.', adds: SNARE_LEAP, mastery: mastery(20, 'use', 'snare leaps', 'it is ready a turn sooner', { skills: { 'snare leap': { cooldown: 2 } } }, shoots('snare leap')) },
+  { id: 'a-flexible-landing', name: 'Flexible Landing', text: 'Snare Leap can go 3 tiles.', skills: skill('snare leap', { far: 1 }) },
+
+  // Overwatch.
+  { id: 'a-overwatch', name: 'Overwatch', text: 'A skill. Until your next turn, shoot the first 2 enemies that move or attack within your range, 22 Sharp damage each, before they act. Ready every third turn.', adds: OVERWATCH, mastery: mastery(20, 'hit', 'Overwatch shots that hit', 'they deal 4 more', { perks: { watchPower: 40 } }, shoots('overwatch')) },
+  { id: 'a-precise-watch', name: 'Precise Watch', text: 'Overwatch shots deal 28.', perks: { watchPower: 60 } },
+  { id: 'a-watchful', name: 'Watchful', text: 'An Overwatch shot gives 1 Momentum, once a turn.', perks: { watchful: 1 } },
+  { id: 'a-weak-point-watch', name: 'Weak-Point Watch', text: 'Overwatch shots leave their target Vulnerable.', perks: { weakWatch: 1 } },
+  { id: 'a-stopping-shot', name: 'Stopping Shot', text: 'An Overwatch shot Roots its target.', perks: { stopping: 1 } },
+  { id: 'a-ambush-sights', name: 'Ambush Sights', text: 'End a turn without a Step and you lie in ambush: 8 Block, and Overwatch deals 35% more this enemy turn.', perks: { lurk: 8 }, mastery: mastery(20, 'hit', 'Overwatch shots that hit', 'ambush shots Chill their target', { perks: { watchChill: 1 } }, shoots('overwatch')) },
+  { id: 'a-concealment', name: 'Concealment', text: '6 more Block in ambush.', perks: { lurk: 6 } },
+  { id: 'a-camouflage', name: 'Camouflage', text: 'Ranged hits deal 35% less to you in ambush.', perks: { camouflage: 35 } },
+  { id: 'a-opening-shot', name: 'Opening Shot', text: 'Your first arrow after a turn in ambush makes its target Vulnerable just before it hits.', perks: { opening: 1 } },
+  { id: 'a-blind-spot', name: 'Blind Spot', text: '45% more Crit Damage on Overwatch from ambush.', perks: { blindSpot: 45 } },
+  { id: 'a-fixed-position', name: 'Fixed Position', text: 'Oath: your arrows reach 1 tile less.', modifies: { tag: 'projectile', reach: -1 }, mastery: mastery(20, 'kill', 'Overwatch kills', 'the reach comes back', { modifies: { tag: 'projectile', reach: 1 } }, shoots('overwatch')) },
+  { id: 'a-shadow-ambush', name: 'Shadow Ambush', text: 'Overwatch shoots a third time, and a shot at a Rooted or Vulnerable enemy is a headshot.', perks: { shadowAmbush: 1 }, mastery: mastery(15, 'kill', 'Overwatch kills', '15% more Crit Damage in ambush', { perks: { blindSpot: 15 } }, shoots('overwatch')) },
+
+  // Snares.
+  { id: 'a-emergency-dodge', name: 'Emergency Dodge', text: '7 Block when your action ends, after a Snare Leap.', perks: { emergency: 7 } },
+  { id: 'a-double-snare', name: 'Double Snare', text: 'Snare Leap leaves a second snare beside the first.', perks: { moreSnares: 1 } },
+  { id: 'a-leaping-shot', name: 'Leaping Shot', text: 'After the leap, an arrow for 10 at the nearest enemy in range.', perks: { leapShot: 100 } },
+  { id: 'a-net-snare', name: 'Net Snare', text: 'A snare going off also Roots every enemy next to it and gives each 1 Impaled.', perks: { net: 1 }, mastery: mastery(20, 'use', 'snare leaps', '1 Momentum when a snare catches 2 or more, once a turn', { perks: { netMomentum: 1 } }, shoots('snare leap')) },
+  { id: 'a-tough-net', name: 'Tough Net', text: 'Snares Root for 2 turns, 1 on bosses.', perks: { toughNet: 1 } },
+  { id: 'a-prey-spotted', name: 'Prey Spotted', text: 'Your hits ignore the Defense of Rooted enemies.', perks: { prey: 1 } },
+  { id: 'a-reuse-snare', name: 'Reuse Snare', text: 'A snare going off brings Snare Leap back a turn sooner, once a turn.', perks: { reuseSnare: 1 } },
+  { id: 'a-driving-snare', name: 'Driving Snare', text: 'Pick a direction with each snare: it pushes its enemy 2 tiles that way instead of Rooting it.', perks: { driving: 1 }, mastery: mastery(30, 'slam', 'snares set off', 'they push 3', { perks: { snarePush: 1 } }) },
+  { id: 'a-funnel', name: 'Funnel', text: 'Enemies a snare pushes are Chilled.', perks: { funnel: 1 } },
+  { id: 'a-rusty-teeth', name: 'Rusty Teeth', text: 'A pushing snare also deals 12 past Defense and takes 3 Defense for the fight.', perks: { rusty: 120 } },
+  { id: 'a-spare-snares', name: 'Spare Snares', text: 'Snare Leap leaves one more snare.', perks: { moreSnares: 1 } },
+  { id: 'a-chain-snares', name: 'Chain Snares', text: 'A snare set off by an enemy another snare pushed pushes 1 further.', perks: { chainSnares: 1 } },
+  { id: 'a-bait', name: 'Bait', text: 'A skill. Swift: put bait on a free tile within 4. Enemies within 3 of it walk to it. Ready every fourth turn.', adds: BAIT, mastery: mastery(20, 'use', 'baits laid', 'it reaches 6', { skills: skill('bait', { range: 2 }) }, shoots('bait')) },
+  { id: 'a-fresh-bait', name: 'Fresh Bait', text: 'Enemies next to the bait take 15% more.', perks: { freshBait: 15 } },
+  { id: 'a-kill-zone', name: 'Kill Zone', text: 'Enemies on or next to your snares are Vulnerable and take 50% more from you. A hit there gives 1 Momentum, once per enemy per turn.', perks: { killZone: 50 }, mastery: mastery(15, 'kill', 'kills', '15% more in the kill zone', { perks: { killZone: 15 } }) },
+
+  // Hit and run.
+  { id: 'a-entangle', name: 'Entangle', text: 'Enemies a snare catches deal 25% less with their next attack.', perks: { entangle: 25 } },
+  { id: 'a-wind-step', name: 'Wind Step', text: 'On a turn you Snare Leap, your next arrow deals 35% more, 60% from behind.', perks: { windStep: 35 }, mastery: mastery(25, 'use', 'snare leaps', 'your Step right after one is Swift', { perks: { windFirst: 1 } }, shoots('snare leap')) },
+  { id: 'a-circling-shot', name: 'Circling Shot', text: 'Arrows from behind leave 1 more Impaled.', perks: { circling: 1 } },
+  { id: 'a-gale-steps', name: 'Gale Steps', text: 'Move 2 tiles or more in a turn: 7 Block when your action ends.', perks: { galeSteps: 7 } },
+  { id: 'a-pursuit-shot', name: 'Pursuit Shot', text: 'A ranged skill right after a Step costs 1 less Momentum, once a turn.', perks: { pursuit: 1 } },
+  { id: 'a-winds-blessing', name: 'Wind’s Blessing', text: 'Snare Leap gives a shield, twice a fight.', perks: { blessing: 2 } },
+  { id: 'a-parting-shot', name: 'Parting Shot', text: 'A skill. Swift: 16 Sharp damage to an enemy in range, and you jump back a tile. Ready every third turn.', adds: PARTING_SHOT, mastery: mastery(20, 'hit', 'parting shots that hit', 'it deals 4 more', { skills: skill('parting shot', { powerPercent: 40 }) }, shoots('parting shot')) },
+  { id: 'a-light-landing', name: 'Light Landing', text: '6 Block when your action ends, after a Parting Shot.', perks: { lightLanding: 6 } },
+  { id: 'a-light-armour', name: 'Light Armour', text: 'Oath: melee hits deal 20% more to you.', perks: { lightArmour: 20 }, mastery: mastery(30, 'turn', 'turns without being hit', 'only 10% more', { perks: { lightArmour: -10 } }, { when: 'unhit' }) },
+  { id: 'a-elusive-hunter', name: 'Elusive Hunter', text: 'A crit or headshot gives 1 Momentum, once per enemy per turn. Your first Step each turn is Swift. After a Step, your arrows get 12% Crit Damage for each tile to the target.', perks: { elusive: 1, elusiveSteps: 1 }, mastery: mastery(25, 'kill', 'kills', 'your first two Steps each turn are Swift', { perks: { elusiveSteps: 1 } }) },
 ];

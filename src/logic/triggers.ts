@@ -39,7 +39,7 @@ export interface Trigger {
   when?: 'pastCover' | 'back' | 'side' | 'melee' | 'sharp' | 'first' | 'last' | 'low' | 'stance' | 'wall' | 'moved'
     // The Warrior's: about the hit (the enemy was Dazed or recently pushed; Grudge or Bone Breaker went into it; a wall
     // stopped the push; Block stopped all of it), or about the unit.
-    | 'dazed' | 'pushed' | 'grudge' | 'broke' | 'solid' | 'whole' | 'planted' | 'still' | 'bloodied' | 'bulwark' | 'holding' | 'farMoved' | 'hitTwo' | 'threeSkills' | 'exposed' | 'chain3';
+    | 'dazed' | 'pushed' | 'grudge' | 'broke' | 'solid' | 'whole' | 'planted' | 'still' | 'bloodied' | 'bulwark' | 'holding' | 'farMoved' | 'hitTwo' | 'threeSkills' | 'exposed' | 'chain3' | 'unhit';
   /** At most this many times a fight. */
   perFight?: number;
   /** Only the nth hit on that enemy this turn; only the unit's nth hit this turn; only attacks of this many hits. */
@@ -206,6 +206,7 @@ const BASIC = ['step', 'stride', 'quick step', 'wait', 'punch'];
 function holds(battle: Battle, when: NonNullable<Trigger['when']>, unit: Unit, at: Occasion): boolean {
   const beside = () => battle.units.filter((u) => u.team !== unit.team && hexDistance(u.pos, unit.pos) === 1);
   if (when === 'moved') return !!unit.turn?.moved;
+  if (when === 'unhit') return unit.tally?.struckAt !== battle.tick;
   if (when === 'planted') return planted(battle, unit);
   if (when === 'still') return unit.stepped !== battle.tick;
   if (when === 'bloodied') return (unit.tally?.struckAt ?? -2) >= battle.tick - 1;

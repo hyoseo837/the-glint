@@ -2,13 +2,14 @@
 // Works for any number of players: wait for a choice from each, then resolve them together.
 
 import { chooseAction } from './ai.ts';
-import { type ActionDef, type Battle, type TickEvent, type Unit, battleResult, blinkSpot, canEnter, knivesOf, canStep, endSwift, endTick, heldBy, hitTiles, inArena, isFree, isFreeToAct, isReady, isSwift, kegAt, lineTargets, obstacleAt, pushedByMe, pushedFoes, shotTarget, startAction, teamSteps, unitAt, isVulnerable, ticking } from './battle.ts';
+import { type ActionDef, type Battle, type TickEvent, type Unit, battleResult, blinkSpot, canEnter, knivesOf, canStep, endSwift, endTick, heldBy, hitTiles, inArena, isFree, isFreeToAct, isReady, isSwift, kegAt, lineTargets, obstacleAt, pushedByMe, pushedFoes, shotTarget, startAction, teamSteps, unitAt, isVulnerable, ticking, costOf } from './battle.ts';
 import { hasRule } from './statuses.ts';
 import { REACH } from './hold.ts';
 import { SMOKE_RANGE, canAssassinate, coinPrice, coinTiles, isHidden, smokeAt, whispers } from './smoke.ts';
 import { robbable } from './loot.ts';
 import { bounces } from './shot.ts';
 import { recallable } from './barb.ts';
+import { leapTiles } from './hunt.ts';
 import { hexKey } from './path.ts';
 import { throwTiles } from './throw.ts';
 import { type Direction, HEX_DIRECTIONS, type Hex, hexAdd, hexDistance, hexEquals, hexNeighbors, hexStraight, hexToward } from './hex.ts';
@@ -91,15 +92,23 @@ function choicesOf(battle: Battle, unit: Unit): Choice[] {
   // Step on the first turn.
   const open = !!unit.perks?.openStep && battle.tick === 0;
   const ambush = !!unit.perks?.ambushStep && smokeAt(battle, unit.pos) && unit.stepped !== battle.tick;
-  const quick = open || ambush || !!unit.turn?.freeStep || ((!!unit.perks?.quickStep || unit.tally?.swiftStep === battle.tick) && unit.stepped !== battle.tick);
+  const elusive = (unit.turn?.moved ?? 0) < (unit.perks?.elusiveSteps ?? 0);
+  const quick = open || ambush || elusive || !!unit.turn?.freeStep || ((!!unit.perks?.quickStep || unit.tally?.swiftStep === battle.tick) && unit.stepped !== battle.tick);
   return unit.skills.flatMap((action): Choice[] => {
     const effect = action.effect;
     const base = { unitId: unit.id, action };
     if ((action.mana ?? 0) > (unit.mana ?? 0) || !isReady(battle, unit, action)) return [];
     // Throwing the one Human Shield holds costs nothing.
     const held = effect?.type === 'throw' ? heldBy(battle, unit) : undefined;
-    if ((action.cost ?? 0) > unit.momentum && !held) return [];
-    if (effect?.type === 'block') return [base];
+    if (costOf(battle, unit, action) > unit.momentum && !held) return [];
+    if (effect?.type === 'block' || effect?.type === 'watch') return [base];
+    if (effect?.type === 'bait') return battle.tiles.filter((t) => hexDistance(unit.pos, t) <= effect.range && isFree(battle, t)).map((target) => ({ ...base, dir: hexToward(unit.pos, target), target }));
+    if (effect?.type === 'snare') {
+      const tiles = leapTiles(battle, unit, effect.far);
+      // A Driving Snare is two taps: where to leap, then which way it throws.
+      if (!unit.perks?.driving) return tiles.map((target) => ({ ...base, dir: hexToward(unit.pos, target), target }));
+      return tiles.flatMap((from) => hexNeighbors(unit.pos).filter((n) => inArena(battle, n)).map((target) => ({ ...base, dir: hexToward(unit.pos, from), from, target })));
+    }
     // No cooldown in smoke, so not twice: Hidden already is Hidden.
     if (effect?.type === 'vanish') return isHidden(unit) ? [] : [base];
     if (effect?.type === 'recall') return recallable(battle, unit, effect.radius).length ? [base] : [];
