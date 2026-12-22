@@ -138,3 +138,9 @@ Did I weigh two options in most turns, and did I use at least three of my slots?
 - **Calls:** a wide Ram is tapped by direction; a Siege run onto an adjacent enemy gives way to Punch on that tile; an enemy with no room still takes the hit; a keg in reach counts as something to use, so the turn doesn't end; the dev builds have every node on the path, no masteries, Shoulder Ram and Kick.
 - **Before playing (director):** the Bull Charge run-up reaches as far as the Ram pushes, and hovering a Ram outlines its 3 tiles.
 - **Verdict, Billiards (director):** promising, change it. Siege Juggernaut and Bull Charge not judged yet.
+
+## Prove round 2: Billiards and pushes (awaiting the verdict)
+
+- **Director:** one push rule (2 or more loses a shown attack; any collision Dazes; enemy into enemy hurts and Dazes both); no splash from pushes; the whole push previewed and played in order; new major Follow Through before Billiards. A collision stops an unflinching wind-up too.
+- **Replacements for nodes the rule broke:** Shrapnel +50% Ram and Kick collisions; Shattered Bones -2 Defense on a collision; Impact Stun and Footlock keep it from Stepping after it wakes; Disable lasts a turn longer; Billiards mastery gives a Ram Charge for a chain of 3; Sprint mastery pushes 1 further; Hurl Down mastery adds its damage to the pushed; the retired Breaker just collides for 40.
+- **Not changed:** Tremor and Earthquake still hit neighbours.

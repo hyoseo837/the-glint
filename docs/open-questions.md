@@ -5,7 +5,7 @@ When one is answered, update the relevant design doc, record it in the decision 
 ## Next topics
 
 **Where things stand (2026-12-21):**
-- **Prove: light Warrior axis 3** on `prove/warrior-axis-3` (from `feature/warrior-rework`, D-208): wide Shoulder Ram, Billiards, Siege Juggernaut and Bull Charge as in `plans/builds-light.md`, with a `?dev` button per build. Awaiting the verdict: is each one fun when played carelessly? The keg fix on this branch stays whatever the verdict.
+- **Prove: light Warrior axis 3** on `prove/warrior-axis-3` (from `feature/warrior-rework`, D-208): wide Shoulder Ram, Billiards, Siege Juggernaut and Bull Charge as in `plans/builds-light.md`, with a `?dev` button per build. Billiards: promising, changed in a second round (one push rule, Follow Through, push preview). Awaiting the verdict (D-209): did you weigh two options most turns and use at least three slots? Siege and Bull Charge not judged yet. The keg fix on this branch stays whatever the verdict.
 - **Warrior rework built** on `feature/warrior-rework` (from `feature/rogue-rework-a`, D-206, D-207): all three axes as designed, replacing the built Warrior. Awaiting playtest.
 - **Rogue rework A built** on `feature/rogue-rework-a` (from `feature/warrior`, D-203–D-205): the Shadow Leap and Flurry axes as designed, replacing the built Rogue. Awaiting playtest.
 - **Tree rebuild built** on `feature/tree-rebuild` (from `feature/combat-core`, D-180–D-184): new trunk and Rogue's Shadow Leap and Flurry/Blood axes. Awaiting playtest.

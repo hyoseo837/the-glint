@@ -225,3 +225,4 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 - D-206 · 2026-12-14 · Warrior rework built · Active
 - D-207 · 2026-12-14 · Readings of the Warrior rework · Active
 - D-208 · 2026-12-21 · All builds, light to play · Active
+- D-209 · 2026-12-21 · Builds are about real choices · Active
