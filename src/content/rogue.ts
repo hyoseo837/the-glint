@@ -26,6 +26,15 @@ export const SHADOW_SWAP: ActionDef = { id: 'shadow swap', ...INSTANT, pp: 1, ex
 /** Takes its nature from the Loot thrown. */
 export const THROW_LOOT: ActionDef = { ...lineAttack('throw loot', ['projectile', 'swift'], { powerPercent: 240, range: 3, seeks: true, loot: true }), extra: true };
 
+const smokeSkill = (id: string, cooldown: number | undefined, effect: ActionDef['effect'], more: Partial<ActionDef> = {}): ActionDef => ({ id, ...INSTANT, ...(cooldown && { cooldown }), tags: ['swift'], effect, ...more });
+export const SMOKE_BOMB = smokeSkill('smoke bomb', 3, { type: 'smoke', turns: 2 });
+export const WHISPER = smokeSkill('whisper', 2, { type: 'whisper' });
+export const VENOM = smokeSkill('venom', 2, { type: 'venom' });
+export const IGNITE: ActionDef = { id: 'ignite', ...INSTANT, cooldown: 3, tags: ['internal'], effect: { type: 'ignite', powerPercent: 120 } };
+export const VANISH = smokeSkill('vanish', 3, { type: 'vanish' });
+export const ASSASSINATE: ActionDef = { id: 'assassinate', ...INSTANT, cooldown: 2, tags: ['melee', 'sharp'], effect: { type: 'assassinate', powerPercent: 300 } };
+export const COIN_TOSS = smokeSkill('coin toss', undefined, { type: 'coin' }, { pp: 2 });
+
 const leap = (effect: object) => ({ 'shadow leap': { effect } });
 const flurry = (effect: object) => ({ flurry: { effect } });
 const skill = (id: string, add: Record<string, number>) => ({ [id]: { add } });
@@ -124,4 +133,54 @@ export const ROGUE_BUILDS: Build[] = [
   { id: 'r-blink', name: 'Blink', text: 'A skill. Swift: appear at one of your knives (next to the enemy it is in), cut everyone next to you for 12 Sharp, and pick it up. Ready every other turn.', adds: BLINK, mastery: mastery(30, 'hit', 'Blink cuts', 'it cuts for 16', { skills: skill('blink', { powerPercent: 40 }) }, { skills: ['blink'] }) },
   { id: 'r-landing', name: 'Clean Landing', text: 'Gain 4 Block for each enemy Blink cuts.', perks: { landing: 4 } },
   { id: 'r-needle', name: 'Shadow Needle', text: 'As Blink lands, every other knife you have out flies at the nearest enemies for 12 each. A kill with a knife or Blink readies Blink, once a turn.', perks: { needle: 120 }, triggers: [on('kill', [{ type: 'ready', skill: 'blink' }], { skills: ['throwing knife', 'blink'], perTurn: 1 })], mastery: mastery(15, 'kill', 'kills with a knife or Blink', 'the flying knives deal 16', { perks: { needleUp: 40 } }, { skills: ['throwing knife', 'blink'] }) },
+
+  // --- Axis 2: Smoke ---
+  { id: 'r-smoke', name: 'Smoke Bomb', text: 'A skill. Swift: a tile within 3 and its 6 neighbours are smoke for 2 turns. Enemies in it can’t use ranged attacks. Ready every fourth turn.', adds: SMOKE_BOMB, mastery: mastery(20, 'use', 'bombs thrown', 'it is ready a turn sooner', { skills: skill('smoke bomb', { cooldown: -1 }) }, { skills: ['smoke bomb'] }) },
+  { id: 'r-opening', name: 'Opening Smoke', text: 'The first Smoke Bomb of a fight has no cooldown.', perks: { openingSmoke: 1 } },
+  { id: 'r-thick', name: 'Thick Veil', text: 'Smoke lasts 3 turns.', skills: { 'smoke bomb': { effect: { turns: 3 } } } },
+
+  // Fog of Betrayal.
+  { id: 'r-mist', name: 'Strange Mist', text: 'Enemies in smoke are Vulnerable, and deal 15% less.', perks: { mist: 15 }, mastery: mastery(20, 'use', 'bombs thrown', 'they deal 20% less', { perks: { mist: 5 } }, { skills: ['smoke bomb'] }) },
+  { id: 'r-distrust', name: 'Distrust', text: 'With 2 or more enemies in smoke, they all lose 1 Defense for the fight.', perks: { distrust: 1 } },
+  { id: 'r-whisper', name: 'Whisper', text: 'A skill. Swift: choose an enemy in smoke, then an enemy its attack can reach. This turn it attacks that one instead of you. Ready every third turn.', adds: WHISPER, mastery: mastery(20, 'use', 'enemies turned', 'it is ready a turn sooner', { skills: skill('whisper', { cooldown: -1 }) }, { skills: ['whisper'] }) },
+  { id: 'r-contagion', name: 'Contagion', text: 'Both the turned enemy and the one it hits are Vulnerable.', perks: { contagion: 1 } },
+  { id: 'r-incite-blood', name: 'Blood Incitement', text: 'A turned enemy’s attack adds 2 Bleed.', perks: { inciteBlood: 2 } },
+  { id: 'r-misfire', name: 'Misfire', text: 'Whisper also turns ranged and area attacks, though smoke would stop them.', perks: { misfire: 1 } },
+  { id: 'r-incite', name: 'Incite Fog', text: 'A turned enemy deals 40% more, and its attack gives you 1 Momentum.', perks: { incite: 40 }, mastery: mastery(20, 'use', 'enemies turned', 'turned enemies deal 60% more', { perks: { incite: 20 } }, { skills: ['whisper'] }) },
+  { id: 'r-bystander', name: 'Bystander', text: 'On a turn an enemy is turned, gain 6 Block when your action ends.', perks: { bystander: 6 } },
+  { id: 'r-betrayal', name: 'Fog of Betrayal', text: 'An enemy hit by a turned one strikes back at it at once. If either dies, Whisper is ready again, once a turn.', perks: { betrayal: 1 }, mastery: mastery(15, 'use', 'enemies turned', 'turned enemies deal 20% more', { perks: { incite: 20 } }, { skills: ['whisper'] }) },
+
+  // Choking Cloud.
+  { id: 'r-concentrate', name: 'Concentrate', text: 'Poison deals 25% more.', perks: { concentrate: 25 } },
+  { id: 'r-venom', name: 'Venom', text: 'A skill. Swift: every enemy in smoke gets 3 Poison; one next to you gets it without smoke. Poison: Internal damage equal to its stacks at the end of the enemies’ turn; outside smoke it loses 1 stack each time. Ready every third turn.', adds: VENOM, mastery: mastery(20, 'use', 'uses of Venom', 'it is ready a turn sooner', { skills: skill('venom', { cooldown: -1 }) }, { skills: ['venom'] }) },
+  { id: 'r-choke', name: 'Choke', text: 'Enemies with 5 or more Poison are Chilled.', perks: { choke: 1 } },
+  { id: 'r-erosion', name: 'Erosion', text: 'Poison also strips that much Block.', perks: { erosion: 1 } },
+  { id: 'r-aftermath', name: 'Aftermath', text: 'A poisoned enemy that dies passes half its Poison to the nearest one.', perks: { aftermath: 1 } },
+  { id: 'r-ignite', name: 'Ignite', text: 'A skill: set the smoke on fire. Every enemy in it takes 12 Internal damage plus 3 times its Poison. The smoke and the Poison are used up. Ready every fourth turn.', adds: IGNITE, mastery: mastery(15, 'use', 'fires lit', 'it deals 4 more', { skills: skill('ignite', { powerPercent: 40 }) }, { skills: ['ignite'] }) },
+  { id: 'r-embers', name: 'Embers', text: 'Enemies hit by Ignite keep 2 Poison.', perks: { embers: 2 } },
+  { id: 'r-choking', name: 'Choking Cloud', text: 'When your action ends, smoke drifts 1 tile toward the most enemies and gives 1 Poison to everyone in it. Ignite also reaches 1 tile beyond the smoke.', perks: { choking: 1 }, mastery: mastery(15, 'use', 'fires lit', 'Poison deals 25% more', { perks: { concentrate: 25 } }, { skills: ['ignite'] }) },
+
+  // Unseen.
+  { id: 'r-footprints', name: 'No Footprints', text: 'After leaving smoke, you still count as standing in it that turn.', perks: { footprints: 1 } },
+  { id: 'r-smoke-rest', name: 'Smoke Rest', text: 'Ending your action in smoke gives 6 Block.', perks: { smokeRest: 6 } },
+  { id: 'r-veil', name: 'Ambush Veil', text: 'Your attacks from smoke count as back attacks.', perks: { veil: 1 }, mastery: mastery(30, 'hit', 'back attacks', 'they give 1 Momentum, once a turn', { triggers: [on('hit', [{ type: 'momentum', amount: 1 }], { when: 'back', perTurn: 1 })] }, { when: 'back' }) },
+  { id: 'r-ambush-step', name: 'Ambush Step', text: 'Your first Step starting in smoke is Swift.', perks: { ambushStep: 1 } },
+  { id: 'r-vanish', name: 'Vanish', text: 'A skill. Swift: you are Hidden until you attack or are hit. Enemies don’t start attacks on you, and those already aimed at you hit the empty air if you then Step away. No cooldown in smoke; else ready every fourth turn.', adds: VANISH, mastery: mastery(20, 'use', 'vanishes', 'it is ready a turn sooner', { skills: skill('vanish', { cooldown: -1 }) }, { skills: ['vanish'] }) },
+  { id: 'r-patience', name: 'Patience', text: '20% more damage to your next attack for each turn you started Hidden, up to 3.', perks: { patience: 20 } },
+  { id: 'r-quiet', name: 'Quiet Steps', text: 'Skills that don’t deal damage don’t end Hidden.', perks: { quiet: 1 } },
+  { id: 'r-mark-prey', name: 'Mark Prey', text: 'The enemy nearest to you when you become Hidden is Vulnerable.', perks: { markPrey: 1 } },
+  { id: 'r-assassinate', name: 'Assassinate', text: 'A skill: appear behind an enemy within 3 and strike for 30 Sharp. From Hidden, double. Ready every third turn.', adds: ASSASSINATE, mastery: mastery(15, 'kill', 'Assassinate kills', 'it deals 8 more', { skills: skill('assassinate', { powerPercent: 80 }) }, { skills: ['assassinate'] }) },
+  { id: 'r-fangs', name: 'Fangs in the Dark', text: '35% more Crit Damage when attacking from smoke or Hidden.', perks: { fangs: 35 } },
+  { id: 'r-exposed', name: 'Exposed', text: 'Oath: hits on you deal 20% more while you aren’t Hidden or in smoke.', perks: { exposed: 20 }, mastery: mastery(20, 'hurt', 'hits taken', 'only 10% more', { perks: { exposed: -10 } }) },
+  { id: 'r-unseen', name: 'Unseen', text: 'A kill with Assassinate keeps your turn, leaves smoke on that tile and its neighbours, and makes Vanish ready again.', perks: { unseen: 1 }, mastery: mastery(12, 'kill', 'Assassinate kills', 'it is ready a turn sooner', { skills: skill('assassinate', { cooldown: -1 }) }, { skills: ['assassinate'] }) },
+
+  // Gilded Trickster.
+  { id: 'r-lucky', name: 'Lucky Find', text: 'A crit that kills gives 3 gold.', perks: { lucky: 3 } },
+  { id: 'r-coin', name: 'Coin Toss', text: 'A skill. Swift, twice a turn: spend 10 gold to float a coin over a tile within 3 until your next turn ends. Your next attack that hits an enemy next to it, or passes through it, also hits the coin: it flies to the nearest other enemy within 4 for 24 Internal damage. If a coin kills, its gold comes back.', adds: COIN_TOSS, mastery: mastery(20, 'use', 'coins thrown', 'a third one each turn', { skills: skill('coin toss', { pp: 1 }) }, { skills: ['coin toss'] }) },
+  { id: 'r-gold-shield', name: 'Gold Shield', text: 'A coin that hits gives 3 Block.', perks: { goldShield: 3 } },
+  { id: 'r-bribe', name: 'Bribe', text: 'A coin that hits an enemy about to attack makes it deal 25% less.', perks: { bribe: 25 } },
+  { id: 'r-high-roller', name: 'High Roller', text: 'With 200 or more gold, coins are free.', perks: { highRoller: 1 } },
+  { id: 'r-ricochet', name: 'Ricochet', text: 'A coin flies on by way of your other coins, and deals 50% more for each it passes.', perks: { ricochet: 50 }, mastery: mastery(20, 'hit', 'coin hits', 'each passed coin adds 70%', { perks: { ricochet: 20 } }, { skills: ['coin'] }) },
+  { id: 'r-called', name: 'Called Shot', text: 'A coin flies to the weakest enemy in reach, not the nearest.', perks: { called: 1 } },
+  { id: 'r-trickster', name: 'Gilded Trickster', text: 'Coins take on what hit them: Bleed, a push, going through a line, a crit. They deal 5% more for every 50 gold you hold, up to 50%.', perks: { trickster: 1 }, mastery: mastery(15, 'kill', 'coin kills', 'a coin that hits gives 4 more Block', { perks: { goldShield: 4 } }, { skills: ['coin'] }) },
 ];

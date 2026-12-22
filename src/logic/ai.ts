@@ -2,6 +2,7 @@
 
 import { type ActionDef, type Battle, type Unit, blastArea, canStep, cooldownLeft, hitTiles, isFree, isFreeToAct } from './battle.ts';
 import { type Direction, type Hex, HEX_DIRECTIONS, hexAdd, hexDistance, hexEquals, hexToward } from './hex.ts';
+import { isHidden, smokeAt } from './smoke.ts';
 import { hexKey, walkDistances, walkDistancesTo } from './path.ts';
 
 const DIRECTIONS: Direction[] = [0, 1, 2, 3, 4, 5];
@@ -50,7 +51,9 @@ export function chooseAction(battle: Battle, unit: Unit): Choice | null {
   // Closes in first if it can, so one step back isn't enough to dodge it.
   const gap = hexDistance(unit.pos, foe.pos);
   const closer = unit.closesIn && gap > 1 && dirs.some((d) => canStep(battle, unit, d) && hexDistance(hexAdd(unit.pos, HEX_DIRECTIONS[d]!), foe.pos) < gap);
-  for (const action of closer ? [] : unit.skills) {
+  // Smoke stops ranged attacks, and nobody aims at the Hidden.
+  const smoked = smokeAt(battle, unit.pos);
+  for (const action of closer || isHidden(foe) ? [] : unit.skills.filter((a) => !smoked || a.effect?.type !== 'hit' || a.tags?.includes('melee'))) {
     if (action.effect?.type === 'block' || cooldownLeft(battle, unit, action) > 0) continue; // Block skills have their own turn, above
     if (action.combo && action.combo[0] !== (unit.combo ?? 0)) continue; // only the combo's next step
     for (const dir of dirs) {

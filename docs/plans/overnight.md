@@ -15,8 +15,12 @@ Built with `?dev` buttons. Bots: Shadow Needle wins every run; Blood Storm and B
 Rebuilt, with `?dev` buttons. Bots: Phantom Counter wins every run; Master Thief half; Endless Shadow dies early. Screenshot: screens/rogue.png.
 Checked in a browser: every build so far starts a fight and takes taps with no errors.
 
+## Rogue axis 2, Smoke (Fog of Betrayal, Choking Cloud, Unseen, Gilded Trickster)
+Built with `?dev` buttons; the Rogue is finished (10 builds). New: smoke, Poison, Whisper, Hidden, coins (src/logic/smoke.ts). Screenshot: screens/rogue.png.
+Bots lose with all four (Choking Cloud wins one in four): they play smoke badly, so try them by hand.
+
 ## Next
-Rogue axis 2 (Smoke); then Archer, Mage, Cleric, Engineer.
+Archer axis 1; then Archer, Mage, Cleric, Engineer.
 
 ## Calls made
 - All Warrior points come back to old characters (every price changed).
@@ -34,3 +38,9 @@ Rogue axis 2 (Smoke); then Archer, Mage, Cleric, Engineer.
 - Shadow Swap's "between the two" also counts enemies on the straight line between you and the Decoy.
 - A thrown bow hits everyone in the straight line to the target; a thrown magic weapon the target and those around it.
 - Quick Step left the Rogue's tree (the design doesn't have it); the Warrior's Swift Step is unchanged.
+- Poison: damage equal to its stacks; outside smoke it loses 1 stack each turn.
+- Smoke stops a ranged attack already aimed when the smoke lands, and none is started from inside it.
+- Called Shot: the coin flies to the weakest enemy in reach instead of asking for a third tap.
+- Ignite from a fire blast is left for when fire exists (Mage, Engineer).
+- Coins need gold: practice fights give 100; in a run, coins spent in a won fight come off the run's gold.
+- Room for Smoke: the Blood axis turned outward, past the Rogue's slice toward the Archer's; it will need another look when the Archer is drawn.

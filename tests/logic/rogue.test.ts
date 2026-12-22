@@ -366,3 +366,103 @@ test('a mastery mid-fight adds its effect', () => {
   applyBuild(hero(b), MASTERY_BUILDS.find((x) => x.id === 'r-pact+mastered')!);
   assert.equal(hero(b).stats.damageTaken, 10);
 });
+
+// --- Smoke -------------------------------------------------------------------------------------
+
+const aim = (b: Battle, id: string, q: number, r = 4) => {
+  const c = legalChoices(b, hero(b)).find((x) => x.action.id === id && x.target?.q === q && x.target.r === r);
+  assert.ok(c, `${id} at ${q},${r} isn't legal`);
+  return resolveTurn(b, [c]);
+};
+const archer: ActionDef = { id: 'bow', windup: 1, active: 1, recovery: 0, tags: ['sharp', 'projectile'], effect: { type: 'hit', powerPercent: 100, projectile: true, pattern: [at(1, 0), at(2, 0), at(3, 0), at(4, 0)] } };
+
+test('Smoke Bomb: Swift, a shot in the smoke stops, and it clears after 2 turns', () => {
+  const b = arena([[8, 4]], ['r-smoke'], [archer]);
+  enemiesDecide(b);
+  assert.ok(foe(b).current);
+  aim(b, 'smoke bomb', 8);
+  assert.equal(b.tick, 0);
+  assert.equal(b.smoke!.length, 7);
+  assert.equal(foe(b).current, null);
+  pass(b);
+  assert.equal(foe(b).current, null, 'none started in smoke');
+  pass(b);
+  assert.equal(b.smoke, undefined);
+  assert.ok(arena([[8, 4]], ['r-smoke', 'r-thick']).units);
+});
+
+test('Whisper: an enemy in smoke hits its own side instead of the hero', () => {
+  const b = arena([[6, 4], [7, 4]], ['r-smoke', 'r-whisper', 'r-contagion'], [club]);
+  aim(b, 'smoke bomb', 6);
+  const c = legalChoices(b, hero(b)).find((x) => x.action.id === 'whisper' && x.from?.q === 6)!;
+  assert.deepEqual(c.target, at(7, 4));
+  resolveTurn(b, [c]);
+  pass(b);
+  assert.ok(has(b, 'vulnerable') && has(b, 'vulnerable', 1));
+  assert.ok(foe(b, 1).hp < 500);
+  assert.equal(hero(b).hp, 100);
+});
+
+test('Fog of Betrayal: the one hit strikes back', () => {
+  const b = arena([[6, 4], [7, 4]], ['r-smoke', 'r-whisper', 'r-betrayal'], [club]);
+  aim(b, 'smoke bomb', 6);
+  resolveTurn(b, [legalChoices(b, hero(b)).find((x) => x.action.id === 'whisper' && x.from?.q === 6)!]);
+  pass(b);
+  assert.ok(foe(b).hp < 500 && foe(b, 1).hp < 500);
+});
+
+test('Venom ticks and stays in smoke; Ignite burns smoke and Poison', () => {
+  const b = arena([[8, 4]], ['r-smoke', 'r-venom', 'r-ignite', 'r-embers']);
+  aim(b, 'smoke bomb', 8);
+  play(b, 'venom');
+  pass(b);
+  assert.equal(foe(b).statuses.find((s) => s.id === 'poison')!.potency, 3);
+  assert.ok(foe(b).hp < 500);
+  const hp = foe(b).hp;
+  play(b, 'ignite');
+  assert.ok(hp - foe(b).hp > 12);
+  assert.equal(b.smoke, undefined);
+});
+
+test('Choking Cloud drifts toward the enemies and poisons them', () => {
+  const b = arena([[9, 4]], ['r-smoke', 'r-choking']);
+  aim(b, 'smoke bomb', 7);
+  pass(b);
+  assert.ok(foe(b).statuses.some((s) => s.id === 'poison'));
+});
+
+test('Vanish: enemies start no attack on the Hidden; attacking ends it', () => {
+  const b = arena([[6, 4]], ['r-vanish'], [club]);
+  play(b, 'vanish');
+  pass(b);
+  assert.equal(foe(b).current, null);
+  assert.equal(hero(b).hp, 100);
+  play(b, 'punch', 0);
+  assert.ok(!hero(b).statuses.some((s) => s.id === 'hidden'));
+});
+
+test('Assassinate appears behind, double from Hidden; a kill keeps the Unseen turn', () => {
+  const dealt = (hide: boolean) => {
+    const b = arena([[7, 4]], ['r-vanish', 'r-assassinate']);
+    if (hide) play(b, 'vanish');
+    aim(b, 'assassinate', 7);
+    assert.deepEqual(hero(b).pos, at(8, 4), 'behind a foe facing left');
+    return 500 - foe(b).hp;
+  };
+  assert.ok(dealt(true) > dealt(false));
+  const b = arena([[7, 4], [10, 4]], ['r-vanish', 'r-assassinate', 'r-unseen']);
+  foe(b).hp = 1;
+  aim(b, 'assassinate', 7);
+  assert.equal(b.tick, 0);
+  assert.ok(b.smoke?.length);
+});
+
+test('Coin Toss: an attack beside the coin sends it to another enemy', () => {
+  const b = arena([[6, 4], [8, 4]], ['r-coin', 'r-gold-shield']);
+  hero(b).gold = 50;
+  aim(b, 'coin toss', 7);
+  assert.equal(hero(b).gold, 40);
+  play(b, 'punch', 0);
+  assert.ok(foe(b, 1).hp < 500);
+  assert.ok(!b.obstacles.some((o) => o.kind === 'coin'));
+});

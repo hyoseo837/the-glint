@@ -13,6 +13,7 @@ import {
   hasRule,
 } from './statuses.ts';
 import { BLEED_PERCENT, bleed, chill, setOffBleed, stacksOf } from './bleed.ts';
+import { assassinate, bomb, ignite, inSmoke, isHidden, poisonTick, smokeAt, smokeEnd, smokeTurn, strikeCoins, toss as flip, turnedStrike, unhide, vanish, venom, whisper } from './smoke.ts';
 import { behind, decoyGone, decoyOf, decoyStrike, spawnDecoy, swapDecoy } from './decoy.ts';
 import { evade, refillEvasion, slip } from './evasion.ts';
 import { armBulwark, guarded, planted, storeGrudge } from './guard.ts';
@@ -131,6 +132,10 @@ export type Effect =
   | { type: 'snap'; powerPercent: number }
   /** Steal: takes the weapon of an enemy next to the user. */
   | { type: 'filch' }
+  /** The Rogue's Smoke axis (smoke.ts). */
+  | { type: 'smoke'; turns: number }
+  | { type: 'whisper' | 'venom' | 'vanish' | 'coin' }
+  | { type: 'ignite' | 'assassinate'; powerPercent: number }
   /** War Cry: every enemy within `radius` is Vulnerable for a turn. */
   | { type: 'cry'; radius: number }
   /** Follow Through: rushes to the chosen enemy the user pushed, and hits it. */
@@ -205,7 +210,8 @@ export type PerkId = 'chain' | 'sawFlat' | 'vitalPoint' | 'thrown' | 'burst' | '
   | 'collideFlat' | 'steel' | 'shrapnel' | 'hold' | 'bankOff' | 'chasing' | 'disable' | 'breakthrough' | 'billiards'
   | 'chargeMomentum' | 'stride' | 'vanguard' | 'linePressure' | 'crushAdvance' | 'siege' | 'bull' | 'openStep' | 'doubleTap' | 'raging'
   // Rogue (content/rogue.ts)
-  | 'taken' | 'drain' | 'weakness' | 'backCrit' | 'gold' | 'overbleed' | 'bleedPierce' | 'bloodTrail' | 'clot' | 'resonance' | 'doOrDie' | 'meridian' | 'backflow' | 'chainWound' | 'sprint' | 'sprintDaze' | 'marks' | 'endless' | 'tauntDecoy' | 'fingers' | 'thrust' | 'deadlyExit' | 'quickStep' | 'rock' | 'lootMax' | 'fence' | 'heavyLoot' | 'thief' | 'evadeMax' | 'evadeAt' | 'doubleImage' | 'decoyBurst' | 'decoyBack';
+  | 'taken' | 'drain' | 'weakness' | 'backCrit' | 'gold' | 'overbleed' | 'bleedPierce' | 'bloodTrail' | 'clot' | 'resonance' | 'doOrDie' | 'meridian' | 'backflow' | 'chainWound' | 'mist' | 'distrust' | 'contagion' | 'inciteBlood' | 'misfire' | 'incite' | 'betrayal' | 'bystander' | 'concentrate' | 'choke' | 'erosion' | 'aftermath' | 'embers' | 'choking' | 'footprints' | 'smokeRest' | 'veil' | 'ambushStep' | 'patience' | 'quiet' | 'markPrey' | 'fangs' | 'exposed' | 'unseen' | 'lucky' | 'openingSmoke' | 'goldShield' | 'bribe' | 'highRoller' | 'ricochet' | 'called' | 'trickster'
+  | 'sprint' | 'sprintDaze' | 'marks' | 'endless' | 'tauntDecoy' | 'fingers' | 'thrust' | 'deadlyExit' | 'quickStep' | 'rock' | 'lootMax' | 'fence' | 'heavyLoot' | 'thief' | 'evadeMax' | 'evadeAt' | 'doubleImage' | 'decoyBurst' | 'decoyBack';
 export type Perks = Partial<Record<PerkId, number>>;
 /** An action: timing in ticks, effect, keywords. Content data. */
 export type AttackTag = 'melee' | 'projectile' | 'spell' | 'swift' | Nature;
@@ -321,7 +327,8 @@ export interface Unit {
   /** For the view, where it isn't clear from the skills. */
   kind?: string;
   /** Made to hit its own team this tick, and by whom (see `turncoat`). */
-  turned?: { tick: number; by: string };
+  /** `on`: Whisper's chosen target, the only one it hits. */
+  turned?: { tick: number; by: string; on?: string };
   /** Evasion Charges left, and the tick the next one comes back. */
   evade?: number;
   evadeDue?: number;
@@ -386,6 +393,8 @@ export interface Battle {
   /** Every tile of the arena, obstacle tiles included. */
   tiles: Hex[];
   obstacles: Obstacle[];
+  /** Tiles of smoke and the last turn (tick) each stays. */
+  smoke?: { pos: Hex; until: number }[];
   /** Living units. Units are removed when their HP reaches 0. */
   units: Unit[];
   /** Steps toward node masteries made in this fight, by node id (D-125); the run collects them each turn. */
@@ -771,7 +780,7 @@ export function isBackAttack(victim: Unit, dir: Direction): boolean {
   return d === 0 || d === 1 || d === 5;
 }
 
-const VULNERABLE: StatusApplication = { id: 'vulnerable', ticks: 999 }; // no timer
+export const VULNERABLE: StatusApplication = { id: 'vulnerable', ticks: 999 }; // no timer
 
 /** The next hit on this unit crits. Crits come only from this, never chance. */
 export const isVulnerable = (victim: Unit) => hasRule(victim.statuses, 'critsAgainst');
@@ -826,11 +835,16 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
     (attacker.turn ??= {}).sprinted = 1;
     fire(battle, attacker, 'sprint', { pos: victim.pos, other: victim }, out);
   }
+  // Smoke: Ambush Veil, and whoever is struck is Hidden no longer.
+  const cloaked = attacker.team === 'player' && !!(perk('veil') || perk('fangs')) && (inSmoke(battle, attacker) || isHidden(attacker));
+  if (cloaked && perk('veil') && inSmoke(battle, attacker)) back = true;
   // Piercing Slash: hitting a marked enemy sets the mark off just before.
   if (perk('marks') && first && victim.statuses.some((s) => s.id === 'afterimage')) setOffMark(battle, attacker, victim, out);
   let pct = (dealtPercent(attacker.statuses) * (back ? 100 + attacker.stats.backAttack : 100)) / 100;
   const up = (more: number) => (pct = (pct * (100 + more)) / 100);
   if (!melee) up(victim.perks?.rangedTaken ?? 0);
+  if (attacker.tally?.patience && perk('patience')) up(perk('patience') * attacker.tally.patience);
+  if (victim.perks?.exposed && attacker.team !== 'player' && !inSmoke(battle, victim) && !isHidden(victim)) up(victim.perks.exposed);
   const skill = attacker.current?.action.id ?? '';
   const dazed = victim.statuses.some((s) => s.id === 'dazed');
   const pushedBefore = victim.statuses.some((s) => s.id === 'pushed');
@@ -875,7 +889,8 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
   if (pierce || breaks || effect.noDefense) defense = 0;
   const on = { ...victim.stats, defense };
   const gold = perk('gold') * Math.min(12, Math.floor((attacker.gold ?? 0) / 50));
-  const damageOf = (crit: boolean) => hitDamage(effect.powerPercent, by, on, crit, pct, sawn * perk('sawFlat') + war.flat + gold);
+  const sharper = cloaked && perk('fangs') ? { ...by, critDamage: by.critDamage + perk('fangs') } : by;
+  const damageOf = (crit: boolean) => hitDamage(effect.powerPercent, sharper, on, crit, pct, sawn * perk('sawFlat') + war.flat + gold);
   // Only the hero crits. A crit that would be fully soaked isn't one, so Block can't be farmed for Momentum.
   const crit = by.critDamage > 100 && isVulnerable(victim) && !victim.shield && damageOf(true) > (pierce ? 0 : (victim.block ?? 0));
   // Collision Shrapnel: one that collided stays Vulnerable through the next turn.
@@ -1042,6 +1057,7 @@ function hurt(battle: Battle, victim: Unit, by: Unit, result: HitResult, melee: 
 
 /** What a hit that didn't kill sets off on its target: a dodge, a stop, or being hurt. */
 function struck(battle: Battle, by: Unit, victim: Unit, result: HitResult, melee: boolean, out: TickEvent[]): void {
+  if (!result.blocked && isHidden(victim)) unhide(victim);
   if (result.evaded) slip(battle, victim, by, out);
   else if (result.blocked) fire(battle, victim, 'shielded', { pos: result.pos, other: by, hit: { melee } }, out);
   // Stopped whole, by a shield or a dodge.
@@ -1516,6 +1532,17 @@ function resolveEffect(battle: Battle, unit: Unit): TickEvent[] {
     if (isFree(battle, run.target)) spawnDecoy(battle, unit, run.target, out);
   }
   if (effect?.type === 'swap') swapDecoy(battle, unit, out);
+  if (effect?.type === 'smoke' && run.target) {
+    bomb(battle, unit, run.target, effect.turns);
+    if (unit.perks?.openingSmoke && !unit.tally?.smoked) readyAgain(unit, run.action.id);
+    (unit.tally ??= {}).smoked = 1;
+  }
+  if (effect?.type === 'whisper' && run.from && run.target) whisper(battle, unit, run.from, run.target);
+  if (effect?.type === 'venom') venom(battle, unit);
+  if (effect?.type === 'ignite') ignite(battle, unit, effect.powerPercent, out);
+  if (effect?.type === 'vanish') vanish(battle, unit, run.action.id);
+  if (effect?.type === 'assassinate' && run.target) assassinate(battle, unit, effect.powerPercent, run.target, out);
+  if (effect?.type === 'coin' && run.target) flip(battle, unit, run.target);
   if (effect?.type === 'filch' && run.target) filch(battle, unit, run.target, out);
   if (effect?.type === 'snap' && unit.from) {
     const start = unit.from;
@@ -1614,7 +1641,8 @@ function resolveEffect(battle: Battle, unit: Unit): TickEvent[] {
     const hero = battle.units.find((u) => u.perks?.backflow);
     if (hero) strike(battle, hero, 'burst', [unit], (v) => hitDamage(hero.perks!.backflow!, hero.stats, v.stats, false), [], out);
   }
-  if (effect?.type === 'hit' && unit.hp > 0) {
+  if (effect?.type === 'hit' && unit.hp > 0 && unit.turned?.tick === battle.tick && unit.turned.on) turnedStrike(battle, unit, effect.powerPercent, out);
+  else if (effect?.type === 'hit' && unit.hp > 0) {
     // Hard Stop: harder for every tile run this turn, and Crushing Advance pushes further after 4.
     const ran = effect.perTile ? Math.min(8, unit.turn?.moved ?? 0) : 0;
     const full = effect.perTile ? { ...effect, powerPercent: effect.powerPercent + effect.perTile * ran, knockback: (effect.knockback ?? 0) + (ran >= 4 ? (unit.perks?.crushAdvance ?? 0) : 0) } : effect;
@@ -1632,6 +1660,14 @@ function resolveEffect(battle: Battle, unit: Unit): TickEvent[] {
       const damage = (v: Unit) => hitDamage(effect.powerPercent * 2, unit.stats, v.stats, false);
       if (allies.length) strike(battle, turner, 'turncoat', allies, damage, run.tiles, out);
     }
+  }
+  if (unit.team === 'player') {
+    const landed = out.flatMap((e) => (e.type === 'hit' && e.unitId === unit.id && e.actionId !== 'coin' ? e.hits : []));
+    if (landed.length) strikeCoins(battle, unit, landed, run.action, out);
+    if (unit.perks?.lucky) unit.gold = (unit.gold ?? 0) + unit.perks.lucky * landed.filter((h) => h.crit && h.killed).length;
+    // Attacking ends Hidden; so does any skill but a Step, unless Quiet Steps.
+    if (isHidden(unit) && (landed.length || (!unit.perks?.quiet && !['move', 'vanish', 'block'].includes(effect?.type ?? 'move')))) unhide(unit);
+    if (smokeAt(battle, unit.pos)) (unit.turn ??= {}).smoked = 1;
   }
   // Momentum of the Charge is spent on an attack.
   if (effect && ['line', 'hit', 'pushed', 'trample', 'toss', 'stomp', 'shatter', 'throw'].includes(effect.type)) delete unit.turn?.charge;
@@ -1669,6 +1705,7 @@ export function* teamSteps(battle: Battle, team: Team): Generator<TickEvent[], v
     for (const u of battle.units) {
       if (u.team !== 'player' || u.decoy) continue;
       armBulwark(battle, u, out);
+      smokeEnd(battle, u, out);
       fire(battle, u, 'end', { pos: u.pos }, out);
     }
     if (out.length) yield out;
@@ -1704,6 +1741,7 @@ export function* endTick(battle: Battle): Generator<TickEvent, void, void> {
   for (const unit of resolutionOrder(battle)) {
     if (unit.hp <= 0) continue;
     const out: TickEvent[] = [];
+    poisonTick(battle, unit, out);
     // Bleed ticks at the end of the enemies' turn.
     if (stacksOf(unit)) setOffBleed(battle, unit, out, stacksOf(unit));
     if (unit.hp <= 0) {
@@ -1717,7 +1755,7 @@ export function* endTick(battle: Battle): Generator<TickEvent, void, void> {
     if (unit.stats.maxMana) unit.mana = Math.min(unit.stats.maxMana, (unit.mana ?? 0) + 1);
     yield* out;
   }
-  battle.obstacles = battle.obstacles.filter((o) => o.kind !== 'knife' || battle.tick < o.expires!);
+  battle.obstacles = battle.obstacles.filter((o) => (o.kind !== 'knife' && o.kind !== 'coin') || battle.tick < o.expires!);
   const decoy = decoyOf(battle);
   if (decoy && battle.tick >= decoy.expires!) {
     const out: TickEvent[] = [];
@@ -1731,6 +1769,7 @@ export function* endTick(battle: Battle): Generator<TickEvent, void, void> {
     unit.current.elapsed++;
     if (unit.current.elapsed >= totalTicks(unit.current.action)) unit.current = null;
   }
+  smokeTurn(battle);
   battle.tick++;
   for (const unit of battle.units) {
     refill(battle, unit);

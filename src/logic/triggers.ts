@@ -113,7 +113,7 @@ export type TriggerEffect =
   /** One step toward a node's mastery (D-125), counted on the battle for the run to collect. */
   | { type: 'progress'; node: string };
 
-export type StrikeKind = 'tremor' | 'echo' | 'blast' | 'mark' | 'strikeBack' | 'slam' | 'turncoat' | 'drain' | 'burst' | 'bleed' | 'overkill';
+export type StrikeKind = 'tremor' | 'echo' | 'blast' | 'mark' | 'strikeBack' | 'slam' | 'turncoat' | 'drain' | 'burst' | 'bleed' | 'overkill' | 'poison';
 
 export interface Struck {
   unitId: string;

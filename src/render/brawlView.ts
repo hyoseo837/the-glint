@@ -119,6 +119,11 @@ export function drawBrawl(root: Container, battle: Battle, width: number, height
     const c = tileCenter(o.pos);
     ground.ellipse(c.x, c.y, 0.32, 0.32 * SQUASH).fill(0x50545f).stroke({ width: 0.05, color: 0x8e93a0 }).circle(c.x, c.y, 0.07).fill(0xff5a4a);
   }
+  for (const s of battle.smoke ?? []) ground.poly(tileCorners(s.pos, 0.95)).fill({ color: 0x9aa0b4, alpha: 0.32 });
+  for (const o of battle.obstacles.filter((o) => o.kind === 'coin')) {
+    const c = tileCenter(o.pos);
+    ground.circle(c.x, c.y - 0.2, 0.16).fill(0xffc94a).stroke({ width: 0.04, color: 0x8a6a1a });
+  }
   for (const o of knivesOf(battle)) {
     const c = tileCenter(knifeAt(battle, o));
     ground.poly([c.x, c.y - 0.42, c.x + 0.09, c.y - 0.22, c.x, c.y - 0.02, c.x - 0.09, c.y - 0.22]).fill(0xdfe7f2).stroke({ width: 0.04, color: 0x6fe0ff });
@@ -218,7 +223,7 @@ export function drawBrawl(root: Container, battle: Battle, width: number, height
   const badges = new Container();
   root.addChild(units, focusText, labels, badges, ghosts);
   const views = new Map<Unit, Drawn>();
-  const things = [...battle.units, ...battle.obstacles.filter((o) => o.kind !== 'mine')].sort((a, b) => a.pos.r - b.pos.r);
+  const things = [...battle.units, ...battle.obstacles.filter((o) => o.kind !== 'mine' && o.kind !== 'coin')].sort((a, b) => a.pos.r - b.pos.r);
   for (const t of things) {
     if (!('id' in t)) units.addChild(t.kind === 'keg' ? slidingKeg(t, show.events) : drawBlock(t));
     else {

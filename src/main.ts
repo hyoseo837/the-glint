@@ -297,6 +297,8 @@ function endFight(): void {
   const won = battleResult(battle) === 'won';
   session = null;
   if (run?.state === 'fight') {
+    // Coins spent and found in the fight (Smoke).
+    if (won) run.gold = hero.gold ?? run.gold;
     const { level, gold } = run;
     const xp = totalXp(run);
     finishFight(run, won ? hero.hp : 0);
@@ -498,7 +500,7 @@ function taps(choices: Choice[]): Tap[] {
   if (throws.length) {
     const foes = [...new Map(throws.map((c) => [hexKey(c.from!), c.from!])).values()];
     const picked = foes.length === 1 ? foes[0]! : foes.find((f) => thrown && hexEquals(f, thrown));
-    if (!picked) return foes.map((tile): Tap => ({ tile, kind: 'attack', cost: '', gain: actionName(armed!), dealt: {}, absorbed: {}, blast: [], shoves: [], onTap: () => ((thrown = tile), render()), onHover: (over) => (el('info').textContent = over ? 'Throw this one.' : hint()) }));
+    if (!picked) return foes.map((tile): Tap => ({ tile, kind: 'attack', cost: '', gain: actionName(armed!), dealt: {}, absorbed: {}, blast: [], shoves: [], onTap: () => ((thrown = tile), render()), onHover: (over) => (el('info').textContent = over ? (armed === 'whisper' ? 'Turn this one.' : 'Throw this one.') : hint()) }));
     choices = throws.filter((c) => hexEquals(c.from!, picked));
   }
   // A Siege run onto an enemy gives way to the attack on that tile: tapping an enemy next to you still punches it.

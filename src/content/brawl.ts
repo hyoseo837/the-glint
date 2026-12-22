@@ -12,7 +12,7 @@ import type { StatusApplication } from '../logic/statuses.ts';
 import type { Trigger } from '../logic/triggers.ts';
 import { INSTANT, lineAttack } from './actions.ts';
 import { CRACKED, KEG, ROCK } from './obstacles.ts';
-import { DECOY, FLURRY, KNIFE, ROGUE_BUILDS, SHADOW_LEAP, THROW_LOOT, BLINK, PRESSURE, RUPTURE, SIDESTEP, SNAP_BACK, STEAL } from './rogue.ts';
+import { DECOY, FLURRY, KNIFE, ROGUE_BUILDS, SHADOW_LEAP, THROW_LOOT, BLINK, PRESSURE, RUPTURE, SIDESTEP, SNAP_BACK, STEAL, SMOKE_BOMB, WHISPER, VENOM, IGNITE, VANISH, ASSASSINATE, COIN_TOSS } from './rogue.ts';
 import { CHARGE, FINISHER, FOLLOW_THROUGH, GRIP_STANCE, GRUDGE_BLOW, HARD_STOP, HIP_TOSS, HUMAN_SHIELD, LIFT_SLAM, PILE_DRIVER, PROVOKE, REVERSAL, SHATTER, SHOULDER_RAM, STOMP, THROW, TRAMPLE, WAR_CRY, WARRIOR_BUILDS } from './warrior.ts';
 
 export const HERO_ID = 'hero';
@@ -411,7 +411,7 @@ export const FIGHTS: Fight[] = [
 const BOARD = hexBoard(8, 5, 5);
 
 /** Skills a build can add, in the order their buttons and taps are tried. */
-const ADDED = [KNIFE, ARCANE_BOLT, SHADOW_LEAP, DECOY, DASH, KICK, UNLEASH, BRACE, GRIP_STANCE, CHARGE, SHOULDER_RAM, FOLLOW_THROUGH, TRAMPLE, HARD_STOP, WAR_CRY, PILE_DRIVER, HIP_TOSS, STOMP, SHATTER, FINISHER, HUMAN_SHIELD, THROW, PROVOKE, REVERSAL, GRUDGE_BLOW, RUPTURE, SIDESTEP, PRESSURE, BLINK, SNAP_BACK, STEAL].map((a) => a.id);
+const ADDED = [KNIFE, ARCANE_BOLT, SHADOW_LEAP, DECOY, DASH, KICK, UNLEASH, BRACE, GRIP_STANCE, CHARGE, SHOULDER_RAM, FOLLOW_THROUGH, TRAMPLE, HARD_STOP, WAR_CRY, PILE_DRIVER, HIP_TOSS, STOMP, SHATTER, FINISHER, HUMAN_SHIELD, THROW, PROVOKE, REVERSAL, GRUDGE_BLOW, RUPTURE, SIDESTEP, PRESSURE, BLINK, SNAP_BACK, STEAL, SMOKE_BOMB, WHISPER, VENOM, IGNITE, VANISH, ASSASSINATE, COIN_TOSS].map((a) => a.id);
 
 /**
  * A fresh fight. Enemies haven't decided yet. In a run, the hero comes in with the run's HP and stats.
@@ -529,7 +529,8 @@ export function createBrawl(fight: Fight, builds: Build[], hero: { hp: number; s
     pos: hex(...fight.hero),
     hp: hero.hp,
     stats: { ...hero.stats, maxHp: hero.stats.maxHp + gilded, defense: hero.stats.defense + (perks.defenseUp ?? 0), damageTaken: hero.stats.damageTaken + (perks.taken ?? 0) },
-    ...(hero.gold && { gold: hero.gold }),
+    // Outside a run (practice) coins need something to spend.
+    ...(hero.gold !== undefined ? { gold: hero.gold } : added.some((a) => a.id === 'coin toss') && { gold: 100 }),
     ...(perks.evadeMax && { evade: 1 }),
     ...(perks.rock && { loot: [{ nature: 'blunt' as const, kind: 'club' as const, from: '' }] }),
     perks,

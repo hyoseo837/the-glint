@@ -5,6 +5,7 @@ import { chooseAction } from './ai.ts';
 import { type ActionDef, type Battle, type TickEvent, type Unit, battleResult, blinkSpot, canEnter, knivesOf, canStep, endSwift, endTick, heldBy, hitTiles, inArena, isFree, isFreeToAct, isReady, isSwift, kegAt, lineTargets, obstacleAt, pushedByMe, pushedFoes, shotTarget, startAction, teamSteps, unitAt, isVulnerable } from './battle.ts';
 import { hasRule } from './statuses.ts';
 import { REACH } from './hold.ts';
+import { SMOKE_RANGE, canAssassinate, coinPrice, coinTiles, smokeAt, whispers } from './smoke.ts';
 import { robbable } from './loot.ts';
 import { throwTiles } from './throw.ts';
 import { type Direction, HEX_DIRECTIONS, type Hex, hexAdd, hexDistance, hexEquals, hexStraight, hexToward } from './hex.ts';
@@ -86,7 +87,8 @@ function choicesOf(battle: Battle, unit: Unit): Choice[] {
   // Quick Step: the first Step of a turn is Swift. Rhythm Step: that, on the turn after a Flurry. Siege's mastery: every
   // Step on the first turn.
   const open = !!unit.perks?.openStep && battle.tick === 0;
-  const quick = open || !!unit.turn?.freeStep || ((!!unit.perks?.quickStep || unit.tally?.swiftStep === battle.tick) && unit.stepped !== battle.tick);
+  const ambush = !!unit.perks?.ambushStep && smokeAt(battle, unit.pos) && unit.stepped !== battle.tick;
+  const quick = open || ambush || !!unit.turn?.freeStep || ((!!unit.perks?.quickStep || unit.tally?.swiftStep === battle.tick) && unit.stepped !== battle.tick);
   return unit.skills.flatMap((action): Choice[] => {
     const effect = action.effect;
     const base = { unitId: unit.id, action };
@@ -94,7 +96,15 @@ function choicesOf(battle: Battle, unit: Unit): Choice[] {
     // Throwing the one Human Shield holds costs nothing.
     const held = effect?.type === 'throw' ? heldBy(battle, unit) : undefined;
     if ((action.cost ?? 0) > unit.momentum && !held) return [];
-    if (effect?.type === 'block') return [base];
+    if (effect?.type === 'block' || effect?.type === 'vanish') return [base];
+    if (effect?.type === 'smoke') return battle.tiles.filter((t) => hexDistance(unit.pos, t) <= SMOKE_RANGE).map((target) => ({ ...base, dir: hexToward(unit.pos, target), target }));
+    if (effect?.type === 'venom') return battle.units.some((u) => u.team !== unit.team && (smokeAt(battle, u.pos) || hexDistance(u.pos, unit.pos) === 1)) ? [base] : [];
+    if (effect?.type === 'ignite') return battle.units.some((u) => u.team !== unit.team && smokeAt(battle, u.pos)) ? [base] : [];
+    if (effect?.type === 'coin') return (unit.gold ?? 0) >= coinPrice(unit) ? coinTiles(battle, unit).map((target) => ({ ...base, dir: hexToward(unit.pos, target), target })) : [];
+    if (effect?.type === 'assassinate') return battle.units.filter((u) => u.team !== unit.team && canAssassinate(battle, unit, u)).map((f) => ({ ...base, dir: hexToward(unit.pos, f.pos), target: f.pos }));
+    if (effect?.type === 'whisper') {
+      return battle.units.filter((u) => u.team !== unit.team).flatMap((foe) => whispers(battle, unit, foe).map((w) => ({ ...base, dir: hexToward(unit.pos, foe.pos), from: foe.pos, target: w.target.pos })));
+    }
     if (effect?.type === 'pushed') return pushedFoes(battle, unit).map((f) => ({ ...base, dir: hexToward(unit.pos, f.pos), target: f.pos }));
     if (effect?.type === 'decoy') return battle.tiles.filter((t) => hexDistance(unit.pos, t) <= 2 && isFree(battle, t)).map((target) => ({ ...base, dir: hexToward(unit.pos, target), target }));
     if (effect?.type === 'snap') return unit.turn?.began && unit.turn.moved && unit.from && isFree(battle, unit.from) ? [{ ...base, dir: hexToward(unit.pos, unit.from), target: unit.from }] : [];
