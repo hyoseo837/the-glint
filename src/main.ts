@@ -17,6 +17,8 @@ import { MAX_MOMENTUM } from './logic/triggers.ts';
 import { keepsTurn, type Choice, type Outcome, WAIT, choiceTile, endTurn, enemiesDecide, legalChoices, preview, startChoices } from './logic/turn.ts';
 import { headEvery, shotCount } from './logic/shot.ts';
 import { boom, enemyStrike, heroStrike, impact, masteredBurst } from './render/brawlMotion.ts';
+import { STRIKE_MS, WINDUP_MS, shatter, windUp } from './render/glint.ts';
+import { type GlintSpec, atStage, glintSpec } from './ui/glintSpec.ts';
 import { type BrawlHandles, type Tap, drawBrawl } from './render/brawlView.ts';
 import { tileCenter } from './render/board.ts';
 import { hoverableElement } from './render/hover.ts';
@@ -55,6 +57,7 @@ const V1_COST = (id: string) => (['bow', 'pierce', 'reaper'].includes(id) ? 5 : 
 const DEV = new URLSearchParams(location.search).has('dev');
 /** The learning aid: HP costs on every tile (D-094). */
 const NUMBERS_KEY = 'glint-numbers';
+const LOOK_KEY = 'glint-look';
 
 interface Session {
   fight: Fight;
@@ -89,6 +92,9 @@ let result: string | null = null;
 let note = '';
 /** The learning aid is on: show what every tap would cost you. */
 let numbers = false;
+/** The glint look (a prove experiment): its switch, and the stage the ?dev button forces (null: the tree's). */
+let glint = false;
+let glintStage: number | null = null;
 /** The skill the next tap uses, by id (its square or number key). Null: a plain tap steps, or uses the free attack. */
 let armed: string | null = null;
 let playing = false;
@@ -211,6 +217,7 @@ function celebrate(id: string): void {
 
 function load(): void {
   numbers = recall(NUMBERS_KEY) === '1';
+  glint = recall(LOOK_KEY) === '1';
   try {
     // Boulder Toss became Shoulder Ram (D-195): same place, same price.
     const saved = JSON.parse(recall(CHARACTERS_KEY)?.replace(/"w-boulder(?=["?+])/g, '"w-ram') ?? 'null');
@@ -352,7 +359,8 @@ async function take(choice: Choice): Promise<void> {
     heroStrike(fxLayer, app.ticker, hero, choice.dir, last && hexDistance(last, hero.pos) > 1 ? tileCenter(last) : null, choice.action.tags?.includes('spell') ? 0xff8a3c : 0xbfe0ff);
   }
   startChoices(battle, [choice]);
-  await play('player', plan(turn.player, MAX_MS.player));
+  // The look's wind-up comes out of the same budget, so a turn stays as short.
+  await play('player', plan(turn.player, MAX_MS.player - (glint ? WINDUP_MS + STRIKE_MS : 0)));
   if (!swift) await play('enemy', plan(turn.enemy, MAX_MS.enemy));
   acting = null;
   if (swift) endSwift(battle);
@@ -393,7 +401,16 @@ async function play(team: Team, script: Beat[][]): Promise<void> {
       if (beat.events.length === 0) continue;
       advance(before, beat);
       const last = i === beats.length - 1;
+      // The look: the hero winds up and strikes first; numbers and HP change on contact.
+      const struck = glint && !hurry && beat.events.find((e) => e.type === 'hit' && e.unitId === HERO_ID && e.hits.length);
+      const target = struck && struck.type === 'hit' && units.find((u) => u.id === struck.hits[0]!.unitId);
+      if (target) {
+        windUp(fxLayer, app.ticker, hero, before.at.get(target.id) ?? target.pos);
+        clock = performance.now() + WINDUP_MS + STRIKE_MS;
+        await until(clock);
+      }
       shown = beat.events;
+      if (glint) shatterDead(beat.events, units, before);
       feedback(beat.events, i);
       for (const e of beat.events) {
         // A keg's blast that catches you is named too, whoever set it off.
@@ -425,6 +442,16 @@ async function play(team: Team, script: Beat[][]): Promise<void> {
     before = lookBefore(battle);
   }
   staged = null;
+}
+
+/** The look: whatever dies in this beat is cut apart where it stands. A body still flying breaks when it stops. */
+function shatterDead(events: TickEvent[], units: Unit[], before: Before): void {
+  const { hero } = session!;
+  const dead = events.flatMap((e) => (e.type === 'gone' ? [e.unitId] : e.type === 'hit' || e.type === 'strike' ? e.hits.filter((h) => h.killed && !before.bodies?.has(h.unitId)).map((h) => h.unitId) : []));
+  for (const id of dead) {
+    const u = units.find((x) => x.id === id);
+    if (u?.team === 'enemy') shatter(fxLayer, app.ticker, u, before.at.get(id) ?? u.pos, hero.pos);
+  }
 }
 
 /** Waits until then, or until a tap skips the rest of the turn. */
@@ -660,15 +687,24 @@ function sideInset(): { x: number; y: number } {
   return app.screen.width < 760 ? { x: 0, y: side.offsetHeight + 8 } : { x: side.offsetWidth + 20, y: 0 };
 }
 
+/** What the hero's blade carries, or null with the look off. */
+const glintNow = (): GlintSpec | null => {
+  if (!glint) return null;
+  const spec = glintSpec(TREE, me().picked);
+  return glintStage === null ? spec : atStage(spec, glintStage);
+};
+
 function renderFight(): void {
   const { battle, hero } = session!;
   // PP shows only when a skill has more than one.
   const pp = (a: ActionDef) => (a.charges ? `${chargesLeft(hero, a)}/${a.charges} Charges` : (a.pp ?? 1) > 1 ? `${a.pp! + (hero.turn?.[`pp:${a.id}`] ?? 0) - (hero.used?.[a.id] ?? 0)}/${a.pp} PP` : '');
   el('panel').replaceChildren(statPanel());
+  stageButton.hidden = !glint;
+  stageButton.textContent = stageName();
   const inset = sideInset();
   const free = !playing && !battleResult(battle);
   const choices = free ? legalChoices(battle, hero) : [];
-  handles = drawBrawl(arena, staged ? { ...battle, units: staged.units, obstacles: staged.obstacles } : battle, app.screen.width - inset.x, app.screen.height - inset.y, { taps: free ? taps(choices) : [], events: shown, waiting: free, hp: staged?.hp ?? null, at: staged?.at ?? null, acting, acted, blamed, onInspect: inspect });
+  handles = drawBrawl(arena, staged ? { ...battle, units: staged.units, obstacles: staged.obstacles } : battle, app.screen.width - inset.x, app.screen.height - inset.y, { taps: free ? taps(choices) : [], events: shown, waiting: free, hp: staged?.hp ?? null, at: staged?.at ?? null, acting, acted, blamed, onInspect: inspect, glint: glintNow() });
   arena.position.set(arena.x + inset.x, arena.y + inset.y);
   for (const layer of [popupLayer, fxLayer]) {
     layer.position.copyFrom(arena.position);
@@ -1109,6 +1145,12 @@ function openMenu(): void {
       remember(NUMBERS_KEY, numbers ? '1' : '');
       openMenu();
     },
+    glint,
+    onGlint: () => {
+      glint = !glint;
+      remember(LOOK_KEY, glint ? '1' : '');
+      openMenu();
+    },
     onTree: openTree,
     onStartRun: () => {
       // Picks become permanent once a run starts with them.
@@ -1196,6 +1238,18 @@ el('open-menu').onclick = openMenu;
 
 load();
 app.renderer.on('resize', render);
+/** ?dev, with the look on: a button that shows the hero at each stage in turn (tree, 0-4). */
+const stageButton = document.createElement('button');
+stageButton.id = 'stage';
+stageButton.hidden = true;
+stageButton.onclick = () => {
+  glintStage = glintStage === null ? 0 : glintStage === 4 ? null : glintStage + 1;
+  if (session && !playing) renderFight();
+  else stageButton.textContent = stageName();
+};
+const stageName = () => `Look: ${glintStage === null ? 'tree' : `stage ${glintStage}`}`;
+if (DEV) el('board').append(stageButton);
+
 window.addEventListener('keydown', (e) => {
   const n = Number(e.key) - 1;
   if (!el('menu').hidden || stray) return;

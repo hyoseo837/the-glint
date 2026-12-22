@@ -19,6 +19,9 @@ export interface MenuState {
   /** The learning aid: HP costs on every tile. */
   numbers: boolean;
   onNumbers: () => void;
+  /** The glint look, a prove experiment. */
+  glint: boolean;
+  onGlint: () => void;
   onTree: () => void;
   onStartRun: () => void;
   onPractice: (fight: Fight) => void;
@@ -149,6 +152,7 @@ export function drawMenu(root: HTMLElement, s: MenuState): void {
   }
   page.append(
     row([{ name: 'Learning aid: HP costs', note: s.numbers ? 'on: every tile shows the HP a tap costs you' : 'off: work out what you take yourself', pressed: s.numbers, onClick: s.onNumbers }]),
+    row([{ name: 'New look: the glint', note: s.glint ? 'on: an experiment, fights only' : 'off', pressed: s.glint, onClick: s.onGlint }]),
   );
   const how = fold('How to play', false);
   for (const text of [

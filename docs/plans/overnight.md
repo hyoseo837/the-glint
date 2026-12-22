@@ -142,8 +142,16 @@ Five pairs to try, each a `?dev` button ("Pair: ..."):
 - Found by the runs: the hero could reach 0 HP from their own blast or burn and the fight went on, with endless free taps (Detonation Network with Unstable Payload). Fixed: at 0 HP the fight is lost.
 - Worth a look: builds the bot wins nothing with are mostly set-up builds (most Engineer ones, Fog of Betrayal, Gilded Trickster, Blood Storm, Endless Shadow, Karma Release, Endless Snowfield). The bot can't tell us whether they are weak or just need a person.
 
+## Step E, the glint look (built, branch prove/glint-look only)
+- Menu: "New look: the glint", off by default. Fights only.
+- Hero: gold blade plus the tree's shapes, stages 1-4, main and second direction. Warrior and Rogue only; the other four show the bare blade. ?dev: the "Look" button bottom right steps tree / 0-4.
+- Enemies: one grey shape per kind with a point or notch at the front. Red stays for danger.
+- Hits: wind-up, strike, hold on contact, break (kills are cut along the hit), settle. A turn keeps the same time budget.
+- Not done: the stage-up moment on the tree screen; per-direction motion signatures; weight by result (crit shake, multi-hit rhythm); enemy attacks and pushes move as before; kegs, rocks and constructs look as before.
+- Screenshots: docs/plans/screens/look-*.png.
+
 ## Next
-Step E, on prove/glint-look.
+All five steps are done. Waiting for the director to play.
 
 ## Calls made
 - All Warrior points come back to old characters (every price changed).

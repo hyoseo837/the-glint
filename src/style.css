@@ -552,3 +552,11 @@ button.celebrate {
     text-overflow: ellipsis;
   }
 }
+
+/* ?dev: steps the glint look through its stages. */
+#stage {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  z-index: 2;
+}

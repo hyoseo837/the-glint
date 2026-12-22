@@ -9,6 +9,8 @@ import { hitDamage } from '../logic/stats.ts';
 import { dealtPercent, hasRule } from '../logic/statuses.ts';
 import { MAX_MOMENTUM } from '../logic/triggers.ts';
 import { SQUASH, UNIT_LIFT, drawBlock, fit, hexToGround, tileCenter, tileCorners } from './board.ts';
+import { BOARD, GOLD, GREY, drawGlintHero, enemyOutline, swingOf } from './glint.ts';
+import type { GlintSpec } from '../ui/glintSpec.ts';
 import { KNOCK_MS, leanOf, nudgeOf } from './brawlMotion.ts';
 import { hoverable } from './hover.ts';
 import { type Project, drawPosture, lookOf } from './postures.ts';
@@ -77,6 +79,8 @@ export interface BrawlShow {
   blamed: ReadonlySet<string>;
   /** A unit or a keg is hovered or held (null: not any more). */
   onInspect: (thing: Unit | Obstacle | null) => void;
+  /** The glint look, when its switch is on (a prove experiment): what the hero's blade carries. */
+  glint?: GlintSpec | null;
 }
 
 /** What changes while something is hovered, without redrawing. */
@@ -114,7 +118,8 @@ export function drawBrawl(root: Container, battle: Battle, width: number, height
   const hero = battle.units.find((u) => u.team === 'player' && !u.decoy);
 
   const ground = new Graphics();
-  for (const t of battle.tiles) ground.poly(tileCorners(t, 0.95)).fill(0x262631);
+  for (const t of battle.tiles) ground.poly(tileCorners(t, 0.95)).fill(show.glint ? BOARD : 0x262631);
+  if (show.glint) for (const t of battle.tiles) ground.poly(tileCorners(t, 0.95)).stroke({ width: 0.035, color: 0x343848 });
   for (const o of battle.obstacles.filter((o) => o.kind === 'mine')) {
     const c = tileCenter(o.pos);
     ground.ellipse(c.x, c.y, 0.32, 0.32 * SQUASH).fill(0x50545f).stroke({ width: 0.05, color: 0x8e93a0 }).circle(c.x, c.y, 0.07).fill(0xff5a4a);
@@ -533,8 +538,9 @@ function drawUnit(unit: Unit, battle: Battle, size: number, show: BrawlShow, her
     const [x, y] = tweenNow(slide);
     view.position.set(x!, y!);
     const [nx, ny] = nudgeOf(unit);
+    const [sx, sy] = show.glint ? swingOf(unit) : [0, 0];
     const [lx, ly] = striking && hero ? leanOf(unit, hero) : [0, 0];
-    body.position.set((nx + lx) * size, (ny + ly) * size);
+    body.position.set((nx + sx + lx) * size, (ny + sy + ly) * size);
   };
   view.scale.set(1 / size);
   follow();
@@ -558,7 +564,7 @@ function drawUnit(unit: Unit, battle: Battle, size: number, show: BrawlShow, her
     .ellipse(0, 0, look.radius * size, look.radius * SQUASH * size)
     .fill({ color: 0x000000, alpha: 0.4 })
     .poly([...px(0.95, 0, 0), ...px(0.5, 0.15, 0), ...px(0.5, -0.15, 0)])
-    .fill({ color: unit.team === 'player' ? 0x9cc4ff : 0xe05a47, alpha: 0.9 });
+    .fill({ color: show.glint ? (unit.team === 'player' ? GOLD : GREY) : unit.team === 'player' ? 0x9cc4ff : 0xe05a47, alpha: 0.9 });
   // Grip Stance: a planted ring until the turn ends.
   if (unit.turn?.stance) base.ellipse(0, 0, 0.66 * size, 0.66 * SQUASH * size).stroke({ width: 0.11 * size, color: 0xc9a46a });
   view.addChild(base, body);
@@ -579,6 +585,14 @@ function drawUnit(unit: Unit, battle: Battle, size: number, show: BrawlShow, her
     else g.rect(-w * (unit.construct === 'barricade' ? 1.6 : 1), y - w, w * (unit.construct === 'barricade' ? 3.2 : 2), w * 2).fill(unit.construct === 'turret' ? 0xb8a26a : unit.construct === 'barricade' ? 0x6d6d78 : 0x8a6a48);
     g.stroke({ width: 0.07 * size, color: 0x1a1a1a });
     for (let i = 1; i < (unit.level ?? 1); i++) g.circle(-w + i * w * 0.7, y - w * 1.8, 0.06 * size).fill(0xffe38a);
+    body.addChild(g);
+  } else if (show.glint && unit.team === 'player') {
+    // The hero, and its decoys, as the blade.
+    drawGlintHero(body, show.glint, size, unit.facing);
+  } else if (show.glint) {
+    const g = new Graphics().poly(enemyOutline(unit, size)).fill(GREY);
+    if (striking) g.stroke({ width: 0.09 * size, color: 0xffffff });
+    if (spent) g.tint = 0x9a9a9a;
     body.addChild(g);
   } else if (posture) drawPosture(body, unit, posture, battle, own, size, project, ux, uy);
   else {
@@ -679,7 +693,9 @@ function drawUnit(unit: Unit, battle: Battle, size: number, show: BrawlShow, her
   }
 
   if (events.some((e) => (e.type === 'hit' || e.type === 'strike') && e.hits.some((h) => h.unitId === unit.id))) {
-    const flash = new Graphics().circle(0, -up, (look.radius + 0.05) * size).fill(0xffffff);
+    const flash = new Graphics();
+    if (show.glint) flash.poly(unit.team === 'player' ? [0, -up - 0.55 * size, 0.13 * size, -up, 0, -up + 0.55 * size, -0.13 * size, -up] : enemyOutline(unit, size)).fill(0xffffff);
+    else flash.circle(0, -up, (look.radius + 0.05) * size).fill(0xffffff);
     const born = performance.now();
     flash.onRender = () => (flash.alpha = Math.max(0, 1 - (performance.now() - born) / FLASH_MS));
     body.addChild(flash);
