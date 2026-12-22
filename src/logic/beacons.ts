@@ -65,7 +65,7 @@ function fireAt(battle: Battle, hero: Unit, turret: Unit, foe: Unit, extra: numb
   let power = ((170 + (perk.turretUp ?? 0)) * (100 + extra + (perk.amplified ?? 0) + ((turret.level ?? 1) > 1 ? 35 : 0))) / 100;
   if (perk.gatling) power *= 1.25 ** (shot - 1);
   power = Math.round(power);
-  if ((perk.gatling || perk.tracer) && once(hero, `gat:${foe.id}`)) afflict(battle, foe, [VULNERABLE]);
+  if (perk.gatling && once(hero, `gat:${foe.id}`)) afflict(battle, foe, [VULNERABLE]);
   const crit = isVulnerable(foe) && !foe.shield;
   if (crit) foe.statuses = foe.statuses.filter((s) => s.id !== 'vulnerable');
   const flat = perk.gold ? Math.min(12, Math.floor((hero.gold ?? 0) / 50)) : 0;
@@ -149,6 +149,13 @@ function sensed(hero: Unit): void {
   if (hero.perks?.sensorScrap && bump(hero, 'tally', 'sensed') % 3 === 0 && once(hero, 'sensed')) gainScrap(hero, 1);
 }
 
+/** Impact Sensor: a unit thrown into a beacon sets it off. */
+export function bumpedBeacon(battle: Battle, hero: Unit, beacon: Unit, out: TickEvent[]): void {
+  if (!hero.perks?.sensor || beacon.hp <= 0) return;
+  pulse(battle, hero, beacon, out);
+  sensed(hero);
+}
+
 /** An enemy's hit landed on a construct. */
 export function constructHit(battle: Battle, unit: Unit, attacker: Unit, out: TickEvent[]): void {
   const hero = heroOf(battle);
@@ -210,6 +217,7 @@ export function buildEffect(battle: Battle, hero: Unit, effect: Effect, target: 
   }
   if (effect.type === 'focusFire' && target) {
     const foe = enemiesOf(battle, hero).find((u) => hexEquals(u.pos, target));
+    if (foe && perk.tracer) afflict(battle, foe, [VULNERABLE]);
     for (const turret of constructs(battle, 'turret')) if (foe && foe.hp > 0 && hexDistance(turret.pos, foe.pos) <= reachOf(hero)) fireAt(battle, hero, turret, foe, 0, undefined, out);
   }
   if (effect.type === 'relocate' && from && target) {

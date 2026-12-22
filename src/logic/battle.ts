@@ -1101,13 +1101,15 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
     if (nature === 'internal') up(perk('painfulPower') * kinds);
     if (isGuarded(battle, attacker)) up(perk('shining') * (attacker.turn?.moved ?? 0));
   } else {
-    if (isGuarded(battle, victim)) {
+    // Vow of Protection covers a decoy or construct beside the Guarded hero too.
+    const ward = isGuarded(battle, victim) ? victim : victim.decoy ? battle.units.find((h) => h.team === victim.team && !h.decoy && h.perks?.vowGuard && isGuarded(battle, h) && hexDistance(h.pos, victim.pos) === 1) : undefined;
+    if (ward) {
       up(-20);
-      if (victim.perks?.vowGuard) {
+      if (ward.perks?.vowGuard) {
         afflict(battle, attacker, [{ id: 'vulnerable', ticks: 1 }]);
-        if (victim.perks.vowMomentum && !victim.turn?.vowed) {
-          (victim.turn ??= {}).vowed = 1;
-          victim.momentum = Math.min(MAX_MOMENTUM, victim.momentum + 1);
+        if (ward.perks.vowMomentum && !ward.turn?.vowed) {
+          (ward.turn ??= {}).vowed = 1;
+          ward.momentum = Math.min(MAX_MOMENTUM, ward.momentum + 1);
         }
       }
     }

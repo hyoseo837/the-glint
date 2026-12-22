@@ -6,6 +6,7 @@ import { hitDamage } from './stats.ts';
 import type { StatusApplication, StatusId } from './statuses.ts';
 import { explodeAt, fire, strike } from './triggers.ts';
 import { collidedWall } from './walls.ts';
+import { bumpedBeacon } from './beacons.ts';
 
 const DAZED: StatusApplication = { id: 'dazed', ticks: 1 };
 const VULNERABLE: StatusApplication = { id: 'vulnerable', ticks: 999 };
@@ -105,6 +106,7 @@ export function collide(battle: Battle, by: Unit, victim: Unit, next: Hex, how: 
   explodeAt(battle, by, next, out);
   if (by.team !== 'player') return slam ? [] : wall;
   if (fence) collidedWall(battle, by, fence, victim, out);
+  if (other?.construct === 'beacon') bumpedBeacon(battle, by, other, out);
   const hurt = [victim, ...(mate ? [mate] : [])].filter((u) => u.hp > 0 && u.team !== by.team);
   if (perk(by, 'hold')) for (const u of hurt) afflict(battle, u, [{ id: 'held', ticks: 1 }]);
   if (victim.hp > 0) {

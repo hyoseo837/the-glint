@@ -115,8 +115,15 @@ Built with `?dev` buttons (src/logic/walls.ts). Barricades are grey slabs, mines
 - **Parked:** Guide Lines (chain preview), Lure (changes how enemies think). Taunt Post is already how enemies behave.
 - Masteries of mine: Slide, Crate, Launcher.
 
+## Step A, audit (done)
+Checked every node against its design file: names, kinds, links, card text and mastery rewards. Links that differ are the irregular-shape moves (Warrior only).
+- Fixed: 8 mastery rewards that differed from the design (Armour Piercer, Hundred-Step Strike, Price of Blood, Consecrated Mace, Impact Sensor, Mana Rewiring); Terrain Breaker also breaks a shield; Vow of Protection covers a Decoy or construct beside you; Impact Sensor answers a unit thrown into a beacon; Tracer only marks the Focus Fire target; Divine Punishment's and Domino's card numbers.
+- Still different, on purpose: co-op-only Cleric nodes do nothing alone; Guide Lines, Lure and Scrap Magnet are parked; Ready Rack fits the Saw (no choice); Quick Stick shortens the cooldown; Radiant Beam and High Priest don't heal allies (there are none yet).
+- Mastery conditions are simpler than the design's (e.g. "kills" for "double kills"): stand-ins.
+- Heavy Plate's "no Dash-type skills" is not enforced; only the Step penalty.
+
 ## Next
-The trees are done. Then the after-the-trees steps A to E.
+Steps B to E.
 
 ## Calls made
 - All Warrior points come back to old characters (every price changed).
