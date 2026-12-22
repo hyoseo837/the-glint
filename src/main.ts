@@ -5,17 +5,17 @@ import { ACT_1 } from './content/acts.ts';
 import { DEPTHS, depthActs, depthRules } from './content/depths.ts';
 import { BUILDS, type Build, FIGHTS, type Fight, HERO_ID, HERO_STATS, AUGMENT_BUILDS, ATTACK_TEXT, MASTERY_BUILDS, PUNCH_BUILD, RETIRED_BUILDS, SLOTS, applyBuild, attackLines, brought, createBrawl, isActive, masteredId, masteredSkills, placeCard, titleCase, trackerId } from './content/brawl.ts';
 import { GROWTH } from './content/growth.ts';
-import { NODES, REWORKED_COSTS, WARRIOR_COSTS, TREE, TUTORIAL_POINTS, oldCost } from './content/tree.ts';
+import { DEV_BUILDS, NODES, REWORKED_COSTS, WARRIOR_COSTS, TREE, TUTORIAL_POINTS, oldCost, rebuildWarrior, v9Cost } from './content/tree.ts';
 import { HOME, LAYOUT, type Spot, TITLES } from './content/treeLayout.ts';
 import { stressTree } from './content/treeStress.ts';
-import { type ActionDef, endSwift, isReady, isSwift, chargesLeft, type Battle, type Obstacle, type Team, type TickEvent, type Unit, battleResult, cooldownLeft, endTick, lineTargets, teamSteps, wideTiles } from './logic/battle.ts';
+import { type ActionDef, endSwift, inArena, isReady, isSwift, chargesLeft, type Battle, type Obstacle, type Team, type TickEvent, type Unit, battleResult, cooldownLeft, endTick, lineTargets, teamSteps, wideTiles } from './logic/battle.ts';
 import { xpToNext } from './logic/growth.ts';
 import { HEX_DIRECTIONS, type Hex, hexAdd, hexDistance, hexEquals, hexToward } from './logic/hex.ts';
 import { hexKey } from './logic/path.ts';
 import { type FoeRule, type Run, actName, nextAct, buyItem, priceOf, startMomentum, buyPotion, currentRoom, enterRoom, finishFight, heroStats, leaveShop, newRun, nextPick, nextRooms, pickAugment, roomFoes, statsIfWorn, takeDrop } from './logic/run.ts';
-import { type Character, type Tree, type TreeNode, canPick, canRefund, clearDepth, grantTutorial, heroFrom, investment, isPicked, isReachable, lockPicks, makeTree, newCharacter, openDepth, pick, refund, refundAll, refundGone, runPay } from './logic/tree.ts';
+import { type Character, type Tree, type TreeNode, buildPicks, canPick, canRefund, clearDepth, grantTutorial, heroFrom, investment, isPicked, isReachable, lockPicks, makeTree, newCharacter, openDepth, pick, refund, refundAll, refundGone, runPay } from './logic/tree.ts';
 import { MAX_MOMENTUM } from './logic/triggers.ts';
-import { missed, endsTurn, type Choice, type Outcome, WAIT, choiceTile, endTurn, enemiesDecide, legalChoices, preview, startChoices } from './logic/turn.ts';
+import { endsTurn, type Choice, type Outcome, WAIT, choiceTile, endTurn, enemiesDecide, legalChoices, preview, startChoices } from './logic/turn.ts';
 import { boom, enemyStrike, heroStrike, impact, masteredBurst } from './render/brawlMotion.ts';
 import { type BrawlHandles, type Tap, drawBrawl } from './render/brawlView.ts';
 import { tileCenter } from './render/board.ts';
@@ -44,11 +44,11 @@ const SHAKE_MS = 200;
 const BOOM_FIRST_MS = 90;
 const SAVE_KEY = 'glint';
 const SEEN_KEY = 'glint-brawl-seen';
-/** A run save from another version is dropped: 17 reworked the Warrior. */
-const SAVE_VERSION = 17;
+/** A run save from another version is dropped: 18 rebuilt the Warrior. */
+const SAVE_VERSION = 18;
 /** The characters: each one a tree and its points, apart from the run save. */
 const CHARACTERS_KEY = 'glint-characters';
-const CHARACTERS_VERSION = 9;
+const CHARACTERS_VERSION = 10;
 /** What version 1's picks cost (the trunk of D-096), to pay them back. */
 const V1_COST = (id: string) => (['bow', 'pierce', 'reaper'].includes(id) ? 5 : 2);
 /** Test tools (20 points to start, a reset, the thousand-node tree) when the address has ?dev. */
@@ -219,14 +219,11 @@ function load(): void {
     if (saved?.v >= 1 && saved.v <= 4) for (const c of saved.list as Character[]) Object.assign(c, { cleared: 0, depth: 1 });
     // The placeholder tree is gone (D-180): everything spent on it comes back.
     if (saved?.v >= 1 && saved.v <= 5) for (const c of saved.list as Character[]) refundAll(c, saved.v === 1 ? () => 0 : oldCost);
-    // The Rogue (version 7) and Warrior (version 8) reworks: points back for the nodes that changed or left, and
-    // whatever no longer connects.
-    if (saved?.v >= 1 && saved.v <= 7) {
-      const costs = { ...(saved.v <= 6 && REWORKED_COSTS), ...WARRIOR_COSTS };
-      for (const c of saved.list as Character[]) refundGone(TREE, c, Object.keys(costs), (id) => costs[id] ?? oldCost(id));
-    }
-    // Follow Through went in above Billiards (version 9): whatever no longer connects is paid back.
-    if (saved?.v >= 1 && saved.v <= 8) for (const c of saved.list as Character[]) refundGone(TREE, c, [], oldCost);
+    // The Warrior rebuild (version 10) pays back every Warrior pick, at what it cost: before the Warrior rework
+    // (version 8) the nodes that one changed cost something else. First, so what follows sees no Warrior picks.
+    if (saved?.v >= 1 && saved.v <= 9) for (const c of saved.list as Character[]) rebuildWarrior(c, (id) => (saved.v <= 7 ? WARRIOR_COSTS[id] : undefined) ?? v9Cost(id));
+    // The Rogue rework (version 7): points back for the nodes that changed or left, and whatever no longer connects.
+    if (saved?.v >= 1 && saved.v <= 6) for (const c of saved.list as Character[]) refundGone(TREE, c, Object.keys(REWORKED_COSTS), (id) => REWORKED_COSTS[id] ?? oldCost(id));
     if (saved?.v >= 1 && saved.v <= CHARACTERS_VERSION) characters = { ...saved, v: CHARACTERS_VERSION };
   } catch {
     // unreadable: a fresh character
@@ -333,7 +330,7 @@ async function take(choice: Choice): Promise<void> {
   const done = structuredClone(battle);
   startChoices(done, [choice]);
   const player = [...teamSteps(done, 'player')];
-  const swift = !endsTurn([choice]) && !missed(done); // the turn goes on: no enemies, no tick
+  const swift = !endsTurn([choice]); // the turn goes on: no enemies, no tick
   const turn = { player, enemy: swift ? [] : [...teamSteps(done, 'enemy')] };
   if (swift) endSwift(done);
   else for (const _ of endTick(done));
@@ -503,12 +500,12 @@ function taps(choices: Choice[]): Tap[] {
     let all: Hex[] = effect?.type === 'line' && !choice.target ? lineTargets(battle, hero, effect, choice.dir!) : at ? [at] : [];
     // A wide Ram is tapped by its direction: the enemy straight ahead, or the empty tile in front of you.
     if (effect?.type === 'line' && effect.wide) all = [all[0] && hexToward(hero.pos, all[0]) === choice.dir ? all[0] : hexAdd(hero.pos, HEX_DIRECTIONS[choice.dir!]!)];
-    const tiles = all.filter((t) => !taken.has(hexKey(t)));
+    const tiles = all.filter((t) => !taken.has(hexKey(t)) && inArena(battle, t));
     if (tiles.length === 0) return [];
     for (const t of tiles) taken.add(hexKey(t));
     const o = preview(battle, choice);
     const tap: Omit<Tap, 'tile'> = {
-      kind: effect?.type === 'dash' ? 'dash' : effect?.type === 'move' || effect?.type === 'decoy' ? 'move' : 'attack',
+      kind: effect?.type === 'dash' || effect?.type === 'charge' || effect?.type === 'trample' ? 'dash' : effect?.type === 'move' || effect?.type === 'decoy' ? 'move' : 'attack',
       cost: price(o),
       gain: [actionName(id), gain(o)].filter(Boolean).join('\n'),
       dealt: o.dealt,
@@ -516,7 +513,7 @@ function taps(choices: Choice[]): Tap[] {
       blast: o.blast,
       shoves: o.shoves,
       end: o.end,
-      ...(effect?.type === 'line' && effect.wide && { area: wideTiles(battle, hero, effect, choice.dir!) }),
+      ...(effect?.type === 'line' && effect.wide && { area: wideTiles(battle, hero, choice.dir!) }),
       onTap: () => void take(choice),
       onHover: (over) => (el('info').textContent = over ? describe(choice, o) : hint()),
     };
@@ -696,7 +693,7 @@ function renderFight(): void {
 }
 
 /** A skill with nothing to aim at: it acts as its button is pressed. */
-const onPress = (a: ActionDef) => a.effect?.type === 'block' || a.effect?.type === 'swap' || (a.effect?.type === 'hit' && !!a.effect.radial);
+const onPress = (a: ActionDef) => a.effect?.type === 'block' || a.effect?.type === 'cry' || a.effect?.type === 'swap' || (a.effect?.type === 'hit' && !!a.effect.radial);
 
 /** The attack a plain tap uses (Punch, or the weapon brought as the free one), by action id. It has no square. */
 function freeAttack(): string | undefined {
@@ -734,8 +731,8 @@ function showSkills(): void {
       hoverableElement(b, {
         over: () => {
           if (playing) return;
-          const text = builds.find((x) => x.adds?.id === a.id || x.grants?.some((g) => g.id === a.id))?.text ?? '';
-          const lines = a.effect?.type === 'line' ? [...attackLines(a, builds), (a.tags ?? []).join(', ')] : [text];
+          const text = builds.find((x) => x.adds?.id === a.id || x.grants?.some((g) => g.id === a.id))?.text;
+          const lines = text === undefined ? [...attackLines(a, builds), (a.tags ?? []).join(', ')] : [text];
           showCard(BUTTON_CARDS[a.id] ?? { title: actionName(a.id), lines });
         },
         out: () => showCard(null),
@@ -1161,13 +1158,10 @@ function openMenu(): void {
             saveCharacters();
             openMenu();
           },
-          // Prove: a finished axis 3 build, every node on its path, masteries not yet earned.
+          // A finished build: every node on its path, masteries not yet earned.
           onBuild: r ? null : (capstone) => {
-            const path: string[] = [];
-            for (let id: string | undefined = capstone; id && id !== 'root'; id = TREE.get(id)!.parents![0]) path.push(id);
-            const minors = NODES.filter((n) => n.kind === 'minor' && path.some((p) => TREE.get(p)!.kind !== 'minor' && n.parents?.[0] === p)).map((n) => n.id);
-            const picked = [...path, ...minors, 't-kick'];
-            characters.list = characters.list.map((x) => (x.id === c.id ? { ...newCharacter(c.id), picked, loadout: ['w-ram', ...(path.includes('w-follow-through') ? ['w-follow-through'] : []), 'kick'], cleared: c.cleared, depth: c.depth, taught: true } : x));
+            const { loadout } = DEV_BUILDS.find((b) => b.capstone === capstone)!;
+            characters.list = characters.list.map((x) => (x.id === c.id ? { ...newCharacter(c.id), picked: buildPicks(TREE, capstone), loadout: [...loadout], cleared: c.cleared, depth: c.depth, taught: true } : x));
             saveCharacters();
             openMenu();
           },

@@ -15,8 +15,14 @@ const RAM = ['shoulder ram'];
 const SLAM = ['lift slam'];
 
 export const LIFT_SLAM: ActionDef = { id: 'lift slam', ...INSTANT, keywords: ['chip'], tags: ['melee', 'blunt'], effect: { type: 'line', powerPercent: 200, range: 1, knockback: 1, collide: 100, wallStatuses: [DAZED] } };
-/** `runUp`: tiles it can run first, along its line, to get there (Bull Charge gives them). */
 export const SHOULDER_RAM: ActionDef = { id: 'shoulder ram', ...INSTANT, charges: 2, recharge: 3, keywords: ['chip'], tags: ['melee', 'blunt'], effect: { type: 'line', powerPercent: 200, range: 1, wide: true, knockback: 2, collide: 100 } };
+export const CHARGE: ActionDef = { id: 'charge', ...INSTANT, cooldown: 3, tags: ['melee', 'swift'], effect: { type: 'charge', range: 4 } };
+/** Siege's Step runs the same way. */
+export const TRAMPLE: ActionDef = { id: 'trample', ...INSTANT, pp: 2, cooldown: 2, tags: ['melee', 'blunt', 'swift'], effect: { type: 'trample', range: 3, powerPercent: 140 } };
+const AROUND = [{ q: 1, r: 0 }, { q: 1, r: -1 }, { q: 0, r: -1 }, { q: -1, r: 0 }, { q: -1, r: 1 }, { q: 0, r: 1 }];
+export const HARD_STOP: ActionDef = { id: 'hard stop', ...INSTANT, cooldown: 1, keywords: ['chip'], tags: ['melee', 'blunt'], effect: { type: 'hit', powerPercent: 120, perTile: 40, pattern: AROUND, radial: true, knockback: 1, collide: 100, wallStatuses: [DAZED] } };
+export const WAR_CRY: ActionDef = { id: 'war cry', ...INSTANT, cooldown: 3, tags: ['swift'], effect: { type: 'cry', radius: 2 } };
+export const PILE_DRIVER: ActionDef = { id: 'pile driver', ...INSTANT, cooldown: 2, keywords: ['chip'], tags: ['melee', 'blunt'], effect: { type: 'line', powerPercent: 360, range: 1, pin: true } };
 /** Swift: less damage, a little Block and no pushes until the turn ends. */
 export const GRIP_STANCE: ActionDef = { id: 'grip stance', ...INSTANT, cooldown: 2, tags: ['swift'], effect: { type: 'block', powerPercent: 100, pattern: [{ q: 0, r: 0 }], stance: 35 } };
 /** Cashes in on a push: the hero rushes to one enemy it pushed and hits it. PP 1, no cooldown. */
@@ -27,6 +33,7 @@ const slam = (add: Record<string, number>) => ({ 'lift slam': { add } });
 const ram = (add: Record<string, number>) => ({ 'shoulder ram': { add } });
 const on = (event: Trigger['on'], effects: TriggerEffect[], more: Partial<Trigger> = {}): Trigger => ({ on: event, ...more, do: effects });
 const momentum: TriggerEffect = { type: 'momentum', amount: 1 };
+const skill = (id: string, set: object) => ({ [id]: { add: set as Record<string, number> } });
 const block = (amount: number, per?: Extract<TriggerEffect, { type: 'block' }>['per']): TriggerEffect => ({ type: 'block', amount, ...(per && { per }) });
 const status = (s: StatusApplication): TriggerEffect => ({ type: 'status', status: s });
 const mastery = (goal: number, event: Trigger['on'], counts: string, gives: string, gain: Pick<Build, 'skills' | 'triggers' | 'perks'> = {}, when: Omit<Trigger, 'do' | 'on'> = {}) => ({ goal, when: { on: event, ...when }, counts, gives, ...gain });
@@ -35,10 +42,10 @@ const STANCE = ['w-stance'];
 
 export const WARRIOR_BUILDS: Build[] = [
   // --- Entry (w-1 is only stats) ---
-  { id: 'w-2', name: 'Sturdy Legs', text: 'Block you gain is 15% more. A push moves you 1 tile less.', perks: { blockGain: 15, knockbackResist: 1 } },
-  { id: 'w-3', name: 'Iron Shins', text: 'Kick deals 4 more and has 1 more Knockback.', skills: { kick: { add: { powerPercent: 40, knockback: 1 } } } },
+  { id: 'w-2', name: 'Sturdy Legs', text: 'Block you gain is 10% more.', perks: { blockGain: 10 } },
+  { id: 'w-3', name: 'Strong Legs', text: 'Collisions you cause deal 25% more.', perks: { collidePct: 25 } },
   { id: 'w-4', name: 'Battle Breath', text: 'At the end of a turn, heal 15% of the HP you lost in it.', triggers: [on('turn', [{ type: 'recover', percent: 15 }])] },
-  { id: 'w-5', name: 'Fighting Stance', text: "If you didn't Step last turn: melee attacks deal 20% more.", perks: { plantFeet: 20 } },
+  { id: 'w-5', name: 'Fighting Stance', text: 'Melee attacks deal 10% more.', perks: { meleeUp: 10 } },
   { id: 'w-6', name: 'Golden Armour', text: 'For every 50 gold you hold: 3 more Max HP (up to 30), and 1 Block when your action ends (up to 6).', perks: { golden: 3 }, triggers: [on('end', [block(1, 'gold')])] },
 
   // --- Axis 1: Hold the Line ---
@@ -61,7 +68,7 @@ export const WARRIOR_BUILDS: Build[] = [
   { id: 'w-unmoving', name: 'Unmoving', text: 'Melee attackers that hit you while Bulwark is armed are Chilled.', triggers: [on('hurt', [status(CHILLED)], { when: 'bulwarkMelee' })] },
   { id: 'w-hold-gate', name: 'Hold the Gate', text: 'With Gatekeeper: while Bulwark is armed, your zone reaches enemies 2 tiles away.', perks: { gate: 1 } },
 
-  { id: 'w-oath-still', name: 'Oath of Stillness', text: 'Oath: Step is ready every other turn, and Shadow Leap and a Bull Charge run reach 1 tile less, while Grip Stance is brought.', needs: STANCE, skills: { step: { cooldown: 1 }, 'shadow leap': { add: { range: -1 } }, 'shoulder ram': { add: { runUp: -1 } } }, mastery: mastery(30, 'turn', 'turns ended without a Step', 'Step is ready every turn again', { skills: { step: { cooldown: 0 } } }, { when: 'still' }) },
+  { id: 'w-oath-still', name: 'Oath of Stillness', text: 'Oath: Step is ready every other turn, and Shadow Leap reaches 1 tile less, while Grip Stance is brought.', needs: STANCE, skills: { step: { cooldown: 1 }, 'shadow leap': { add: { range: -1 } } }, mastery: mastery(30, 'turn', 'turns ended without a Step', 'Step is ready every turn again', { skills: { step: { cooldown: 0 } } }, { when: 'still' }) },
   { id: 'w-gatekeeper', name: 'Gatekeeper', text: 'While Grip Stance is brought: an enemy next to you that Steps takes a 20 Blunt hit and stops there, held for a turn. Nothing pushes you.', needs: STANCE, perks: { zone: 200, knockbackResist: 9 }, mastery: mastery(25, 'hit', 'zone hits', 'zone hits make their target Vulnerable', { triggers: [on('hit', [status(VULNERABLE)], { skills: ['zone'] })] }, { skills: ['zone'] }) },
 
   { id: 'w-thorns', name: 'Thorns', text: '2 more Defense. Whoever hits you with a melee attack takes Blunt damage: half your Defense.', triggers: [on('hurt', [{ type: 'strikeBack', defensePercent: 50 }], { when: 'melee' })], mastery: mastery(35, 'hurt', 'Thorns hits', 'each Thorns hit gives 1 Momentum, once per enemy per turn', { triggers: [on('hurt', [momentum], { when: 'melee', eachEnemy: true })] }, { when: 'melee' }) },
@@ -132,48 +139,43 @@ export const WARRIOR_BUILDS: Build[] = [
   { id: 'w-heavenly', name: 'Heavenly Throw', text: 'A skill: spend 2 Momentum to throw an enemy next to you up to 3 tiles away from you, over others. Onto a unit: both take 40 and are Dazed, and that one is pushed 1. Against a wall or rock: it takes 40 and is Dazed. Ready every third turn.', adds: HEAVENLY_THROW, mastery: mastery(15, 'throw', 'throws', 'it throws 4 tiles, and a throw that kills another refunds the cooldown', { skills: { 'heavenly throw': { add: { range: 1 } } }, perks: { throwRefund: 1 } }) },
 
   // --- Axis 3: Ram and Charge ---
+  { id: 'w-charge', name: 'Charge', text: 'A skill. Swift: run up to 4 tiles in a straight line. The first enemy you meet is pushed along in front of you for the tiles left. Ready every fourth turn.', adds: CHARGE, mastery: mastery(30, 'use', 'charges', 'it runs up to 5 tiles', { skills: skill('charge', { range: 1 }) }, { skills: ['charge'] }) },
+
+  // Billiards.
+  { id: 'w-steel-shoulder', name: 'Steel Shoulder', text: 'Shoulder Ram deals 20% more, and so do collisions from it and from Charge.', perks: { steel: 20 } },
   { id: 'w-ram', name: 'Shoulder Ram', text: 'A skill: 20 Blunt damage to each enemy in the 3 tiles in front of you, all pushed the same way with Knockback 2. 2 Charges; one comes back every 3 turns.', adds: SHOULDER_RAM, mastery: mastery(30, 'hit', 'Ram hits', 'Shoulder Ram has Knockback 3', { skills: ram({ knockback: 1 }) }, { skills: RAM }) },
-  { id: 'w-steel-shoulder', name: 'Steel Shoulder', text: 'Shoulder Ram deals 6 more.', skills: ram({ powerPercent: 60 }) },
-  { id: 'w-quick-breath', name: 'Quick Breath', text: 'A Ram Charge comes back every 2 turns.', skills: { 'shoulder ram': { recharge: 2 } } },
-  { id: 'w-reserve', name: 'Reserve Strength', text: 'Shoulder Ram holds 3 Charges.', skills: { 'shoulder ram': { charges: 3 } } },
-  { id: 'w-shockwave', name: 'Heavy Shoulder', text: 'A Ram that hits 2 or more gives 6 Block.', triggers: [on('attack', [block(6)], { skills: RAM, atLeast: 2 })] },
-
-  { id: 'w-shatter-rock', name: 'Collision Shrapnel', text: 'Ram and Kick collisions deal 50% more.', perks: { shrapnel: 50 }, mastery: mastery(25, 'slam', 'Ram or Kick collisions', 'they deal 75% more', { perks: { shrapnel: 25 } }, { skills: [...RAM, 'kick'] }) },
-  { id: 'w-accelerated', name: 'Accelerated Impact', text: 'Collisions deal 35% more.', perks: { accel: 35 } },
-  { id: 'w-shattered', name: 'Shattered Bones', text: 'An enemy that collides loses 2 Defense for the fight.', perks: { collideShred: 20 } },
+  { id: 'w-accelerated', name: 'Accelerated Impact', text: 'Collisions you cause deal 5 more.', perks: { collideFlat: 5 } },
   { id: 'w-bank-off', name: 'Bank Off', text: 'An enemy pushed into the edge of the board slides 1 tile along it.', perks: { bankOff: 1 } },
-  { id: 'w-impact-stun', name: 'Impact Stun', text: 'An enemy that collides is Chilled.', perks: { footlock: 1 } },
-
-  { id: 'w-breaker-lines', name: 'Breaker of Lines', text: 'Melee hits on a recently pushed enemy ignore its Defense and have 35% more Crit Damage. Recently pushed: until your next turn ends.', perks: { linebreak: 35 }, mastery: mastery(25, 'hit', 'hits on pushed enemies', 'killing a pushed enemy gives back a Ram Charge', { triggers: [on('kill', [{ type: 'ramCharge' }], { when: 'pushed' })] }, { when: 'pushed' }) },
+  { id: 'w-impact-stun', name: 'Reserve Strength', text: 'Shoulder Ram holds 3 Charges.', skills: { 'shoulder ram': { charges: 3 } } },
+  { id: 'w-shatter-rock', name: 'Collision Shrapnel', text: 'Collisions deal 50% more, and until your next turn ends a crit on an enemy that collided leaves it Vulnerable.', perks: { shrapnel: 50, hold: 1 }, mastery: mastery(25, 'slam', 'Ram or Charge collisions', 'collisions deal 75% more', { perks: { shrapnel: 25 } }, { skills: [...RAM, 'charge'] }) },
   { id: 'w-chasing', name: 'Chasing Blow', text: '25% more damage to recently pushed enemies.', perks: { chasing: 25 } },
   { id: 'w-disable', name: 'Disable', text: 'Enemies you push deal 25% less with their next attack.', perks: { disable: 25 } },
-  { id: 'w-rubble', name: 'Rubble', text: 'Breaking a cracked rock with an enemy gives 10 Block.', perks: { rubble: 10 } },
-  { id: 'w-breakthrough', name: 'Breakthrough', text: '35% more Crit Damage on enemies with no Defense.', perks: { breakthrough: 35 } },
-
-  { id: 'w-follow-through', name: 'Follow Through', text: 'A skill. Swift: tap an enemy you pushed this turn or last. You rush to it, stop next to it and hit it for 12 Blunt damage. PP 1, no cooldown.', adds: FOLLOW_THROUGH, mastery: mastery(20, 'kill', 'kills with Follow Through', 'Follow Through deals 4 more', { skills: { 'follow through': { add: { powerPercent: 40 } } } }, { skills: ['follow through'] }) },
-
+  { id: 'w-rubble', name: 'Heavy Shoulder', text: 'A Ram that hits 2 or more gives 6 Block.', triggers: [on('attack', [block(6)], { skills: RAM, atLeast: 2 })] },
+  { id: 'w-breaker-lines', name: 'Follow Through', text: 'A skill. Swift: tap an enemy you pushed this turn or last. You rush to it, stop next to it and hit it for 12 Blunt damage. PP 1, no cooldown.', adds: FOLLOW_THROUGH, mastery: mastery(20, 'kill', 'kills with Follow Through', 'Follow Through deals 4 more', { skills: skill('follow through', { powerPercent: 40 }) }, { skills: ['follow through'] }) },
+  { id: 'w-breakthrough', name: 'Breakthrough', text: '25% more Crit Damage on recently pushed enemies.', perks: { breakthrough: 25 } },
   { id: 'w-billiards', name: 'Billiards', text: 'A pushed enemy that hits another sends it on for the tiles left, at least 1, once each per chain. Each takes the collision damage. A chain that kills gives back a Ram Charge, once a turn.', perks: { billiards: 1 }, mastery: mastery(20, 'chain', 'chains of 3 or more', 'a chain of 3 or more gives back a Ram Charge', { triggers: [on('chain', [{ type: 'ramCharge' }], { atLeast: 3 })] }, { atLeast: 3 }) },
 
-  { id: 'w-bulldoze', name: 'Relentless Stride', text: 'After a Ram or Kick pushes an enemy, your next Step toward it is Swift and runs up to 3 tiles to it, and your next melee hit on it deals 30% more.', triggers: [on('hit', [{ type: 'stride' }], { skills: [...RAM, 'kick'] })], mastery: mastery(25, 'use', 'strides', 'a stride gives 1 Momentum, once a turn', { triggers: [on('use', [momentum], { skills: ['stride'], perTurn: 1 })] }, { skills: ['stride'] }) },
+  // Siege Juggernaut.
+  { id: 'w-charge-momentum', name: 'Momentum of the Charge', text: 'Your next attack this turn deals 8% more for every tile you moved.', perks: { chargeMomentum: 8 } },
+  { id: 'w-advance', name: 'Advance', text: 'Gain 6 Block when your action ends if you moved 3 or more tiles this turn.', triggers: [on('end', [block(6)], { when: 'farMoved' })] },
+  { id: 'w-bulldoze', name: 'Relentless Stride', text: 'After you push an enemy, your next Step toward it is Swift and runs up to 3 tiles to it. With several, tap the one you go for.', perks: { stride: 1 }, mastery: mastery(25, 'use', 'strides', 'a stride gives 1 Momentum, once a turn', { triggers: [on('use', [momentum], { skills: ['stride'], perTurn: 1 })] }, { skills: ['stride'] }) },
   { id: 'w-unstoppable-stride', name: 'Unstoppable Stride', text: 'Your first Step each turn is Swift.', perks: { quickStep: 1 } },
-  { id: 'w-charge-momentum', name: 'Momentum of the Charge', text: '12% more Ram and Lift Slam damage for every tile you moved this turn.', perks: { chargeMomentum: 12 } },
-  { id: 'w-kick-follow', name: 'Kick Follow-up', text: 'A Kick right after a Ram is Swift, once a turn.', perks: { kickFollow: 1 } },
-  { id: 'w-advance', name: 'Advance', text: 'Step into the tile an enemy was pushed from: 5 Block.', perks: { advance: 5 } },
+  { id: 'w-trample', name: 'Trample', text: 'A skill. Swift: run up to 3 tiles in a straight line, through enemies and cracked rocks. Each enemy takes 14 Blunt damage and is pushed aside; with no room, you stop there. PP 2, ready every third turn.', adds: TRAMPLE, mastery: mastery(30, 'hit', 'enemies run over', 'Trample deals 4 more', { skills: skill('trample', { powerPercent: 40 }) }, { skills: ['trample', 'siege run'] }) },
+  { id: 'w-impact-armour', name: 'Impact Armour', text: 'Gain 2 Block for each enemy run over, when your action ends.', triggers: [on('end', [block(2, 'overrun')])] },
+  { id: 'w-line-pressure', name: 'Line Pressure', text: 'Enemies you run over are Chilled.', perks: { linePressure: 1 } },
+  { id: 'w-vanguard', name: 'Vanguard Breach', text: 'Running over an enemy first breaks half its Block.', perks: { vanguard: 1 } },
+  { id: 'w-hard-stop', name: 'Hard Stop', text: 'A skill: 12 Blunt damage to every enemy next to you, 4 more for each tile you moved this turn (up to 8), with Knockback 1. Ready every other turn.', adds: HARD_STOP, mastery: mastery(30, 'hit', 'Hard Stop hits', 'Hard Stop deals 4 more', { skills: skill('hard stop', { powerPercent: 40 }) }, { skills: ['hard stop'] }) },
+  { id: 'w-crushing-advance', name: 'Crushing Advance', text: 'After 4 or more tiles moved this turn, Hard Stop has Knockback 2.', perks: { crushAdvance: 1 } },
+  { id: 'w-siege', name: 'Siege Juggernaut', text: 'Your Step is a run like Trample, up to 3 tiles. The first kill by running each turn gives Trample 1 PP back.', perks: { siege: 1 }, triggers: [on('kill', [{ type: 'ready', skill: 'trample' }], { skills: ['trample', 'siege run'], perTurn: 1 })], mastery: mastery(20, 'hit', 'enemies run over', "every Step on a fight's first turn is Swift", { perks: { openStep: 1 } }, { skills: ['siege run', 'trample'] }) },
 
-  { id: 'w-vanguard', name: 'Vanguard Breach', text: "A Lift Slam, Ram or Kick after moving 2 or more tiles in a straight line this turn breaks half the target's Block and pushes the other enemies next to you 1 tile.", perks: { vanguard: 1 }, mastery: mastery(25, 'vanguard', 'breaches', 'the target is made Vulnerable just before the hit, once per enemy per turn', { perks: { vanguardExpose: 1 } }) },
-  { id: 'w-impact-armour', name: 'Impact Armour', text: 'Gain 8 Block when your action ends if you moved 3 or more tiles this turn.', triggers: [on('end', [block(8)], { when: 'farMoved' })] },
-  { id: 'w-line-pressure', name: 'Line Pressure', text: 'Enemies pushed by Vanguard Breach are Chilled.', perks: { linePressure: 1 } },
-  { id: 'w-momentum-guard', name: 'Momentum Guard', text: 'A Vanguard Breach hit gives 6 Block, once a turn.', triggers: [on('vanguard', [block(6)], { perTurn: 1 })] },
-  { id: 'w-crushing-advance', name: 'Crushing Advance', text: 'A Kick after moving 2 or more tiles in a straight line has 1 more Knockback.', perks: { crushAdvance: 1 } },
-
-  { id: 'w-siege', name: 'Siege Juggernaut', text: "Your Step is a straight run of up to 3 tiles, through cracked rocks and enemies. Each enemy run over takes 14 Blunt damage and is pushed aside; with no room, you stop there. If you can still act but have nothing in reach, your turn ends.", perks: { siege: 1 }, mastery: mastery(20, 'hit', 'enemies run over', "every Step on a fight's first turn is Swift", { perks: { openStep: 1 } }, { skills: ['siege run'] }) },
-
-  { id: 'w-frenzied', name: 'Frenzied Charge', text: "Your first Ram each turn that hits doesn't end your turn, and your next Lift Slam or Punch is Swift. Lift Slam on the enemy you Rammed deals 35% more.", perks: { frenzy: 35 }, mastery: mastery(20, 'combo', 'Ram and Lift Slam combos', '1 Momentum per combo, once per enemy per turn', { triggers: [on('combo', [momentum], { eachEnemy: true })] }) },
-  { id: 'w-double-ram', name: 'Double Ram', text: 'A second Ram in one turn deals 40% more.', perks: { doubleRam: 40 } },
-  { id: 'w-raging', name: 'Raging Power', text: '35% more Crit Damage on Ram and Lift Slam at 4 or more Momentum.', perks: { raging: 35 } },
+  // Bull Charge.
+  { id: 'w-kick-follow', name: 'Hot Pursuit', text: '1 Momentum when Charge pushes an enemy into a wall or obstacle.', triggers: [on('slam', [momentum], { skills: ['charge'], when: 'solid' })] },
+  { id: 'w-frenzied', name: 'War Cry', text: 'A skill. Swift: every enemy within 2 tiles is Vulnerable for a turn, and you gain 1 Momentum. Ready every fourth turn.', adds: WAR_CRY, mastery: mastery(30, 'use', 'war cries', 'it reaches 3 tiles', { skills: skill('war cry', { radius: 1 }) }, { skills: ['war cry'] }) },
+  { id: 'w-raging', name: 'Raging Power', text: '20% more Crit Damage on Vulnerable enemies with a rock or the edge behind them.', perks: { raging: 20 } },
   { id: 'w-bloody-charge', name: 'Bloody Charge', text: 'Gain 8 Block when your action ends if you hit 2 or more enemies this turn.', triggers: [on('end', [block(8)], { when: 'hitTwo' })] },
-  { id: 'w-endless-drive', name: 'Endless Drive', text: 'Landing both a Ram and a Lift Slam in one turn gives 1 Momentum as the next begins.', triggers: [on('turn', [momentum], { when: 'bothCharge' })] },
-
-  { id: 'w-oath-charge', name: 'Reckless Charge', text: 'Oath: ranged attacks deal 20% more to you, while Shoulder Ram is brought.', needs: ['w-ram'], perks: { rangedTaken: 20 }, mastery: mastery(20, 'kill', 'Ram kills', 'only 5% more', { perks: { rangedTaken: -15 } }, { skills: RAM }) },
-  { id: 'w-bull-charge', name: 'Bull Charge', text: "Shoulder Ram can hit an enemy as far away in a straight line as it would push it, and 1 more (3 tiles): you run up, then ram. A Ram that hits doesn't end your turn; one that hits nobody does. Each further Ram on the same enemy this turn deals 40% more. With a rock or the edge behind it, it isn't pushed but takes 50% more and is Dazed.", perks: { bull: 40 }, skills: { 'shoulder ram': { tags: ['melee', 'blunt', 'swift'], add: { runUp: 2 } } }, mastery: mastery(15, 'kill', 'Ram kills', 'a charging Ram makes its target Vulnerable just before it hits', { perks: { chargeExposes: 1 } }, { skills: RAM }) },
+  { id: 'w-endless-drive', name: 'Endless Drive', text: 'Using 3 different skills in one turn gives 2 Momentum as the next begins.', triggers: [on('turn', [{ type: 'momentum', amount: 2 }], { when: 'threeSkills' })] },
+  { id: 'w-pile-driver', name: 'Pile Driver', text: 'A skill: 36 Blunt damage to an enemy next to you. With a rock or the edge right behind it: double damage and Dazed. Ready every third turn.', adds: PILE_DRIVER, mastery: mastery(20, 'hit', 'Pile Driver hits', 'Pile Driver deals 6 more', { skills: skill('pile driver', { powerPercent: 60 }) }, { skills: ['pile driver'] }) },
+  { id: 'w-double-ram', name: 'Double Tap', text: 'Hitting the same enemy again in a turn deals 15% more.', perks: { doubleTap: 15 } },
+  { id: 'w-oath-charge', name: 'Reckless Charge', text: 'Oath: ranged attacks deal 20% more to you, while Charge is brought.', needs: ['w-charge'], perks: { rangedTaken: 20 }, mastery: mastery(20, 'kill', 'kills', 'only 5% more', { perks: { rangedTaken: -15 } }) },
+  { id: 'w-bull-charge', name: 'Bull Charge', text: 'Charge has PP 2. Each further hit on the same enemy in a turn deals 40% more than the last. A Pile Driver kill makes Charge ready again.', perks: { bull: 40 }, skills: { charge: { pp: 2 } }, triggers: [on('kill', [{ type: 'ready', skill: 'charge' }], { skills: ['pile driver'] })], mastery: mastery(15, 'kill', 'kills', 'War Cry is ready a turn sooner', { skills: { 'war cry': { cooldown: 2 } } }) },
 ];

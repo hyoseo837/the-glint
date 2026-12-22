@@ -26,7 +26,7 @@ export interface Trigger {
    * added a stack of Bleed. attack: an attack of its landed `atLeast` hits. mark: it set off an afterimage mark.
    * sprint: a Sprint hit. bounce: its knife bounced. steal: it took a weapon.
    */
-  on: 'execute' | 'blocked' | 'hit' | 'crit' | 'kill' | 'hurt' | 'block' | 'move' | 'turn' | 'slam' | 'pass' | 'shielded' | 'use' | 'burst' | 'end' | 'avoided' | 'bleed' | 'attack' | 'mark' | 'sprint' | 'bounce' | 'steal' | 'clinch' | 'throw' | 'chain' | 'break' | 'vanguard' | 'combo';
+  on: 'execute' | 'blocked' | 'hit' | 'crit' | 'kill' | 'hurt' | 'block' | 'move' | 'turn' | 'slam' | 'pass' | 'shielded' | 'use' | 'burst' | 'end' | 'avoided' | 'bleed' | 'attack' | 'mark' | 'sprint' | 'bounce' | 'steal' | 'clinch' | 'throw' | 'chain' | 'break';
   /** Only for these actions (by id). */
   skills?: string[];
   /**
@@ -39,7 +39,7 @@ export interface Trigger {
   when?: 'pastCover' | 'back' | 'side' | 'melee' | 'sharp' | 'first' | 'last' | 'low' | 'stance' | 'wall' | 'moved'
     // The Warrior's: about the hit (the enemy was Dazed or recently pushed; Grudge or Bone Breaker went into it; a wall
     // stopped the push; Block stopped all of it), or about the unit.
-    | 'dazed' | 'pushed' | 'grudge' | 'broke' | 'solid' | 'whole' | 'planted' | 'still' | 'bloodied' | 'bulwark' | 'bulwarkMelee' | 'holding' | 'farMoved' | 'hitTwo' | 'bothCharge' | 'afterStance';
+    | 'dazed' | 'pushed' | 'grudge' | 'broke' | 'solid' | 'whole' | 'planted' | 'still' | 'bloodied' | 'bulwark' | 'bulwarkMelee' | 'holding' | 'farMoved' | 'hitTwo' | 'threeSkills' | 'afterStance';
   /** At most this many times a fight. */
   perFight?: number;
   /** Only the nth hit on that enemy this turn; only the unit's nth hit this turn; only attacks of this many hits. */
@@ -64,7 +64,9 @@ export interface Trigger {
 export type TriggerEffect =
   | { type: 'momentum' | 'heal' | 'mana'; amount: number }
   /** `per`: the amount, times what was counted this turn (or the Momentum left). */
-  | { type: 'block'; amount: number; per?: 'spent' | 'momentum' | 'setoffs' | 'harm' | 'adjacent' | 'defense' | 'maxHp' | 'gold' }
+  | { type: 'block'; amount: number; per?: 'spent' | 'momentum' | 'setoffs' | 'harm' | 'adjacent' | 'defense' | 'maxHp' | 'gold' | 'overrun' }
+  /** A skill is ready again: off cooldown, with one more use this turn. */
+  | { type: 'ready'; skill: string }
   /** A Shoulder Ram Charge back. */
   | { type: 'ramCharge' }
   /** Bleed on the other unit. */
@@ -93,8 +95,6 @@ export type TriggerEffect =
   | { type: 'around'; powerPercent: number; statuses?: StatusApplication[]; centre?: boolean; shred?: number; noDefense?: boolean; kind?: 'quake' }
   /** Gives back the charge of the skill used, once per enemy per turn (Unstoppable). */
   | { type: 'refund' }
-  /** Relentless Stride now goes for the other unit. */
-  | { type: 'stride' }
   /** Pushes the other unit 1 tile away. */
   | { type: 'push' }
   /** The hit taken, again, as damage to every foe next to the unit; double at half HP or less (Echoing Body). */
@@ -203,6 +203,9 @@ export interface Occasion {
   raw?: number;
 }
 
+/** Moves and the free punch: not skills, for Endless Drive. */
+const BASIC = ['step', 'stride', 'quick step', 'wait', 'punch'];
+
 function holds(battle: Battle, when: NonNullable<Trigger['when']>, unit: Unit, at: Occasion): boolean {
   const beside = () => battle.units.filter((u) => u.team !== unit.team && hexDistance(u.pos, unit.pos) === 1);
   if (when === 'moved') return !!unit.turn?.moved;
@@ -214,7 +217,7 @@ function holds(battle: Battle, when: NonNullable<Trigger['when']>, unit: Unit, a
   if (when === 'holding') return beside().some((u) => u.statuses.some((s) => s.id === 'rooted'));
   if (when === 'farMoved') return (unit.turn?.moved ?? 0) >= 3;
   if (when === 'hitTwo') return Object.keys(unit.turn ?? {}).filter((k) => k.startsWith('hit:')).length >= 2;
-  if (when === 'bothCharge') return !!unit.turn?.ramHit && !!unit.turn?.slamHit;
+  if (when === 'threeSkills') return Object.keys(unit.used ?? {}).filter((id) => !BASIC.includes(id)).length >= 3;
   if (when === 'afterStance') return unit.tally?.stanceAt === battle.tick - 1;
   if (when !== 'pastCover') return !!at.hit?.[when];
   const between = hexLine(unit.pos, at.pos).slice(1, -1);
@@ -282,9 +285,9 @@ export function fire(battle: Battle, unit: Unit, on: Trigger['on'], at: Occasion
           bump(unit, 'turn', key);
           addCharge(unit, action, 1);
         }
-      } else if (e.type === 'stride') {
-        if (at.other && at.other.hp > 0) unit.stride = at.other.id;
-        delete unit.tally?.strode;
+      } else if (e.type === 'ready') {
+        delete unit.cooldowns[e.skill];
+        if (unit.used?.[e.skill]) bump(unit, 'turn', `pp:${e.skill}`);
       } else if (e.type === 'push') {
         if (at.other && at.other.hp > 0 && !at.other.perks?.knockbackResist) shoveOne(battle, unit, at.other, hexToward(unit.pos, at.other.pos), out);
       } else if (e.type === 'echo') {

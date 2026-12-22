@@ -29,6 +29,23 @@ function fan(id: string, deg: number, out: number, minors: string[] = []): [stri
   return [[id, polar(deg, out)], ...minors.map((m, i): [string, Spot] => [m, polar(deg, out + at[i]![1], at[i]![0])])];
 }
 
+/**
+ * A direction's picture (docs/plans/*-tree.png) is a wide fan that opens upward from a point under it. Narrowed to the
+ * direction's slice and stretched outward, in the same order: `at` are places on the picture, in pixels.
+ */
+function drawn(deg: number, at: Record<string, [x: number, y: number]>): [string, Spot][] {
+  const FROM = { x: 1055, y: 1500 };
+  /** The picture's fan spans this much either side; the slice gives it this much. */
+  const SPREAD = { picture: 61, slice: 28 };
+  /** How far out the picture's innermost nodes sit, and tree units for each of its pixels outward. */
+  const OUT = { from: 560, at: 420, per: 1.9 };
+  return Object.entries(at).map(([id, [x, y]]) => {
+    const [dx, dy] = [x - FROM.x, FROM.y - y];
+    const angle = (Math.atan2(dx, dy) * 180) / Math.PI;
+    return [id, polar(deg + (angle * SPREAD.slice) / SPREAD.picture, OUT.at + (Math.hypot(dx, dy) - OUT.from) * OUT.per)];
+  });
+}
+
 export const LAYOUT = new Map<string, Spot>([
   // The trunk: a short straight line up from the root to Training in the middle, where every direction starts.
   ['root', { x: 0, y: 2 * TRUNK_STEP }],
@@ -37,14 +54,20 @@ export const LAYOUT = new Map<string, Spot>([
   // Kick and Catch Your Breath branch off its side.
   ['t-kick', { x: -60, y: TRUNK_STEP + 10 }],
   ['t-3', { x: -115, y: TRUNK_STEP + 25 }],
-  // Warrior: its hubs by angle and distance, Hold the Line on the Engineer side, then Lift and Slam, then Ram and
-  // Charge next to Rogue. Each hub's minors sit around it; the gaps between hubs are for clusters.
-  ['w-1', polar(325, 130)],
-  ...(
-    [
-      ['w-2', 314, 160], ['w-3', 307, 205], ['w-4', 339, 150], ['w-5', 350, 190], ['w-6', 357, 135],
-    ] as const
-  ).map(([id, deg, out]): [string, Spot] => [id, polar(deg, out)]),
+  // Warrior: its shape is its picture's (docs/plans/warrior-tree.png), narrowed to its slice. Entry, then Ram and
+  // Charge up the middle; the other two axes are still placed by angle and distance.
+  ...drawn(ANGLE.Warrior, {
+    'w-1': [1010, 915], 'w-2': [894, 935], 'w-4': [903, 994], 'w-5': [1138, 851], 'w-3': [1034, 756], 'w-6': [987, 790],
+    'w-charge': [1010, 682], 'w-steel-shoulder': [893, 638], 'w-ram': [880, 561], 'w-accelerated': [861, 487],
+    'w-bank-off': [911, 458], 'w-impact-stun': [942, 408], 'w-shatter-rock': [815, 426], 'w-chasing': [781, 357],
+    'w-disable': [722, 360], 'w-rubble': [669, 335], 'w-breaker-lines': [772, 279], 'w-breakthrough': [743, 209],
+    'w-billiards': [696, 147], 'w-charge-momentum': [1145, 613], 'w-advance': [1188, 653], 'w-bulldoze': [1145, 536],
+    'w-unstoppable-stride': [1046, 452], 'w-trample': [1047, 376], 'w-impact-armour': [1068, 301],
+    'w-line-pressure': [1126, 308], 'w-vanguard': [1180, 286], 'w-hard-stop': [1061, 225],
+    'w-crushing-advance': [1042, 150], 'w-siege': [1053, 74], 'w-kick-follow': [1257, 491], 'w-frenzied': [1303, 427],
+    'w-raging': [1320, 353], 'w-bloody-charge': [1378, 365], 'w-endless-drive': [1434, 348], 'w-pile-driver': [1334, 277],
+    'w-double-ram': [1378, 213], 'w-oath-charge': [1417, 147], 'w-bull-charge': [1427, 70],
+  }),
   // Axis 1.
   ...fan('w-stance', 285, 400, ['w-practised', 'w-steel-muscle', 'w-low-centre', 'w-glare']),
   ...fan('w-iron-skin', 272, 690, ['w-stone-body', 'w-unbroken', 'w-iron-jaw', 'w-heavy-armour']),
@@ -68,18 +91,6 @@ export const LAYOUT = new Map<string, Spot>([
   ...fan('w-clinch', 319, 1080, ['w-bear-hug', 'w-tight-grip', 'w-lever', 'w-brace-against']),
   ...fan('w-oath-open', 319, 1350),
   ...fan('w-heavenly', 319, 1480),
-  // Axis 3.
-  ...fan('w-ram', 336, 400, ['w-steel-shoulder', 'w-quick-breath', 'w-reserve', 'w-shockwave']),
-  ...fan('w-shatter-rock', 330, 700, ['w-accelerated', 'w-shattered', 'w-bank-off', 'w-impact-stun']),
-  ...fan('w-breaker-lines', 329, 1010, ['w-chasing', 'w-disable', 'w-rubble', 'w-breakthrough']),
-  ...fan('w-follow-through', 328, 1270),
-  ...fan('w-billiards', 328, 1420),
-  ...fan('w-bulldoze', 345, 680, ['w-unstoppable-stride', 'w-charge-momentum', 'w-kick-follow', 'w-advance']),
-  ...fan('w-vanguard', 338, 970, ['w-impact-armour', 'w-line-pressure', 'w-momentum-guard', 'w-crushing-advance']),
-  ...fan('w-siege', 337, 1240),
-  ...fan('w-frenzied', 348, 970, ['w-double-ram', 'w-raging', 'w-bloody-charge', 'w-endless-drive']),
-  ...fan('w-oath-charge', 347, 1240),
-  ...fan('w-bull-charge', 347, 1380),
   // Rogue, by angle and distance from the middle: Shadow Leap on the Warrior side, Flurry and Blood on the Archer side,
   // the middle left for the Smoke axis. Minors sit around their major, with room between for clusters.
   ...(

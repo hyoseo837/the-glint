@@ -50,7 +50,7 @@ export function throwFoe(battle: Battle, hero: Unit, dir: Direction, distance: n
     }
   }
   if (foe.current) foe.current.tiles = hitTiles(battle, foe.pos, foe.current.action, foe.current.dir);
-  markPushed(battle, hero, foe, start);
+  markPushed(battle, hero, foe);
   if (perk(hero, 'winded')) (hero.tally ??= {}).winded = battle.tick + 1;
   if (perk(hero, 'wideOpen') > 0) (hero.turn ??= {}).open = perk(hero, 'wideOpen');
   fire(battle, hero, 'throw', { pos: land, count: occupant ? 2 : 1 }, out);

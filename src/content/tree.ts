@@ -2,7 +2,7 @@
 // directions are empty until their turn. A node is one line of data. Where it's drawn is in treeLayout.ts. Rules:
 // src/logic/tree.ts. What it says (and so its keywords, src/content/keywords.ts) comes from its stats or its build's text.
 
-import { type TreeNode, makeTree } from '../logic/tree.ts';
+import { type Character, type TreeNode, makeTree, refundGone } from '../logic/tree.ts';
 import type { Modifier } from '../logic/stats.ts';
 
 /**
@@ -23,6 +23,20 @@ export const TRUNK = ['t-1', 't-kick', 't-3', 't-4'];
 
 const node = (id: string, kind: TreeNode['kind'], parent: string, cost: number, extra: Partial<TreeNode> = {}): TreeNode => ({ id, kind, parents: [parent], cost, ...extra });
 const stats = (maxHp: number, power = 0): Modifier[] => [...(power ? [{ stat: 'power' as const, add: power }] : []), { stat: 'maxHp' as const, add: maxHp }];
+
+/**
+ * The kinds of node in a direction's path (docs/plans/warrior-tree.md), with their stand-in costs: `way` is a minor on
+ * the way, `twig` one on a side branch, which ends in a notable.
+ */
+const STEPS = { free: ['minor', 0], way: ['minor', 1], twig: ['minor', 2], notable: ['notable', 4], major: ['major', 4], oath: ['oath', 0], capstone: ['capstone', 10] } as const;
+type Row = [id: string, step: keyof typeof STEPS, parent: string, extra?: Partial<TreeNode>];
+const DIRECTION_OF = { w: 'Warrior', r: 'Rogue' } as const;
+/** A direction's nodes, one line each. A node's build has its id (the first node is only stats). */
+const path = (letter: keyof typeof DIRECTION_OF, entry: string, rows: Row[]): TreeNode[] =>
+  rows.map(([id, step, parent, extra]) => {
+    const [kind, cost] = STEPS[step];
+    return node(id, kind, parent, cost, { direction: DIRECTION_OF[letter], ...(parent !== entry || step !== 'free' ? { build: id } : {}), ...extra });
+  });
 
 /** A Warrior node: its build has its id (w-1 is only stats). */
 const warrior = (id: string, kind: 'minor' | 'major' | 'capstone' | 'oath', parent: string, cost = COST[kind], extra: Partial<TreeNode> = {}) =>
@@ -48,12 +62,17 @@ export const NODES: TreeNode[] = [
   // The ring opens here.
   node('t-4', 'minor', 't-1', COST.free, { name: 'Training', modifiers: stats(10, 1) }),
 
-  // Warrior. Entry:
-  warrior('w-1', 'minor', 't-4', COST.free, { name: "Wrestler's Build", modifiers: [maxHp(15), { stat: 'critDamage', add: 15 }] }),
-  warrior('w-2', 'minor', 'w-1', COST.minor, { modifiers: [defense(10)] }),
-  ...['w-3', 'w-4', 'w-5', 'w-6'].map((id) => warrior(id, 'minor', 'w-1')),
+  // Warrior (docs/plans/warrior-tree.md). Entry:
+  ...path('w', 't-4', [
+    ['w-1', 'free', 't-4', { name: "Wrestler's Build", modifiers: [maxHp(15), { stat: 'critDamage', add: 15 }] }],
+    ['w-2', 'way', 'w-1', { modifiers: [defense(10)] }],
+    ['w-4', 'notable', 'w-2'],
+    ['w-5', 'way', 'w-1'],
+    ['w-3', 'way', 'w-5'],
+    ['w-6', 'notable', 'w-3'],
+  ]),
   // Axis 1, Hold the Line.
-  ...hub('w-stance', 'major', 'w-1', ['w-practised', 'w-steel-muscle', 'w-low-centre', 'w-glare']),
+  ...hub('w-stance', 'major', 'w-2', ['w-practised', 'w-steel-muscle', 'w-low-centre', 'w-glare']),
   ...hub('w-iron-skin', 'major', 'w-stance', [['w-stone-body', [defense(20)]], 'w-unbroken', 'w-iron-jaw', ['w-heavy-armour', [maxHp(25)]]], { modifiers: [maxHp(20), defense(20)] }),
   ...hub('w-bulwark', 'major', 'w-iron-skin', ['w-firm-line', 'w-raise-shields', 'w-focused-guard', 'w-unmoving', 'w-hold-gate']),
   ...hub('w-oath-still', 'oath', 'w-bulwark'),
@@ -65,7 +84,7 @@ export const NODES: TreeNode[] = [
   ...hub('w-oath-reckless', 'oath', 'w-grudge'),
   ...hub('w-shockwave-body', 'capstone', 'w-oath-reckless'),
   // Axis 2, Lift and Slam.
-  ...hub('w-slam', 'major', 'w-1', ['w-strong-back', 'w-big-throw', 'w-crushing-impact', 'w-repeat-slam']),
+  ...hub('w-slam', 'major', 'w-5', ['w-strong-back', 'w-big-throw', 'w-crushing-impact', 'w-repeat-slam']),
   ...hub('w-heavy-slam', 'major', 'w-slam', ['w-footlock', 'w-domino', 'w-takedown', 'w-battle-surge']),
   ...hub('w-aftershock', 'major', 'w-heavy-slam', ['w-spreading', 'w-resonance-tremor', 'w-collapse', 'w-roar']),
   ...hub('w-earthquake', 'capstone', 'w-aftershock'),
@@ -76,17 +95,44 @@ export const NODES: TreeNode[] = [
   ...hub('w-oath-open', 'oath', 'w-clinch'),
   ...hub('w-heavenly', 'capstone', 'w-oath-open'),
   // Axis 3, Ram and Charge.
-  ...hub('w-ram', 'major', 'w-1', ['w-steel-shoulder', 'w-quick-breath', 'w-reserve', 'w-shockwave']),
-  ...hub('w-shatter-rock', 'major', 'w-ram', ['w-accelerated', 'w-shattered', 'w-bank-off', 'w-impact-stun']),
-  ...hub('w-breaker-lines', 'major', 'w-shatter-rock', ['w-chasing', 'w-disable', 'w-rubble', 'w-breakthrough']),
-  ...hub('w-follow-through', 'major', 'w-breaker-lines'),
-  ...hub('w-billiards', 'capstone', 'w-follow-through'),
-  ...hub('w-bulldoze', 'major', 'w-ram', ['w-unstoppable-stride', 'w-charge-momentum', 'w-kick-follow', 'w-advance']),
-  ...hub('w-vanguard', 'major', 'w-bulldoze', ['w-impact-armour', 'w-line-pressure', 'w-momentum-guard', 'w-crushing-advance']),
-  ...hub('w-siege', 'capstone', 'w-vanguard'),
-  ...hub('w-frenzied', 'major', 'w-bulldoze', ['w-double-ram', 'w-raging', 'w-bloody-charge', 'w-endless-drive']),
-  ...hub('w-oath-charge', 'oath', 'w-frenzied'),
-  ...hub('w-bull-charge', 'capstone', 'w-oath-charge'),
+  ...path('w', 't-4', [
+    ['w-charge', 'major', 'w-3'],
+    // Billiards.
+    ['w-steel-shoulder', 'way', 'w-charge'],
+    ['w-ram', 'major', 'w-steel-shoulder'],
+    ['w-accelerated', 'way', 'w-ram'],
+    ['w-bank-off', 'twig', 'w-accelerated'],
+    ['w-impact-stun', 'notable', 'w-bank-off'],
+    ['w-shatter-rock', 'major', 'w-accelerated'],
+    ['w-chasing', 'way', 'w-shatter-rock'],
+    ['w-disable', 'twig', 'w-chasing'],
+    ['w-rubble', 'notable', 'w-disable'],
+    ['w-breaker-lines', 'major', 'w-chasing'],
+    ['w-breakthrough', 'way', 'w-breaker-lines'],
+    ['w-billiards', 'capstone', 'w-breakthrough'],
+    // Siege Juggernaut.
+    ['w-charge-momentum', 'way', 'w-charge'],
+    ['w-advance', 'notable', 'w-charge-momentum'],
+    ['w-bulldoze', 'major', 'w-charge-momentum'],
+    ['w-unstoppable-stride', 'way', 'w-bulldoze'],
+    ['w-trample', 'major', 'w-unstoppable-stride'],
+    ['w-impact-armour', 'way', 'w-trample'],
+    ['w-line-pressure', 'twig', 'w-impact-armour'],
+    ['w-vanguard', 'notable', 'w-line-pressure'],
+    ['w-hard-stop', 'major', 'w-impact-armour'],
+    ['w-crushing-advance', 'way', 'w-hard-stop'],
+    ['w-siege', 'capstone', 'w-crushing-advance'],
+    // Bull Charge.
+    ['w-kick-follow', 'way', 'w-bulldoze'],
+    ['w-frenzied', 'major', 'w-kick-follow'],
+    ['w-raging', 'way', 'w-frenzied'],
+    ['w-bloody-charge', 'twig', 'w-raging'],
+    ['w-endless-drive', 'notable', 'w-bloody-charge'],
+    ['w-pile-driver', 'major', 'w-raging'],
+    ['w-double-ram', 'way', 'w-pile-driver'],
+    ['w-oath-charge', 'oath', 'w-double-ram'],
+    ['w-bull-charge', 'capstone', 'w-oath-charge'],
+  ]),
 
   // Rogue. Entry: Light Feet, the side minors, and the two axes built (Smoke comes in the second rework).
   rogue('r-1', 'minor', 't-4', COST.free, { name: 'Light Feet', modifiers: [{ stat: 'backAttack', add: 15 }, { stat: 'critDamage', add: 15 }] }),
@@ -172,6 +218,13 @@ export const NODES: TreeNode[] = [
 
 export const TREE = makeTree(NODES);
 
+/** The finished builds, for the ?dev buttons: each capstone and the skills it brings. */
+export const DEV_BUILDS: { capstone: string; loadout: string[] }[] = [
+  { capstone: 'w-billiards', loadout: ['w-ram', 'w-breaker-lines', 'w-charge'] },
+  { capstone: 'w-siege', loadout: ['w-trample', 'w-hard-stop', 'w-charge'] },
+  { capstone: 'w-bull-charge', loadout: ['w-charge', 'w-frenzied', 'w-pile-driver'] },
+];
+
 /** What the placeholder tree's nodes cost, to pay old characters back (everything not listed cost 4). */
 export const OLD_COSTS: Record<string, number> = { 't-hp': 0, 't-power': 0, kick: 1, brace: 6, dash: 6, arcane: 6, bow: 10, pierce: 10, 'bow-aim': 10, unleash: 10, reaper: 10 };
 export const oldCost = (id: string) => OLD_COSTS[id] ?? 4;
@@ -189,3 +242,23 @@ export const WARRIOR_COSTS: Record<string, number> = {
   'w-immovable': 10, 'w-reversal': 10, 'w-shockwave-body': 10, 'w-earthquake': 10, 'w-execution-slam': 10,
   'w-one-blow': 10, 'w-boulder-storm': 10, 'w-bull-charge': 10,
 };
+
+/** Version 10 rebuilt the Warrior with new prices. What a node cost in version 9. */
+const V9_MAJORS = ['w-stance', 'w-iron-skin', 'w-bulwark', 'w-thorns', 'w-counter-trip', 'w-grudge', 'w-slam', 'w-heavy-slam', 'w-aftershock', 'w-bone-breaker', 'w-plant-feet', 'w-clinch', 'w-ram', 'w-shatter-rock', 'w-breaker-lines', 'w-follow-through', 'w-bulldoze', 'w-vanguard', 'w-frenzied'];
+const V9_CAPSTONES = ['w-gatekeeper', 'w-reversal', 'w-shockwave-body', 'w-earthquake', 'w-execution-slam', 'w-heavenly', 'w-billiards', 'w-siege', 'w-bull-charge'];
+export const v9Cost = (id: string) => (id === 'w-1' || id.startsWith('w-oath') ? 0 : V9_CAPSTONES.includes(id) ? 10 : V9_MAJORS.includes(id) ? 6 : 4);
+
+/**
+ * Every Warrior point comes back (every price changed, and most connections): the character picks its Warrior again.
+ * Mastery stays with the nodes that stayed; Follow Through's moves with it to its new node.
+ */
+export function rebuildWarrior(c: Character, costOf: (id: string) => number): void {
+  const mastery = { ...c.mastery };
+  refundGone(TREE, c, c.picked.filter((id) => id.startsWith('w-')), costOf);
+  // Nodes that are something else now start their mastery over.
+  delete mastery['w-breaker-lines'];
+  delete mastery['w-frenzied'];
+  if (mastery['w-follow-through']) mastery['w-breaker-lines'] = mastery['w-follow-through'];
+  delete mastery['w-follow-through'];
+  c.mastery = mastery;
+}

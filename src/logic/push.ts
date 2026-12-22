@@ -1,6 +1,6 @@
 // Pushes and what they run into: collisions, breakable rocks, chains, and who counts as recently pushed.
 
-import { type Battle, type Obstacle, type TickEvent, type Unit, addCharge, afflict, bump, gainBlock, hitTiles, inArena, isFree, cancelAction, nudge, obstacleAt, unitAt } from './battle.ts';
+import { type Battle, type Obstacle, type TickEvent, type Unit, addCharge, afflict, bump, hitTiles, inArena, isFree, cancelAction, nudge, obstacleAt, unitAt } from './battle.ts';
 import { type Direction, HEX_DIRECTIONS, type Hex, hexAdd, hexDistance } from './hex.ts';
 import { hitDamage } from './stats.ts';
 import type { StatusApplication, StatusId } from './statuses.ts';
@@ -29,18 +29,18 @@ export function shred(unit: Unit, by: number): void {
 }
 
 /** It was pushed from `from`: recently pushed until the end of the pusher's next turn. */
-export function markPushed(battle: Battle, by: Unit, unit: Unit, from: Hex): void {
+export function markPushed(battle: Battle, by: Unit, unit: Unit): void {
   if (by.team !== 'player' || unit.team === by.team || unit.hp <= 0) return;
   (unit.pushedBy ??= {})[by.id] = battle.tick;
   afflict(battle, unit, [{ id: 'pushed', ticks: 1 }, ...(perk(by, 'disable') ? [{ id: 'weakened' as const, ticks: 1, potency: perk(by, 'disable') }] : [])]);
-  (by.tally ??= {})[`left:${from.q},${from.r}`] = battle.tick;
+  // Relentless Stride: a new push gives it a new step.
+  delete by.tally?.strode;
 }
 
 /** One tile, as an effect of `by`'s: no damage, and nothing happens if it can't. */
 export function shoveOne(battle: Battle, by: Unit, unit: Unit, dir: Direction, out: TickEvent[]): boolean {
-  const from = { ...unit.pos };
   if (!nudge(battle, unit, dir, out)) return false;
-  markPushed(battle, by, unit, from);
+  markPushed(battle, by, unit);
   return true;
 }
 
@@ -86,10 +86,10 @@ export function collide(battle: Battle, by: Unit, victim: Unit, next: Hex, how: 
   const at = out.length;
   const struck = (mate ? [victim, mate] : [victim]).filter((u) => u.hp > 0);
   if (how.collide && struck.length) {
-    // Collision Shrapnel: Ram and Kick collisions.
-    const shrapnel = how.skill === 'shoulder ram' || how.skill === 'kick' ? perk(by, 'shrapnel') : 0;
-    const percent = (how.collide * (100 + perk(by, 'collidePct')) * (100 + perk(by, 'accel')) * (100 + shrapnel)) / 1000000;
-    strike(battle, by, 'slam', struck, (v) => hitDamage(percent, by.stats, v.stats, false), [], out);
+    // Steel Shoulder: Charge and Ram collisions.
+    const steel = how.skill === 'shoulder ram' || how.skill === 'charge' ? perk(by, 'steel') : 0;
+    const percent = (how.collide * (100 + perk(by, 'collidePct')) * (100 + perk(by, 'shrapnel')) * (100 + steel)) / 1000000;
+    strike(battle, by, 'slam', struck, (v) => hitDamage(percent, by.stats, v.stats, false, 100, perk(by, 'collideFlat')), [], out);
   }
   fire(battle, by, 'slam', { skill: how.skill, pos: victim.pos, other: victim, hit: { wall: wall.includes('dazed'), solid: !other } }, out);
   // Statuses from hitting something belong to the impact, so they show after the slide.
@@ -99,7 +99,7 @@ export function collide(battle: Battle, by: Unit, victim: Unit, next: Hex, how: 
   if (by.team !== 'player') return slam ? [] : wall;
   const hurt = [victim, ...(mate ? [mate] : [])].filter((u) => u.hp > 0 && u.team !== by.team);
   if (perk(by, 'footlock')) for (const u of hurt) afflict(battle, u, [CHILLED]);
-  for (const u of hurt) shred(u, perk(by, 'collideShred'));
+  if (perk(by, 'hold')) for (const u of hurt) afflict(battle, u, [{ id: 'held', ticks: 1 }]);
   if (victim.hp > 0) {
     if (perk(by, 'offBalance') && victim.statuses.some((s) => s.id === 'tripped')) shred(victim, perk(by, 'offBalance'));
     if (!other) shred(victim, perk(by, 'hurlDown'));
@@ -111,7 +111,6 @@ export function collide(battle: Battle, by: Unit, victim: Unit, next: Hex, how: 
   if (rock?.breakable && battle.obstacles.includes(rock)) {
     breakRock(battle, by, rock, out);
     if (perk(by, 'hurlDown') && victim.hp > 0) afflict(battle, victim, [VULNERABLE]);
-    if (perk(by, 'rubble')) gainBlock(by, perk(by, 'rubble'), out);
   }
   return slam ? [] : wall;
 }
@@ -166,7 +165,7 @@ export function push(battle: Battle, by: Unit, victim: Unit, dir: Direction, rea
   if (body && !stopped && pushed) out.push({ type: 'gone', unitId: victim.id });
   if (!stopped) far();
   if (!stopped && links.length > 1) endChain(battle, by, links, out);
-  if (pushed > 0 || stopped) markPushed(battle, by, victim, from);
+  if (pushed > 0 || stopped) markPushed(battle, by, victim);
   // Its attack moves with it, so it lands where the unit is seen swinging.
   if (pushed > 0 && victim.current) victim.current.tiles = hitTiles(battle, victim.pos, victim.current.action, victim.current.dir);
   return put;

@@ -172,6 +172,20 @@ export function refundGone(tree: Tree, c: Character, gone: string[], costOf: (id
   for (const id of gone) delete c.mastery[id];
 }
 
+/**
+ * A finished build's picks (the ?dev buttons): the path from the root to its capstone, and every side branch off it
+ * that leads to no big node.
+ */
+export function buildPicks(tree: Tree, capstone: string): string[] {
+  const path: string[] = [];
+  for (let n = tree.get(capstone); n && n.kind !== 'root'; n = tree.get(n.parents![0]!)) path.unshift(n.id);
+  const children = (id: string) => [...tree.values()].filter((n) => n.parents?.[0] === id);
+  const small = (n: TreeNode): boolean => (n.kind === 'minor' || n.kind === 'notable') && children(n.id).every(small);
+  // The list grows as it's read, so a side branch is taken to its end.
+  for (const id of path) path.push(...children(id).filter((n) => !path.includes(n.id) && small(n)).map((n) => n.id));
+  return path;
+}
+
 /** The hero a character's picks make: base stats plus every minor's modifiers, and every major's build it owns (what a run brings is the loadout's business, D-124). */
 export function heroFrom(tree: Tree, c: Character, base: Stats): { stats: Stats; builds: string[] } {
   const nodes = c.picked.map((id) => tree.get(id)).filter((n) => n !== undefined);

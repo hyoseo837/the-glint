@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BUILDS, FIGHTS, HERO_ID, MASTERY_BUILDS, PUNCH_BUILD, createBrawl } from '../../src/content/brawl.ts';
-import { NODES, TREE, WARRIOR_COSTS } from '../../src/content/tree.ts';
+import { DEV_BUILDS, NODES, TREE, rebuildWarrior, v9Cost } from '../../src/content/tree.ts';
 import { LAYOUT } from '../../src/content/treeLayout.ts';
 import { type ActionDef, type Battle, type TickEvent, createBattle, getUnit } from '../../src/logic/battle.ts';
 import { hexBoard, hexDistance } from '../../src/logic/hex.ts';
-import { newCharacter, pick, refundGone } from '../../src/logic/tree.ts';
+import { buildPicks, newCharacter, pick } from '../../src/logic/tree.ts';
 import { type Choice, endTurn, enemiesDecide, legalChoices, preview, resolveTurn } from '../../src/logic/turn.ts';
 
 const at = (q: number, r: number) => ({ q, r });
@@ -44,7 +44,6 @@ const swift = (b: Battle, id: string) => !!choose(b, id)?.action.tags?.includes(
 
 test('every Warrior node can be bought, and no two tree nodes overlap', () => {
   const warriors = NODES.filter((n) => n.direction === 'Warrior');
-  assert.equal(warriors.length, 111);
   const c = newCharacter('c1', 10000);
   for (const id of ['t-1', 't-4', ...warriors.map((n) => n.id)]) pick(TREE, c, id);
   const spots = [...LAYOUT];
@@ -60,12 +59,22 @@ test('every Warrior build alone, and all together, starts and plays a turn', () 
   }
 });
 
-test('the rework pays back the changed Warrior nodes and keeps the ones that stayed', () => {
-  const c = { ...newCharacter('c1', 0), picked: ['t-1', 't-4', 'w-1', 'w-stance', 'w-iron-skin', 'w-breathe', 'w-ram'], loadout: ['w-stance', 'w-ram'], mastery: { 'w-stance': 3 } };
-  refundGone(TREE, c, Object.keys(WARRIOR_COSTS), (id) => WARRIOR_COSTS[id]!);
-  assert.deepEqual(c.picked, ['t-1', 't-4', 'w-1', 'w-stance', 'w-ram']);
-  assert.equal(c.points, 8);
-  assert.deepEqual(c.mastery, { 'w-stance': 3 });
+test('the rebuild pays back every Warrior pick at its old price, keeps the trunk, and moves Follow Through\'s mastery', () => {
+  const c = { ...newCharacter('c1', 1), picked: ['t-1', 't-4', 'w-1', 'w-stance', 'w-ram', 'w-shatter-rock'], loadout: ['w-ram', 'w-stance'], mastery: { 'w-ram': 3, 'w-follow-through': 2, 'w-breaker-lines': 9 } };
+  rebuildWarrior(c, v9Cost);
+  assert.deepEqual([c.points, c.picked, c.loadout], [1 + 0 + 6 + 6 + 6, ['t-1', 't-4'], []]);
+  assert.deepEqual(c.mastery, { 'w-ram': 3, 'w-breaker-lines': 2 });
+});
+
+test('a ?dev build takes its path and the side branches off it, and no other big node', () => {
+  for (const { capstone, loadout } of DEV_BUILDS) {
+    const picks = buildPicks(TREE, capstone);
+    const c = newCharacter('c1', 10000);
+    for (const id of ['t-1', 't-4']) pick(TREE, c, id);
+    for (const id of picks.filter((id) => !c.picked.includes(id))) pick(TREE, c, id);
+    for (const id of loadout) assert.ok(picks.includes(id), `${capstone} lacks ${id}`);
+    assert.equal(picks.filter((id) => TREE.get(id)!.kind === 'capstone').length, 1);
+  }
 });
 
 test('Grip Stance is Swift, cuts damage and stops pushes; Outer Trip answers a hit it softened', () => {
@@ -212,35 +221,8 @@ test('Relentless Stride: after a Ram, a Swift run straight to the enemy, and it 
   assert.ok(has(b, 'pushed'), 'still pushed on the next turn');
 });
 
-test('Vanguard Breach: after a straight run of 2, a charge breaks half the Block', () => {
-  const b = arena([[6, 4]], ['w-ram', 'w-bulldoze', 'w-vanguard']);
-  play(b, 'shoulder ram', 0);
-  play(b, 'stride', 0, 2);
-  foe(b).block = 100;
-  play(b, 'shoulder ram', 0);
-  assert.ok((foe(b).block ?? 0) <= 50);
-});
-
-test('Frenzied Charge: the first hitting Ram keeps the turn, then the free attack is Swift once', () => {
-  const b = arena([[6, 4], [4, 4]], ['w-ram', 'w-slam', 'w-frenzied']);
-  assert.ok(swift(b, 'shoulder ram'));
-  play(b, 'shoulder ram', 0);
-  assert.equal(b.tick, 0);
-  assert.ok(!swift(b, 'shoulder ram') && swift(b, 'lift slam'));
-  play(b, 'lift slam', 3);
-  assert.equal(b.tick, 0);
-  assert.ok(!swift(b, 'lift slam'));
-});
-
-test('Bull Charge: a Ram from 3 away that hits keeps the turn', () => {
-  const b = arena([[8, 4]], ['w-ram', 'w-bull-charge']);
-  play(b, 'shoulder ram', 0);
-  assert.deepEqual(hero(b).pos, at(7, 4));
-  assert.equal(b.tick, 0);
-});
-
 test('Shoulder Ram hits the 3 tiles in front and pushes them all the same way; 2 or more give Block', () => {
-  const b = arena([[6, 4], [6, 3], [5, 5]], ['w-ram', 'w-shockwave']);
+  const b = arena([[6, 4], [6, 3], [5, 5]], ['w-ram', 'w-rubble']);
   play(b, 'shoulder ram', 0);
   assert.deepEqual([0, 1, 2].map((i) => foe(b, i).pos), [at(8, 4), at(8, 3), at(7, 5)]);
   assert.ok((hero(b).block ?? 0) > 0 || b.tick > 0);
@@ -267,36 +249,6 @@ test('Siege Juggernaut: with no room to push it, the run stops in front; a solid
   assert.deepEqual([hero(b).pos, foe(b).pos], [at(5, 4), at(6, 4)]);
   assert.ok(foe(b).hp < 500);
   assert.ok(!choose(arena([], ['w-siege'], [], [[7, 4]]), 'step', 0, 2));
-});
-
-test('Siege Juggernaut: a run that keeps the turn ends it when nobody is in reach', () => {
-  const far = arena([[11, 2]], ['w-siege', 'w-unstoppable-stride']);
-  play(far, 'quick step', 3);
-  assert.equal(far.tick, 1);
-  const near = arena([[7, 4]], ['w-siege', 'w-unstoppable-stride']);
-  play(near, 'quick step', 0);
-  assert.equal(near.tick, 0);
-});
-
-test('Bull Charge: each further Ram on the same enemy hits harder; with a wall behind it stays and is Dazed', () => {
-  const b = arena([[6, 4]], ['w-ram', 'w-bulldoze', 'w-bull-charge']);
-  play(b, 'shoulder ram', 0);
-  const first = 500 - foe(b).hp;
-  play(b, 'stride', 0, 2);
-  play(b, 'shoulder ram', 0);
-  assert.ok(500 - foe(b).hp - first > first);
-  const wall = arena([[6, 4]], ['w-ram', 'w-bull-charge'], [], [[7, 4]]);
-  play(wall, 'shoulder ram', 0);
-  assert.deepEqual(foe(wall).pos, at(6, 4));
-  assert.ok(has(wall, 'dazed'));
-});
-
-test('Bull Charge: on a clear line the same enemy can be Rammed again at once', () => {
-  const b = arena([[6, 4]], ['w-ram', 'w-bull-charge']);
-  play(b, 'shoulder ram', 0);
-  const hp = foe(b).hp;
-  play(b, 'shoulder ram', 0);
-  assert.ok(foe(b).hp < hp);
 });
 
 test('A push of 2 or more loses a shown attack, unless it is unflinching', () => {
@@ -339,7 +291,7 @@ test('A push is reported in order for the preview: where each went, what it hit,
 });
 
 test('Follow Through rushes to one enemy this hero pushed lately and hits only it, once a turn', () => {
-  const b = arena([[6, 4], [5, 2], [3, 4]], ['w-ram', 'w-follow-through']);
+  const b = arena([[6, 4], [5, 2], [3, 4]], ['w-ram', 'w-breaker-lines']);
   assert.ok(!choose(b, 'follow through'));
   // Another hero's push, or an old one, doesn't count.
   foe(b, 1).pushedBy = { other: b.tick, [HERO_ID]: b.tick - 2 };
@@ -376,4 +328,139 @@ test('Domino and Hurl Down killing in one collision take nobody else off the boa
   foe(b, 1).hp = 35;
   play(b, 'shoulder ram', 0);
   assert.ok(b.units.some((u) => u.id === 'd2'));
+});
+
+test('Charge: runs straight, and pushes the first enemy it meets for the tiles left', () => {
+  const b = arena([[7, 4]], ['w-charge']);
+  play(b, 'charge', 0, 4);
+  // 1 tile to reach it, 3 left to push it.
+  assert.deepEqual([hero(b).pos, foe(b).pos], [at(9, 4), at(10, 4)]);
+  assert.equal(b.tick, 0, 'Swift');
+  assert.ok(has(b, 'pushed') && !choose(b, 'charge', 3, 1), 'on cooldown');
+  const clear = arena([], ['w-charge']);
+  play(clear, 'charge', 0, 3);
+  assert.deepEqual(hero(clear).pos, at(8, 4));
+});
+
+test('Charge into a wall: the enemy is Dazed, and Hot Pursuit gives Momentum', () => {
+  const lost = (ids: string[]) => {
+    const b = arena([[6, 4]], ids, [], [[8, 4]]);
+    play(b, 'charge', 0, 4);
+    assert.ok(has(b, 'dazed'));
+    assert.deepEqual([hero(b).pos, foe(b).pos], [at(6, 4), at(7, 4)]);
+    return hero(b).momentum;
+  };
+  assert.ok(lost(['w-charge', 'w-kick-follow']) > lost(['w-charge']));
+});
+
+test('Trample: through enemies, pushing them aside; Line Pressure Chills and Impact Armour gives Block', () => {
+  const b = arena([[6, 4]], ['w-trample', 'w-line-pressure', 'w-impact-armour', 'w-vanguard']);
+  foe(b).block = 40;
+  play(b, 'trample', 0, 3);
+  assert.deepEqual(hero(b).pos, at(8, 4));
+  assert.notEqual(foe(b).pos.r, 4);
+  assert.ok(has(b, 'chilled') && foe(b).block! < 20, 'half the Block, then the hit');
+  assert.equal(b.tick, 0, 'Swift');
+  assert.ok(choose(b, 'trample', 3, 1), 'PP 2');
+  wait(b);
+  assert.ok((hero(b).block ?? 0) === 0, 'the Block came with the action end and left with the turn');
+});
+
+test('Hard Stop hits everything next to the hero, harder for every tile run', () => {
+  const lost = (run: boolean) => {
+    const b = arena(run ? [[9, 4], [8, 3]] : [[6, 4], [5, 3]], ['w-trample', 'w-hard-stop']);
+    if (run) play(b, 'trample', 0, 3);
+    play(b, 'hard stop');
+    assert.ok(b.units.filter((u) => u.team === 'enemy').every((u) => u.hp < 500));
+    return 500 - foe(b).hp;
+  };
+  assert.ok(lost(true) > lost(false));
+});
+
+test('Siege Juggernaut: a kill by running gives Trample a use back', () => {
+  const b = arena([[6, 4]], ['w-trample', 'w-siege']);
+  foe(b).hp = 1;
+  play(b, 'trample', 0, 2);
+  assert.equal(hero(b).turn?.['pp:trample'], 1);
+});
+
+test('Relentless Stride: with two pushed enemies, a Swift run to either', () => {
+  const b = arena([[8, 4], [2, 4]], ['w-bulldoze']);
+  foe(b).pushedBy = { [HERO_ID]: b.tick };
+  foe(b, 1).pushedBy = { [HERO_ID]: b.tick };
+  assert.ok(choose(b, 'stride', 0, 2) && choose(b, 'stride', 3, 2));
+});
+
+test('War Cry: every enemy within 2 is Vulnerable, and 1 Momentum', () => {
+  const b = arena([[7, 4], [9, 4]], ['w-frenzied']);
+  const momentum = hero(b).momentum;
+  play(b, 'war cry');
+  assert.ok(has(b, 'vulnerable') && !has(b, 'vulnerable', 1));
+  assert.equal(hero(b).momentum, momentum + 1);
+  assert.equal(b.tick, 0, 'Swift');
+});
+
+test('Pile Driver: double and Dazed with something solid behind; a kill readies Charge for Bull Charge', () => {
+  const lost = (rocks: [number, number][]) => {
+    const b = arena([[6, 4]], ['w-pile-driver'], [], rocks);
+    play(b, 'pile driver', 0);
+    return [500 - foe(b).hp, has(b, 'dazed')] as const;
+  };
+  const [open, wall] = [lost([]), lost([[7, 4]])];
+  assert.ok(wall[0] > open[0] * 1.5 && wall[1] && !open[1]);
+  const b = arena([[6, 4], [2, 4]], ['w-charge', 'w-pile-driver', 'w-bull-charge']);
+  play(b, 'charge', 3, 1);
+  play(b, 'charge', 0, 1);
+  assert.ok(!choose(b, 'charge', 3, 1), 'both uses gone');
+  foe(b).hp = 1;
+  play(b, 'pile driver', 0);
+  assert.ok(legalChoices(b, hero(b)).some((c) => c.action.id === 'charge'), 'ready again');
+});
+
+test('Bull Charge: each further hit on the same enemy hits harder', () => {
+  const b = arena([[6, 4]], ['w-pile-driver', 'w-bull-charge']);
+  play(b, 'punch', 0);
+  const punch = 500 - foe(b).hp;
+  hero(b).turn = { [`hit:d0`]: 1 };
+  play(b, 'punch', 0);
+  assert.ok(500 - foe(b).hp - punch > punch);
+});
+
+test('Momentum of the Charge: the tiles run make the next attack harder, once', () => {
+  const lost = (run: boolean) => {
+    const b = arena([[8, 4]], ['w-charge', 'w-charge-momentum']);
+    if (run) play(b, 'charge', 0, 2);
+    else foe(b).pos = at(6, 4);
+    play(b, 'punch', 0);
+    assert.equal(hero(b).turn?.charge, undefined);
+    return 500 - foe(b).hp;
+  };
+  assert.ok(lost(true) > lost(false));
+});
+
+test('Collision Shrapnel: a crit on one that collided leaves it Vulnerable', () => {
+  const b = arena([[6, 4]], ['w-ram', 'w-shatter-rock'], [], [[7, 4]]);
+  play(b, 'shoulder ram', 0);
+  play(b, 'punch', 0);
+  assert.ok(has(b, 'vulnerable'));
+});
+
+test('The tree keeps its shape rules: 1 to 2 nodes onward, side branches of 1 or 2 ending in a notable, links that never cross', () => {
+  const nodes = NODES.filter((n) => n.direction === 'Warrior');
+  const rebuilt = new Set(DEV_BUILDS.flatMap((b) => buildPicks(TREE, b.capstone)).filter((id) => id.startsWith('w-')));
+  const children = (id: string) => nodes.filter((n) => n.parents![0] === id && rebuilt.has(n.id));
+  for (const id of rebuilt) assert.ok(children(id).length <= 2, `${id} leads to more than 2`);
+  for (const n of nodes.filter((n) => rebuilt.has(n.id) && n.kind === 'notable')) {
+    assert.equal(children(n.id).length, 0, `${n.id} isn't an end`);
+  }
+  for (const n of nodes.filter((n) => rebuilt.has(n.id) && n.kind === 'minor')) assert.ok(children(n.id).length > 0, `${n.id}: a minor at a dead end`);
+  const edges = nodes.flatMap((n) => [[n.parents![0]!, n.id] as const]);
+  const side = (a: string, b: string, c: string) => {
+    const [p, q, r] = [LAYOUT.get(a)!, LAYOUT.get(b)!, LAYOUT.get(c)!];
+    return Math.sign((q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x));
+  };
+  for (const [i, [a, b]] of edges.entries()) for (const [c, d] of edges.slice(i + 1)) {
+    if (a === c || a === d || b === c || b === d) continue;
+    assert.ok(!(side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0), `${a}-${b} crosses ${c}-${d}`);
+  }
 });
