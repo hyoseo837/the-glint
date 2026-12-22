@@ -40,3 +40,24 @@ Expect not to finish. **A finished axis is worth more than three started ones.**
 ## At the end
 
 A report of at most 20 lines: which builds are playable, the five things I should look at first, and your questions.
+
+**After every compaction, re-read this file and the end of `docs/plans/overnight.md`.**
+
+## Added overnight: irregular tree shapes (the director's message, in full)
+
+> urgent, for the task you're on. Don't restart or redo finished work; fold this in and keep going.
+>
+> 1. Push now: prove/warrior-axis-3 as it is, and feature/new-trees. Keep pushing feature/new-trees after every axis, as planned.
+>
+> 2. The trees in the design files look too regular: every path repeats the same pattern. Make them grow like real trees. Do this as you build each axis, and go back over an axis you've already built only for its connections and positions.
+> - Keep every node, its id and its effect, and the order of majors, skills, oaths and capstones on each path. You may move minors and notables between the way and the twigs, and change costs to fit.
+> - Vary the way: 1 to 4 minors between majors, some paths short and dear, others long and gradual.
+> - Vary the twigs: some stretches have none, some a single node, a few go 3-4 deep to a notable worth the trip. Here and there a small cluster of related minors.
+> - Vary where paths split, their angles and their spacing.
+> - Give each direction its own character, readable from its outline: Warrior thick and short, few long twigs; Rogue thin, winding, splitting often; Archer long straight reaches; Mage curling and symmetrical; Cleric round and dense; Engineer angular, with right-angle turns.
+> - Still true: twigs grow from minors, never from majors; at most 2 ways on from a node; paths never merge; no overlaps or crossing links; what's useful to anyone sits on the way. A capstone costs 26 to 40 points in all.
+> - Fixed variation, not random at load: the tree looks the same every time.
+>
+> Save a screenshot of each finished direction in docs/plans/screens/ so I can judge the shape in the morning. Don't wait for my answer.
+
+(1 is done: both branches were pushed.)
