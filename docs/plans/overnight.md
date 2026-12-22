@@ -10,10 +10,13 @@ Bot runs: Gatekeeper and Echoing Body win nearly every run (watch for too strong
 
 ## Rogue: Entry, Chain and axis 3 (Blood Storm, Burst Vein, Shadow Needle)
 Built with `?dev` buttons. Bots: Shadow Needle wins every run; Blood Storm and Burst Vein die early in bot runs (they win single fights). Screenshot: screens/rogue.png.
-Rogue axis 1 is the old one (hung off the old parent); axis 2 (Smoke) is not built.
+
+## Rogue axis 1, Shadows (Endless Shadow, Phantom Counter, Master Thief)
+Rebuilt, with `?dev` buttons. Bots: Phantom Counter wins every run; Master Thief half; Endless Shadow dies early. Screenshot: screens/rogue.png.
+Checked in a browser: every build so far starts a fight and takes taps with no errors.
 
 ## Next
-Rogue axis 1, then axis 2; then Archer, Mage, Cleric, Engineer.
+Rogue axis 2 (Smoke); then Archer, Mage, Cleric, Engineer.
 
 ## Calls made
 - All Warrior points come back to old characters (every price changed).
@@ -27,3 +30,7 @@ Rogue axis 1, then axis 2; then Archer, Mage, Cleric, Engineer.
 - Chain counts different skills used before the attack that ends the turn; Step, Punch, Flurry and Lift Slam don't count as skills.
 - Rupture's "other things that tick" are left out until Poison and Burn exist.
 - Burst Vein dev build also takes the Throwing Knife branch, for a third skill.
+- Sprint is the attack that ends the turn, after 3 tiles; Swift attacks don't use it.
+- Shadow Swap's "between the two" also counts enemies on the straight line between you and the Decoy.
+- A thrown bow hits everyone in the straight line to the target; a thrown magic weapon the target and those around it.
+- Quick Step left the Rogue's tree (the design doesn't have it); the Warrior's Swift Step is unchanged.

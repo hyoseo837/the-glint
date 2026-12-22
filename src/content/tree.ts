@@ -202,42 +202,45 @@ export const NODES: TreeNode[] = [
     ['r-6', 'notable', 'r-powder'],
     ['r-5', 'way', 'r-4'],
   ]),
-  // Axis 1, Shadows: not rebuilt yet.
-  rogue('r-dash', 'major', 'r-1'),
-  rogue('r-swift-step', 'minor', 'r-dash'),
-  rogue('r-backstab-flow', 'minor', 'r-dash', COST.minor, { modifiers: [{ stat: 'backAttack', add: 25 }] }),
-  rogue('r-feint', 'minor', 'r-dash'),
-  rogue('r-shadow-wall', 'minor', 'r-dash'),
-  // 1-A, chain pierce.
-  rogue('r-pierce', 'major', 'r-dash'),
-  rogue('r-flash-chain', 'minor', 'r-pierce'),
-  rogue('r-harvest', 'minor', 'r-pierce'),
-  rogue('r-wind-cut', 'minor', 'r-pierce'),
-  rogue('r-cutting-arc', 'minor', 'r-pierce'),
-  rogue('r-sprint', 'major', 'r-pierce'),
-  rogue('r-quick-step', 'minor', 'r-sprint'),
-  rogue('r-thrust', 'minor', 'r-sprint'),
-  rogue('r-deadly-exit', 'minor', 'r-sprint'),
-  rogue('r-pact', 'oath', 'r-sprint'),
-  rogue('r-endless', 'capstone', 'r-pact'),
-  // 1-B, Mirage, which branches into the Decoy and the Pickpocket.
-  rogue('r-mirage', 'major', 'r-dash'),
-  rogue('r-lingering', 'minor', 'r-mirage'),
-  rogue('r-quick-reset', 'minor', 'r-mirage'),
-  rogue('r-keen', 'minor', 'r-mirage'),
-  rogue('r-taunt', 'minor', 'r-mirage'),
-  rogue('r-decoy', 'major', 'r-mirage'),
-  rogue('r-swap', 'minor', 'r-decoy'),
-  rogue('r-decoy-burst', 'minor', 'r-decoy'),
-  rogue('r-double', 'minor', 'r-decoy'),
-  rogue('r-counter', 'capstone', 'r-decoy'),
-  rogue('r-pickpocket', 'major', 'r-mirage'),
-  rogue('r-fingers', 'minor', 'r-pickpocket'),
-  rogue('r-fence', 'minor', 'r-pickpocket'),
-  rogue('r-heavy-loot', 'minor', 'r-pickpocket'),
-  rogue('r-long-arm', 'minor', 'r-pickpocket'),
-  rogue('r-thief', 'capstone', 'r-pickpocket'),
-  // Axis 3, Flurry and Blood.
+  // Axis 1, Shadows.
+  ...path('r', 't-4', [
+    ['r-dash', 'major', 'r-3'],
+    // Endless Shadow.
+    ['r-swift-step', 'way', 'r-dash'],
+    ['r-feint', 'notable', 'r-swift-step'],
+    ['r-snap', 'major', 'r-swift-step'],
+    ['r-flash-chain', 'way', 'r-snap'],
+    ['r-cutting-arc', 'twig', 'r-flash-chain'],
+    ['r-harvest', 'notable', 'r-cutting-arc'],
+    ['r-pierce', 'major', 'r-flash-chain'],
+    ['r-wind-cut', 'way', 'r-pierce'],
+    ['r-sprint', 'major', 'r-wind-cut'],
+    ['r-thrust', 'way', 'r-sprint'],
+    ['r-deadly-exit', 'notable', 'r-thrust'],
+    ['r-pact', 'oath', 'r-thrust'],
+    ['r-endless', 'capstone', 'r-pact'],
+    // Phantom Counter.
+    ['r-shadow-wall', 'way', 'r-dash'],
+    ['r-backstab-flow', 'notable', 'r-shadow-wall', { modifiers: [{ stat: 'backAttack', add: 25 }] }],
+    ['r-mirage', 'major', 'r-shadow-wall'],
+    ['r-lingering', 'way', 'r-mirage'],
+    ['r-decoy', 'major', 'r-lingering'],
+    ['r-double', 'way', 'r-decoy'],
+    ['r-taunt', 'twig', 'r-double'],
+    ['r-decoy-burst', 'notable', 'r-taunt'],
+    ['r-swap', 'major', 'r-double'],
+    ['r-quick-reset', 'way', 'r-swap'],
+    ['r-counter', 'capstone', 'r-quick-reset'],
+    // Master Thief.
+    ['r-keen', 'way', 'r-mirage'],
+    ['r-pickpocket', 'major', 'r-keen'],
+    ['r-fingers', 'way', 'r-pickpocket'],
+    ['r-fence', 'twig', 'r-fingers'],
+    ['r-heavy-loot', 'notable', 'r-fence'],
+    ['r-second-hand', 'major', 'r-fingers'],
+    ['r-long-arm', 'way', 'r-second-hand'],
+    ['r-thief', 'capstone', 'r-long-arm'],
+  ]),
   // Axis 3, Blood: thin and winding, splitting often.
   ...path('r', 't-4', [
     ['r-flurry', 'major', 'r-5'],
@@ -284,6 +287,9 @@ export const TREE = makeTree(NODES);
 
 /** The finished builds, for the ?dev buttons: each capstone and the skills it brings. */
 export const DEV_BUILDS: { capstone: string; loadout: string[]; attack?: string; also?: string[] }[] = [
+  { capstone: 'r-endless', loadout: ['r-dash', 'r-snap'] },
+  { capstone: 'r-counter', loadout: ['r-decoy', 'r-dash'] },
+  { capstone: 'r-thief', loadout: ['r-pickpocket', 'r-dash'] },
   { capstone: 'r-storm', loadout: ['r-rupture'], attack: 'r-flurry' },
   { capstone: 'r-burst', loadout: ['r-pressure', 'r-knife', 'r-sidestep'], attack: 'r-flurry', also: ['r-poisoned', 'r-knife'] },
   { capstone: 'r-needle', loadout: ['r-knife', 'r-blink', 'r-sidestep'], attack: 'r-flurry' },
@@ -321,16 +327,16 @@ const V9_MAJORS = ['w-stance', 'w-iron-skin', 'w-bulwark', 'w-thorns', 'w-counte
 const V9_CAPSTONES = ['w-gatekeeper', 'w-reversal', 'w-shockwave-body', 'w-earthquake', 'w-execution-slam', 'w-heavenly', 'w-billiards', 'w-siege', 'w-bull-charge'];
 export const v9Cost = (id: string) => (id === 'w-1' || id.startsWith('w-oath') ? 0 : V9_CAPSTONES.includes(id) ? 10 : V9_MAJORS.includes(id) ? 6 : 4);
 
-/** Version 10 rebuilt the Rogue's Entry and Blood too: every Rogue point back, at what it cost in version 9. */
+/** Version 10 rebuilt the Rogue's Entry, Shadows and Blood too: every Rogue point back, at what it cost in version 9. */
 const V9_ROGUE: Record<string, number> = { majors: 6, capstones: 10 };
-const V9_ROGUE_MAJORS = ['r-dash', 'r-pierce', 'r-sprint', 'r-mirage', 'r-decoy', 'r-pickpocket', 'r-flurry', 'r-serrated', 'r-flow', 'r-vital', 'r-pressure', 'r-knife'];
+const V9_ROGUE_MAJORS = ['r-dash', 'r-pierce', 'r-sprint', 'r-mirage', 'r-decoy', 'r-pickpocket', 'r-flurry', 'r-swap', 'r-serrated', 'r-flow', 'r-vital', 'r-pressure', 'r-knife'];
 const V9_ROGUE_CAPSTONES = ['r-endless', 'r-counter', 'r-thief', 'r-storm', 'r-burst', 'r-needle'];
 export function rebuildRogue(c: Character): void {
   const mastery = { ...c.mastery };
   const cost = (id: string) => (id === 'r-1' || ['r-pact', 'r-seal', 'r-selfharm'].includes(id) ? 0 : V9_ROGUE_CAPSTONES.includes(id) ? V9_ROGUE.capstones! : V9_ROGUE_MAJORS.includes(id) ? V9_ROGUE.majors! : 4);
   refundGone(TREE, c, c.picked.filter((id) => id.startsWith('r-')), cost);
   // Nodes that are something else now start their mastery over.
-  for (const id of ['r-serrated', 'r-flow', 'r-vital', 'r-pressure', 'r-knife', 'r-storm', 'r-burst', 'r-needle']) delete mastery[id];
+  for (const id of ['r-pierce', 'r-sprint', 'r-decoy', 'r-swap', 'r-pickpocket', 'r-endless', 'r-serrated', 'r-flow', 'r-vital', 'r-pressure', 'r-knife', 'r-storm', 'r-burst', 'r-needle']) delete mastery[id];
   c.mastery = mastery;
 }
 

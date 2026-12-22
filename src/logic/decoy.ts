@@ -1,12 +1,13 @@
 // The Shadow Decoy: a 1-HP ally that enemies can aim at, that joins the hero's melee attacks, and can swap places.
 
-import { type Battle, type TickEvent, type Unit, createUnit, isFree, relocate, resolveHit } from './battle.ts';
+import { type Battle, type TickEvent, type Unit, createUnit, isFree, relocate, resolveHit, turnToward } from './battle.ts';
 import { type Hex, HEX_DIRECTIONS, hexAdd, hexDistance, hexToward } from './hex.ts';
 import { hitDamage } from './stats.ts';
 import { strike } from './triggers.ts';
 
 /** Its hit, and what it deals to those around it when it goes, as a % of Power. */
 const HIT = 100;
+const SWAP = 120;
 const BURST = 140;
 
 export const decoyOf = (battle: Battle) => battle.units.find((u) => u.decoy);
@@ -17,6 +18,12 @@ export function spawnDecoy(battle: Battle, hero: Unit, pos: Hex, out: TickEvent[
   decoy.expires = battle.tick + 1; // this turn's enemies and the next one's
   battle.units.push(decoy);
   out.push({ type: 'summon', unitId: hero.id, newId: decoy.id, pos: { ...pos } });
+  // Taunting Feet: the attacks of enemies next to it turn toward it.
+  if (hero.perks?.tauntDecoy) {
+    for (const u of battle.units) {
+      if (u.team !== decoy.team && hexDistance(u.pos, pos) === 1 && u.current?.action.effect?.type === 'hit') turnToward(battle, u, hexToward(u.pos, pos));
+    }
+  }
   if (hero.perks?.doubleImage) {
     decoy.shield = 1;
     hero.shield = Math.max(hero.shield ?? 0, 1);
@@ -64,6 +71,16 @@ export function swapDecoy(battle: Battle, hero: Unit, out: TickEvent[]): void {
   const to = decoy.pos;
   decoy.pos = from;
   relocate(battle, hero, to, 'shadow swap', out);
+  // Whoever stands between the two, or next to both, is attacked by both, from behind.
+  const caught = battle.units.filter((u) => u.team !== hero.team && ((hexDistance(u.pos, from) === 1 && hexDistance(u.pos, to) === 1) || hexDistance(u.pos, from) + hexDistance(u.pos, to) === hexDistance(from, to)));
+  if (!caught.length) return;
+  out.push(...resolveHit(battle, hero, { type: 'hit', powerPercent: SWAP, pattern: [], nature: 'sharp', tags: ['melee', 'sharp'], back: true }, caught.map((u) => u.pos), undefined, 'shadow swap'));
+  for (const u of caught) {
+    if (u.hp <= 0) continue;
+    const events = resolveHit(battle, hero, { type: 'hit', powerPercent: SWAP, pattern: [], of: 0, nature: 'sharp', tags: ['sharp'], back: true }, [u.pos], hexToward(decoy.pos, u.pos), 'phantom decoy');
+    if (events[0]?.type === 'hit') events[0].unitId = decoy.id;
+    out.push(...events);
+  }
 }
 
 /** A tile next to `at` that is free, for a decoy called by an effect: behind it first. */

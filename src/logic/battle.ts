@@ -1,6 +1,6 @@
 // Battle state and the shared tick clock. Plain data, no rendering.
 
-import { type Direction, type Hex, HEX_DIRECTIONS, hexAdd, hexDistance, hexEquals, hexLine, hexNeighbors, hexRotate, hexToward } from './hex.ts';
+import { type Direction, type Hex, HEX_DIRECTIONS, hexAdd, hexDistance, hexEquals, hexLine, hexNeighbors, hexRotate, hexToward, hexStraight } from './hex.ts';
 import { type Keyword, interrupts } from './keywords.ts';
 import { BASE_STATS, type Stats, healing, hitDamage, reduceByPercent } from './stats.ts';
 import {
@@ -38,24 +38,19 @@ export type Effect =
       powerPercent: number;
       /** Stopping behind a passed enemy makes it Vulnerable. */
       behind?: boolean;
-      /** A crit or kill on the way gives back the Momentum and a PP, once per enemy per turn (Endless Shadow). */
-      refund?: boolean;
-      /** Lowers each passed enemy's Defense by this, for the fight (at most 4 for one enemy). */
-      shred?: number;
       /** Each further enemy passed takes this % more (Piercing Slash). */
       ramp?: number;
       /** Passed enemies get an afterimage mark; passing a marked one again this turn makes it Vulnerable first. */
       marks?: boolean;
       markBleed?: boolean;
-      markChill?: boolean;
+      /** Marked ones deal less with their next attack (Wind Cut): this %. */
+      markWeak?: number;
       /** Passed enemies turn their shown attack away from where the dash lands (Feint). */
       feint?: boolean;
       /** Block gained for each enemy passed (Shadow Wall). */
       wall?: number;
       /** Passing 2 or more takes 1 turn off its cooldown, once a turn (Flash Chain). */
       flash?: boolean;
-      /** Each kill on the way adds this % to the next melee attack or Throwing Knife. */
-      killBoost?: number;
     }
   /** Leaves a Shadow Decoy on the user's tile and steps one tile. */
   | { type: 'decoy' }
@@ -132,6 +127,10 @@ export type Effect =
   | { type: 'sidestep' }
   /** Blink: to one of the user's knives, cutting everyone next to it. */
   | { type: 'blink'; powerPercent: number }
+  /** Snap Back: back to where the turn started, cutting everyone on the straight way. */
+  | { type: 'snap'; powerPercent: number }
+  /** Steal: takes the weapon of an enemy next to the user. */
+  | { type: 'filch' }
   /** War Cry: every enemy within `radius` is Vulnerable for a turn. */
   | { type: 'cry'; radius: number }
   /** Follow Through: rushes to the chosen enemy the user pushed, and hits it. */
@@ -206,7 +205,7 @@ export type PerkId = 'chain' | 'sawFlat' | 'vitalPoint' | 'thrown' | 'burst' | '
   | 'collideFlat' | 'steel' | 'shrapnel' | 'hold' | 'bankOff' | 'chasing' | 'disable' | 'breakthrough' | 'billiards'
   | 'chargeMomentum' | 'stride' | 'vanguard' | 'linePressure' | 'crushAdvance' | 'siege' | 'bull' | 'openStep' | 'doubleTap' | 'raging'
   // Rogue (content/rogue.ts)
-  | 'taken' | 'drain' | 'weakness' | 'backCrit' | 'gold' | 'overbleed' | 'bleedPierce' | 'bloodTrail' | 'clot' | 'resonance' | 'doOrDie' | 'meridian' | 'backflow' | 'chainWound' | 'sprint' | 'sprintDaze' | 'thrust' | 'deadlyExit' | 'quickStep' | 'rock' | 'lootMax' | 'fence' | 'heavyLoot' | 'thief' | 'evadeMax' | 'evadeAt' | 'doubleImage' | 'decoyBurst' | 'decoyBack';
+  | 'taken' | 'drain' | 'weakness' | 'backCrit' | 'gold' | 'overbleed' | 'bleedPierce' | 'bloodTrail' | 'clot' | 'resonance' | 'doOrDie' | 'meridian' | 'backflow' | 'chainWound' | 'sprint' | 'sprintDaze' | 'marks' | 'endless' | 'tauntDecoy' | 'fingers' | 'thrust' | 'deadlyExit' | 'quickStep' | 'rock' | 'lootMax' | 'fence' | 'heavyLoot' | 'thief' | 'evadeMax' | 'evadeAt' | 'doubleImage' | 'decoyBurst' | 'decoyBack';
 export type Perks = Partial<Record<PerkId, number>>;
 /** An action: timing in ticks, effect, keywords. Content data. */
 export type AttackTag = 'melee' | 'projectile' | 'spell' | 'swift' | Nature;
@@ -279,6 +278,8 @@ export interface Unit {
   refills?: Record<string, number>;
   /** Reversal this turn: the enemies chosen, those it still waits for, and whether it went off. */
   reversal?: { chosen: string[]; waiting: string[]; sprung?: boolean };
+  /** Where it stood when this turn's first action began (Snap Back). */
+  from?: Hex;
   /** The enemy Human Shield holds, and how many attacks it still takes for the hero. */
   holding?: { id: string; hits: number };
   /** The hero who last grabbed it: Lever's next push on it goes further. */
@@ -686,7 +687,7 @@ export function startAction(battle: Battle, unitId: string, action: ActionDef, d
   const effect = action.effect;
   // A Siege run may start into an enemy: it runs it over.
   const runOver = effect?.type === 'move' && !!unit.perks?.siege && !hasRule(unit.statuses, 'preventsMoving') && !!unitAt(battle, hexAdd(unit.pos, HEX_DIRECTIONS[facing]!));
-  if ((effect?.type === 'move' || effect?.type === 'decoy') && !runOver && !canStep(battle, unit, facing)) {
+  if (effect?.type === 'move' && !runOver && !canStep(battle, unit, facing)) {
     throw new Error(`Invalid move target for ${unitId}`);
   }
   unit.facing = facing;
@@ -809,7 +810,7 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
   const from = effect.radial ? hexToward(attacker.pos, victim.pos) : dir;
   // A wide hit (D-164) judges "from behind" by where each victim stands; a single-tile one goes by its direction.
   const swing = effect.radial || effect.pattern.length > 1 ? hexToward(attacker.pos, victim.pos) : dir;
-  const back = !!effect.back || (attacker.team === 'player' && isBackAttack(victim, swing));
+  let back = !!effect.back || (attacker.team === 'player' && isBackAttack(victim, swing));
   const side = !back && [2, 4].includes((swing - victim.facing + 6) % 6);
   const low = victim.hp * 2 <= victim.stats.maxHp;
   const tags = effect.tags ?? attacker.current?.action.tags ?? [];
@@ -818,14 +819,15 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
   const melee = tags.includes('melee');
   const first = effect.first ?? true;
   const last = effect.last ?? true;
-  // Sprint: the first melee hit after running 2 tiles exposes its target; the attack's last hit pushes it.
-  if (melee && first && attacker.tally?.sprint) {
-    delete attacker.tally.sprint;
-    Object.assign((attacker.turn ??= {}), { [`sprint:${victim.id}`]: 1, sprinted: 1 });
-    afflict(battle, victim, [VULNERABLE]);
+  // Sprint: having moved 3 tiles, the attack that ends the turn counts as from behind and pushes.
+  const sprinting = !!perk('sprint') && attacker.team === 'player' && (attacker.turn?.moved ?? 0) >= 3 && !tags.includes('swift');
+  if (sprinting && first) {
+    back = true;
+    (attacker.turn ??= {}).sprinted = 1;
     fire(battle, attacker, 'sprint', { pos: victim.pos, other: victim }, out);
   }
-  const sprinting = melee && last && !!attacker.turn?.[`sprint:${victim.id}`];
+  // Piercing Slash: hitting a marked enemy sets the mark off just before.
+  if (perk('marks') && first && victim.statuses.some((s) => s.id === 'afterimage')) setOffMark(battle, attacker, victim, out);
   let pct = (dealtPercent(attacker.statuses) * (back ? 100 + attacker.stats.backAttack : 100)) / 100;
   const up = (more: number) => (pct = (pct * (100 + more)) / 100);
   if (!melee) up(victim.perks?.rangedTaken ?? 0);
@@ -840,12 +842,9 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
   if (pinned) up(100);
   if (isVulnerable(victim)) up(perk('weakness'));
   up(perk('fence') * (attacker.loot?.length ?? 0));
+  // Endless Shadow: each dash after the first in a turn hits harder.
+  if ((skill === 'shadow leap' || skill === 'snap back') && attacker.turn?.dashes) up(perk('endless'));
   if (melee || tags.includes('projectile')) up(perk('thrust') * (attacker.turn?.moved ?? 0));
-  // Endless Shadow's mastery: what a leap killed goes into the next melee attack or knife.
-  if (attacker.tally?.boost && (melee || attacker.current?.action.id === 'throwing knife')) {
-    up(attacker.tally.boost);
-    if (last) delete attacker.tally.boost;
-  }
   if (effect.bleedBonus && stacksOf(victim)) up(effect.bleedBonus);
   const breaks = melee && !!perk('boneBreaker') && isVulnerable(victim);
   // Finisher: each execution this turn raises the line (Champion's Guillotine).
@@ -907,7 +906,7 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
   const result: HitResult = { ...base, damage, killed: victim.hp === 0, ...soaked };
   // Nothing pushes Grip Stance.
   const anchored = !!victim.turn?.stance;
-  const reach = anchored || pinned ? 0 : Math.max(0, (effect.knockback ?? 0) + (sprinting ? 1 : 0) - (victim.perks?.knockbackResist ?? 0));
+  const reach = anchored || pinned ? 0 : Math.max(0, (effect.knockback ?? 0) + (sprinting && last ? 1 : 0) - (victim.perks?.knockbackResist ?? 0));
   const how = { collide: effect.collide, wallStatuses: effect.wallStatuses, skill: attacker.current?.action.id, daze: sprinting && !!perk('sprintDaze') };
   if (result.killed) {
     if (victim.decoy) decoyGone(battle, victim, out);
@@ -948,7 +947,6 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
     result.statuses.push(...afflict(battle, victim, [{ id: 'rooted', ticks: 1 }]));
     fire(battle, attacker, 'clinch', { pos: victim.pos, other: victim }, out);
   }
-  if (sprinting) delete attacker.turn![`sprint:${victim.id}`];
   if (pinned) result.statuses.push(...afflict(battle, victim, [{ id: 'dazed', ticks: 1 }]));
   if (reach && victim.combo) victim.combo = 0; // pushed: its combo starts over (D-119)
   const before = victim.pos;
@@ -971,7 +969,13 @@ const skillsOn = (u: Unit) => Object.keys(u.turn ?? {}).filter((k) => k.startsWi
 /** Moves and the free attacks: not skills, for Chain. */
 const BASIC = ['step', 'stride', 'quick step', 'wait', 'punch', 'flurry', 'lift slam', 'siege run'];
 /** Chain: the different skills used this turn, up to 3 (`not`: the attack it's growing). */
-export const chainOf = (unit: Unit, not?: string) => (unit.perks?.chain ? Math.min(3, Object.keys(unit.used ?? {}).filter((id) => id !== not && !BASIC.includes(id)).length) : 0);
+export function chainOf(unit: Unit, not?: string): number {
+  if (!unit.perks?.chain) return 0;
+  const skills = Object.keys(unit.used ?? {}).filter((id) => id !== not && id !== 'throw loot' && !BASIC.includes(id));
+  // Each kind of thrown weapon is a skill of its own.
+  const thrown = Object.keys(unit.turn ?? {}).filter((k) => k.startsWith('loot:'));
+  return Math.min(3, skills.length + thrown.length);
+}
 
 /** Burst Vein: a share of its Max HP past Defense and Block; those next to it take half, and Bleed. */
 function burst(battle: Battle, by: Unit, victim: Unit, out: TickEvent[]): void {
@@ -1076,7 +1080,12 @@ function lineAttack(battle: Battle, unit: Unit, effect: Extract<Effect, { type: 
   // Aimed off the straight lines: just the first thing on its way, never piercing (D-112).
   const aimed = unit.current?.target;
   const off = aimed && (effect.seeks ? ((unitAt(battle, aimed) || kegAt(battle, aimed)) && aimed) : shotTarget(battle, unit.pos, aimed));
-  const targets = aimed ? (off ? [off] : []) : lineTargets(battle, unit, effect, dir);
+  let targets = aimed ? (off ? [off] : []) : lineTargets(battle, unit, effect, dir);
+  // A thrown bow takes everyone on the way; a thrown magic goes off around its target.
+  const kind = effect.loot ? unit.loot?.[0]?.kind : undefined;
+  const mine = (h: Hex) => !!unitAt(battle, h) && unitAt(battle, h)!.team !== unit.team;
+  if (kind === 'bow' && targets[0]) targets = [...hexLine(unit.pos, targets[0]).slice(1, -1).filter(mine), targets[0]];
+  if (kind === 'magic' && targets[0]) targets = [targets[0], ...hexNeighbors(targets[0]).filter(mine)];
   const struck = targets.map((t) => unitAt(battle, t)).filter((u) => u !== undefined) as Unit[];
   const spots = struck.map((u) => ({ ...u.pos }));
   const out: TickEvent[] = [];
@@ -1089,11 +1098,16 @@ function lineAttack(battle: Battle, unit: Unit, effect: Extract<Effect, { type: 
   const expose = () => main && main.hp > 0 && afflict(battle, main, [VULNERABLE]);
   // Thrown Loot: the weapon's own nature, and what it does.
   const loot = effect.loot ? unit.loot?.shift() : undefined;
+  if (loot) (unit.turn ??= {})[`loot:${loot.kind}`] = 1;
+  // Master Thief: thrown back at its owner it is Vulnerable first, and double.
+  const owner = !!loot && !!unit.perks?.thief && struck[0]?.id === loot.from;
+  if (owner) afflict(battle, struck[0]!, [VULNERABLE]);
   const thrown: Partial<HitEffect> = loot
     ? {
         nature: loot.nature,
         tags: ['projectile', loot.nature],
-        ...(loot.nature === 'blunt' && { knockback: unit.perks?.heavyLoot ? 2 : 1, collide: 100 }),
+        ...(loot.nature === 'blunt' && { knockback: unit.perks?.heavyLoot ? 3 : 2, collide: 100 }),
+        ...(owner && { powerPercent: effect.powerPercent * 2 }),
         ...(loot.nature === 'internal' && { noDefense: true }),
       }
     : {};
@@ -1144,6 +1158,23 @@ function lineAttack(battle: Battle, unit: Unit, effect: Extract<Effect, { type: 
 /** One more hit of a line attack, on another enemy. */
 function again(battle: Battle, unit: Unit, powerPercent: number, spot: Hex, next: Unit, more: Partial<HitEffect>, out: TickEvent[]): void {
   out.push(...resolveHit(battle, unit, { type: 'hit', powerPercent, pattern: [], ...more }, [next.pos], hexToward(spot, next.pos)));
+}
+
+/** Passing, or hitting, a marked enemy: Vulnerable just before. */
+function setOffMark(battle: Battle, unit: Unit, foe: Unit, out: TickEvent[], andBleed?: boolean): void {
+  foe.statuses = foe.statuses.filter((s) => s.id !== 'afterimage');
+  afflict(battle, foe, [VULNERABLE]);
+  bump(unit, 'turn', 'setoffs');
+  if (andBleed) bleed(battle, unit, foe, 1, out);
+  fire(battle, unit, 'mark', { pos: foe.pos, other: foe }, out);
+}
+
+/** Steal: the weapon of an enemy, its attack with it; Quick Fingers cuts it too. */
+function filch(battle: Battle, unit: Unit, at: Hex, out: TickEvent[]): void {
+  const foe = unitAt(battle, at);
+  if (!foe || !steal(battle, unit, foe)) return;
+  fire(battle, unit, 'steal', { pos: foe.pos, other: foe }, out);
+  if (unit.perks?.fingers) out.push(...resolveHit(battle, unit, { type: 'hit', powerPercent: unit.perks.fingers, pattern: [], nature: 'sharp', tags: ['melee', 'sharp'] }, [foe.pos], hexToward(unit.pos, foe.pos)));
 }
 
 /** Where a knife is now: with the enemy it's stuck in, or where it fell. */
@@ -1214,10 +1245,9 @@ function stick(battle: Battle, unit: Unit, at: Hex, target: Unit | undefined): v
 
 /** What a thrown weapon does besides its damage (Pickpocket and Master Thief). */
 function afterThrow(battle: Battle, unit: Unit, loot: Loot, target: Unit, out: TickEvent[]): void {
-  if (loot.nature === 'sharp') bleed(battle, unit, target, 1, out);
+  if (loot.kind === 'blade') bleed(battle, unit, target, 2, out);
   if (!unit.perks?.thief) return;
   if (target.hp > 0) {
-    if (target.id === loot.from) afflict(battle, target, [{ id: 'dazed', ticks: 1 }]);
     return;
   }
   const foes = battle.units.filter((u) => u.team !== unit.team);
@@ -1361,6 +1391,10 @@ export function resolveHit(battle: Battle, unit: Unit, effect: HitEffect, tiles:
 function resolveEffect(battle: Battle, unit: Unit): TickEvent[] {
   const run = unit.current!;
   const effect = run.action.effect;
+  if (unit.team === 'player' && !unit.turn?.began) {
+    unit.from = { ...unit.pos };
+    (unit.turn ??= {}).began = 1;
+  }
   // Gatekeeper: a ranged attack started next to the hero is stopped.
   if (unit.team === 'enemy' && effect?.type === 'hit' && !run.action.tags?.includes('melee')) {
     const stopped: TickEvent[] = [];
@@ -1415,7 +1449,7 @@ function resolveEffect(battle: Battle, unit: Unit): TickEvent[] {
   const moved = (n: number) => {
     // Momentum of the Charge: tiles moved since the last attack.
     bump(unit, 'turn', 'charge', n);
-    if (bump(unit, 'turn', 'moved', n) >= 2 && unit.perks?.sprint) (unit.tally ??= {}).sprint = 1;
+    bump(unit, 'turn', 'moved', n);
   };
   /** One step of a run on its own feet. False if it couldn't. */
   const advance = (to: Hex) => {
@@ -1476,19 +1510,23 @@ function resolveEffect(battle: Battle, unit: Unit): TickEvent[] {
     for (const u of battle.units) if (u.team !== unit.team && hexDistance(u.pos, unit.pos) <= effect.radius) afflict(battle, u, [{ id: 'vulnerable', ticks: 1 }]);
     unit.momentum = Math.min(MAX_MOMENTUM, unit.momentum + 1);
   }
-  if (effect?.type === 'decoy') {
-    const from = unit.pos;
-    go(ahead(1));
-    if (unit.hp > 0 && unit.pos !== from) {
-      unit.stepped = battle.tick;
-      moved(1);
-      delete unit.tally?.armed;
-      const old = decoyOf(battle);
-      if (old) decoyGone(battle, old, out);
-      if (isFree(battle, from)) spawnDecoy(battle, unit, from, out);
-    }
+  if (effect?.type === 'decoy' && run.target) {
+    const old = decoyOf(battle);
+    if (old) decoyGone(battle, old, out);
+    if (isFree(battle, run.target)) spawnDecoy(battle, unit, run.target, out);
   }
   if (effect?.type === 'swap') swapDecoy(battle, unit, out);
+  if (effect?.type === 'filch' && run.target) filch(battle, unit, run.target, out);
+  if (effect?.type === 'snap' && unit.from) {
+    const start = unit.from;
+    const way = hexStraight(unit.pos, start) ? hexLine(unit.pos, start).slice(1, -1) : [];
+    const from = unit.pos;
+    go(start);
+    if (unit.pos !== from) moved(hexDistance(from, unit.pos));
+    const cut = way.filter((h) => unitAt(battle, h) && unitAt(battle, h)!.team !== unit.team);
+    if (cut.length) out.push(...resolveHit(battle, unit, { type: 'hit', powerPercent: effect.powerPercent, pattern: [] }, cut, undefined, run.action.id));
+    bump(unit, 'turn', 'dashes');
+  }
   if (effect?.type === 'pushed' && run.target) {
     const from = unit.pos;
     rush(battle, unit, effect.powerPercent, run.target, out);
@@ -1548,47 +1586,24 @@ function resolveEffect(battle: Battle, unit: Unit): TickEvent[] {
     if (unit.pos !== from) moved(hexDistance(from, unit.pos));
     const passed = line.filter((h) => unitAt(battle, h));
     const foes = () => passed.map((h) => unitAt(battle, h)).filter((u): u is Unit => !!u && u.team !== unit.team);
-    if (effect.marks) {
-      for (const foe of foes()) {
-        if (foe.statuses.some((s) => s.id === 'afterimage')) {
-          afflict(battle, foe, [VULNERABLE]);
-          bump(unit, 'turn', 'setoffs');
-          if (effect.markBleed) bleed(battle, unit, foe, 1, out);
-          fire(battle, unit, 'mark', { pos: foe.pos, other: foe }, out);
-        } else {
-          foe.statuses.push({ id: 'afterimage', ticks: 1, potency: 1, appliedTick: battle.tick - 1 }); // gone at this turn's end
-          if (effect.markChill) chill(battle, foe);
-        }
-      }
+    // Unmarked ones are marked once the cut has landed; the others go off just before it.
+    const fresh = effect.marks ? foes().filter((f) => !f.statuses.some((s) => s.id === 'afterimage')) : [];
+    for (const foe of effect.marks ? foes() : []) if (!fresh.includes(foe)) setOffMark(battle, unit, foe, out, effect.markBleed);
+    // Quick Fingers reaches whoever was passed this turn.
+    if (unit.perks?.fingers) for (const foe of foes()) (foe.turn ??= {}).passed = 1;
+    if (passed.length && effect.powerPercent > 0) out.push(...resolveHit(battle, unit, { type: 'hit', powerPercent: effect.powerPercent, pattern: [], ...(effect.ramp && { ramp: effect.ramp }) }, passed));
+    for (const foe of fresh) {
+      if (foe.hp <= 0) continue;
+      foe.statuses.push({ id: 'afterimage', ticks: 1, potency: 1, appliedTick: battle.tick - 1 }); // gone at this turn's end
+      if (effect.markWeak) afflict(battle, foe, [{ id: 'weakened', ticks: 1, potency: effect.markWeak }]);
     }
-    if (passed.length && effect.powerPercent > 0) {
-      const events = resolveHit(battle, unit, { type: 'hit', powerPercent: effect.powerPercent, pattern: [], ...(effect.ramp && { ramp: effect.ramp }) }, passed);
-      out.push(...events);
-      const first = events[0];
-      if (first?.type === 'hit') {
-        const paid = effect.refund && first.hits.find((h) => (h.crit || h.killed) && !unit.turn?.[`refund:${h.unitId}`]);
-        if (paid) {
-          bump(unit, 'turn', `refund:${paid.unitId}`);
-          bump(unit, 'turn', `pp:${run.action.id}`);
-          unit.momentum = Math.min(MAX_MOMENTUM, unit.momentum + (run.action.cost ?? 0));
-        }
-        const kills = first.hits.filter((h) => h.killed).length;
-        if (effect.killBoost && kills) bump(unit, 'tally', 'boost', effect.killBoost * kills);
-      }
-    }
+    bump(unit, 'turn', 'dashes');
     if (effect.flash && passed.length >= 2 && !unit.turn?.flash && unit.cooldowns[run.action.id]) {
       bump(unit, 'turn', 'flash');
       unit.cooldowns[run.action.id]!--;
     }
     if (effect.wall && passed.length) gainBlock(unit, effect.wall * passed.length, out);
     for (const foe of foes()) {
-      if (effect.shred) {
-        const more = Math.max(0, Math.min(effect.shred, 4 - (foe.tally?.shred ?? 0), foe.stats.defense));
-        if (more) {
-          foe.stats.defense -= more;
-          bump(foe, 'tally', 'shred', more);
-        }
-      }
       if (effect.behind && hexDistance(foe.pos, unit.pos) === 1 && isBackAttack(foe, hexToward(unit.pos, foe.pos))) afflict(battle, foe, [VULNERABLE]);
       // Feint: it faces away from where you land, its attack with it.
       if (effect.feint && foe.current?.action.effect?.type === 'hit') turnToward(battle, foe, hexToward(unit.pos, foe.pos));

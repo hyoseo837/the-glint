@@ -39,7 +39,7 @@ const strikes = (events: TickEvent[], kind: string) => events.filter((e) => e.ty
 
 test('a Rogue buys its way in; an oath and what hangs on it need their skill brought', () => {
   const c = newCharacter('c1', 1000);
-  for (const id of ['t-1', 't-4', ...buildPicks(TREE, 'r-burst').filter((id) => !id.startsWith('t-')), 'r-dash', 'r-pierce', 'r-sprint', 'r-pact']) pick(TREE, c, id);
+  for (const id of new Set(['t-1', 't-4', ...buildPicks(TREE, 'r-burst').filter((id) => !id.startsWith('t-')), ...buildPicks(TREE, 'r-endless').filter((id) => !id.startsWith('t-'))])) pick(TREE, c, id);
   const owned = BUILDS.filter((b) => heroFrom(TREE, c, hero(arena([], [])).stats).builds.includes(b.id));
   const home = brought(owned, null, []);
   for (const id of ['r-selfharm', 'r-pact']) assert.ok(!home.includes(id), id);
@@ -49,7 +49,7 @@ test('a Rogue buys its way in; an oath and what hangs on it need their skill bro
 
 test('6 points buy a first major', () => {
   const c = newCharacter('c1', 6);
-  for (const id of ['t-1', 't-4', 'r-1', 'r-dash']) pick(TREE, c, id);
+  for (const id of ['t-1', 't-4', 'r-1', 'r-3', 'r-dash']) pick(TREE, c, id);
   assert.ok(c.points >= 0);
 });
 
@@ -205,36 +205,50 @@ test('Shadow Needle: Blink throws the other knives; a knife runs out after the n
   assert.equal(c.obstacles.length, 0);
 });
 
-test('Shadow Leap ends the turn; with Instant Footwork it is Swift', () => {
-  for (const [ids, ticks] of [[['r-dash'], 1], [['r-dash', 'r-swift-step'], 0]] as const) {
-    const b = arena([[6, 4]], [...ids]);
-    play(b, 'shadow leap', 0, 2);
-    assert.equal(b.tick, ticks, ids.join());
-    assert.ok(foe(b).hp < 500);
-  }
+test('Shadow Leap is Swift, one tile further with Instant Footwork', () => {
+  const b = arena([[6, 4]], ['r-dash']);
+  play(b, 'shadow leap', 0, 2);
+  assert.equal(b.tick, 0);
+  assert.ok(foe(b).hp < 500);
+  assert.ok(!choose(b, 'shadow leap', 3, 4));
+  assert.ok(choose(arena([[6, 4]], ['r-dash', 'r-swift-step']), 'shadow leap', 0, 4));
 });
 
-test('Piercing Slash: the second pass through a marked enemy crits; later ones take more', () => {
-  const b = arena([[6, 4]], ['r-dash', 'r-swift-step', 'r-pierce']);
+test('Snap Back: after moving, back to where the turn started, cutting the way', () => {
+  const b = arena([[6, 4]], ['r-dash', 'r-snap']);
+  assert.ok(!choose(b, 'snap back'));
+  play(b, 'shadow leap', 0, 2);
+  const hp = foe(b).hp;
+  play(b, 'snap back', 3);
+  assert.deepEqual(hero(b).pos, at(5, 4));
+  assert.ok(foe(b).hp < hp);
+  assert.ok(!choose(b, 'snap back'), 'once');
+});
+
+test('Piercing Slash: the first pass marks, the second makes it Vulnerable', () => {
+  const b = arena([[6, 4]], ['r-dash', 'r-snap', 'r-pierce']);
   assert.ok(!hitsOf(play(b, 'shadow leap', 0, 2))[0]!.crit);
-  assert.ok(hitsOf(play(b, 'shadow leap', 3, 2))[0]!.crit);
-  const two = arena([[6, 4], [7, 4]], ['r-dash', 'r-pierce']);
-  const [first, second] = hitsOf(play(two, 'shadow leap', 0, 3));
-  assert.ok(second!.damage > first!.damage);
+  assert.ok(has(b, 'afterimage'));
+  assert.ok(hitsOf(play(b, 'snap back', 3))[0]!.crit);
+  const hit = arena([[8, 4]], ['r-dash', 'r-pierce']);
+  play(hit, 'shadow leap', 0, 2);
+  foe(hit).statuses.push({ id: 'afterimage', ticks: 1, potency: 1, appliedTick: -1 });
+  assert.ok(hitsOf(play(hit, 'punch', 0))[0]!.crit, 'hitting one sets it off too');
 });
 
-test('Sprint: two tiles moved arm it, and the next melee hit crits and pushes', () => {
-  const b = arena([[8, 4]], ['r-dash', 'r-swift-step', 'r-sprint']);
-  play(b, 'shadow leap', 1, 2); // up and right, two tiles
-  assert.equal(hero(b).tally?.sprint, 1);
-  foe(b).pos = at(hero(b).pos.q + 1, hero(b).pos.r);
+test('Sprint: after 3 tiles the attack that ends the turn counts from behind and pushes', () => {
+  const b = arena([[9, 4]], ['r-dash', 'r-sprint']);
+  play(b, 'shadow leap', 0, 3);
   const before = foe(b).pos.q;
-  assert.ok(hitsOf(play(b, 'punch', 0))[0]!.crit);
+  assert.ok(hitsOf(play(b, 'punch', 0))[0]!.back);
   assert.equal(foe(b).pos.q, before + 1);
+  const c = arena([[8, 4]], ['r-dash', 'r-sprint']);
+  play(c, 'shadow leap', 0, 2);
+  assert.ok(!hitsOf(play(c, 'punch', 0))[0]!.back);
 });
 
 test('Feint: a passed enemy turns its swing away from where you land', () => {
-  const b = arena([[6, 4]], ['r-dash', 'r-swift-step', 'r-feint'], [club]);
+  const b = arena([[6, 4]], ['r-dash', 'r-feint'], [club]);
   enemiesDecide(b);
   // Aimed where you're about to land.
   Object.assign(foe(b).current!, { dir: 0, tiles: [at(7, 4)] });
@@ -253,15 +267,17 @@ test('Shadow Pact: hits hurt more', () => {
   assert.ok(lost(['r-pact']) > lost([]));
 });
 
-test('Endless Shadow: a crit refunds the leap once per enemy, and passing takes Defense, up to 4', () => {
-  const b = arena([[6, 4]], ['r-dash', 'r-swift-step', 'r-endless']);
-  foe(b).stats.defense = 10;
-  vulnerable(b);
+test('Endless Shadow: a kill with one dash readies the other, and later dashes hit harder', () => {
+  const b = arena([[6, 4], [8, 4]], ['r-dash', 'r-snap', 'r-endless']);
+  foe(b).hp = 1;
   play(b, 'shadow leap', 0, 2);
-  assert.deepEqual([hero(b).momentum, hero(b).turn?.['pp:shadow leap'], foe(b).stats.defense], [5, 1, 9]);
-  vulnerable(b);
-  play(b, 'shadow leap', 3, 2);
-  assert.equal(hero(b).turn?.['pp:shadow leap'], 1, 'the same enemy pays once');
+  assert.ok(choose(b, 'snap back'));
+  const dealt = (ids: string[]) => {
+    const c = arena([[6, 4]], ids);
+    play(c, 'shadow leap', 0, 2);
+    return hitsOf(play(c, 'snap back', 3))[0]!.damage;
+  };
+  assert.ok(dealt(['r-dash', 'r-snap', 'r-endless']) > dealt(['r-dash', 'r-snap']));
 });
 
 test('Mirage: a big hit spends a charge and you slip behind; a small one lands; it comes back', () => {
@@ -278,23 +294,28 @@ test('Mirage: a big hit spends a charge and you slip behind; a small one lands; 
   assert.equal(hero(small).evade, 1);
 });
 
-test('Phantom Decoy: it stays where you stood, joins melee, draws enemies and is no hero', () => {
+test('Phantom Decoy: placed on a free tile, joins melee, draws enemies and is no hero', () => {
   const b = arena([[6, 3]], ['r-decoy'], [club]);
-  play(b, 'phantom decoy', 0);
+  const tile = legalChoices(b, hero(b)).find((c) => c.action.id === 'phantom decoy' && c.target?.q === 6 && c.target.r === 4)!;
+  resolveTurn(b, [tile]);
+  assert.equal(b.tick, 0, 'Swift');
   const decoy = b.units.find((u) => u.decoy)!;
-  assert.deepEqual([decoy.pos, hero(b).pos], [at(5, 4), at(6, 4)]);
-  const events = play(b, 'punch', hero(b).pos.q === 6 ? 2 : 0);
+  assert.deepEqual([decoy.pos, hero(b).pos], [at(6, 4), at(5, 4)]);
+  hero(b).pos = at(5, 3);
+  const events = play(b, 'punch', 0);
   assert.ok(events.some((e) => e.type === 'hit' && e.unitId === 'decoy'));
   b.units = [decoy];
   assert.equal(battleResult(b), 'lost');
 });
 
-test('Shadow Swap trades places with the decoy', () => {
-  const b = arena([[9, 4]], ['r-decoy', 'r-swap']);
+test('Shadow Swap trades places with the decoy; whoever is between is hit by both', () => {
+  const b = arena([[6, 4]], ['r-decoy', 'r-swap']);
   assert.ok(!choose(b, 'shadow swap'));
-  play(b, 'phantom decoy', 0);
-  play(b, 'shadow swap');
-  assert.deepEqual([hero(b).pos, b.units.find((u) => u.decoy)!.pos], [at(5, 4), at(6, 4)]);
+  resolveTurn(b, [legalChoices(b, hero(b)).find((c) => c.action.id === 'phantom decoy' && c.target?.q === 7 && c.target.r === 4)!]);
+  const events = play(b, 'shadow swap');
+  assert.deepEqual([hero(b).pos, b.units.find((u) => u.decoy)!.pos], [at(7, 4), at(5, 4)]);
+  assert.ok(events.some((e) => e.type === 'hit' && e.unitId === 'decoy'));
+  assert.ok(events.some((e) => e.type === 'hit' && e.unitId === HERO_ID));
 });
 
 test('Phantom Counter: a stopped hit puts you behind the attacker, and you and a decoy both strike', () => {
@@ -307,53 +328,41 @@ test('Phantom Counter: a stopped hit puts you behind the attacker, and you and a
   assert.ok(events.some((e) => e.type === 'hit' && e.unitId === 'decoy'));
 });
 
-test('Pickpocket: a leap takes the weapon and stops the swing; Throw Loot spends it', () => {
-  const b = arena([[6, 4]], ['r-dash', 'r-swift-step', 'r-pickpocket'], [club]);
+test('Steal takes the weapon and stops the swing; Throw Loot spends it', () => {
+  const b = arena([[6, 4]], ['r-pickpocket', 'r-second-hand'], [club]);
   enemiesDecide(b);
   assert.ok(!choose(b, 'throw loot'));
-  play(b, 'shadow leap', 0, 2);
-  assert.deepEqual(hero(b).loot, [{ nature: 'blunt', from: 'd0' }]);
+  play(b, 'steal', 0);
+  assert.equal(b.tick, 0, 'Swift');
+  assert.deepEqual(hero(b).loot, [{ nature: 'blunt', kind: 'club', from: 'd0' }]);
   assert.equal(foe(b).current, null);
   const hp = foe(b).hp;
-  const c = legalChoices(b, hero(b)).find((x) => x.action.id === 'throw loot')!;
-  resolveTurn(b, [c]);
+  resolveTurn(b, [legalChoices(b, hero(b)).find((x) => x.action.id === 'throw loot')!]);
   assert.ok(foe(b).hp < hp);
   assert.deepEqual(hero(b).loot, []);
 });
 
 test('an unflinching wind-up loses no swing to a thief', () => {
-  const b = arena([[6, 4]], ['r-dash', 'r-swift-step', 'r-pickpocket'], [{ ...club, windup: 1, keywords: ['unflinching'] }]);
+  const b = arena([[6, 4]], ['r-pickpocket'], [{ ...club, windup: 1, keywords: ['unflinching'] }]);
   enemiesDecide(b);
-  play(b, 'shadow leap', 0, 2);
+  play(b, 'steal', 0);
   assert.equal(hero(b).loot?.length, 1);
   assert.ok(foe(b).current);
 });
 
-test('Master Thief: a weapon thrown back at its owner Dazes it', () => {
-  const b = arena([[7, 4]], ['r-pickpocket', 'r-thief']);
-  hero(b).loot = [{ nature: 'sharp', from: 'd0' }];
-  resolveTurn(b, [legalChoices(b, hero(b)).find((x) => x.action.id === 'throw loot')!]);
-  assert.ok(has(b, 'dazed'));
-  assert.equal(stacks(b), 1);
-  assert.equal(b.tick, 0, 'Swift');
+test('Master Thief: a weapon thrown back at its owner makes it Vulnerable and deals double', () => {
+  const thrown = (from: string) => {
+    const b = arena([[7, 4]], ['r-pickpocket', 'r-second-hand', 'r-thief']);
+    hero(b).loot = [{ nature: 'sharp', kind: 'blade', from }];
+    resolveTurn(b, [legalChoices(b, hero(b)).find((x) => x.action.id === 'throw loot')!]);
+    assert.equal(b.tick, 0, 'Swift');
+    return 500 - foe(b).hp;
+  };
+  assert.ok(thrown('d0') > thrown('someone else') * 2);
 });
 
-test('Quick Step: the first Step of a turn is Swift', () => {
-  const b = arena([[9, 4]], ['r-quick-step']);
-  play(b, 'quick step', 3);
-  assert.equal(b.tick, 0);
-  play(b, 'step', 3);
-  assert.equal(b.tick, 1);
-  assert.equal(hexDistance(hero(b).pos, at(5, 4)), 2);
-});
-
-test('mastery: three leaps in one turn count, and a mastery mid-fight adds its effect', () => {
-  const b = arena([[6, 4]], ['r-dash', 'r-swift-step', 'r-endless', 'r-endless?mastery']);
-  hero(b).turn = { 'pp:shadow leap': 1 };
-  for (const [dir, n] of [[0, undefined], [3, undefined], [0, 1]] as const) {
-    play(b, 'shadow leap', dir, 2);
-    assert.equal(b.progress?.['r-endless'], n);
-  }
+test('a mastery mid-fight adds its effect', () => {
+  const b = arena([[6, 4]], ['r-pact']);
   applyBuild(hero(b), MASTERY_BUILDS.find((x) => x.id === 'r-pact+mastered')!);
-  assert.equal(hero(b).stats.damageTaken, -10);
+  assert.equal(hero(b).stats.damageTaken, 10);
 });

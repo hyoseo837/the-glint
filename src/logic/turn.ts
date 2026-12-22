@@ -5,6 +5,7 @@ import { chooseAction } from './ai.ts';
 import { type ActionDef, type Battle, type TickEvent, type Unit, battleResult, blinkSpot, canEnter, knivesOf, canStep, endSwift, endTick, heldBy, hitTiles, inArena, isFree, isFreeToAct, isReady, isSwift, kegAt, lineTargets, obstacleAt, pushedByMe, pushedFoes, shotTarget, startAction, teamSteps, unitAt, isVulnerable } from './battle.ts';
 import { hasRule } from './statuses.ts';
 import { REACH } from './hold.ts';
+import { robbable } from './loot.ts';
 import { throwTiles } from './throw.ts';
 import { type Direction, HEX_DIRECTIONS, type Hex, hexAdd, hexDistance, hexEquals, hexStraight, hexToward } from './hex.ts';
 
@@ -95,7 +96,12 @@ function choicesOf(battle: Battle, unit: Unit): Choice[] {
     if ((action.cost ?? 0) > unit.momentum && !held) return [];
     if (effect?.type === 'block') return [base];
     if (effect?.type === 'pushed') return pushedFoes(battle, unit).map((f) => ({ ...base, dir: hexToward(unit.pos, f.pos), target: f.pos }));
-    if (effect?.type === 'decoy') return DIRECTIONS.filter((dir) => canStep(battle, unit, dir)).map((dir) => ({ ...base, dir }));
+    if (effect?.type === 'decoy') return battle.tiles.filter((t) => hexDistance(unit.pos, t) <= 2 && isFree(battle, t)).map((target) => ({ ...base, dir: hexToward(unit.pos, target), target }));
+    if (effect?.type === 'snap') return unit.turn?.began && unit.turn.moved && unit.from && isFree(battle, unit.from) ? [{ ...base, dir: hexToward(unit.pos, unit.from), target: unit.from }] : [];
+    if (effect?.type === 'filch') {
+      // Next to the hero; Quick Fingers reaches anyone passed this turn too.
+      return battle.units.filter((u) => u.team !== unit.team && (hexDistance(u.pos, unit.pos) === 1 || (unit.perks?.fingers && u.turn?.passed)) && robbable(battle, unit, u)).map((f) => ({ ...base, dir: hexToward(unit.pos, f.pos), target: f.pos }));
+    }
     if (effect?.type === 'swap') return battle.units.some((u) => u.decoy) ? [base] : [];
     if (effect?.type === 'line' && effect.loot && !unit.loot?.length) return [];
     if (effect?.type === 'move') {
