@@ -1,7 +1,7 @@
 // How a turn is shown: one action after another, and one explosion after another. Only timing: the rules are done.
 
 import type { Battle, Obstacle, TickEvent, Unit } from '../logic/battle.ts';
-import { hexEquals } from '../logic/hex.ts';
+import { type Hex, hexEquals } from '../logic/hex.ts';
 
 /** What's shown at the same time, and how long it stays before the next. */
 export interface Beat {
@@ -9,13 +9,14 @@ export interface Beat {
   ms: number;
 }
 
-/** `knock`: a hit that pushes someone holds for the slide; `slam`: the impact after it. */
+/** `knock`: a push's slide, one at a time; `slam`: the impact after it. */
 const MS = { move: 60, miss: 100, hit: 160, knock: 190, slam: 200, boom: 120 };
 /** However much happens, one team's part of a turn never takes longer than this. */
-export const MAX_MS = { player: 900, enemy: 900 };
+export const MAX_MS = { player: 1500, enemy: 900 };
 
 export const isBoom = (e: TickEvent) => e.type === 'strike' && (e.kind === 'blast' || e.kind === 'mark');
 const isSlam = (e: TickEvent) => e.type === 'strike' && e.kind === 'slam';
+export const isShove = (e: TickEvent) => e.type === 'move' && e.actionId === 'push';
 
 /** Splits each action into beats: the action itself, then each impact and explosion it sets off. */
 export function plan(actions: TickEvent[][], maxMs: number): Beat[][] {
@@ -23,9 +24,9 @@ export function plan(actions: TickEvent[][], maxMs: number): Beat[][] {
     const beats: Beat[] = [{ events: [], ms: 0 }];
     for (const e of events) {
       let beat = beats.at(-1)!;
-      if ((isBoom(e) || isSlam(e)) && beat.events.length > 0) beats.push((beat = { events: [], ms: 0 }));
+      if ((isBoom(e) || isSlam(e) || isShove(e)) && beat.events.length > 0) beats.push((beat = { events: [], ms: 0 }));
       beat.events.push(e);
-      const knocked = (e.type === 'hit' && e.hits.some((h) => h.knockedTo)) || e.type === 'shove';
+      const knocked = isShove(e) || e.type === 'shove';
       const ms = isBoom(e) ? MS.boom : isSlam(e) ? MS.slam : knocked ? MS.knock : e.type === 'move' ? MS.move : e.type === 'hit' ? (e.hits.length ? MS.hit : MS.miss) : 0;
       beat.ms = Math.max(beat.ms, ms);
     }
@@ -42,22 +43,26 @@ export interface Before {
   units: Unit[];
   obstacles: Obstacle[];
   hp: Map<string, number>;
+  /** Where each stands until the beat that moves it, so pushes play one after another. */
+  at: Map<string, Hex>;
   /** The battle's own list, so units called in mid-turn can be found when their beat plays (D-121). */
   live: Unit[];
 }
 
-export const lookBefore = (battle: Battle): Before => ({ units: [...battle.units], obstacles: [...battle.obstacles], hp: new Map(battle.units.map((u) => [u.id, u.hp])), live: battle.units });
+export const lookBefore = (battle: Battle): Before => ({ units: [...battle.units], obstacles: [...battle.obstacles], hp: new Map(battle.units.map((u) => [u.id, u.hp])), at: new Map(battle.units.map((u) => [u.id, u.pos])), live: battle.units });
 
 /** Takes a beat's damage off `before`, so what the next explosions do isn't shown yet. */
 export function advance(before: Before, beat: Beat): void {
   const add = (id: string, hp: number) => before.hp.set(id, Math.max(0, (before.hp.get(id) ?? 0) + hp));
   for (const e of beat.events) {
+    if (e.type === 'move' && e.moved) before.at.set(e.unitId, e.to);
     if (e.type === 'heal') add(e.unitId, e.amount);
     if (e.type === 'hit') add(e.unitId, e.healed);
     const called = e.type === 'summon' && before.live.find((u) => u.id === e.newId);
     if (called) {
       before.units = [...before.units, called];
       before.hp.set(called.id, called.stats.maxHp);
+      before.at.set(called.id, called.pos);
     }
     if (e.type !== 'hit' && e.type !== 'strike') continue;
     for (const h of e.hits) {

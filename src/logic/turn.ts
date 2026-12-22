@@ -247,6 +247,7 @@ export function preview(battle: Battle, choice: Choice): Outcome {
   const out: Outcome = { hpLost: 0, healed: 0, hit: 0, dealt: {}, absorbed: {}, dazed: 0, booms: 0, momentum: 0, blast: [], crit: false, back: false, blocked: 0, guarded: 0, shoves: [] };
   const events = resolveTurn(copy, [choice]);
   out.shoves = shovesOf(battle, copy, events);
+  out.dazed = out.shoves.filter((s) => s.dazed && !s.killed).length;
   for (const e of events) {
     if (e.type === 'heal' && e.unitId === choice.unitId) out.healed += e.amount;
     if (e.type === 'hit' && e.unitId === choice.unitId) out.healed += e.healed;
@@ -258,8 +259,6 @@ export function preview(battle: Battle, choice: Choice): Outcome {
     if (e.type !== 'hit' && e.type !== 'strike') continue;
     if (e.type === 'strike' && (e.kind === 'blast' || e.kind === 'mark')) out.booms++;
     if (e.type === 'strike' && e.everyone && e.unitId === choice.unitId) out.blast.push(...e.tiles);
-    if (e.type === 'hit' && e.unitId === choice.unitId) out.dazed += e.hits.filter((h) => !h.killed && h.statuses.includes('dazed')).length;
-    if (e.type === 'strike' && e.unitId === choice.unitId && !e.hits[0]?.killed && e.statuses?.includes('dazed')) out.dazed++;
     for (const h of e.hits) {
       if (h.blocked && e.unitId === choice.unitId) out.blocked++;
       if (h.unitId === choice.unitId) out.hpLost += h.damage;

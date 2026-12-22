@@ -2,6 +2,7 @@
 
 import { Container, Graphics, Rectangle, Text } from 'pixi.js';
 import { type Battle, type Effect, type Obstacle, type TickEvent, type Unit, blastArea, isVulnerable, guardReady, kegAt, phaseOf, ticksToStrike } from '../logic/battle.ts';
+import type { Shove } from '../logic/turn.ts';
 import { HEX_DIRECTIONS, type Hex, hexEquals, hexNeighbors } from '../logic/hex.ts';
 import { hexKey } from '../logic/path.ts';
 import { hitDamage } from '../logic/stats.ts';
@@ -31,6 +32,8 @@ const CALL = 0xff8ad8;
 /** Block: a silver plate (D-133, D-163). Not the move arrows' grey, nor the shield's blue. */
 const BLOCK = 0xeef3fb;
 const BLOCK_EDGE = 0x56627a;
+/** Recently pushed: cyan. */
+const PUSHED = 0x3ce6e0;
 /** A keg's blast: orange, so it reads apart from where enemies swing. */
 const BLAST = 0xffa63c;
 
@@ -47,6 +50,8 @@ export interface Tap {
   absorbed: Record<string, number>;
   /** The tiles a wide attack covers, outlined while hovered. */
   area?: Hex[];
+  /** Enemies it moves or Dazes: paths, ghosts and collisions, drawn while hovered. */
+  shoves?: Shove[];
   /** Tiles a keg it sets off would blast: shown while hovered, so walking into your own blast is a visible choice. */
   blast: Hex[];
   onTap: () => void;
@@ -61,6 +66,8 @@ export interface BrawlShow {
   waiting: boolean;
   /** HP to show, where it isn't the real one yet (during playback). */
   hp: ReadonlyMap<string, number> | null;
+  /** Where to draw units that haven't moved yet on screen (during playback). */
+  at: ReadonlyMap<string, Hex> | null;
   /** The enemy acting right now, and everyone who already has this turn. */
   acting: string | null;
   acted: ReadonlySet<string>;
@@ -151,6 +158,9 @@ export function drawBrawl(root: Container, battle: Battle, width: number, height
 
   const labels = new Container();
   labels.eventMode = 'none';
+  // Above everyone: where a hovered push would leave them.
+  const ghosts = new Container();
+  ghosts.eventMode = 'none';
   const unitOn = (h: Hex) => battle.units.find((u) => u.team === 'enemy' && hexEquals(u.pos, h));
   for (const tap of show.taps) {
     const color = TAP_COLOR[tap.kind];
@@ -175,8 +185,11 @@ export function drawBrawl(root: Container, battle: Battle, width: number, height
     for (const t of tap.area ?? []) area.poly(tileCorners(t, 0.9)).stroke({ width: 0.08, color: 0xffffff });
     area.visible = false;
     area.eventMode = 'none';
+    const ghost = drawShoves(tap, battle, size);
+    ghost.visible = false;
+    ghosts.addChild(ghost);
     const hovering = (on: boolean) => {
-      halo.visible = gain.visible = blast.visible = area.visible = on;
+      halo.visible = gain.visible = blast.visible = area.visible = ghost.visible = on;
       tap.onHover(on);
       if (thing) show.onInspect(on ? thing : null);
       handles.preview(on ? tap.dealt : null, tap.absorbed);
@@ -197,7 +210,7 @@ export function drawBrawl(root: Container, battle: Battle, width: number, height
   const units = new Container();
   units.eventMode = 'none';
   const badges = new Container();
-  root.addChild(units, focusText, labels, badges);
+  root.addChild(units, focusText, labels, badges, ghosts);
   const views = new Map<Unit, Drawn>();
   const things = [...battle.units, ...battle.obstacles.filter((o) => o.kind !== 'mine')].sort((a, b) => a.pos.r - b.pos.r);
   for (const t of things) {
@@ -271,6 +284,36 @@ export function drawBrawl(root: Container, battle: Battle, width: number, height
     },
   };
   return handles;
+}
+
+/** A hovered push: each path, a ghost where it ends, a spark on each collision, and DAZE and the HP lost by the ghost. */
+function drawShoves(tap: Omit<Tap, 'tile'>, battle: Battle, size: number): Container {
+  const c = new Container();
+  const g = new Graphics();
+  c.addChild(g);
+  for (const s of tap.shoves ?? []) {
+    const unit = battle.units.find((u) => u.id === s.unitId)!;
+    const look = lookFor(unit);
+    for (const { from, to, bump } of s.path) {
+      const [a, b] = [tileCenter(from), tileCenter(to)];
+      g.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width: 0.09, color: 0xffffff, alpha: 0.8 });
+      if (!bump) continue;
+      // A spark between it and what it runs into.
+      const h = tileCenter(bump);
+      const [x, y] = [(b.x + h.x) / 2, (b.y + h.y) / 2 - UNIT_LIFT];
+      const star = Array.from({ length: 16 }, (_, i) => {
+        const r = i % 2 ? 0.09 : 0.24;
+        return [x + r * Math.cos((i * Math.PI) / 8), y + r * Math.sin((i * Math.PI) / 8)];
+      }).flat();
+      g.poly(star).fill(0xffd23c).stroke({ width: 0.03, color: 0x0c0c12 });
+    }
+    const end = tileCenter(s.end);
+    if (s.path.length) g.circle(end.x, end.y - UNIT_LIFT, look.radius).fill({ color: look.color, alpha: 0.45 }).stroke({ width: 0.06, color: 0xffffff });
+    const lost = tap.dealt[s.unitId] ?? 0;
+    const text = [s.killed ? 'KO' : s.dazed ? 'DAZE' : '', lost ? `-${lost}` : ''].filter(Boolean).join(' ');
+    if (text) c.addChild(boldText(text, 0xffffff, 0.32, size, end.x, end.y - UNIT_LIFT));
+  }
+  return c;
 }
 
 /** A count (D-133): one icon, its number over the icon's bottom-right corner. Never a row of pips. */
@@ -425,11 +468,11 @@ const restingBar = (u: Unit) => u.team === 'player' || u.hp < u.stats.maxHp || !
 
 function drawUnit(unit: Unit, battle: Battle, size: number, show: BrawlShow, hero: Unit | undefined): Drawn {
   const { events } = show;
-  const c = tileCenter(unit.pos);
+  const c = tileCenter(show.at?.get(unit.id) ?? unit.pos);
   let slide = slides.get(unit);
   if (!slide) slides.set(unit, (slide = tweenTo([c.x, c.y])));
   // Pushed: a steady slide along its path that arrives as the next beat (the impact) starts.
-  const knocked = events.some((e) => e.type === 'hit' && e.hits.some((h) => h.unitId === unit.id && h.knockedTo));
+  const knocked = events.some((e) => e.type === 'move' && e.actionId === 'push' && e.unitId === unit.id);
   retarget(slide, [c.x, c.y], knocked ? KNOCK_MS : SLIDE_MS, knocked);
   const look = lookFor(unit);
   const kind = unit.team === 'player' ? 'hero' : (unit.kind ?? 'goblin');
@@ -463,6 +506,8 @@ function drawUnit(unit: Unit, battle: Battle, size: number, show: BrawlShow, her
   if (show.blamed.has(unit.id)) base.ellipse(0, 0, 0.7 * size, 0.7 * SQUASH * size).stroke({ width: 0.09 * size, color: 0xff4a36 });
   // Vulnerable (the next hit on it crits): a gold ring at its feet (D-115).
   if (show.waiting && unit.team === 'enemy' && isVulnerable(unit)) base.ellipse(0, 0, 0.62 * size, 0.62 * SQUASH * size).stroke({ width: 0.08 * size, color: CRIT });
+  // Recently pushed: what Follow Through would hit, so only shown to a hero who has it.
+  if (show.waiting && unit.team === 'enemy' && hero?.skills.some((a) => a.effect?.type === 'pushed') && unit.statuses.some((s) => s.id === 'pushed')) base.ellipse(0, 0, 0.52 * size, 0.52 * SQUASH * size).stroke({ width: 0.07 * size, color: PUSHED });
   if (show.acting === unit.id) base.ellipse(0, 0, 0.75 * size, 0.75 * SQUASH * size).fill({ color: 0xffffff, alpha: 0.25 }).stroke({ width: 0.07 * size, color: 0xffffff });
   base
     .ellipse(0, 0, look.radius * size, look.radius * SQUASH * size)

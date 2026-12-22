@@ -513,6 +513,7 @@ function taps(choices: Choice[]): Tap[] {
       dealt: o.dealt,
       absorbed: o.absorbed,
       blast: o.blast,
+      shoves: o.shoves,
       ...(effect?.type === 'line' && effect.wide && { area: wideTiles(battle, hero, effect, choice.dir!) }),
       onTap: () => void take(choice),
       onHover: (over) => (el('info').textContent = over ? describe(choice, o) : hint()),
@@ -654,7 +655,7 @@ function renderFight(): void {
   const inset = sideInset();
   const free = !playing && !battleResult(battle);
   const choices = free ? legalChoices(battle, hero) : [];
-  handles = drawBrawl(arena, staged ? { ...battle, units: staged.units, obstacles: staged.obstacles } : battle, app.screen.width - inset.x, app.screen.height - inset.y, { taps: free ? taps(choices) : [], events: shown, waiting: free, hp: staged?.hp ?? null, acting, acted, blamed, onInspect: inspect });
+  handles = drawBrawl(arena, staged ? { ...battle, units: staged.units, obstacles: staged.obstacles } : battle, app.screen.width - inset.x, app.screen.height - inset.y, { taps: free ? taps(choices) : [], events: shown, waiting: free, hp: staged?.hp ?? null, at: staged?.at ?? null, acting, acted, blamed, onInspect: inspect });
   arena.position.set(arena.x + inset.x, arena.y + inset.y);
   for (const layer of [popupLayer, fxLayer]) {
     layer.position.copyFrom(arena.position);
@@ -693,7 +694,7 @@ function renderFight(): void {
 }
 
 /** A skill with nothing to aim at: it acts as its button is pressed. */
-const onPress = (a: ActionDef) => a.effect?.type === 'block' || a.effect?.type === 'swap' || (a.effect?.type === 'hit' && !!a.effect.radial);
+const onPress = (a: ActionDef) => a.effect?.type === 'block' || a.effect?.type === 'pushed' || a.effect?.type === 'swap' || (a.effect?.type === 'hit' && !!a.effect.radial);
 
 /** The attack a plain tap uses (Punch, or the weapon brought as the free one), by action id. It has no square. */
 function freeAttack(): string | undefined {
@@ -734,8 +735,18 @@ function showSkills(): void {
           const text = builds.find((x) => x.adds?.id === a.id || x.grants?.some((g) => g.id === a.id))?.text ?? '';
           const lines = a.effect?.type === 'line' ? [...attackLines(a, builds), (a.tags ?? []).join(', ')] : [text];
           showCard(BUTTON_CARDS[a.id] ?? { title: actionName(a.id), lines });
+          const c = a.effect?.type === 'pushed' && choiceOf(a.id);
+          if (!c) return;
+          const o = preview(session!.battle, c);
+          handles?.preview(o.dealt, o.absorbed);
+          el('info').textContent = describe(c, o);
         },
-        out: () => showCard(null),
+        out: () => {
+          showCard(null);
+          if (playing) return;
+          handles?.preview(null);
+          el('info').textContent = hint();
+        },
         tap: () => !stray && press(a.id),
       });
       return b;
