@@ -27,7 +27,12 @@ export const PILE_DRIVER: ActionDef = { id: 'pile driver', ...INSTANT, cooldown:
 export const GRIP_STANCE: ActionDef = { id: 'grip stance', ...INSTANT, cooldown: 2, tags: ['swift'], effect: { type: 'block', powerPercent: 100, pattern: [{ q: 0, r: 0 }], stance: 35 } };
 /** Cashes in on a push: the hero rushes to one enemy it pushed and hits it. PP 1, no cooldown. */
 export const FOLLOW_THROUGH: ActionDef = { id: 'follow through', ...INSTANT, keywords: ['chip'], tags: ['melee', 'blunt', 'swift'], effect: { type: 'pushed', powerPercent: 120 } };
-export const HEAVENLY_THROW: ActionDef = { id: 'heavenly throw', ...INSTANT, cost: 2, cooldown: 2, keywords: ['chip'], tags: ['melee', 'blunt'], effect: { type: 'throw', range: 3, powerPercent: 400 } };
+export const HIP_TOSS: ActionDef = { id: 'hip toss', ...INSTANT, cooldown: 2, keywords: ['chip'], tags: ['melee', 'blunt', 'swift'], effect: { type: 'toss', powerPercent: 120 } };
+export const STOMP: ActionDef = { id: 'stomp', ...INSTANT, cooldown: 3, keywords: ['chip'], tags: ['melee', 'blunt'], effect: { type: 'stomp', powerPercent: 120 } };
+export const SHATTER: ActionDef = { id: 'shatter', ...INSTANT, cost: 1, cooldown: 3, keywords: ['chip'], tags: ['blunt'], effect: { type: 'shatter', radius: 3, powerPercent: 240 } };
+export const FINISHER: ActionDef = { id: 'finisher', ...INSTANT, cooldown: 2, keywords: ['chip'], tags: ['melee', 'blunt'], effect: { type: 'line', powerPercent: 240, range: 1, execute: 30 } };
+export const HUMAN_SHIELD: ActionDef = { id: 'human shield', ...INSTANT, cooldown: 3, tags: ['swift'], effect: { type: 'grab' } };
+export const THROW: ActionDef = { id: 'throw', ...INSTANT, cost: 2, cooldown: 2, keywords: ['chip'], tags: ['melee', 'blunt'], effect: { type: 'throw', range: 3, powerPercent: 400 } };
 
 const slam = (add: Record<string, number>) => ({ 'lift slam': { add } });
 const ram = (add: Record<string, number>) => ({ 'shoulder ram': { add } });
@@ -96,47 +101,45 @@ export const WARRIOR_BUILDS: Build[] = [
 
   // --- Axis 2: Lift and Slam ---
   { id: 'w-slam', name: 'Lift Slam', text: '', weapon: LIFT_SLAM, mastery: mastery(20, 'slam', 'enemies Lift Slam pushed into something', 'Lift Slam deals 27', { skills: slam({ powerPercent: 70 }) }, { skills: SLAM }) },
-  { id: 'w-strong-back', name: 'Strong Back', text: 'Lift Slam deals 5 more.', skills: slam({ powerPercent: 50 }) },
-  { id: 'w-big-throw', name: 'Big Throw', text: 'Lift Slam has Knockback 2.', skills: slam({ knockback: 1 }) },
-  { id: 'w-crushing-impact', name: 'Crushing Impact', text: 'Enemies you push into something take twice the damage.', perks: { collidePct: 100 } },
-  { id: 'w-repeat-slam', name: 'Repeat Slam', text: '1 Momentum when Lift Slam pushes an enemy into something, once per enemy per turn.', triggers: [on('slam', [momentum], { skills: SLAM, eachEnemy: true })] },
+  { id: 'w-strong-back', name: 'Strong Back', text: 'Lift Slam deals 25% more.', skills: slam({ powerPercent: 50 }) },
+  { id: 'w-crushing-impact', name: 'Crushing Impact', text: 'Collisions you cause deal 50% more.', perks: { collidePct: 50 } },
 
-  { id: 'w-heavy-slam', name: 'Hurl Down', text: 'An enemy you push into a wall or obstacle loses 2 Defense for the fight. A cracked rock breaks, and the enemy is Vulnerable again.', perks: { hurlDown: 20 }, mastery: mastery(25, 'slam', 'enemies pushed into walls', '30% more Crit Damage, and a collision deals 8 more Blunt damage', { perks: { hurlCrit: 30, hurlSplash: 80 } }, { when: 'solid' }) },
-  { id: 'w-footlock', name: 'Footlock', text: 'Enemies you push into something are Chilled.', perks: { footlock: 1 } },
-  { id: 'w-domino', name: 'Domino', text: 'Two enemies colliding both take 10 more Blunt damage.', perks: { domino: 100 } },
-  { id: 'w-takedown', name: 'Takedown Kick', text: 'A kicked enemy that hits something takes twice the damage.', skills: { kick: { add: { collide: 200 } } } },
+  // Earthquake.
+  { id: 'w-hip-toss', name: 'Hip Toss', text: 'A skill. Swift: tap an enemy next to you, then a free tile next to you: it is put there for 12 Blunt damage, and its attack moves with it. Ready every third turn.', adds: HIP_TOSS, mastery: mastery(30, 'use', 'uses of Hip Toss', 'Hip Toss deals 4 more', { skills: skill('hip toss', { powerPercent: 40 }) }, { skills: ['hip toss'] }) },
+  { id: 'w-domino', name: 'Domino', text: 'Hip Toss also hits one enemy next to where it lands.', perks: { domino: 1 } },
+  { id: 'w-stomp', name: 'Stomp', text: 'A skill: 12 Blunt damage to an enemy next to you and every enemy connected to it. All are Staggered and Vulnerable. Ready every fourth turn.', adds: STOMP, mastery: mastery(30, 'use', 'uses of Stomp', 'Stomp deals 4 more', { skills: skill('stomp', { powerPercent: 40 }) }, { skills: ['stomp'] }) },
+  { id: 'w-spreading', name: 'Spreading Crack', text: 'Stomp deals 5% more for each enemy it reaches.', perks: { spreading: 5 } },
+  { id: 'w-resonance-tremor', name: 'Resonance', text: 'A Stomp that reaches 3 or more gives 1 Momentum.', perks: { resonance3: 1 } },
+  { id: 'w-roar', name: "Earth's Roar", text: 'Stomp also jumps gaps of 1 tile.', perks: { roar: 1 } },
+  { id: 'w-aftershock', name: 'Shatter', text: 'A skill: spend 1 Momentum for 24 Blunt damage to every Vulnerable enemy within 3 tiles. Ready every fourth turn.', adds: SHATTER, mastery: mastery(30, 'use', 'shatters', 'it reaches 4 tiles', { skills: skill('shatter', { radius: 1 }) }, { skills: ['shatter'] }) },
+  { id: 'w-collapse', name: 'Collapse', text: '20% more damage to Vulnerable enemies.', perks: { collapse: 20 } },
+  { id: 'w-earthquake', name: 'Earthquake', text: 'Each enemy Shatter hits sends 8 Internal damage to every enemy next to it. A Shatter that kills readies Stomp, once a turn.', perks: { quake: 80 }, triggers: [on('kill', [{ type: 'ready', skill: 'stomp' }], { skills: ['shatter'], perTurn: 1 })], mastery: mastery(15, 'kill', 'kills with Shatter', 'Shatter deals 8 more', { skills: skill('shatter', { powerPercent: 80 }) }, { skills: ['shatter'] }) },
+
+  // Champion's Guillotine.
   { id: 'w-battle-surge', name: 'Battle Surge', text: 'Pushing an enemy into a wall or obstacle gives 6 Block.', triggers: [on('slam', [block(6)], { when: 'solid' })] },
-
-  { id: 'w-aftershock', name: 'Tremor', text: 'Each hit on a Dazed enemy deals 12 Internal damage to every enemy next to it and makes them Vulnerable for a turn.', triggers: [on('hit', [{ type: 'around', powerPercent: 120, statuses: [{ id: 'vulnerable', ticks: 1 }], kind: 'quake' }], { when: 'dazed' })], mastery: mastery(25, 'hit', 'hits on Dazed enemies', 'Tremor deals 17, and takes 1 Defense', { perks: { tremorPlus: 50 } }, { when: 'dazed' }) },
-  { id: 'w-spreading', name: 'Spreading Crack', text: 'Enemies hit by Tremor are Chilled.', perks: { tremorChill: 1 } },
-  { id: 'w-resonance-tremor', name: 'Resonance', text: 'A Tremor hitting 2 or more gives 1 Momentum, once a turn.', perks: { tremorGain: 1 } },
-  { id: 'w-collapse', name: 'Collapse', text: 'Lift Slam deals 30% more to Dazed enemies.', perks: { collapse: 30 } },
-  { id: 'w-roar', name: "Earth's Roar", text: 'Tremor reaches the 3 nearest enemies within 2 tiles instead of those next to it.', perks: { roar: 1 } },
-
-  { id: 'w-earthquake', name: 'Earthquake', text: 'Each melee crit Dazes the enemy and those next to it, and lowers their Defense by 2 for the fight.', triggers: [on('crit', [{ type: 'around', powerPercent: 0, statuses: [DAZED], centre: true, shred: 20 }], { when: 'melee' })], mastery: mastery(25, 'crit', 'crits', 'each crit also deals 16 Internal damage, past Defense, to all of them', { triggers: [on('crit', [{ type: 'around', powerPercent: 160, centre: true, noDefense: true }], { when: 'melee' })] }) },
-
+  { id: 'w-heavy-slam', name: 'Hurl Down', text: 'An enemy you push into a wall or obstacle loses 2 Defense for the fight.', perks: { hurlDown: 20 } },
   { id: 'w-bone-breaker', name: 'Bone Breaker', text: 'Melee attacks on Vulnerable enemies are Internal, ignore Defense, and have 40% more Crit Damage.', perks: { boneBreaker: 40 }, mastery: mastery(30, 'crit', 'crits', '2 more damage for each point of the target\'s Defense', { perks: { boneDefense: 2 } }) },
-  { id: 'w-armour-crush', name: 'Armour Crush', text: 'Bone Breaker strips Block twice as fast.', perks: { armourCrush: 1 } },
   { id: 'w-vital-blow', name: 'Vital Blow', text: '35% more Crit Damage on Dazed enemies.', perks: { vitalBlow: 35 } },
+  { id: 'w-armour-crush', name: 'Armour Crush', text: 'Bone Breaker strips Block twice as fast.', perks: { armourCrush: 1 } },
   { id: 'w-bloodlust', name: 'Bloodlust', text: 'A Bone Breaker kill gives Block equal to 10% of your Max HP.', triggers: [on('kill', [block(0.1, 'maxHp')], { when: 'broke' })] },
-  { id: 'w-crushing-blow', name: 'Crushing Blow', text: 'Lift Slam on a Vulnerable enemy removes one shield before it lands.', perks: { crushingBlow: 1 } },
+  { id: 'w-finisher', name: 'Finisher', text: 'A skill: 24 Blunt damage to an enemy next to you. If that leaves it at 30% HP or less, it dies (a boss: 15%), your turn goes on and Finisher is ready again. Ready every third turn.', adds: FINISHER, mastery: mastery(30, 'hit', 'Finisher hits', 'Finisher deals 4 more', { skills: skill('finisher', { powerPercent: 40 }) }, { skills: ['finisher'] }) },
+  { id: 'w-crushing-blow', name: 'Crushing Blow', text: 'Lift Slam deals 25% more to enemies above half HP.', perks: { crushingBlow: 25 } },
+  { id: 'w-execution-slam', name: "Champion's Guillotine", text: 'After an execution your next Step this turn is Swift, and each execution raises the line by 5% until the turn ends.', perks: { guillotine: 5 }, mastery: mastery(15, 'execute', 'executions', 'the line starts 5% higher', { perks: { executeUp: 5 } }) },
 
-  { id: 'w-execution-slam', name: "Champion's Guillotine", text: 'A melee crit on a Dazed enemy ignores Defense and Block. If it leaves 30% HP or less, the enemy dies (a boss: half that).', perks: { guillotine: 30 }, mastery: mastery(15, 'execute', 'executions', 'it dies at 40% HP or less, and an execution gives 1 Momentum, once a turn', { perks: { guillotine: 10 }, triggers: [on('execute', [momentum], { perTurn: 1 })] }) },
-
-  { id: 'w-plant-feet', name: 'Plant Feet', text: "If you didn't Step last turn: melee attacks deal 35% more and nothing pushes you.", perks: { plantFeet: 35, anchor: 1 }, mastery: mastery(30, 'hit', 'hits while holding your ground', 'the first such attack each turn makes its target Vulnerable just before it lands', { perks: { plantExpose: 1 } }, { when: 'planted' }) },
-  { id: 'w-mountain', name: "Mountain's Weight", text: "If you didn't Step last turn: attacks ignore 3 Defense.", perks: { mountain: 30 } },
-  { id: 'w-gather', name: 'Gather Strength', text: "If you didn't Step last turn: your first melee hit deals 40% more.", perks: { gather: 40 } },
-  { id: 'w-unshaken', name: 'Unshaken', text: "If you didn't Step last turn: your pushes go 1 tile further.", perks: { unshaken: 1 } },
-  { id: 'w-heavy-guard', name: 'Heavy Guard', text: "Gain 7 Block when your action ends if you didn't Step this turn.", triggers: [on('end', [block(7)], { when: 'still' })] },
-
+  // Heavenly Throw.
+  { id: 'w-big-throw', name: 'Big Throw', text: 'Lift Slam has Knockback 2.', skills: slam({ knockback: 1 }) },
+  { id: 'w-repeat-slam', name: 'Repeat Slam', text: '1 Momentum when Lift Slam pushes an enemy into something, once per enemy per turn.', triggers: [on('slam', [momentum], { skills: SLAM, eachEnemy: true })] },
+  { id: 'w-shield', name: 'Human Shield', text: 'A skill. Swift: grab an enemy next to you until your next turn. It cannot act, moves with you, and takes the first attack on you from another enemy. A boss cannot be grabbed: it deals 30% less instead. Ready every fourth turn.', adds: HUMAN_SHIELD, mastery: mastery(30, 'use', 'grabs', 'ready every third turn', { skills: { 'human shield': { cooldown: 2 } } }, { skills: ['human shield'] }) },
+  { id: 'w-bear-hug', name: 'Bear Hug', text: 'A grabbed enemy takes 8 Blunt damage as your turn starts.', perks: { bearHug: 80 } },
+  { id: 'w-tight-grip', name: 'Tight Grip', text: 'A grabbed enemy takes two attacks for you instead of one.', perks: { grip: 1 } },
+  { id: 'w-lever', name: 'Lever', text: 'Your next push on an enemy you grabbed goes 2 tiles further.', perks: { lever: 2 } },
   { id: 'w-clinch', name: 'Clinch', text: "Your melee hits leave their target Rooted for a turn: it can't Step. You take 20% less damage from Rooted enemies.", perks: { clinch: 20 }, mastery: mastery(30, 'clinch', 'enemies Rooted', 'your attacks ignore 2 Defense on Rooted enemies', { perks: { clinchShred: 20 } }) },
-  { id: 'w-bear-hug', name: 'Bear Hug', text: '20% more melee damage on Rooted enemies.', perks: { bearHug: 20 } },
-  { id: 'w-tight-grip', name: 'Tight Grip', text: 'Clinch leaves enemies Rooted for 2 turns (a boss: 1).', perks: { tight: 1 } },
-  { id: 'w-lever', name: 'Lever', text: 'Your pushes on Rooted enemies go 1 tile further.', perks: { lever: 1 } },
-  { id: 'w-brace-against', name: 'Brace Against', text: 'Gain 6 Block when your action ends if a Rooted enemy is next to you.', triggers: [on('end', [block(6)], { when: 'holding' })] },
-
-  { id: 'w-oath-open', name: 'Wide Open', text: 'Oath: after Heavenly Throw you take 20% more damage that turn, and can use no Swift skills the next.', needs: ['w-heavenly'], perks: { wideOpen: 20, winded: 1 }, mastery: mastery(15, 'throw', 'throws that Daze two', 'no extra damage taken', { perks: { wideOpen: -20 } }, { atLeast: 2 }) },
-  { id: 'w-heavenly', name: 'Heavenly Throw', text: 'A skill: spend 2 Momentum to throw an enemy next to you up to 3 tiles away from you, over others. Onto a unit: both take 40 and are Dazed, and that one is pushed 1. Against a wall or rock: it takes 40 and is Dazed. Ready every third turn.', adds: HEAVENLY_THROW, mastery: mastery(15, 'throw', 'throws', 'it throws 4 tiles, and a throw that kills another refunds the cooldown', { skills: { 'heavenly throw': { add: { range: 1 } } }, perks: { throwRefund: 1 } }) },
+  { id: 'w-brace-against', name: 'Brace Against', text: 'Gain 6 Block when your action ends if a Rooted or grabbed enemy is next to you.', triggers: [on('end', [block(6)], { when: 'holding' })] },
+  { id: 'w-plant-feet', name: 'Plant Feet', text: "If you didn't Step last turn: melee attacks deal 25% more.", perks: { plantFeet: 25 } },
+  { id: 'w-throw', name: 'Throw', text: 'A skill: spend 2 Momentum (free on a grabbed enemy): tap an enemy next to you, then a tile within 3 to throw it to, over others. Onto a unit: both take 40 and are Staggered and Vulnerable. Ready every third turn.', adds: THROW, mastery: mastery(30, 'throw', 'throws', 'it throws 4 tiles', { skills: skill('throw', { range: 1 }) }, {}) },
+  { id: 'w-gather', name: 'Gather Strength', text: '20% more throw damage. After a Throw, your next Step this turn is Swift.', perks: { gather: 20 } },
+  { id: 'w-oath-open', name: 'Wide Open', text: 'Oath: you take 10% more damage, while Throw is brought.', needs: ['w-throw'], perks: { taken: 10 }, mastery: mastery(20, 'kill', 'kills', 'only 5% more', { perks: { taken: -5 } }) },
+  { id: 'w-heavenly', name: 'Heavenly Throw', text: "A Throw deals 25% of the thrown enemy's Max HP (at least 40) to everything on and next to the landing tile. The thrown enemy is Dazed, the others Staggered.", perks: { heavenly: 25 }, mastery: mastery(15, 'throw', 'throws', 'throws deal 30% of its Max HP', { perks: { heavenly: 5 } }) },
 
   // --- Axis 3: Ram and Charge ---
   { id: 'w-charge', name: 'Charge', text: 'A skill. Swift: run up to 4 tiles in a straight line. The first enemy you meet is pushed along in front of you for the tiles left. Ready every fourth turn.', adds: CHARGE, mastery: mastery(30, 'use', 'charges', 'it runs up to 5 tiles', { skills: skill('charge', { range: 1 }) }, { skills: ['charge'] }) },

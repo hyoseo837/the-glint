@@ -54,7 +54,9 @@ const REACH_PX = 14;
 
 /** A link as a gentle curve. */
 function curve(g: Graphics, a: Spot, b: Spot): void {
-  g.moveTo(a.x, a.y).quadraticCurveTo((a.x + b.x) / 2 - (b.y - a.y) * BEND, (a.y + b.y) / 2 + (b.x - a.x) * BEND, b.x, b.y);
+  // Which side it bows to varies from link to link, the same every time.
+  const bend = Math.sin(a.x * 3 + b.y * 7) < 0 ? -BEND : BEND;
+  g.moveTo(a.x, a.y).quadraticCurveTo((a.x + b.x) / 2 - (b.y - a.y) * bend, (a.y + b.y) / 2 + (b.x - a.x) * bend, b.x, b.y);
 }
 
 const colorOf = (n: TreeNode) => (n.direction ? (COLORS[n.direction] ?? TRUNK_COLOR) : TRUNK_COLOR);

@@ -1,12 +1,12 @@
 // Triggered effects: when something happens to a unit or because of it, something else follows. Builds are made of these.
 // Data on the unit. See docs/design/stats.md (Effect system).
 
-import { type Battle, type TickEvent, type Unit, absorb, addCharge, afflict, bump, counter, gainBlock, isSwift, turnToward } from './battle.ts';
+import { type Battle, type TickEvent, type Unit, absorb, addCharge, afflict, bump, counter, gainBlock, isSwift, readyAgain, turnToward } from './battle.ts';
 import { bleed } from './bleed.ts';
 import { planted } from './guard.ts';
 import { decoyGone } from './decoy.ts';
 import { steal } from './loot.ts';
-import { perk, shoveOne, shred } from './push.ts';
+import { perk, shoveOne } from './push.ts';
 import { type Hex, hexDistance, hexEquals, hexLine, hexToward } from './hex.ts';
 import { hitDamage } from './stats.ts';
 import type { StatusApplication } from './statuses.ts';
@@ -91,8 +91,7 @@ export type TriggerEffect =
    * On foes next to the other unit (it too, with `centre`, which takes no damage): damage, statuses, and Defense lowered
    * for the fight.
    */
-  /** `noDefense`: past Defense. `kind`: Tremor's and Shrapnel's own nodes grow theirs. */
-  | { type: 'around'; powerPercent: number; statuses?: StatusApplication[]; centre?: boolean; shred?: number; noDefense?: boolean; kind?: 'quake' }
+  | { type: 'around'; powerPercent: number; statuses?: StatusApplication[]; centre?: boolean }
   /** Gives back the charge of the skill used, once per enemy per turn (Unstoppable). */
   | { type: 'refund' }
   /** Pushes the other unit 1 tile away. */
@@ -214,7 +213,7 @@ function holds(battle: Battle, when: NonNullable<Trigger['when']>, unit: Unit, a
   if (when === 'bloodied') return (unit.tally?.struckAt ?? -2) >= battle.tick - 1;
   if (when === 'bulwark') return !!unit.tally?.armed;
   if (when === 'bulwarkMelee') return !!unit.tally?.armed && !!at.hit?.melee;
-  if (when === 'holding') return beside().some((u) => u.statuses.some((s) => s.id === 'rooted'));
+  if (when === 'holding') return beside().some((u) => u.statuses.some((s) => s.id === 'rooted' || s.id === 'grabbed'));
   if (when === 'farMoved') return (unit.turn?.moved ?? 0) >= 3;
   if (when === 'hitTwo') return Object.keys(unit.turn ?? {}).filter((k) => k.startsWith('hit:')).length >= 2;
   if (when === 'threeSkills') return Object.keys(unit.used ?? {}).filter((id) => !BASIC.includes(id)).length >= 3;
@@ -262,19 +261,10 @@ export function fire(battle: Battle, unit: Unit, on: Trigger['on'], at: Occasion
         if (at.other && at.other.hp > 0 && (!e.defensePercent || flat > 0)) strike(battle, unit, 'strikeBack', [at.other], damage, [], out);
       } else if (e.type === 'around') {
         const centre = at.other?.pos ?? at.pos;
-        const quake = e.kind === 'quake';
-        const foes = battle.units.filter((u) => u.team !== unit.team && u !== at.other);
-        // Earth's Roar: the 3 nearest within 2, not the ones next to it.
-        const next = quake && perk(unit, 'roar') ? foes.filter((u) => hexDistance(u.pos, centre) <= 2).sort((a, b) => hexDistance(a.pos, centre) - hexDistance(b.pos, centre)).slice(0, 3) : foes.filter((u) => hexDistance(u.pos, centre) === 1);
+        const next = battle.units.filter((u) => u.team !== unit.team && u !== at.other && hexDistance(u.pos, centre) === 1);
         const all = e.centre && at.other && at.other.hp > 0 ? [at.other, ...next] : next;
-        const less = (e.shred ?? 0) + (quake && perk(unit, 'tremorPlus') ? 10 : 0);
-        for (const u of all) if (less) shred(u, less);
-        const percent = e.powerPercent + (quake ? perk(unit, 'tremorPlus') : 0);
-        const targets = e.centre ? all : next;
-        if (e.powerPercent && targets.length) strike(battle, unit, 'tremor', targets, (v) => hitDamage(percent, unit.stats, e.noDefense ? { ...v.stats, defense: 0 } : v.stats, false), battle.tiles.filter((h) => hexDistance(h, centre) === 1), out);
-        const extra: StatusApplication[] = quake && perk(unit, 'tremorChill') ? [{ id: 'chilled', ticks: 1 }] : [];
-        for (const u of all) if (u.hp > 0 && (e.statuses || extra.length)) afflict(battle, u, [...(e.statuses ?? []), ...extra]);
-        if (quake && next.length >= 2 && perk(unit, 'tremorGain') && !unit.turn?.tremor) unit.momentum = Math.min(MAX_MOMENTUM, unit.momentum + bump(unit, 'turn', 'tremor'));
+        if (e.powerPercent && all.length) strike(battle, unit, 'tremor', all, (v) => hitDamage(e.powerPercent, unit.stats, v.stats, false), battle.tiles.filter((h) => hexDistance(h, centre) === 1), out);
+        for (const u of all) if (u.hp > 0 && e.statuses) afflict(battle, u, e.statuses);
       } else if (e.type === 'ramCharge') {
         const ram = unit.skills.find((a) => a.id === 'shoulder ram');
         if (ram?.charges) addCharge(unit, ram, 1);
@@ -286,8 +276,7 @@ export function fire(battle: Battle, unit: Unit, on: Trigger['on'], at: Occasion
           addCharge(unit, action, 1);
         }
       } else if (e.type === 'ready') {
-        delete unit.cooldowns[e.skill];
-        if (unit.used?.[e.skill]) bump(unit, 'turn', `pp:${e.skill}`);
+        readyAgain(unit, e.skill);
       } else if (e.type === 'push') {
         if (at.other && at.other.hp > 0 && !at.other.perks?.knockbackResist) shoveOne(battle, unit, at.other, hexToward(unit.pos, at.other.pos), out);
       } else if (e.type === 'echo') {

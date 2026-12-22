@@ -84,51 +84,80 @@ export const NODES: TreeNode[] = [
   ...hub('w-oath-reckless', 'oath', 'w-grudge'),
   ...hub('w-shockwave-body', 'capstone', 'w-oath-reckless'),
   // Axis 2, Lift and Slam.
-  ...hub('w-slam', 'major', 'w-5', ['w-strong-back', 'w-big-throw', 'w-crushing-impact', 'w-repeat-slam']),
-  ...hub('w-heavy-slam', 'major', 'w-slam', ['w-footlock', 'w-domino', 'w-takedown', 'w-battle-surge']),
-  ...hub('w-aftershock', 'major', 'w-heavy-slam', ['w-spreading', 'w-resonance-tremor', 'w-collapse', 'w-roar']),
-  ...hub('w-earthquake', 'capstone', 'w-aftershock'),
-  ...hub('w-bone-breaker', 'major', 'w-heavy-slam', ['w-armour-crush', 'w-vital-blow', 'w-bloodlust', 'w-crushing-blow']),
-  ...hub('w-execution-slam', 'capstone', 'w-bone-breaker'),
-  ...hub('w-plant-feet', 'major', 'w-slam', ['w-mountain', 'w-gather', 'w-unshaken', 'w-heavy-guard']),
-  ...hub('w-clinch', 'major', 'w-plant-feet', ['w-bear-hug', 'w-tight-grip', 'w-lever', 'w-brace-against']),
-  ...hub('w-oath-open', 'oath', 'w-clinch'),
-  ...hub('w-heavenly', 'capstone', 'w-oath-open'),
-  // Axis 3, Ram and Charge.
+  ...path('w', 't-4', [
+    ['w-slam', 'major', 'w-5'],
+    ['w-strong-back', 'way', 'w-slam'],
+    ['w-crushing-impact', 'notable', 'w-strong-back'],
+    // Earthquake.
+    ['w-hip-toss', 'major', 'w-strong-back'],
+    ['w-domino', 'way', 'w-hip-toss', { cost: 2 }],
+    ['w-stomp', 'major', 'w-domino'],
+    ['w-spreading', 'way', 'w-stomp'],
+    ['w-resonance-tremor', 'way', 'w-spreading'],
+    ['w-roar', 'notable', 'w-resonance-tremor'],
+    ['w-aftershock', 'major', 'w-resonance-tremor'],
+    ['w-collapse', 'way', 'w-aftershock'],
+    ['w-earthquake', 'capstone', 'w-collapse'],
+    // Champion's Guillotine: short and dear.
+    ['w-battle-surge', 'way', 'w-hip-toss'],
+    ['w-heavy-slam', 'notable', 'w-battle-surge'],
+    ['w-bone-breaker', 'major', 'w-battle-surge'],
+    ['w-vital-blow', 'way', 'w-bone-breaker', { cost: 2 }],
+    ['w-armour-crush', 'twig', 'w-vital-blow'],
+    ['w-bloodlust', 'notable', 'w-armour-crush'],
+    ['w-finisher', 'major', 'w-vital-blow'],
+    ['w-crushing-blow', 'way', 'w-finisher'],
+    ['w-execution-slam', 'capstone', 'w-crushing-blow'],
+    // Heavenly Throw.
+    ['w-big-throw', 'way', 'w-slam'],
+    ['w-repeat-slam', 'notable', 'w-big-throw'],
+    ['w-shield', 'major', 'w-big-throw'],
+    ['w-bear-hug', 'way', 'w-shield'],
+    ['w-tight-grip', 'twig', 'w-bear-hug'],
+    ['w-lever', 'notable', 'w-tight-grip'],
+    ['w-clinch', 'major', 'w-bear-hug'],
+    ['w-brace-against', 'way', 'w-clinch'],
+    ['w-plant-feet', 'notable', 'w-brace-against'],
+    ['w-throw', 'major', 'w-brace-against'],
+    ['w-gather', 'way', 'w-throw'],
+    ['w-oath-open', 'oath', 'w-gather'],
+    ['w-heavenly', 'capstone', 'w-oath-open'],
+  ]),
+  // Axis 3, Ram and Charge. Grown unevenly on purpose: some stretches are long and cheap, some short and dear.
   ...path('w', 't-4', [
     ['w-charge', 'major', 'w-3'],
-    // Billiards.
+    // Billiards: long and gradual.
     ['w-steel-shoulder', 'way', 'w-charge'],
     ['w-ram', 'major', 'w-steel-shoulder'],
     ['w-accelerated', 'way', 'w-ram'],
-    ['w-bank-off', 'twig', 'w-accelerated'],
-    ['w-impact-stun', 'notable', 'w-bank-off'],
-    ['w-shatter-rock', 'major', 'w-accelerated'],
+    ['w-impact-stun', 'notable', 'w-accelerated'],
+    ['w-bank-off', 'way', 'w-accelerated'],
+    ['w-shatter-rock', 'major', 'w-bank-off'],
     ['w-chasing', 'way', 'w-shatter-rock'],
-    ['w-disable', 'twig', 'w-chasing'],
-    ['w-rubble', 'notable', 'w-disable'],
-    ['w-breaker-lines', 'major', 'w-chasing'],
+    ['w-rubble', 'notable', 'w-chasing'],
+    ['w-disable', 'way', 'w-chasing'],
+    ['w-breaker-lines', 'major', 'w-disable'],
     ['w-breakthrough', 'way', 'w-breaker-lines'],
     ['w-billiards', 'capstone', 'w-breakthrough'],
-    // Siege Juggernaut.
-    ['w-charge-momentum', 'way', 'w-charge'],
+    // Siege Juggernaut: short and dear.
+    ['w-charge-momentum', 'way', 'w-charge', { cost: 2 }],
     ['w-advance', 'notable', 'w-charge-momentum'],
     ['w-bulldoze', 'major', 'w-charge-momentum'],
-    ['w-unstoppable-stride', 'way', 'w-bulldoze'],
+    ['w-unstoppable-stride', 'way', 'w-bulldoze', { cost: 3 }],
     ['w-trample', 'major', 'w-unstoppable-stride'],
-    ['w-impact-armour', 'way', 'w-trample'],
+    ['w-impact-armour', 'way', 'w-trample', { cost: 2 }],
     ['w-line-pressure', 'twig', 'w-impact-armour'],
     ['w-vanguard', 'notable', 'w-line-pressure'],
     ['w-hard-stop', 'major', 'w-impact-armour'],
-    ['w-crushing-advance', 'way', 'w-hard-stop'],
+    ['w-crushing-advance', 'way', 'w-hard-stop', { cost: 2 }],
     ['w-siege', 'capstone', 'w-crushing-advance'],
     // Bull Charge.
     ['w-kick-follow', 'way', 'w-bulldoze'],
     ['w-frenzied', 'major', 'w-kick-follow'],
     ['w-raging', 'way', 'w-frenzied'],
-    ['w-bloody-charge', 'twig', 'w-raging'],
-    ['w-endless-drive', 'notable', 'w-bloody-charge'],
-    ['w-pile-driver', 'major', 'w-raging'],
+    ['w-endless-drive', 'notable', 'w-raging'],
+    ['w-bloody-charge', 'way', 'w-raging'],
+    ['w-pile-driver', 'major', 'w-bloody-charge'],
     ['w-double-ram', 'way', 'w-pile-driver'],
     ['w-oath-charge', 'oath', 'w-double-ram'],
     ['w-bull-charge', 'capstone', 'w-oath-charge'],
@@ -219,7 +248,10 @@ export const NODES: TreeNode[] = [
 export const TREE = makeTree(NODES);
 
 /** The finished builds, for the ?dev buttons: each capstone and the skills it brings. */
-export const DEV_BUILDS: { capstone: string; loadout: string[] }[] = [
+export const DEV_BUILDS: { capstone: string; loadout: string[]; attack?: string }[] = [
+  { capstone: 'w-earthquake', loadout: ['w-stomp', 'w-aftershock', 'w-hip-toss'], attack: 'w-slam' },
+  { capstone: 'w-execution-slam', loadout: ['w-finisher', 'w-hip-toss'], attack: 'w-slam' },
+  { capstone: 'w-heavenly', loadout: ['w-shield', 'w-throw'], attack: 'w-slam' },
   { capstone: 'w-billiards', loadout: ['w-ram', 'w-breaker-lines', 'w-charge'] },
   { capstone: 'w-siege', loadout: ['w-trample', 'w-hard-stop', 'w-charge'] },
   { capstone: 'w-bull-charge', loadout: ['w-charge', 'w-frenzied', 'w-pile-driver'] },
@@ -258,6 +290,9 @@ export function rebuildWarrior(c: Character, costOf: (id: string) => number): vo
   // Nodes that are something else now start their mastery over.
   delete mastery['w-breaker-lines'];
   delete mastery['w-frenzied'];
+  delete mastery['w-aftershock'];
+  delete mastery['w-earthquake'];
+  delete mastery['w-execution-slam'];
   if (mastery['w-follow-through']) mastery['w-breaker-lines'] = mastery['w-follow-through'];
   delete mastery['w-follow-through'];
   c.mastery = mastery;

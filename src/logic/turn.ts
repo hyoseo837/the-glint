@@ -2,9 +2,9 @@
 // Works for any number of players: wait for a choice from each, then resolve them together.
 
 import { chooseAction } from './ai.ts';
-import { type ActionDef, type Battle, type TickEvent, type Unit, battleResult, canEnter, canStep, hitTiles, inArena, isFree, isFreeToAct, isReady, isSwift, kegAt, lineTargets, obstacleAt, pushedByMe, pushedFoes, shotTarget, startAction, swiftAct, tick, unitAt } from './battle.ts';
+import { type ActionDef, type Battle, type TickEvent, type Unit, battleResult, canEnter, canStep, endSwift, endTick, heldBy, hitTiles, inArena, isFree, isFreeToAct, isReady, isSwift, kegAt, lineTargets, obstacleAt, pushedByMe, pushedFoes, shotTarget, startAction, teamSteps, unitAt, isVulnerable } from './battle.ts';
 import { hasRule } from './statuses.ts';
-import { throwDistances } from './throw.ts';
+import { throwTiles } from './throw.ts';
 import { type Direction, HEX_DIRECTIONS, type Hex, hexAdd, hexDistance, hexEquals, hexStraight, hexToward } from './hex.ts';
 
 export interface Choice {
@@ -12,8 +12,10 @@ export interface Choice {
   action: ActionDef;
   dir?: Direction;
   distance?: number;
-  /** A line attack aimed at a tile off the six straight lines (D-112). */
+  /** A line attack aimed at a tile off the six straight lines (D-112), or where a thrown enemy goes. */
   target?: Hex;
+  /** The enemy being thrown. */
+  from?: Hex;
 }
 
 const DIRECTIONS: Direction[] = [0, 1, 2, 3, 4, 5];
@@ -27,17 +29,23 @@ export function enemiesDecide(battle: Battle): void {
 }
 
 export function startChoices(battle: Battle, choices: Choice[]): void {
-  for (const c of choices) startAction(battle, c.unitId, c.action, c.dir, c.distance, c.target);
+  for (const c of choices) startAction(battle, c.unitId, c.action, c.dir, c.distance, c.target, c.from);
 }
 
 /** Only if every player chose something Swift does the turn go on. */
 export const endsTurn = (choices: Choice[]) => choices.length === 0 || choices.some((c) => !isSwift(c.action));
 
+/** The turn goes on: everything was Swift, or something keeps it (an execution). */
+export const keepsTurn = (battle: Battle, choices: Choice[]) => !endsTurn(choices) || battle.units.some((u) => u.turn?.again);
+
 export function resolveTurn(battle: Battle, choices: Choice[]): TickEvent[] {
   startChoices(battle, choices);
-  const events = endsTurn(choices) ? [] : swiftAct(battle);
-  if (!endsTurn(choices)) return events;
-  events.push(...tick(battle));
+  const events = [...teamSteps(battle, 'player')].flat();
+  if (keepsTurn(battle, choices)) {
+    endSwift(battle);
+    return events;
+  }
+  events.push(...[...teamSteps(battle, 'enemy')].flat(), ...endTick(battle));
   if (!battleResult(battle)) enemiesDecide(battle);
   return events;
 }
@@ -76,11 +84,14 @@ function choicesOf(battle: Battle, unit: Unit): Choice[] {
   // Quick Step: the first Step of a turn is Swift. Rhythm Step: that, on the turn after a Flurry. Siege's mastery: every
   // Step on the first turn.
   const open = !!unit.perks?.openStep && battle.tick === 0;
-  const quick = open || ((!!unit.perks?.quickStep || unit.tally?.swiftStep === battle.tick) && unit.stepped !== battle.tick && unit.tally?.winded !== battle.tick);
+  const quick = open || !!unit.turn?.freeStep || ((!!unit.perks?.quickStep || unit.tally?.swiftStep === battle.tick) && unit.stepped !== battle.tick);
   return unit.skills.flatMap((action): Choice[] => {
     const effect = action.effect;
     const base = { unitId: unit.id, action };
-    if ((action.cost ?? 0) > unit.momentum || (action.mana ?? 0) > (unit.mana ?? 0) || !isReady(battle, unit, action)) return [];
+    if ((action.mana ?? 0) > (unit.mana ?? 0) || !isReady(battle, unit, action)) return [];
+    // Throwing the one Human Shield holds costs nothing.
+    const held = effect?.type === 'throw' ? heldBy(battle, unit) : undefined;
+    if ((action.cost ?? 0) > unit.momentum && !held) return [];
     if (effect?.type === 'block') return [base];
     if (effect?.type === 'pushed') return pushedFoes(battle, unit).map((f) => ({ ...base, dir: hexToward(unit.pos, f.pos), target: f.pos }));
     if (effect?.type === 'decoy') return DIRECTIONS.filter((dir) => canStep(battle, unit, dir)).map((dir) => ({ ...base, dir }));
@@ -89,7 +100,6 @@ function choicesOf(battle: Battle, unit: Unit): Choice[] {
     if (effect?.type === 'move') {
       const closer = (dir: Direction) => prey.some((p) => hexDistance(hexAdd(unit.pos, HEX_DIRECTIONS[dir]!), p.pos) < hexDistance(unit.pos, p.pos));
       const swiftAs = (id: string) => isReady(battle, unit, { ...action, id }) && { action: { ...action, id, tags: ['swift' as const] } };
-      const free = unit.tally?.winded !== battle.tick;
       // Siege Juggernaut: a straight run of up to 3, through enemies and cracked rocks.
       if (unit.perks?.siege) {
         return runs(battle, unit, 3).map(({ dir, distance }) => ({
@@ -97,17 +107,17 @@ function choicesOf(battle: Battle, unit: Unit): Choice[] {
           dir,
           ...(distance > 1 && { distance }),
           ...(action.id === 'step' && quick && swiftAs('quick step')),
-          ...(action.id === 'step' && closer(dir) && free && swiftAs('stride')),
+          ...(action.id === 'step' && closer(dir) && swiftAs('stride')),
         }));
       }
       const steps = DIRECTIONS.filter((dir) => canStep(battle, unit, dir)).map((dir): Choice => ({
         ...base,
         dir,
         ...(action.id === 'step' && quick && swiftAs('quick step')),
-        ...(action.id === 'step' && closer(dir) && free && swiftAs('stride')),
+        ...(action.id === 'step' && closer(dir) && swiftAs('stride')),
       }));
       // Relentless Stride: a straight run that stops next to a pushed enemy, up to 3 tiles.
-      const stride = action.id === 'step' && prey.length > 0 && free && !hasRule(unit.statuses, 'preventsMoving') && swiftAs('stride');
+      const stride = action.id === 'step' && prey.length > 0 && !hasRule(unit.statuses, 'preventsMoving') && swiftAs('stride');
       const strides = stride ? DIRECTIONS.flatMap((dir): Choice[] => {
         const out: Choice[] = [];
         let h = unit.pos;
@@ -141,7 +151,17 @@ function choicesOf(battle: Battle, unit: Unit): Choice[] {
       });
     }
     if (effect?.type === 'cry') return battle.units.some((u) => u.team !== unit.team && hexDistance(u.pos, unit.pos) <= effect.radius) ? [base] : [];
-    if (effect?.type === 'throw') return DIRECTIONS.flatMap((dir) => throwDistances(battle, unit, dir, effect.range).map((distance) => ({ ...base, dir, distance })));
+    if (effect?.type === 'grab' || effect?.type === 'stomp') return besides(battle, unit).map((f) => ({ ...base, dir: hexToward(unit.pos, f.pos) }));
+    if (effect?.type === 'shatter') return battle.units.some((u) => u.team !== unit.team && hexDistance(u.pos, unit.pos) <= effect.radius && isVulnerable(u)) ? [base] : [];
+    if (effect?.type === 'throw' || effect?.type === 'toss') {
+      // A boss stays where it is.
+      return besides(battle, unit).filter((f) => !f.boss).flatMap((f) => {
+        const free = held === f;
+        if (!free && (action.cost ?? 0) > unit.momentum) return [];
+        const to = effect.type === 'throw' ? throwTiles(battle, unit, f.pos, effect.range) : DIRECTIONS.map((d) => hexAdd(unit.pos, HEX_DIRECTIONS[d]!)).filter((h) => isFree(battle, h));
+        return to.map((target) => ({ ...base, ...(free && { action: { ...action, cost: 0 } }), dir: hexToward(unit.pos, f.pos), from: f.pos, target }));
+      });
+    }
     if (effect?.type === 'hit' && effect.radial) return hitTiles(battle, unit.pos, action, 0).some(foeOn) ? [base] : [];
     if (effect?.type === 'hit') return DIRECTIONS.filter((dir) => inArena(battle, hexAdd(unit.pos, HEX_DIRECTIONS[dir]!)) && hitTiles(battle, unit.pos, action, dir).some(foeOn)).map((dir) => ({ ...base, dir }));
     if (effect?.type === 'line' && effect.seeks) {
@@ -174,6 +194,9 @@ function choicesOf(battle: Battle, unit: Unit): Choice[] {
     return [];
   });
 }
+
+/** The enemies next to it. */
+const besides = (battle: Battle, unit: Unit) => battle.units.filter((u) => u.team !== unit.team && hexDistance(u.pos, unit.pos) === 1);
 
 /** The straight runs through enemies and cracked rocks: each direction, up to `range` tiles or a solid rock. */
 function runs(battle: Battle, unit: Unit, range: number): { dir: Direction; distance: number }[] {
@@ -244,7 +267,7 @@ function shovesOf(before: Battle, after: Battle, events: TickEvent[]): Shove[] {
       s.clash ||= !!e.clash;
       s.held ||= !!e.held;
     }
-    if (e.type === 'move' && e.actionId === 'push' && foes.has(e.unitId)) {
+    if (e.type === 'move' && (e.actionId === 'push' || e.actionId === 'thrown') && foes.has(e.unitId)) {
       const s = of(e.unitId);
       s.path.push({ from: e.from, to: e.to, ...(e.bump && { bump: e.bump }) });
       s.end = e.to;

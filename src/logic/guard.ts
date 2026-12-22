@@ -1,4 +1,4 @@
-// What stands between a hit and the Warrior: Bulwark, Iron Skin, Clinch, Iron Jaw, Wide Open, and Grudge.
+// What stands between a hit and the Warrior: Bulwark, Iron Skin, Clinch, Iron Jaw, and Grudge.
 
 import { type Battle, type TickEvent, type Unit, gainBlock } from './battle.ts';
 import { perk } from './push.ts';
@@ -24,6 +24,7 @@ export function guarded(victim: Unit, attacker: Unit, full: number): { full: num
   let left = full;
   let stopped = !!victim.turn?.stance;
   const cut = (percent: number) => (left -= Math.round((left * percent) / 100));
+  if (perk(victim, 'taken')) left += Math.round((left * perk(victim, 'taken')) / 100);
   if (perk(victim, 'ironSkin')) cut(Math.min(24, perk(victim, 'ironSkin') * Math.floor(victim.stats.defense / 10)));
   if (victim.turn?.brace) {
     delete victim.turn.brace;
@@ -35,7 +36,6 @@ export function guarded(victim: Unit, attacker: Unit, full: number): { full: num
     cut(perk(victim, 'clinch'));
     stopped = true;
   }
-  if (victim.turn?.open) left += Math.round((left * victim.turn.open) / 100);
   if (perk(victim, 'ironJaw')) left = Math.min(left, Math.floor((victim.stats.maxHp * perk(victim, 'ironJaw')) / 100));
   return { full: left, stopped };
 }

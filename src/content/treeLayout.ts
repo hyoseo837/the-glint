@@ -54,19 +54,29 @@ export const LAYOUT = new Map<string, Spot>([
   // Kick and Catch Your Breath branch off its side.
   ['t-kick', { x: -60, y: TRUNK_STEP + 10 }],
   ['t-3', { x: -115, y: TRUNK_STEP + 25 }],
-  // Warrior: its shape is its picture's (docs/plans/warrior-tree.png), narrowed to its slice. Entry, then Ram and
-  // Charge up the middle; the other two axes are still placed by angle and distance.
+  // Warrior: thick and short, with few long side branches. Placed on a picture-like plane (see `drawn`), from its
+  // picture (docs/plans/warrior-tree.png) and grown unevenly. Ram and Charge up the middle; the other two axes are
+  // still placed by angle and distance.
   ...drawn(ANGLE.Warrior, {
-    'w-1': [1010, 915], 'w-2': [894, 935], 'w-4': [903, 994], 'w-5': [1138, 851], 'w-3': [1034, 756], 'w-6': [987, 790],
-    'w-charge': [1010, 682], 'w-steel-shoulder': [893, 638], 'w-ram': [880, 561], 'w-accelerated': [861, 487],
-    'w-bank-off': [911, 458], 'w-impact-stun': [942, 408], 'w-shatter-rock': [815, 426], 'w-chasing': [781, 357],
-    'w-disable': [722, 360], 'w-rubble': [669, 335], 'w-breaker-lines': [772, 279], 'w-breakthrough': [743, 209],
-    'w-billiards': [696, 147], 'w-charge-momentum': [1145, 613], 'w-advance': [1188, 653], 'w-bulldoze': [1145, 536],
-    'w-unstoppable-stride': [1046, 452], 'w-trample': [1047, 376], 'w-impact-armour': [1068, 301],
-    'w-line-pressure': [1126, 308], 'w-vanguard': [1180, 286], 'w-hard-stop': [1061, 225],
-    'w-crushing-advance': [1042, 150], 'w-siege': [1053, 74], 'w-kick-follow': [1257, 491], 'w-frenzied': [1303, 427],
-    'w-raging': [1320, 353], 'w-bloody-charge': [1378, 365], 'w-endless-drive': [1434, 348], 'w-pile-driver': [1334, 277],
-    'w-double-ram': [1378, 213], 'w-oath-charge': [1417, 147], 'w-bull-charge': [1427, 70],
+    'w-1': [1010, 915], 'w-2': [880, 935], 'w-4': [905, 1008], 'w-5': [1140, 860], 'w-3': [1030, 760], 'w-6': [925, 800],
+    'w-charge': [1000, 690], 'w-steel-shoulder': [885, 660], 'w-ram': [845, 575], 'w-accelerated': [755, 540],
+    'w-impact-stun': [690, 605], 'w-bank-off': [790, 458], 'w-shatter-rock': [712, 405], 'w-chasing': [778, 338],
+    'w-rubble': [882, 345], 'w-disable': [686, 298], 'w-breaker-lines': [706, 228], 'w-breakthrough': [615, 198],
+    'w-billiards': [635, 112], 'w-charge-momentum': [1115, 622], 'w-advance': [1212, 668], 'w-bulldoze': [1098, 522],
+    'w-unstoppable-stride': [998, 452], 'w-trample': [1036, 372], 'w-impact-armour': [968, 298],
+    'w-line-pressure': [1065, 292], 'w-vanguard': [1125, 232], 'w-hard-stop': [958, 214], 'w-crushing-advance': [1012, 152],
+    'w-slam': [1289, 918], 'w-strong-back': [1316, 810], 'w-crushing-impact': [1230, 762], 'w-hip-toss': [1385, 752],
+    'w-domino': [1372, 662], 'w-stomp': [1455, 600], 'w-spreading': [1452, 522], 'w-resonance-tremor': [1545, 478],
+    'w-roar': [1462, 432], 'w-aftershock': [1560, 402], 'w-collapse': [1655, 388], 'w-earthquake': [1672, 300],
+    'w-battle-surge': [1495, 812], 'w-heavy-slam': [1486, 885], 'w-bone-breaker': [1568, 750], 'w-vital-blow': [1636, 690],
+    'w-armour-crush': [1600, 625], 'w-bloodlust': [1650, 562], 'w-finisher': [1722, 704], 'w-crushing-blow': [1795, 648],
+    'w-execution-slam': [1842, 568], 'w-big-throw': [1380, 999], 'w-repeat-slam': [1345, 1062], 'w-shield': [1462, 992],
+    'w-bear-hug': [1548, 966], 'w-tight-grip': [1560, 1045], 'w-lever': [1605, 1078], 'w-clinch': [1640, 942],
+    'w-brace-against': [1718, 978], 'w-plant-feet': [1724, 1062], 'w-throw': [1796, 930], 'w-gather': [1852, 988],
+    'w-oath-open': [1940, 960], 'w-heavenly': [2012, 1015],
+    'w-siege': [976, 76], 'w-kick-follow': [1222, 505], 'w-frenzied': [1240, 412], 'w-raging': [1345, 372],
+    'w-endless-drive': [1462, 398], 'w-bloody-charge': [1302, 290], 'w-pile-driver': [1392, 240],
+    'w-double-ram': [1338, 178], 'w-oath-charge': [1428, 130], 'w-bull-charge': [1402, 58],
   }),
   // Axis 1.
   ...fan('w-stance', 285, 400, ['w-practised', 'w-steel-muscle', 'w-low-centre', 'w-glare']),
@@ -80,17 +90,6 @@ export const LAYOUT = new Map<string, Spot>([
   ...fan('w-grudge', 293, 1030, ['w-boiling-blood', 'w-price-pain', 'w-overwhelming', 'w-unyielding']),
   ...fan('w-oath-reckless', 291, 1310),
   ...fan('w-shockwave-body', 290, 1440),
-  // Axis 2.
-  ...fan('w-slam', 310, 460, ['w-strong-back', 'w-big-throw', 'w-crushing-impact', 'w-repeat-slam']),
-  ...fan('w-heavy-slam', 304, 760, ['w-footlock', 'w-domino', 'w-takedown', 'w-battle-surge']),
-  ...fan('w-aftershock', 301, 1080, ['w-spreading', 'w-resonance-tremor', 'w-collapse', 'w-roar']),
-  ...fan('w-earthquake', 300, 1360),
-  ...fan('w-bone-breaker', 311, 1080, ['w-armour-crush', 'w-vital-blow', 'w-bloodlust', 'w-crushing-blow']),
-  ...fan('w-execution-slam', 310, 1360),
-  ...fan('w-plant-feet', 319, 800, ['w-mountain', 'w-gather', 'w-unshaken', 'w-heavy-guard']),
-  ...fan('w-clinch', 319, 1080, ['w-bear-hug', 'w-tight-grip', 'w-lever', 'w-brace-against']),
-  ...fan('w-oath-open', 319, 1350),
-  ...fan('w-heavenly', 319, 1480),
   // Rogue, by angle and distance from the middle: Shadow Leap on the Warrior side, Flurry and Blood on the Archer side,
   // the middle left for the Smoke axis. Minors sit around their major, with room between for clusters.
   ...(

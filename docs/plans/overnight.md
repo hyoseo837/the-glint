@@ -5,7 +5,8 @@
 - Warrior Entry and axis 3 (Billiards, Siege Juggernaut, Bull Charge): committed, pushed; `?dev` buttons; layout regrown unevenly.
 
 ## In progress
-- Warrior axis 2 (Earthquake, Champion's Guillotine, Heavenly Throw): built, tests pass; bot run and commit next.
+- Warrior axis 2 (Earthquake, Champion's Guillotine, Heavenly Throw): committed; bots win some and lose some, nothing crashes.
+- Parked: Finisher's execution mark on HP bars.
 - Then Warrior axis 1, then Rogue (see the task file for the order).
 
 ## Calls made

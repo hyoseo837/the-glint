@@ -4,7 +4,7 @@ import { BUILDS, FIGHTS, HERO_ID, MASTERY_BUILDS, PUNCH_BUILD, createBrawl } fro
 import { DEV_BUILDS, NODES, TREE, rebuildWarrior, v9Cost } from '../../src/content/tree.ts';
 import { LAYOUT } from '../../src/content/treeLayout.ts';
 import { type ActionDef, type Battle, type TickEvent, createBattle, getUnit } from '../../src/logic/battle.ts';
-import { hexBoard, hexDistance } from '../../src/logic/hex.ts';
+import { hexBoard, hexDistance, hexEquals } from '../../src/logic/hex.ts';
 import { buildPicks, newCharacter, pick } from '../../src/logic/tree.ts';
 import { type Choice, endTurn, enemiesDecide, legalChoices, preview, resolveTurn } from '../../src/logic/turn.ts';
 
@@ -138,29 +138,14 @@ test('Draw Fire turns an adjacent attack toward the hero', () => {
   assert.ok(hero(b).hp < 100);
 });
 
-test('Lift Slam into a unit leaves both Vulnerable, and a cracked rock breaks; Tremor spreads from a Dazed enemy', () => {
+test('Lift Slam into a unit leaves both Vulnerable; a cracked rock breaks', () => {
   const b = arena([[6, 4], [7, 4]], ['w-slam']);
   play(b, 'lift slam', 0);
   assert.ok(has(b, 'vulnerable') && has(b, 'vulnerable', 1) && !has(b, 'dazed'));
-  const c = arena([[6, 4], [7, 3]], ['w-slam', 'w-aftershock', 'w-heavy-slam'], [], [], [[7, 4]]);
+  const c = arena([[6, 4]], ['w-slam', 'w-heavy-slam'], [], [], [[7, 4]]);
   play(c, 'lift slam', 0);
   assert.equal(c.obstacles.length, 0);
   assert.ok(has(c, 'vulnerable'));
-  play(c, 'lift slam', 0);
-  assert.ok(has(c, 'vulnerable', 1), 'Tremor');
-});
-
-test('Earthquake Dazes around a crit, and the Guillotine finishes a low Dazed enemy', () => {
-  const b = arena([[6, 4], [6, 3]], ['w-earthquake']);
-  put(b, 'vulnerable');
-  play(b, 'punch', 0);
-  assert.ok(has(b, 'dazed') && has(b, 'dazed', 1));
-  const c = arena([[6, 4]], ['w-execution-slam']);
-  foe(c).hp = 100;
-  put(c, 'dazed');
-  put(c, 'vulnerable');
-  play(c, 'punch', 0);
-  assert.equal(c.units.length, 1);
 });
 
 test('Clinch roots; Plant Feet holds its ground until a Step', () => {
@@ -168,21 +153,6 @@ test('Clinch roots; Plant Feet holds its ground until a Step', () => {
   play(b, 'punch', 0);
   assert.ok(has(b, 'rooted'));
   assert.ok(500 - foe(b).hp > 20);
-});
-
-test('Heavenly Throw: over others onto a unit, which is pushed, both Dazed; it is Wide Open afterwards', () => {
-  const b = arena([[6, 4], [8, 4]], ['w-heavenly', 'w-oath-open', 'w-stance']);
-  play(b, 'heavenly throw', 0, 3);
-  assert.deepEqual([foe(b).pos, foe(b, 1).pos], [at(8, 4), at(9, 4)]);
-  assert.ok(has(b, 'dazed') && has(b, 'dazed', 1));
-  assert.ok(!choose(b, 'grip stance'), 'no Swift skills the turn after');
-});
-
-test('Heavenly Throw never goes over a rock, and against one it collides', () => {
-  const b = arena([[6, 4]], ['w-heavenly'], [], [[8, 4]]);
-  assert.ok(!choose(b, 'heavenly throw', 0, 3));
-  play(b, 'heavenly throw', 0, 2);
-  assert.ok(has(b, 'dazed'));
 });
 
 test('Collision Shrapnel: a Ram into something hurts more, and only those in the collision', () => {
@@ -454,6 +424,13 @@ test('The tree keeps its shape rules: 1 to 2 nodes onward, side branches of 1 or
     assert.equal(children(n.id).length, 0, `${n.id} isn't an end`);
   }
   for (const n of nodes.filter((n) => rebuilt.has(n.id) && n.kind === 'minor')) assert.ok(children(n.id).length > 0, `${n.id}: a minor at a dead end`);
+  for (const { capstone } of DEV_BUILDS) {
+    let cost = 0;
+    for (let n = TREE.get(capstone)!; n.direction; n = TREE.get(n.parents![0]!)!) cost += n.cost;
+    assert.ok(cost >= 26 && cost <= 40, `${capstone} costs ${cost}`);
+  }
+  // Side branches grow from minors, never from a major.
+  for (const n of nodes.filter((n) => n.kind === 'major' && rebuilt.has(n.id))) for (const c of children(n.id)) assert.ok(c.kind !== 'notable', `${c.id} grows from a major`);
   const edges = nodes.flatMap((n) => [[n.parents![0]!, n.id] as const]);
   const side = (a: string, b: string, c: string) => {
     const [p, q, r] = [LAYOUT.get(a)!, LAYOUT.get(b)!, LAYOUT.get(c)!];
@@ -463,4 +440,86 @@ test('The tree keeps its shape rules: 1 to 2 nodes onward, side branches of 1 or
     if (a === c || a === d || b === c || b === d) continue;
     assert.ok(!(side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0), `${a}-${b} crosses ${c}-${d}`);
   }
+});
+
+const toss = (b: Battle, id: string, to: [number, number], foeIndex = 0) => {
+  const c = legalChoices(b, hero(b)).find((c) => c.action.id === id && hexEquals(c.from!, foe(b, foeIndex).pos) && hexEquals(c.target!, at(...to)));
+  assert.ok(c, `${id} to ${to} isn't legal`);
+  resolveTurn(b, [c]);
+};
+
+test('Hip Toss puts an enemy on another tile next to the hero, Swift; Domino hits one more', () => {
+  const b = arena([[6, 4], [3, 5]], ['w-hip-toss', 'w-domino']);
+  toss(b, 'hip toss', [4, 4 + 1]);
+  assert.deepEqual(foe(b).pos, at(4, 5));
+  assert.ok(foe(b).hp < 500 && foe(b, 1).hp < 500);
+  assert.equal(b.tick, 0);
+});
+
+test('Stomp reaches every connected enemy; Earth\'s Roar jumps a gap', () => {
+  const hit = (ids: string[]) => {
+    const b = arena([[6, 4], [7, 4], [9, 4]], ids);
+    play(b, 'stomp', 0);
+    return b.units.filter((u) => u.team === 'enemy' && u.hp < 500).length;
+  };
+  assert.equal(hit(['w-stomp']), 2);
+  assert.equal(hit(['w-stomp', 'w-roar']), 3);
+});
+
+test('Shatter hits only the Vulnerable; Earthquake shocks those beside them', () => {
+  const b = arena([[7, 4], [8, 4]], ['w-aftershock', 'w-earthquake']);
+  hero(b).momentum = 3;
+  assert.ok(!choose(b, 'shatter'), 'nobody Vulnerable');
+  foe(b).statuses.push({ id: 'vulnerable', ticks: 999, potency: 1, appliedTick: 0 });
+  play(b, 'shatter');
+  assert.ok(foe(b).hp < 500 && foe(b, 1).hp < 500);
+});
+
+test('Finisher: an execution keeps the turn and readies it; Champion\'s Guillotine raises the line and frees a Step', () => {
+  const b = arena([[6, 4], [4, 4]], ['w-finisher', 'w-execution-slam']);
+  foe(b).hp = 100;
+  play(b, 'finisher', 0);
+  assert.equal(b.units.filter((u) => u.team === 'enemy').length, 1);
+  assert.equal(b.tick, 0, 'the turn goes on');
+  assert.ok(choose(b, 'finisher', 3), 'ready again');
+  assert.ok(choose(b, 'quick step', 0), 'a Swift Step');
+  foe(b, 1).hp = 500;
+  play(b, 'finisher', 3);
+  assert.equal(b.tick, 1);
+});
+
+test('Human Shield: the grabbed enemy moves with the hero, takes a hit for them, and is let go', () => {
+  const b = arena([[6, 4], [4, 4]], ['w-shield', 'w-lever']);
+  play(b, 'human shield', 0);
+  assert.ok(has(b, 'grabbed') && b.tick === 0);
+  const hp = hero(b).hp;
+  foe(b, 1).skills = [club];
+  foe(b, 1).current = { action: club, elapsed: 0, dir: 0, tiles: [at(5, 4)] };
+  wait(b);
+  assert.equal(hero(b).hp, hp);
+  assert.ok(foe(b).hp < 500);
+  assert.ok(!has(b, 'grabbed'), 'let go as the turn starts');
+  const walk = arena([[6, 4]], ['w-shield']);
+  play(walk, 'human shield', 0);
+  play(walk, 'step', 3);
+  assert.deepEqual(foe(walk).pos, at(5, 4));
+});
+
+test('Throw: free on a grabbed enemy, and onto another both are hurt, Staggered and Vulnerable', () => {
+  const b = arena([[6, 4], [8, 4]], ['w-shield', 'w-throw']);
+  hero(b).momentum = 0;
+  assert.ok(!legalChoices(b, hero(b)).some((c) => c.action.id === 'throw'), 'needs Momentum');
+  play(b, 'human shield', 0);
+  toss(b, 'throw', [8, 4]);
+  assert.ok(foe(b).hp < 500 && foe(b, 1).hp < 500);
+  assert.ok(has(b, 'vulnerable') && has(b, 'vulnerable', 1));
+  assert.equal(hero(b).momentum, 0);
+});
+
+test('Heavenly Throw hurts everything on and next to where it lands', () => {
+  const b = arena([[6, 4], [9, 4], [10, 4]], ['w-throw', 'w-heavenly']);
+  hero(b).momentum = 3;
+  toss(b, 'throw', [8, 4]);
+  assert.ok(foe(b).hp < 500 && foe(b, 1).hp < 500);
+  assert.equal(foe(b, 2).hp, 500);
 });

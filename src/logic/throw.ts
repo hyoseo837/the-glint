@@ -1,57 +1,51 @@
-// Heavenly Throw: an enemy next to the hero is thrown straight on, over others, onto the tile chosen.
+// Throw: an enemy next to the hero goes onto a tile within reach, over whatever is between. Heavenly Throw makes it a
+// bomb.
 
-import { type Battle, type TickEvent, type Unit, afflict, hitTiles, inArena, isFree, obstacleAt, relocate, unitAt } from './battle.ts';
-import { type Direction, HEX_DIRECTIONS, type Hex, hexAdd } from './hex.ts';
-import { breakRock, collide, markPushed, perk, shoveOne } from './push.ts';
+import { type Battle, type TickEvent, type Unit, afflict, inArena, isFree, obstacleAt, relocate, unitAt } from './battle.ts';
+import { HEX_DIRECTIONS, type Hex, hexAdd, hexDistance } from './hex.ts';
+import { reaim } from './lift.ts';
+import { markPushed, perk, stagger } from './push.ts';
 import { hitDamage } from './stats.ts';
 import { fire, strike } from './triggers.ts';
 
-/** `n` tiles from the hero in `dir`. */
-const along = (from: Hex, dir: Direction, n: number): Hex => ({ q: from.q + HEX_DIRECTIONS[dir]!.q * n, r: from.r + HEX_DIRECTIONS[dir]!.r * n });
+/** The tiles it can land on: within `range` of the hero, a free one or a unit's. */
+export const throwTiles = (battle: Battle, hero: Unit, from: Hex, range: number): Hex[] =>
+  battle.tiles.filter((t) => hexDistance(t, hero.pos) >= 1 && hexDistance(t, hero.pos) <= range && hexDistance(t, from) > 0 && !obstacleAt(battle, t)?.blocksMovement);
 
-/** Where it can land: distances from the hero (2 to range + 1), with an enemy next to it in `dir`. Never over a rock. */
-export function throwDistances(battle: Battle, hero: Unit, dir: Direction, range: number): number[] {
-  const foe = unitAt(battle, along(hero.pos, dir, 1));
-  if (!foe || foe.team === hero.team) return [];
-  const out: number[] = [];
-  for (let n = 2; n <= range + 1; n++) {
-    const h = along(hero.pos, dir, n);
-    if (!inArena(battle, h) || obstacleAt(battle, h)?.blocksMovement) break;
-    out.push(n);
-  }
-  return out;
-}
-
-export function throwFoe(battle: Battle, hero: Unit, dir: Direction, distance: number, powerPercent: number, out: TickEvent[]): void {
-  const start = along(hero.pos, dir, 1);
-  const foe = unitAt(battle, start);
-  if (!foe) return;
-  const land = along(hero.pos, dir, distance);
+export function throwFoe(battle: Battle, hero: Unit, from: Hex, land: Hex, powerPercent: number, out: TickEvent[]): void {
+  const foe = unitAt(battle, from);
+  if (!foe || !inArena(battle, land)) return;
   const occupant = unitAt(battle, land);
-  const damage = (v: Unit) => hitDamage(powerPercent, hero.stats, v.stats, false);
-  const dazed = { id: 'dazed' as const, ticks: 1 };
-  if (occupant) {
-    const moved = shoveOne(battle, hero, occupant, dir, out);
-    // One that can't be pushed stays: the thrown one lands on the last free tile before it.
-    const spot = moved ? land : Array.from({ length: distance - 1 }, (_, i) => along(hero.pos, dir, distance - 1 - i)).find((h) => isFree(battle, h));
-    if (spot) relocate(battle, foe, spot, 'thrown', out);
-    const both = [foe, occupant].filter((u) => u.hp > 0 && u.team !== hero.team);
-    for (const u of both) afflict(battle, u, [dazed]);
-    strike(battle, hero, 'slam', both, damage, [], out);
-    if (occupant.hp <= 0 && perk(hero, 'throwRefund')) delete hero.cooldowns['heavenly throw'];
-  } else {
-    relocate(battle, foe, land, 'thrown', out);
-    const beyond = along(land, dir, 1);
-    const rock = obstacleAt(battle, beyond);
-    if (foe.hp > 0 && (rock || !inArena(battle, beyond))) {
-      // A keg goes off; a cracked rock breaks; a rock or the edge just stops it.
-      collide(battle, hero, foe, beyond, { collide: powerPercent, wallStatuses: [dazed], skill: 'heavenly throw' }, out);
-      if (rock?.breakable && battle.obstacles.includes(rock)) breakRock(battle, hero, rock, out);
+  // On a unit: the thrown one ends on the free tile next to it that is nearest the hero (none: it stays).
+  const spot = occupant
+    ? HEX_DIRECTIONS.map((d) => hexAdd(land, d))
+        .filter((h) => isFree(battle, h))
+        .sort((a, b) => hexDistance(a, hero.pos) - hexDistance(b, hero.pos))[0]
+    : land;
+  if (spot) relocate(battle, foe, spot, 'thrown', out);
+  reaim(battle, foe);
+  markPushed(battle, hero, foe);
+  const landed = [foe, ...(occupant && occupant.team !== hero.team ? [occupant] : [])];
+  const percent = (powerPercent * (100 + perk(hero, 'gather'))) / 100;
+  if (perk(hero, 'heavenly')) {
+    // Everything on and next to the landing tile, for a share of the thrown one's Max HP (a boss's can't be thrown).
+    const hit = battle.units.filter((u) => u.team !== hero.team && (landed.includes(u) || hexDistance(u.pos, land) <= 1));
+    const share = Math.round((foe.stats.maxHp * perk(hero, 'heavenly')) / 100);
+    strike(battle, hero, 'slam', hit, (v) => Math.max(share, hitDamage(percent, hero.stats, v.stats, false)), battle.tiles.filter((t) => hexDistance(t, land) <= 1), out);
+    for (const u of hit) {
+      if (u.hp <= 0) continue;
+      if (u === foe) afflict(battle, u, [{ id: 'dazed', ticks: 1 }]);
+      else stagger(u, out);
+    }
+  } else if (occupant) {
+    strike(battle, hero, 'slam', landed, (v) => hitDamage(percent, hero.stats, v.stats, false), [], out);
+    for (const u of landed) {
+      if (u.hp <= 0) continue;
+      stagger(u, out);
+      afflict(battle, u, [{ id: 'vulnerable', ticks: 999 }]);
     }
   }
-  if (foe.current) foe.current.tiles = hitTiles(battle, foe.pos, foe.current.action, foe.current.dir);
-  markPushed(battle, hero, foe);
-  if (perk(hero, 'winded')) (hero.tally ??= {}).winded = battle.tick + 1;
-  if (perk(hero, 'wideOpen') > 0) (hero.turn ??= {}).open = perk(hero, 'wideOpen');
-  fire(battle, hero, 'throw', { pos: land, count: occupant ? 2 : 1 }, out);
+  // Gather Strength: the next Step is free.
+  if (perk(hero, 'gather')) (hero.turn ??= {}).freeStep = 1;
+  fire(battle, hero, 'throw', { pos: land, count: landed.length }, out);
 }

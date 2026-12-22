@@ -33,10 +33,6 @@ export function might(battle: Battle, attacker: Unit, victim: Unit, skill: strin
   const grudge = melee ? (attacker.grudge ?? 0) : 0;
   // Made Vulnerable just before it lands.
   if (grudge && perk(attacker, 'overwhelm')) expose();
-  if (melee && held && perk(attacker, 'plantExpose') && !attacker.turn?.planted) {
-    bump(attacker, 'turn', 'planted');
-    expose();
-  }
   if (melee && is('floored')) {
     victim.statuses = victim.statuses.filter((s) => s.id !== 'floored');
     expose();
@@ -45,11 +41,10 @@ export function might(battle: Battle, attacker: Unit, victim: Unit, skill: strin
   if (melee) {
     up('meleeUp');
     if (held) up('plantFeet');
-    if (held && !attacker.turn?.hits) up('gather');
-    if (is('rooted')) up('bearHug');
     if (attacker.tally?.armed) up('firmLine');
   }
-  if (skill === SLAM && is('dazed')) up('collapse');
+  if (afflicted(victim)) up('collapse');
+  if (skill === SLAM && victim.hp * 2 > victim.stats.maxHp) up('crushingBlow');
   if (is('pushed')) {
     up('chasing');
     m.critDamage += perk(attacker, 'breakthrough');
@@ -70,7 +65,6 @@ export function might(battle: Battle, attacker: Unit, victim: Unit, skill: strin
   }
   if (is('tripped')) m.critDamage += perk(attacker, 'exploit');
   if (is('dazed')) m.critDamage += perk(attacker, 'vitalBlow');
-  if (held) m.ignore += perk(attacker, 'mountain');
   if (is('rooted')) m.ignore += perk(attacker, 'clinchShred');
   m.flat += perk(attacker, 'boneDefense') * Math.floor(victim.stats.defense / 10);
   return m;

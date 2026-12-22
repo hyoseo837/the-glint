@@ -15,7 +15,7 @@ import { hexKey } from './logic/path.ts';
 import { type FoeRule, type Run, actName, nextAct, buyItem, priceOf, startMomentum, buyPotion, currentRoom, enterRoom, finishFight, heroStats, leaveShop, newRun, nextPick, nextRooms, pickAugment, roomFoes, statsIfWorn, takeDrop } from './logic/run.ts';
 import { type Character, type Tree, type TreeNode, buildPicks, canPick, canRefund, clearDepth, grantTutorial, heroFrom, investment, isPicked, isReachable, lockPicks, makeTree, newCharacter, openDepth, pick, refund, refundAll, refundGone, runPay } from './logic/tree.ts';
 import { MAX_MOMENTUM } from './logic/triggers.ts';
-import { endsTurn, type Choice, type Outcome, WAIT, choiceTile, endTurn, enemiesDecide, legalChoices, preview, startChoices } from './logic/turn.ts';
+import { endsTurn, keepsTurn, type Choice, type Outcome, WAIT, choiceTile, endTurn, enemiesDecide, legalChoices, preview, startChoices } from './logic/turn.ts';
 import { boom, enemyStrike, heroStrike, impact, masteredBurst } from './render/brawlMotion.ts';
 import { type BrawlHandles, type Tap, drawBrawl } from './render/brawlView.ts';
 import { tileCenter } from './render/board.ts';
@@ -78,6 +78,8 @@ let treeOpen = false;
 let stress: { tree: Tree; nodes: TreeNode[]; layout: Map<string, Spot>; character: Character } | null = null;
 /** The node whose card is pinned (the first tap of a pick), and the one hovered. */
 let selected: string | null = null;
+/** The enemy picked to be thrown: the next tap says where. */
+let thrown: Hex | null = null;
 let hovered: string | null = null;
 /** The keyword hovered (or tapped) in the pinned card: every node that has it lights up. */
 let lit: Keyword | null = null;
@@ -330,8 +332,9 @@ async function take(choice: Choice): Promise<void> {
   const done = structuredClone(battle);
   startChoices(done, [choice]);
   const player = [...teamSteps(done, 'player')];
-  const swift = !endsTurn([choice]); // the turn goes on: no enemies, no tick
+  const swift = keepsTurn(done, [choice]); // the turn goes on: no enemies, no tick
   const turn = { player, enemy: swift ? [] : [...teamSteps(done, 'enemy')] };
+  thrown = null;
   if (swift) endSwift(done);
   else for (const _ of endTick(done));
   // Mastery counts only in a run's fights (D-125); it applies from the next action.
@@ -489,6 +492,14 @@ function taps(choices: Choice[]): Tap[] {
   const { battle, hero } = session!;
   const free = freeAttack();
   const taken = new Set<string>();
+  // A throw is two taps: the enemy, then where it goes. With one enemy to throw, it is picked already.
+  const throws = choices.filter((c) => c.from && c.action.id === armed);
+  if (throws.length) {
+    const foes = [...new Map(throws.map((c) => [hexKey(c.from!), c.from!])).values()];
+    const picked = foes.length === 1 ? foes[0]! : foes.find((f) => thrown && hexEquals(f, thrown));
+    if (!picked) return foes.map((tile): Tap => ({ tile, kind: 'attack', cost: '', gain: actionName(armed!), dealt: {}, absorbed: {}, blast: [], shoves: [], onTap: () => ((thrown = tile), render()), onHover: (over) => (el('info').textContent = over ? 'Throw this one.' : hint()) }));
+    choices = throws.filter((c) => hexEquals(c.from!, picked));
+  }
   // A Siege run onto an enemy gives way to the attack on that tile: tapping an enemy next to you still punches it.
   const runsOver = (c: Choice) => c.action.effect?.type === 'move' && battle.units.some((u) => u.team === 'enemy' && hexEquals(u.pos, choiceTile(hero, c)!));
   return [...choices].sort((a, b) => Number(runsOver(a)) - Number(runsOver(b))).flatMap((choice): Tap[] => {
@@ -1160,8 +1171,8 @@ function openMenu(): void {
           },
           // A finished build: every node on its path, masteries not yet earned.
           onBuild: r ? null : (capstone) => {
-            const { loadout } = DEV_BUILDS.find((b) => b.capstone === capstone)!;
-            characters.list = characters.list.map((x) => (x.id === c.id ? { ...newCharacter(c.id), picked: buildPicks(TREE, capstone), loadout: [...loadout], cleared: c.cleared, depth: c.depth, taught: true } : x));
+            const { loadout, attack } = DEV_BUILDS.find((b) => b.capstone === capstone)!;
+            characters.list = characters.list.map((x) => (x.id === c.id ? { ...newCharacter(c.id), picked: buildPicks(TREE, capstone), loadout: [...loadout], attack: attack ?? null, cleared: c.cleared, depth: c.depth, taught: true } : x));
             saveCharacters();
             openMenu();
           },

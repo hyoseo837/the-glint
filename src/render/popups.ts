@@ -47,6 +47,7 @@ const STATUS_TEXT: Record<StatusId, string> = {
   tripped: 'tripped!',
   floored: 'floored!',
   held: '',
+  grabbed: 'grabbed!',
   pushed: '',
   weakened: 'weakened!',
 };

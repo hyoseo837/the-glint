@@ -8,7 +8,6 @@ import { explodeAt, fire, strike } from './triggers.ts';
 
 const DAZED: StatusApplication = { id: 'dazed', ticks: 1 };
 const VULNERABLE: StatusApplication = { id: 'vulnerable', ticks: 999 };
-const CHILLED: StatusApplication = { id: 'chilled', ticks: 1 };
 
 /** What a push does when something stops it. */
 export interface Pushing {
@@ -33,6 +32,8 @@ export function markPushed(battle: Battle, by: Unit, unit: Unit): void {
   if (by.team !== 'player' || unit.team === by.team || unit.hp <= 0) return;
   (unit.pushedBy ??= {})[by.id] = battle.tick;
   afflict(battle, unit, [{ id: 'pushed', ticks: 1 }, ...(perk(by, 'disable') ? [{ id: 'weakened' as const, ticks: 1, potency: perk(by, 'disable') }] : [])]);
+  // A push tears it out of a grip.
+  unit.statuses = unit.statuses.filter((s) => s.id !== 'grabbed');
   // Relentless Stride: a new push gives it a new step.
   delete by.tally?.strode;
 }
@@ -53,7 +54,7 @@ export function breakRock(battle: Battle, by: Unit, rock: Obstacle, out: TickEve
 /**
  * The attack or call it was about to make is lost, unless it's unflinching. `clash`: from running into an enemy.
  */
-function stagger(unit: Unit, out: TickEvent[], clash = false): void {
+export function stagger(unit: Unit, out: TickEvent[], clash = false): void {
   const run = unit.current;
   const held = !!run?.action.keywords?.includes('unflinching');
   out.push({ type: 'stagger', unitId: unit.id, ...(clash && { clash }), ...(held && { held }) });
@@ -98,20 +99,12 @@ export function collide(battle: Battle, by: Unit, victim: Unit, next: Hex, how: 
   explodeAt(battle, by, next, out);
   if (by.team !== 'player') return slam ? [] : wall;
   const hurt = [victim, ...(mate ? [mate] : [])].filter((u) => u.hp > 0 && u.team !== by.team);
-  if (perk(by, 'footlock')) for (const u of hurt) afflict(battle, u, [CHILLED]);
   if (perk(by, 'hold')) for (const u of hurt) afflict(battle, u, [{ id: 'held', ticks: 1 }]);
   if (victim.hp > 0) {
     if (perk(by, 'offBalance') && victim.statuses.some((s) => s.id === 'tripped')) shred(victim, perk(by, 'offBalance'));
     if (!other) shred(victim, perk(by, 'hurlDown'));
   }
-  if (mate && perk(by, 'domino') && hurt.length) strike(battle, by, 'slam', hurt, (v) => hitDamage(perk(by, 'domino'), by.stats, v.stats, false), [], out);
-  // Domino may have killed one: a unit struck again after it left would take another off the board.
-  const standing = hurt.filter((u) => u.hp > 0);
-  if (perk(by, 'hurlSplash') && standing.length) strike(battle, by, 'slam', standing, (v) => hitDamage(perk(by, 'hurlSplash'), by.stats, v.stats, false), [], out);
-  if (rock?.breakable && battle.obstacles.includes(rock)) {
-    breakRock(battle, by, rock, out);
-    if (perk(by, 'hurlDown') && victim.hp > 0) afflict(battle, victim, [VULNERABLE]);
-  }
+  if (rock?.breakable && battle.obstacles.includes(rock)) breakRock(battle, by, rock, out);
   return slam ? [] : wall;
 }
 
@@ -123,6 +116,11 @@ export function push(battle: Battle, by: Unit, victim: Unit, dir: Direction, rea
   const from = { ...victim.pos };
   const body = victim.hp <= 0;
   const links = [...chain, victim];
+  // Lever: the first push on one the hero grabbed goes further.
+  if (victim.grabbedBy === by.id && perk(by, 'lever')) {
+    reach += perk(by, 'lever');
+    delete victim.grabbedBy;
+  }
   const put: StatusId[] = [];
   let pushed = 0;
   let stopped = false;

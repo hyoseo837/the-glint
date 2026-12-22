@@ -475,7 +475,7 @@ test('End Turn passes: the enemies act and nothing else happens, netted or not',
 test('every damaging attack has exactly one nature', () => {
   const NATURES = ['sharp', 'blunt', 'internal'];
   // Throw Loot takes the nature of whatever is thrown.
-  const hurts = (a: ActionDef) => a.effect?.type === 'hit' || (a.effect?.type === 'line' && !a.effect.loot) || a.effect?.type === 'dash' || a.effect?.type === 'throw' || a.effect?.type === 'pushed' || a.effect?.type === 'trample';
+  const hurts = (a: ActionDef) => a.effect?.type === 'hit' || (a.effect?.type === 'line' && !a.effect.loot) || a.effect?.type === 'dash' || a.effect?.type === 'throw' || a.effect?.type === 'pushed' || a.effect?.type === 'trample' || a.effect?.type === 'toss' || a.effect?.type === 'stomp' || a.effect?.type === 'shatter';
   const all = new Map<string, ActionDef>();
   const add = (a: ActionDef) => {
     all.set(`${a.id} ${a.tags}`, a);
