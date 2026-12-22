@@ -61,3 +61,14 @@ A report of at most 20 lines: which builds are playable, the five things I shoul
 > Save a screenshot of each finished direction in docs/plans/screens/ so I can judge the shape in the morning. Don't wait for my answer.
 
 (1 is done: both branches were pushed.)
+
+## Added later that night (the director's message, in full)
+
+> Good work. Both of your picks: fixed slices that grow outward, and Called Shot picks the weakest enemy.
+>
+> Now continue through the night; I'm asleep, so don't stop to ask. overnight-task.md still holds, including its order and limits.
+> 1. Tree layout first. Six equal 60° slices, one per direction, for the Warrior, Rogue and Archer too. Nothing crosses into a neighbour's slice. All directions have about the same reach and the same spacing between nodes: the Warrior is too long and thin now, the Rogue too cramped. More panning is fine. Keep each direction's character and the uneven growth. A test checks slices, overlaps and crossings for every direction. Save new screenshots, plus one of the whole tree.
+> 2. Rupture: count Poison at half value, now that it exists, and Burn once it does. Ignite from a fire blast once the Mage has fire.
+> 3. Archer axis 3, then Mage, Cleric, Engineer, one axis at a time, each placed in its slice from the start.
+>
+> Don't stop because something is a matter of taste or layout: take your own pick, note it in overnight.md and go on. Stop only when everything is built or an axis can't be made to pass.
