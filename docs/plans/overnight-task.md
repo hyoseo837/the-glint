@@ -72,3 +72,16 @@ A report of at most 20 lines: which builds are playable, the five things I shoul
 > 3. Archer axis 3, then Mage, Cleric, Engineer, one axis at a time, each placed in its slice from the start.
 >
 > Don't stop because something is a matter of taste or layout: take your own pick, note it in overnight.md and go on. Stop only when everything is built or an axis can't be made to pass.
+
+## After the trees (the director's next message, in full)
+
+> urgent: more work for after the trees, in this order. Add it to docs/plans/overnight-task.md and carry on with what you're doing. I added after-the-trees.md, visual-direction.md and glint-motion-demo.html to docs/plans; commit them. Start each step only when the one before is finished and pushed.
+>
+> A. Audit. Compare every node of all six directions with its design file, one by one: effect, numbers, place, cost, preview, card text. Fix what's wrong or missing. Test behaviour, not just the text.
+> B. Mixing. Test pairs of builds from different directions, using the shared states in rogue-tree.md: crashes, endless turns, previews that don't match, combinations that do nothing. Fix bugs; list the five most interesting pairs for me, each with a ?dev button.
+> C. Tidy. Remove dead code, retired nodes and unused builds that old saves don't need. Check that the tree screen and big fights stay smooth. No change in behaviour.
+> D. A rough bot table of every build in act 1, in docs/plans/bot-table.md: win rate, turns, how many different skills it used. Don't change any numbers.
+> E. The new look, as a prove milestone on its own branch, prove/glint-look, from feature/new-trees. Follow visual-direction.md, with the demo for the feel. Behind a switch in the menu, off by default: the hero as a blade that grows with the build, for the Warrior first, then the Rogue; today's enemies as grey shapes with a readable front; the five beats of a hit. A ?dev control steps through the stages. Save screenshots. Nothing of this goes into feature/new-trees.
+>
+> Still off limits: enemy redesign, balance numbers, releases, main, stable.
+> At the end, one report: what to play first, what to look at, and your questions.

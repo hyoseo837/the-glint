@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Glint 모션 시안</title>
+<meta name="claude:search" content="The Glint의 추상 아트 스타일을 시험하는 짧은 전투 시안. 어두운 육각 보드에서 금빛 칼날을 움직여 회색 도형 적을 베거나 날리거나 터뜨린다. Rogue, Warrior, Mage 세 빌드를 바꿔 가며 보는 턴제 로그라이크 모션 데모.">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#121319;color:#ebe6d8;font:15px/1.5 "Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:12px}
+canvas{width:100%;max-width:860px;aspect-ratio:720/500;display:block;touch-action:manipulation;cursor:pointer}
+.bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+button{font:inherit;color:#aaa697;background:none;border:1px solid #343848;border-radius:4px;padding:9px 16px;min-height:44px;cursor:pointer}
+button:hover{border-color:#7f869c}
+button[aria-pressed=true]{color:#121319;background:#f2c14b;border-color:#f2c14b}
+.opt button[aria-pressed=true]{color:#ebe6d8;background:#2a2d3a;border-color:#7f869c}
+button:focus-visible{outline:2px solid #ebe6d8;outline-offset:2px}
+p{margin:0;color:#aaa697;text-align:center;min-height:1.5em}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="육각 보드 위의 전투. 칸이나 적을 누르면 주인공이 행동한다."></canvas>
+<p id="hint"></p>
+<div class="bar" id="builds">
+<button data-b="rogue" aria-pressed="true">Rogue</button><button data-b="warrior" aria-pressed="false">Warrior</button><button data-b="mage" aria-pressed="false">Mage</button>
+</div>
+<div class="bar opt"><button id="auto" aria-pressed="true">자동 재생</button><button id="slow" aria-pressed="false">느리게</button></div>
+<script>
+const cv=document.getElementById('c'),g=cv.getContext('2d'),W=720,H=500,S=43,SQ=.78,R3=Math.sqrt(3);
+const GOLD='#f2c14b',IV='#ebe6d8',GR='#8b92a8',RED='#d8442f',BG='#121319';
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const HINT={rogue:'적이나 직선 위의 칸을 누르면 꿰뚫고 지나가며 벱니다.',warrior:'붙어 있는 적을 누르면 날려버립니다. 벽이나 다른 적에 부딪히면 깨집니다.',mage:'세 칸 안의 적을 누르면 부적이 날아가 터집니다.'};
+const $=id=>document.getElementById(id);
+let build='rogue',auto=!calm,slow=false,busy=false,clock=0,freeze=0,shake=0,shx=0,shy=0,flash=0,last=0,turn=0;
+const px=(q,r)=>({x:W/2+S*R3*(q+r/2),y:H/2+6+S*1.5*r*SQ});
+const DIR=[[1,0],[0,1],[-1,1],[-1,0],[0,-1],[1,-1]];
+const dist=(a,b)=>(Math.abs(a.q-b.q)+Math.abs(a.r-b.r)+Math.abs(a.q+a.r-b.q-b.r))/2;
+const inB=(q,r)=>dist({q,r},{q:0,r:0})<=3;
+const tiles=[];for(let q=-3;q<=3;q++)for(let r=-3;r<=3;r++)if(inB(q,r))tiles.push({q,r,lit:0});
+const tileAt=(q,r)=>tiles.find(t=>t.q===q&&t.r===r);
+const hero={q:0,r:1,...px(0,1),rot:0,sx:1,sy:1,open:0,cast:0,spin:0};
+let foes=[],fx=[],tw=[],marks=[];
+const foeAt=(q,r)=>foes.find(e=>e.q===q&&e.r===r&&!e.dead);
+const SHAPE={grunt:[[16,0],[-11,-15],[-5,0],[-11,15]],spear:[[25,0],[0,-7],[-15,0],[0,7]],brute:[[0,-23],[20,-12],[20,12],[0,23],[-20,12],[-20,-12]]};
+const out=t=>1-(1-t)**3,inn=t=>t*t*t,lin=t=>t,back=t=>1+2.7*(t-1)**3+1.7*(t-1)**2;
+const tween=(o,to,d,e=out)=>new Promise(done=>{const from={};for(const k in to)from[k]=o[k];tw.push({o,to,from,d,e,t0:clock,done})});
+const wait=d=>tween({z:0},{z:1},d,lin);
+const addFx=(d,draw)=>fx.push({d,draw,t0:clock});
+const hit=(ms,s,a=0)=>{freeze=Math.max(freeze,ms);if(!calm){shake=s;shx=Math.cos(a);shy=Math.sin(a)}};
+function poly(p,fill,stroke,w){g.beginPath();p.forEach((a,i)=>i?g.lineTo(a[0],a[1]):g.moveTo(a[0],a[1]));g.closePath();if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.strokeStyle=stroke;g.lineWidth=w;g.stroke()}}
+const corners=(x,y,k)=>[0,1,2,3,4,5].map(i=>{const a=Math.PI/3*i+Math.PI/6;return[x+Math.cos(a)*S*k,y+Math.sin(a)*S*k*SQ]});
+function clip(p,nx,ny,c){const o=[];for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length],da=a[0]*nx+a[1]*ny-c,db=b[0]*nx+b[1]*ny-c;if(da>=0)o.push(a);if(da*db<0){const t=da/(da-db);o.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t])}}return o}
+function shatter(e,ang,force){
+  e.dead=true;const c=Math.cos(e.rot),s=Math.sin(e.rot),P=SHAPE[e.type].map(([x,y])=>[x*c-y*s,x*s+y*c]);
+  let parts=[P];
+  for(const [a,o] of [[ang,0],[ang+1.25,5],[ang-1.05,-5],[ang+1.7,-8]])parts=parts.flatMap(p=>[clip(p,-Math.sin(a),Math.cos(a),o),clip(p,Math.sin(a),-Math.cos(a),-o)]).filter(p=>p.length>2);
+  parts.forEach((p,i)=>{
+    const mx=p.reduce((n,v)=>n+v[0],0)/p.length,my=p.reduce((n,v)=>n+v[1],0)/p.length,side=Math.sign(-Math.sin(ang)*mx+Math.cos(ang)*my)||1;
+    const v=force*(.5+Math.random()*.7),vx=Math.cos(ang)*v-Math.sin(ang)*side*v*.55+mx*2,vy=Math.sin(ang)*v+Math.cos(ang)*side*v*.55+my*2,vr=(Math.random()-.5)*9,q=p.map(a=>[a[0]-mx,a[1]-my]);
+    addFx(620+Math.random()*260,t=>{const k=out(t);g.save();g.translate(e.x+mx+vx*k*.5,e.y+my+vy*k*.5+30*t*t);g.rotate(vr*k*.6);g.scale(1-t*t,1-t*t);poly(q,t<.1?'#fff':GR);g.restore()});
+  });
+  foes=foes.filter(f=>f!==e);
+}
+function streak(a,b,w,d,col){const A=Math.atan2(b.y-a.y,b.x-a.x),nx=-Math.sin(A),ny=Math.cos(A),mx=a.x+(b.x-a.x)*.72,my=a.y+(b.y-a.y)*.72;
+  addFx(d,t=>{const k=w*(1-out(t)),s=out(t)*.8,x=a.x+(b.x-a.x)*s,y=a.y+(b.y-a.y)*s,cx=mx+(b.x-mx)*s,cy=my+(b.y-my)*s;poly([[x,y],[cx+nx*k,cy+ny*k],[b.x,b.y],[cx-nx*k,cy-ny*k]],col)})}
+function cut(e,ang,len=62){const dx=Math.cos(ang),dy=Math.sin(ang);addFx(300,t=>{const l=len*(.4+.6*out(Math.min(1,t*4))),w=4.5*(1-t);poly([[e.x-dx*l,e.y-dy*l],[e.x-dy*w,e.y+dx*w],[e.x+dx*l,e.y+dy*l],[e.x+dy*w,e.y-dx*w]],'#fff')})}
+function ring(x,y,r0,r1,w,d,col){addFx(d,t=>{poly(corners(x,y,(r0+(r1-r0)*out(t))/S),null,col,Math.max(.1,w*(1-t)))})}
+function burst(x,y,n,r,col){const o=Math.random()*6;for(let i=0;i<n;i++){const a=o+i/n*Math.PI*2,l=r*(.6+Math.random()*.6);addFx(300,t=>{const k=out(t),c=Math.cos(a),s=Math.sin(a)*SQ,u=l*k,v=l*k*k*.75,w=3*(1-t);poly([[x+c*v,y+s*v],[x+c*(u+v)/2-s*w,y+s*(u+v)/2+c*w],[x+c*u,y+s*u],[x+c*(u+v)/2+s*w,y+s*(u+v)/2-c*w]],col)})}}
+function spawn(){const T=['grunt','grunt','grunt','spear','spear','brute'];const free=tiles.filter(t=>dist(t,hero)>=2&&!foeAt(t.q,t.r)).sort(()=>Math.random()-.5);
+  T.forEach((type,i)=>{const t=free[i],p=px(t.q,t.r),e={type,q:t.q,r:t.r,...p,rot:Math.atan2(hero.y-p.y,hero.x-p.x),k:0,white:0,hp:type==='brute'?2:1,aim:null};foes.push(e);wait(i*70).then(()=>tween(e,{k:1},320,back))})}
+const lineTo=t=>{for(const d of DIR)for(let n=1;n<=6;n++)if(hero.q+d[0]*n===t.q&&hero.r+d[1]*n===t.r)return{d,n};return null};
+async function goHero(t,ms,e){hero.q=t.q;hero.r=t.r;await tween(hero,px(t.q,t.r),ms,e)}
+async function step(t){const a={x:hero.x,y:hero.y},b=px(t.q,t.r),A=Math.atan2(b.y-a.y,b.x-a.x);let k=A+Math.PI/2;if(k>Math.PI/2)k-=Math.PI;if(k<-Math.PI/2)k+=Math.PI;
+  tween(hero,{rot:k*.45},70);streak(a,b,5,320,GOLD);await goHero(t,120,out);tileAt(t.q,t.r).lit=1;tween(hero,{rot:0},140,back)}
+async function dash(d,to,victims){
+  const a={x:hero.x,y:hero.y},b=px(to.q,to.r),A=Math.atan2(b.y-a.y,b.x-a.x);let k=A+Math.PI/2;if(k>Math.PI/2)k-=Math.PI;if(k<-Math.PI/2)k+=Math.PI;
+  await Promise.all([tween(hero,{x:a.x-Math.cos(A)*9,y:a.y-Math.sin(A)*9,rot:k,sx:1.3,sy:.75},110,out)]);
+  hero.sx=.55;hero.sy=2.1;streak(a,b,11,460,GOLD);streak(a,b,4,300,'#fff');await goHero(to,75,lin);
+  for(let q=a,i=0;i<tiles.length;i++){const t=tiles[i],p=px(t.q,t.r),u=(p.x-a.x)*Math.cos(A)+(p.y-a.y)*Math.sin(A),v=Math.abs(-(p.x-a.x)*Math.sin(A)+(p.y-a.y)*Math.cos(A));if(v<8&&u>-5&&u<Math.hypot(b.x-a.x,b.y-a.y)+5)t.lit=1}
+  tween(hero,{sx:1,sy:1},200,back);
+  if(victims.length){for(const e of victims){e.white=1;cut(e,A+(Math.random()-.5)*.5)}hit(60,3,A);await wait(150);hit(70,9,A);for(const e of victims){e.white=0;shatter(e,A+.25,150);burst(e.x,e.y,5,48,IV)}}
+  await tween(hero,{rot:0},150,back)}
+async function slam(e){
+  const a={x:hero.x,y:hero.y},A=Math.atan2(e.y-a.y,e.x-a.x),L=lineTo(e);
+  await tween(hero,{x:a.x-Math.cos(A)*15,y:a.y-Math.sin(A)*15,open:1,sx:1.15,sy:.9},190,out);
+  await tween(hero,{x:a.x+Math.cos(A)*40,y:a.y+Math.sin(A)*40,open:-.4},65,inn);
+  e.white=1;burst(e.x,e.y,9,66,IV);ring(e.x,e.y,14,52,9,320,GOLD);hit(120,12,A);await wait(1);e.white=0;
+  tween(hero,{...px(hero.q,hero.r),open:0,sx:1,sy:1},240,back);
+  let q=e.q,r=e.r,n=0,other=null,wall=false;
+  while(n<3){const nq=q+L.d[0],nr=r+L.d[1];if(!inB(nq,nr)){wall=true;break}other=foeAt(nq,nr);if(other)break;q=nq;r=nr;n++}
+  e.q=q;e.r=r;const p=px(q,r),st={x:e.x,y:e.y},extra=(other||wall)?22:0;e.aim=null;
+  tween(e,{rot:e.rot+n*2+1},70*(n+1),lin);await tween(e,{x:p.x+Math.cos(A)*extra,y:p.y+Math.sin(A)*extra},45*n+60,lin);streak(st,e,9,300,GR);
+  if(other||wall){hit(110,14,A);burst(e.x,e.y,10,72,IV);ring(e.x,e.y,8,60,7,340,IV);if(other)shatter(other,A,190);shatter(e,A+Math.PI,120)}
+  else if(--e.hp<=0){shatter(e,A,120)}else e.crack=1;
+  await wait(180)}
+async function blast(t){
+  const p=px(t.q,t.r),a={x:hero.x,y:hero.y};tween(hero,{cast:1,spin:hero.spin+2.4},200,out);await wait(150);
+  const m={...a,s:1,rot:0};marks.push(m);streak(a,p,4,300,IV);tween(m,{rot:9},230,lin);await tween(m,{x:p.x,y:p.y},190,inn);
+  await tween(m,{s:3.4},130,back);await tween(m,{s:1.6},90,inn);marks=marks.filter(k=>k!==m);
+  hit(110,12,-Math.PI/2);ring(p.x,p.y,10,S*2.5,13,420,GOLD);ring(p.x,p.y,4,S*1.7,6,300,'#fff');burst(p.x,p.y,14,96,GOLD);
+  tiles.forEach(k=>{if(dist(k,t)<=1)k.lit=1});
+  for(const e of foes.filter(e=>dist(e,t)<=1)){const A=e.q===t.q&&e.r===t.r?-Math.PI/2:Math.atan2(e.y-p.y,e.x-p.x);shatter(e,A,170)}
+  await wait(120);await tween(hero,{cast:0},180,out)}
+async function enemies(){
+  await Promise.all(foes.slice().map(async(e,i)=>{await wait(i*28);if(e.dead)return;
+    if(e.aim){const p=px(e.aim.q,e.aim.r),o={x:e.x,y:e.y},on=hero.q===e.aim.q&&hero.r===e.aim.r;
+      await tween(e,{x:o.x+(p.x-o.x)*.6,y:o.y+(p.y-o.y)*.6},80,inn);if(on){flash=1;hit(70,8,Math.atan2(p.y-o.y,p.x-o.x));burst(p.x,p.y,6,44,RED)}
+      e.aim=null;await tween(e,o,180,out);return}
+    const A=Math.atan2(hero.y-e.y,hero.x-e.x);let d=A-e.rot;d=Math.atan2(Math.sin(d),Math.cos(d));tween(e,{rot:e.rot+d},140);
+    if(dist(e,hero)===1){e.aim={q:hero.q,r:hero.r};return}
+    if(e.type==='brute'&&turn%2)return;
+    const n=DIR.map(k=>({q:e.q+k[0],r:e.r+k[1]})).filter(t=>inB(t.q,t.r)&&!foeAt(t.q,t.r)&&dist(t,hero)>0).sort((a,b)=>dist(a,hero)-dist(b,hero))[0];
+    if(n&&dist(n,hero)<dist(e,hero)){e.q=n.q;e.r=n.r;await tween(e,px(n.q,n.r),170,out)}}))}
+function plan(t){
+  const e=foeAt(t.q,t.r),D=dist(t,hero),L=lineTo(t);if(!D)return null;
+  if(build==='mage'&&e&&D<=3)return()=>blast(t);
+  if(build==='warrior'&&e&&D===1)return()=>slam(e);
+  if(build==='rogue'&&L&&L.n<=3&&(e||L.n>1)){let end=null;for(let n=L.n;n<=5;n++){const q=hero.q+L.d[0]*n,r=hero.r+L.d[1]*n;if(!inB(q,r))break;if(!foeAt(q,r)){end={q,r,n};break}}
+    if(!end)for(let n=L.n-1;n>=0;n--){const q=hero.q+L.d[0]*n,r=hero.r+L.d[1]*n;if(n===0||!foeAt(q,r)){end={q,r,n};break}}
+    const v=[];for(let n=1;n<=Math.max(end.n,e?L.n:0);n++){const f=foeAt(hero.q+L.d[0]*n,hero.r+L.d[1]*n);if(f)v.push(f)}return()=>dash(L.d,end,v)}
+  if(e||D>1){const n=DIR.map(k=>({q:hero.q+k[0],r:hero.r+k[1]})).filter(k=>inB(k.q,k.r)&&!foeAt(k.q,k.r)).sort((a,b)=>dist(a,t)-dist(b,t))[0];return n?()=>step(n):null}
+  return()=>step(t)}
+async function act(t){if(busy)return;const f=plan(t);if(!f)return;busy=true;turn++;await f();if(foes.length)await enemies();else{await wait(350);spawn();await wait(650)}busy=false}
+function robot(){let best=null,sc=-1;for(const e of foes){let s=0;const L=lineTo(e),D=dist(e,hero);
+    if(build==='mage'&&D<=3)s=10+foes.filter(f=>dist(f,e)<=1).length*5;else if(build==='warrior'&&D===1)s=20;else if(build==='rogue'&&L&&L.n<=3){s=10;for(let n=1;n<=4;n++)if(foeAt(hero.q+L.d[0]*n,hero.r+L.d[1]*n))s+=5}else s=6-D;
+    if(s>sc){sc=s;best=e}}if(best)act(best)}
+function blade(x,y,rot,sx,sy,col,a=1){g.save();g.globalAlpha=a;g.translate(x,y);g.rotate(rot);g.scale(sx,sy);poly([[0,-27],[6.5,0],[0,27],[-6.5,0]],col);g.restore()}
+const trail=[];
+function drawHero(now){const h=hero,y=h.y+Math.sin(now/620)*1.6;
+  if(build==='rogue')[[6,.5],[12,.28],[18,.14]].forEach(([n,a],i)=>{const p=trail[Math.max(0,trail.length-1-n)]||h;blade(p.x-(i+1)*7*(Math.hypot(p.x-h.x,p.y-h.y)<4),p.y+y-h.y,p.rot,.8,1,IV,a)});
+  g.save();g.translate(h.x,y);
+  if(build==='warrior'){g.rotate(h.rot);g.strokeStyle=IV;g.lineWidth=6.5;for(const s of[-1,1]){const o=s*h.open*11;g.beginPath();g.moveTo(s*13+o,-23);g.lineTo(s*21+o,0);g.lineTo(s*13+o,23);g.stroke()}}
+  if(build==='mage')for(let i=0;i<5;i++){const a=now/1500+h.spin+i*Math.PI*.4,r=29+h.cast*13;g.save();g.translate(Math.cos(a)*r,Math.sin(a)*r);g.rotate(a);poly([[-5,0],[0,-3.500],[5,0],[0,3.500]],h.cast>.5?GOLD:IV);g.restore()}
+  g.restore();blade(h.x,y,h.rot,h.sx,h.sy,GOLD)}
+let acc=0;
+function frame(now){
+  const raw=Math.min(40,now-last);last=now;let dt=raw*(slow?.28:1);
+  if(freeze>0){freeze-=dt;dt=0}clock+=dt;
+  for(const t of tw.slice()){const p=Math.min(1,(clock-t.t0)/t.d),k=t.e(p);for(const n in t.to)t.o[n]=t.from[n]+(t.to[n]-t.from[n])*k;if(p>=1){tw.splice(tw.indexOf(t),1);t.done()}}
+  trail.push({x:hero.x,y:hero.y,rot:hero.rot});if(trail.length>30)trail.shift();
+  const s=cv.width/W;g.setTransform(s,0,0,s,0,0);g.fillStyle=BG;g.fillRect(0,0,W,H);
+  if(shake>.2){const k=Math.sin(now/14)*shake;g.translate(shx*k,shy*k);shake*=Math.pow(.86,raw/16)}
+  for(const t of tiles){const p=px(t.q,t.r);t.lit=Math.max(0,t.lit-dt/650);poly(corners(p.x,p.y,.93),t.lit>.01?`rgba(242,193,75,${t.lit*.2})`:null,'#343848',1)}
+  for(const e of foes)if(e.aim){const p=px(e.aim.q,e.aim.r);poly(corners(p.x,p.y,.86),'rgba(216,68,47,.2)',RED,2)}
+  fx=fx.filter(f=>clock-f.t0<f.d);const under=foes.slice().sort((a,b)=>a.y-b.y);
+  for(const e of under){g.save();g.translate(e.x,e.y);g.rotate(e.rot);g.scale(e.k,e.k);const j=e.aim?Math.sin(now/45)*1.2:0;g.translate(j-(e.aim?4:0),0);poly(SHAPE[e.type],e.white?'#fff':GR);if(e.crack){g.strokeStyle=BG;g.lineWidth=2.5;g.beginPath();g.moveTo(-20,-9);g.lineTo(-4,-3);g.lineTo(2,8);g.lineTo(19,11);g.stroke()}g.restore()}
+  for(const f of fx){const t=(clock-f.t0)/f.d;f.draw(Math.max(0,Math.min(1,t)))}
+  drawHero(now);
+  for(const m of marks){g.save();g.translate(m.x,m.y);g.rotate(m.rot);poly([[-5*m.s,0],[0,-3.5*m.s],[5*m.s,0],[0,3.5*m.s]],GOLD);g.restore()}
+  if(flash>.02){g.setTransform(s,0,0,s,0,0);g.strokeStyle=`rgba(216,68,47,${flash})`;g.lineWidth=10;g.strokeRect(0,0,W,H);flash*=Math.pow(.9,raw/16)}
+  if(auto&&!busy){acc+=dt;if(acc>260){acc=0;robot()}}
+  requestAnimationFrame(frame)}
+const fit=()=>{cv.width=cv.clientWidth*Math.min(2,devicePixelRatio||1);cv.height=cv.width*H/W};addEventListener('resize',fit);
+const press=(b,v)=>b.setAttribute('aria-pressed',v);
+const setAuto=v=>{auto=v;press($('auto'),v)};
+cv.addEventListener('pointerdown',e=>{const b=cv.getBoundingClientRect(),x=(e.clientX-b.left)*W/b.width,y=(e.clientY-b.top)*H/b.height;let t=null,m=40;for(const k of tiles){const p=px(k.q,k.r),d=Math.hypot(p.x-x,(p.y-y)/SQ);if(d<m){m=d;t=k}}setAuto(false);if(t)act(t)});
+document.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{build=b.dataset.b;document.querySelectorAll('[data-b]').forEach(k=>press(k,k===b));$('hint').textContent=HINT[build]});
+$('auto').onclick=()=>setAuto(!auto);$('slow').onclick=()=>{slow=!slow;press($('slow'),slow)};
+$('hint').textContent=HINT.rogue;press($('auto'),auto);fit();spawn();requestAnimationFrame(t=>{last=t;frame(t)});
+</script>
+</body>
+</html>
