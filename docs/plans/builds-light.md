@@ -4,14 +4,14 @@ A design change to `docs/design/tree.md`, from the director. It wins over the no
 
 ## The idea
 
-**Tap the obvious thing and it feels great. Think, and it gets better.** Nobody has to solve a turn to enjoy it. Every build has one simple habit that anyone picks up in the first fight.
+About as much focus as Slay the Spire. Easy to read, real choices. Act 1 forgives careless play; act 2 asks you to combine skills; act 3 asks you to run your build well.
 
 ## Rules for every build
 
-1. **One habit.** A build can be played by repeating one thing. Its other skills help, but it never falls apart without them.
-2. **It happens by itself.** Follow-ups, spreads, counters and chains go off on their own after the tap. No extra button unless it is a big moment worth pressing.
+1. A build uses its 4 slots: 2-3 skills of its own (one sets up, one cashes in, maybe one more) and 1-2 from a second build or utility.
+2. Every turn offers 2-3 sensible things to do, and the best one depends on the board. The choice may be hard, never the arithmetic: the screen shows the results. Follow-ups may be automatic; decisions may not.
 3. **Good defaults.** Where something must be aimed or picked, the game already suggests the best plain choice (most enemies hit, then nearest, then clockwise). A tap accepts it; the player may pick another.
-4. **Careless play loses a bonus, never more.** No rule punishes the wrong order or a forgotten step.
+4. A poor choice costs something, but one mistake shouldn't lose an act 1 fight.
 5. **One number at most.** A build shows at most one count of its own (Heat, Karma, impaled...), next to Momentum or Mana.
 6. **An oath is one plain price** (less HP, more damage taken), never something to keep track of.
 7. **No overlap:** the feel in one sentence must not fit another build.
@@ -130,10 +130,11 @@ Also: the minor Shockwave becomes Heavy Shoulder (a Ram hitting 2+ gives 6 Block
 
 ## To judge, per build
 
-Play it carelessly for two fights. Was it fun anyway? Then try once to be clever. Did it pay off?
+Did I weigh two options in most turns, and did I use at least three of my slots?
 
 ## Prove notes: Warrior axis 3 (2026-12-21, awaiting the verdict)
 
 - **Answers:** Siege keeps the turn through Unstoppable Stride, and it ends by itself when nothing is in reach. Only rocks and the board edge pin a Bull Charge Ram.
 - **Calls:** a wide Ram is tapped by direction; a Siege run onto an adjacent enemy gives way to Punch on that tile; an enemy with no room still takes the hit; a keg in reach counts as something to use, so the turn doesn't end; the dev builds have every node on the path, no masteries, Shoulder Ram and Kick.
 - **Before playing (director):** the Bull Charge run-up reaches as far as the Ram pushes, and hovering a Ram outlines its 3 tiles.
+- **Verdict, Billiards (director):** promising, change it. Siege Juggernaut and Bull Charge not judged yet.
