@@ -19,8 +19,8 @@ export const LIFT_SLAM: ActionDef = { id: 'lift slam', ...INSTANT, keywords: ['c
 export const SHOULDER_RAM: ActionDef = { id: 'shoulder ram', ...INSTANT, charges: 2, recharge: 3, keywords: ['chip'], tags: ['melee', 'blunt'], effect: { type: 'line', powerPercent: 200, range: 1, wide: true, knockback: 2, collide: 100 } };
 /** Swift: less damage, a little Block and no pushes until the turn ends. */
 export const GRIP_STANCE: ActionDef = { id: 'grip stance', ...INSTANT, cooldown: 2, tags: ['swift'], effect: { type: 'block', powerPercent: 100, pattern: [{ q: 0, r: 0 }], stance: 35 } };
-/** Cashes in on pushes: the hero rushes past every enemy it pushed, hitting each. */
-export const FOLLOW_THROUGH: ActionDef = { id: 'follow through', ...INSTANT, cooldown: 3, keywords: ['chip'], tags: ['melee', 'blunt', 'swift'], effect: { type: 'pushed', powerPercent: 200 } };
+/** Cashes in on a push: the hero rushes to one enemy it pushed and hits it. PP 1, no cooldown. */
+export const FOLLOW_THROUGH: ActionDef = { id: 'follow through', ...INSTANT, keywords: ['chip'], tags: ['melee', 'blunt', 'swift'], effect: { type: 'pushed', powerPercent: 120 } };
 export const HEAVENLY_THROW: ActionDef = { id: 'heavenly throw', ...INSTANT, cost: 2, cooldown: 2, keywords: ['chip'], tags: ['melee', 'blunt'], effect: { type: 'throw', range: 3, powerPercent: 400 } };
 
 const slam = (add: Record<string, number>) => ({ 'lift slam': { add } });
@@ -150,7 +150,7 @@ export const WARRIOR_BUILDS: Build[] = [
   { id: 'w-rubble', name: 'Rubble', text: 'Breaking a cracked rock with an enemy gives 10 Block.', perks: { rubble: 10 } },
   { id: 'w-breakthrough', name: 'Breakthrough', text: '35% more Crit Damage on enemies with no Defense.', perks: { breakthrough: 35 } },
 
-  { id: 'w-follow-through', name: 'Follow Through', text: 'A skill. Swift: tap an enemy you pushed this turn or last. You rush past every such enemy, nearest first, hit each for 20 Blunt damage, and end next to the one you tapped. Ready 3 turns after you use it.', adds: FOLLOW_THROUGH, mastery: mastery(20, 'kill', 'kills with Follow Through', 'ready 2 turns after you use it', { skills: { 'follow through': { cooldown: 2 } } }, { skills: ['follow through'] }) },
+  { id: 'w-follow-through', name: 'Follow Through', text: 'A skill. Swift: tap an enemy you pushed this turn or last. You rush to it, stop next to it and hit it for 12 Blunt damage. PP 1, no cooldown.', adds: FOLLOW_THROUGH, mastery: mastery(20, 'kill', 'kills with Follow Through', 'Follow Through deals 4 more', { skills: { 'follow through': { add: { powerPercent: 40 } } } }, { skills: ['follow through'] }) },
 
   { id: 'w-billiards', name: 'Billiards', text: 'A pushed enemy that hits another sends it on for the tiles left, at least 1, once each per chain. Each takes the collision damage. A chain that kills gives back a Ram Charge, once a turn.', perks: { billiards: 1 }, mastery: mastery(20, 'chain', 'chains of 3 or more', 'a chain of 3 or more gives back a Ram Charge', { triggers: [on('chain', [{ type: 'ramCharge' }], { atLeast: 3 })] }, { atLeast: 3 }) },
 

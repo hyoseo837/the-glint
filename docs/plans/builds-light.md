@@ -157,3 +157,7 @@ Did I weigh two options in most turns, and did I use at least three of my slots?
 - **Shorter:** Shoulder Ram pushes 2, 3 mastered. A Billiards chain flies on for the tiles left, at least 1. Bull Charge's run-up follows (3 tiles).
 - **Follow Through:** tap a pushed enemy; rush past every one, nearest first, each hurt as it's reached; end next to the chosen one. Nothing stops the rush.
 - **For co-op later:** each enemy remembers which hero pushed it. Follow Through and Relentless Stride only go after this hero's pushes of this turn or last; "recently pushed" bonuses still count anyone's.
+
+## Follow Through was too strong (director)
+
+- One tap on one enemy this hero pushed this turn or last: rush to it, stop next to it, only it takes 60% Blunt (it is mainly a way to move), even if that kills it. PP 1, no cooldown, still Swift. Replaces the rush past every enemy. Mastery (its cooldown one is gone): 4 more damage.

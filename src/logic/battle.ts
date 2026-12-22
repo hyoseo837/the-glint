@@ -113,7 +113,7 @@ export type Effect =
     }
   /** Heavenly Throw: an adjacent enemy, up to `range` tiles on; `powerPercent` is its collision damage. */
   | { type: 'throw'; range: number; powerPercent: number }
-  /** Follow Through: rushes past every enemy the user pushed, ending at the one chosen. */
+  /** Follow Through: rushes to the chosen enemy the user pushed, and hits it. */
   | { type: 'pushed'; powerPercent: number }
   /**
    * Gives Block (D-157): `powerPercent` of the user's Power to each of its own team standing on the pattern's tiles (offsets
@@ -516,31 +516,20 @@ export const pushedByMe = (battle: Battle, me: Unit, foe: Unit) => battle.tick -
 export const pushedFoes = (battle: Battle, unit: Unit) => battle.units.filter((u) => u.team !== unit.team && pushedByMe(battle, unit, u));
 
 /**
- * Follow Through: the hero rushes past every enemy it pushed, the nearest first and the chosen one last, hitting each
- * on reaching it, and ends next to the chosen one (none free there: the nearest free tile). Nothing stops the rush.
+ * Follow Through: the hero rushes to the enemy chosen, stops next to it (none free there: the nearest free tile) and
+ * hits it on arriving, or goes all the way even if that kills it. Nothing stops the rush.
  */
 function rush(battle: Battle, unit: Unit, powerPercent: number, target: Hex, out: TickEvent[]): void {
-  const chosen = unitAt(battle, target);
-  if (!chosen) return;
+  if (!unitAt(battle, target)) return;
   const start = unit.pos;
-  const reach = (foe: Unit) => {
-    if (foe.hp <= 0 || unit.hp <= 0) return;
-    const pos = { ...foe.pos };
-    const spot = battle.tiles
-      .filter((h) => hexEquals(h, unit.pos) || isFree(battle, h))
-      .sort((a, b) => hexDistance(a, pos) - hexDistance(b, pos) || hexDistance(a, unit.pos) - hexDistance(b, unit.pos))[0];
-    if (spot && !hexEquals(spot, unit.pos)) {
-      out.push({ type: 'move', unitId: unit.id, actionId: 'rush', from: unit.pos, to: spot, moved: true });
-      unit.pos = spot;
-    }
-    out.push(...resolveHit(battle, unit, { type: 'hit', powerPercent, pattern: [] }, [pos], hexToward(unit.pos, pos)));
-  };
-  const rest = pushedFoes(battle, unit).filter((u) => u !== chosen);
-  while (rest.length) {
-    rest.sort((a, b) => hexDistance(unit.pos, a.pos) - hexDistance(unit.pos, b.pos));
-    reach(rest.shift()!);
+  const spot = battle.tiles
+    .filter((h) => hexEquals(h, start) || isFree(battle, h))
+    .sort((a, b) => hexDistance(a, target) - hexDistance(b, target) || hexDistance(a, start) - hexDistance(b, start))[0];
+  if (spot && !hexEquals(spot, start)) {
+    out.push({ type: 'move', unitId: unit.id, actionId: 'rush', from: start, to: spot, moved: true });
+    unit.pos = spot;
   }
-  reach(chosen);
+  out.push(...resolveHit(battle, unit, { type: 'hit', powerPercent, pattern: [] }, [target], hexToward(unit.pos, target)));
   if (!hexEquals(start, unit.pos)) guardReact(battle, unit, start, out);
 }
 

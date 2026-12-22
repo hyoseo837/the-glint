@@ -338,7 +338,7 @@ test('A push is reported in order for the preview: where each went, what it hit,
   assert.deepEqual([second!.end, second!.stagger, second!.clash], [at(9, 4), true, true]);
 });
 
-test('Follow Through rushes past every enemy this hero pushed, lately, and ends next to the chosen one', () => {
+test('Follow Through rushes to one enemy this hero pushed lately and hits only it, once a turn', () => {
   const b = arena([[6, 4], [5, 2], [3, 4]], ['w-ram', 'w-follow-through']);
   assert.ok(!choose(b, 'follow through'));
   // Another hero's push, or an old one, doesn't count.
@@ -347,16 +347,16 @@ test('Follow Through rushes past every enemy this hero pushed, lately, and ends 
   foe(b).pos = at(11, 4);
   foe(b).pushedBy = { [HERO_ID]: b.tick };
   foe(b, 2).pushedBy = { [HERO_ID]: b.tick - 1, other: b.tick };
-  foe(b, 2).hp = 1;
+  foe(b).hp = 1;
   const chosen = legalChoices(b, hero(b)).find((c) => c.action.id === 'follow through' && c.target!.q === at(11, 4).q)!;
   const end = preview(b, chosen).end!;
   const events = resolveTurn(b, [chosen]);
-  assert.equal(events.filter((e) => e.type === 'move' && e.actionId === 'rush').length, 2);
+  assert.equal(events.filter((e) => e.type === 'move' && e.actionId === 'rush').length, 1);
   assert.deepEqual(hero(b).pos, end);
-  assert.equal(hexDistance(end, foe(b).pos), 1);
-  assert.ok(foe(b).hp < 500);
-  assert.equal(foe(b, 1).hp, 500);
-  assert.ok(!b.units.some((u) => u.id === 'd2'));
+  assert.equal(hexDistance(end, at(11, 4)), 1);
+  assert.ok(!b.units.some((u) => u.id === 'd0'));
+  assert.deepEqual([foe(b, 1).hp, foe(b, 2).hp], [500, 500]);
+  assert.ok(!choose(b, 'follow through'), 'PP 1');
 });
 
 test('A body killed by a pushing hit still flies, collides, and is gone', () => {
