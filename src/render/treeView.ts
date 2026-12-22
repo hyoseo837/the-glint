@@ -18,6 +18,8 @@ export interface TreeScene {
   look: (id: string) => NodeLook;
   /** Shown on big nodes once zoomed in. */
   name: (n: TreeNode) => string;
+  /** How far an owned node's mastery is, 0 to 1; null: it has none, or isn't owned. */
+  mastery?: (id: string) => number | null;
   /** Words on the map that aren't nodes: the directions' names. */
   titles?: (Spot & { text: string })[];
 }
@@ -37,7 +39,11 @@ const TRUNK_COLOR = 0xd8d8e0;
 const LINK = 0x3a3a4a;
 const BACKGROUND = 0x15151c;
 const GOLD = 0xffc94a;
-const RADIUS = { root: 16, major: 17, capstone: 22, minor: 10, oath: 15 };
+const RADIUS = { root: 16, major: 17, capstone: 22, minor: 10, notable: 14, oath: 15 };
+/** The pinned node and keyword matches. Gold is for mastery only. */
+const MARK = 0x6fe0ff;
+/** How far a link bows out from the straight line, as a share of its length. */
+const BEND = 0.08;
 /** An oath's outline: it's a price, not a prize. */
 const OATH = 0xe05a47;
 const ZOOM = { max: 2.5, open: 1, labels: 0.55 };
@@ -45,6 +51,11 @@ const ZOOM = { max: 2.5, open: 1, labels: 0.55 };
 const DRAG_PX = 6;
 /** Taps this close to a node (in pixels) count as on it, however far out you've zoomed. */
 const REACH_PX = 14;
+
+/** A link as a gentle curve. */
+function curve(g: Graphics, a: Spot, b: Spot): void {
+  g.moveTo(a.x, a.y).quadraticCurveTo((a.x + b.x) / 2 - (b.y - a.y) * BEND, (a.y + b.y) / 2 + (b.x - a.x) * BEND, b.x, b.y);
+}
 
 const colorOf = (n: TreeNode) => (n.direction ? (COLORS[n.direction] ?? TRUNK_COLOR) : TRUNK_COLOR);
 
@@ -54,9 +65,10 @@ export function createTreeView(root: Container, renderer: Renderer, screen: () =
   const links = new Graphics();
   const lit = new Graphics();
   const dots = new Container();
+  const progress = new Graphics();
   const rings = new Graphics();
   const labels = new Container();
-  world.addChild(links, lit, dots, rings, labels);
+  world.addChild(links, lit, dots, progress, rings, labels);
   root.addChild(world);
   let scene: TreeScene | null = null;
   let byId = new Map<string, TreeNode>();
@@ -84,12 +96,13 @@ export function createTreeView(root: Container, renderer: Renderer, screen: () =
       const r = RADIUS[n.kind];
       const g = n.kind === 'oath' ? new Graphics().poly([0, -r - 3, r + 3, 0, 0, r + 3, -r - 3, 0]) : new Graphics().circle(0, 0, r);
       if (owned(state)) g.fill(color).stroke({ width: n.kind === 'oath' ? 3 : 2, color: n.kind === 'oath' ? OATH : 0xffffff, alpha: 0.8 });
-      if (state === 'mastered') g.circle(0, 0, RADIUS[n.kind] + 5).stroke({ width: 3, color: 0xffd23c });
-      else if (state === 'picked') { /* filled above */ }
+      if (owned(state)) { /* filled above */ }
       else if (state === 'open') g.fill(BACKGROUND).stroke({ width: 3, color: 0xffffff });
       else if (state === 'near') g.fill(BACKGROUND).stroke({ width: 2, color: n.kind === 'oath' ? OATH : color });
       else g.fill(BACKGROUND).stroke({ width: 2, color: n.kind === 'oath' ? OATH : color, alpha: 0.35 });
-      if (n.kind === 'capstone') g.circle(0, 0, RADIUS[n.kind] - 7).stroke({ width: 2, color: owned(state) ? 0xffffff : color, alpha: state === 'locked' ? 0.35 : 1 });
+      // A capstone and a notable have a second outline: inside a capstone, outside a notable, in the direction's color.
+      if (n.kind === 'capstone') g.circle(0, 0, r - 7).stroke({ width: 2, color: owned(state) ? 0xffffff : color, alpha: state === 'locked' ? 0.35 : 1 });
+      if (n.kind === 'notable') g.circle(0, 0, r + 4).stroke({ width: 2, color, alpha: state === 'locked' ? 0.35 : 1 });
       t = renderer.generateTexture({ target: g, resolution: 3, antialias: true });
       g.destroy();
       textures.set(key, t);
@@ -194,7 +207,7 @@ export function createTreeView(root: Container, renderer: Renderer, screen: () =
     }
     for (const n of nodes) {
       const at = layout.get(n.id)!;
-      for (const p of n.parents ?? []) links.moveTo(layout.get(p)!.x, layout.get(p)!.y).lineTo(at.x, at.y);
+      for (const p of n.parents ?? []) curve(links, layout.get(p)!, at);
       const sprite = new Sprite();
       sprite.anchor.set(0.5);
       sprite.position.set(at.x, at.y);
@@ -236,8 +249,18 @@ export function createTreeView(root: Container, renderer: Renderer, screen: () =
       }
       lit.clear();
       for (const [color, segments] of litBy) {
-        for (const [a, b] of segments) lit.moveTo(a.x, a.y).lineTo(b.x, b.y);
+        for (const [a, b] of segments) curve(lit, a, b);
         lit.stroke({ width: 5, color });
+      }
+      // Mastery: a thin dim ring that fills with gold clockwise from the top.
+      progress.clear();
+      for (const n of nodes) {
+        const done = next.mastery?.(n.id);
+        if (done === null || done === undefined) continue;
+        const { x, y } = layout.get(n.id)!;
+        const r = RADIUS[n.kind] + 5;
+        progress.circle(x, y, r).stroke({ width: 2, color: GOLD, alpha: 0.25 });
+        if (done > 0) progress.moveTo(x, y - r).arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * Math.min(1, done)).stroke({ width: 3, color: GOLD });
       }
     },
 
@@ -250,9 +273,9 @@ export function createTreeView(root: Container, renderer: Renderer, screen: () =
         const { x, y } = scene!.layout.get(n.id)!;
         rings.circle(x, y, RADIUS[n.kind] + extra).stroke({ width, color });
       };
-      for (const id of glow) ring(id, 6, 3, GOLD);
-      ring(selected, 8, 4, GOLD);
-      ring(hovered, 5, 2, 0xffffff);
+      for (const id of glow) ring(id, 9, 3, MARK);
+      ring(selected, 10, 4, MARK);
+      ring(hovered, 7, 2, 0xffffff);
     },
 
     center(spot) {

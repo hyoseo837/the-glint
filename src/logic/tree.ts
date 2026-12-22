@@ -9,8 +9,9 @@ export interface TreeNode {
   /**
    * root: where every character starts, always picked. major and capstone (the end of an axis): have mastery (D-125).
    * oath: a penalty only, the price of what's past it; its mastery shrinks it. minor: no mastery.
+   * notable: the end of a twig, more than a minor; no mastery.
    */
-  kind: 'root' | 'minor' | 'major' | 'capstone' | 'oath';
+  kind: 'root' | 'minor' | 'notable' | 'major' | 'capstone' | 'oath';
   /** For a node that isn't named by its build (a stat node with a name). */
   name?: string;
   /**

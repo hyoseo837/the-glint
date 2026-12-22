@@ -935,7 +935,12 @@ function closeTree(): void {
 
 function renderTree(): void {
   const { nodes, layout, character: c } = shownTree();
-  treeView.draw({ nodes, layout, look, name: nodeName, titles: stress ? [] : TITLES });
+  const { tree } = shownTree();
+  const mastery = (id: string) => {
+    const goal = masteryOf(tree.get(id)?.build ?? '')?.goal;
+    return !stress && goal && isPicked(tree, c, id) ? (progressOf(id) ?? 0) / goal : null;
+  };
+  treeView.draw({ nodes, layout, look, mastery, name: nodeName, titles: stress ? [] : TITLES });
   markTree();
   el('info').textContent = [stress ? `Test tree (${nodes.length} nodes)` : 'Character 1', `${c.points} point${c.points === 1 ? '' : 's'}`, treeLocked() ? "the tree can't change during a run" : 'drag to move, wheel or pinch to zoom'].join(' · ');
   el('coach').hidden = true;
