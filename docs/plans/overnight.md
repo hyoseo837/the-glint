@@ -138,8 +138,12 @@ Five pairs to try, each a `?dev` button ("Pair: ..."):
 - Smoothness in a headless browser: tree screen opens in under half a second and pans at 60 frames a second; in the biggest mixed fights a preview takes under 9 ms. Worth a feel check on your machine.
 - Kept: the `?dev` thousand-node tree, and save migrations for old characters.
 
+## Step D, bot table (done): docs/plans/bot-table.md
+- Found by the runs: the hero could reach 0 HP from their own blast or burn and the fight went on, with endless free taps (Detonation Network with Unstable Payload). Fixed: at 0 HP the fight is lost.
+- Worth a look: builds the bot wins nothing with are mostly set-up builds (most Engineer ones, Fog of Betrayal, Gilded Trickster, Blood Storm, Endless Shadow, Karma Release, Endless Snowfield). The bot can't tell us whether they are weak or just need a person.
+
 ## Next
-Steps D and E.
+Step E, on prove/glint-look.
 
 ## Calls made
 - All Warrior points come back to old characters (every price changed).

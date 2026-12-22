@@ -641,9 +641,10 @@ export function isFree(battle: Battle, h: Hex): boolean {
   return isPassable(battle, h) && !unitAt(battle, h);
 }
 
-/** 'won' when no enemies are left, 'lost' when no player is left, otherwise null. */
+/** 'won' when no enemies are left, 'lost' when no player is left alive, otherwise null. */
 export function battleResult(battle: Battle): 'won' | 'lost' | null {
-  if (!battle.units.some((u) => u.team === 'player' && !u.decoy)) return 'lost';
+  // At 0 HP counts: your own blast or burn can take you there without a hit removing you.
+  if (!battle.units.some((u) => u.team === 'player' && !u.decoy && u.hp > 0)) return 'lost';
   if (!battle.units.some((u) => u.team === 'enemy')) return 'won';
   return null;
 }

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BUILDS, FIGHTS, HERO_ID, MASTERY_BUILDS, createBrawl, slotsOf } from '../../src/content/brawl.ts';
-import { type Battle, type TickEvent, createBattle, getUnit } from '../../src/logic/battle.ts';
+import { battleResult, type Battle, type TickEvent, createBattle, getUnit } from '../../src/logic/battle.ts';
 import { hexBoard } from '../../src/logic/hex.ts';
 import { endTurn, legalChoices, resolveTurn } from '../../src/logic/turn.ts';
 
@@ -160,4 +160,12 @@ test('mixing: a Throwing Knife can wait in your own construct, unharmed', () => 
   resolveTurn(b, [legalChoices(b, hero(b)).find((c) => c.action.id === 'throwing knife' && c.target && c.target.q === wall.pos.q && c.target.r === wall.pos.r)!]);
   assert.equal(wall.hp, wall.stats.maxHp);
   assert.ok(legalChoices(b, hero(b)).some((c) => c.action.id === 'blink'));
+});
+
+test('dying to your own mine loses the fight', () => {
+  const b = arena([[4, 4]], ['e-1', 'e-mine-layer', 'e-unstable-payload']);
+  hero(b).hp = 1;
+  b.mines = [{ pos: at(4, 4) }];
+  hitAt(b, 0);
+  assert.equal(battleResult(b), 'lost');
 });
