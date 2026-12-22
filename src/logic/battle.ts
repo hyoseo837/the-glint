@@ -17,6 +17,7 @@ import { poisonOf, assassinate, bomb, ignite, inSmoke, isHidden, poisonTick, smo
 import { type Snare, baited, hopBack, huntEnd, huntTurn, nearBait, nearSnare, overwatch, placeBait, snareLeap, springSnares, watch } from './hunt.ts';
 import { type Floor, type Talisman, burn, burnDamage, burnOf, burnTick, gilt, detonate, gather, icy, mark, nova, spreadFlame, talismanEnd, talismanSweep, talismanTurn } from './talisman.ts';
 import { banish, mirrorEnd, mirrorGuard, mirrorTurn, raise, reflect, swap } from './mirror.ts';
+import { blessing, debuffs, isGuarded, karmaAfter, karmaEnd, karmaOf, karmaTurn, penance } from './karma.ts';
 import { clericAfter, clericEffect, clericEnd, clericTurn, counted, cyclePrayer, graceSpend, hurt as painHurt, onHoly } from './cleric.ts';
 import { backlash, canPay, moment, pay, refillMana, timeEnd, tune } from './time.ts';
 import { barbEnd, barbLanded, barbsOf, burstBarbs, impale, painfulStep, recall, rope } from './barb.ts';
@@ -168,6 +169,8 @@ export type Effect =
   | { type: 'mend'; range: number; percent: number }
   | { type: 'holyBurst' }
   | { type: 'consecrate' }
+  | { type: 'penance' }
+  | { type: 'blessing'; range: number }
   | { type: 'manaSurge'; gain: number }
   | { type: 'phase'; range: number }
   | { type: 'banish'; range: number }
@@ -266,6 +269,7 @@ export type PerkId = 'chain' | 'sawFlat' | 'vitalPoint' | 'thrown' | 'burst' | '
   | 'doubleMirror' | 'phantomStep' | 'gleam' | 'kaleidoscope' | 'mirrorPower' | 'refraction' | 'wideRefraction' | 'piercingReflection' | 'mirrorChill' | 'dazzling' | 'refractedPower' | 'mirrorImage' | 'imageExpose' | 'shardBurst' | 'mirrorCopy' | 'weaver' | 'swapGuard' | 'riftMark' | 'dizzy' | 'mirrorWall' | 'spellGuard' | 'yinGuard' | 'clearMirror' | 'waterSkin' | 'prism' | 'glass' | 'rune' | 'runeMastery' | 'keenBlade' | 'erode' | 'fencing' | 'charged' | 'taiji' | 'ambushSwap' | 'phaseGuard' | 'demon'
   | 'spellCrit' | 'yinYang' | 'openMana' | 'quickened' | 'haste' | 'delayExpose' | 'ripple' | 'rift' | 'savedTime' | 'momentCheap' | 'borrow' | 'borrowPower' | 'prepaid' | 'debtForgiven' | 'hasty' | 'tuning' | 'repeating' | 'stored' | 'fineGears' | 'echoPercent' | 'sage' | 'bloodChant' | 'bloodShield' | 'bloodMomentum' | 'pain' | 'extraction' | 'cursed' | 'thirst' | 'frenzy' | 'frenzyBlock' | 'condense' | 'overloadSeal' | 'forbiddenRecoil' | 'empty' | 'surge' | 'refill' | 'zeroMomentum' | 'release' | 'recharge' | 'spark' | 'drained' | 'deepWell' | 'backlash' | 'backlashChill'
   | 'ascetic' | 'healBlock' | 'sacred' | 'swiftPrayer' | 'lingering' | 'cleanse' | 'wave' | 'holyImpact' | 'holyRing' | 'wideWave' | 'dazzlingWave' | 'overheal' | 'graceExpose' | 'graceCap' | 'graceCrit' | 'holyShield' | 'openGrace' | 'afterglow' | 'peace' | 'overload' | 'healSwing' | 'defer' | 'painMomentum' | 'endure' | 'chalice' | 'lastDrop' | 'chaliceBlessing' | 'focused' | 'cycle' | 'tears' | 'willing' | 'soulLink' | 'patient' | 'purgePain' | 'painShield' | 'radiance' | 'radianceMana' | 'keepGrace' | 'halo' | 'holySteps' | 'lightArmour' | 'wideCircle' | 'sanctuary' | 'refuse' | 'healCap'
+  | 'atonement' | 'holyBrand' | 'silent' | 'resonance2' | 'resonanceBlock' | 'resonanceChill' | 'widerPain' | 'ironSpirit' | 'contagious' | 'holyPenance' | 'heavyCurse' | 'vessel' | 'vigour' | 'painfulPower' | 'flagellation' | 'karmaCap' | 'karmaCheap' | 'karmaShield' | 'weightOfSin' | 'sting' | 'openWound' | 'release2' | 'beamUp' | 'warmGuard' | 'doubleBrand' | 'afterGuard' | 'vowGuard' | 'vowMomentum' | 'guiding' | 'holyWind' | 'shining' | 'radiantShield' | 'judgeLight' | 'brightPath' | 'mandate' | 'mandateMana'
   | 'headshot' | 'headAdd' | 'headCrit' | 'armourPiercer' | 'ankles' | 'exposure' | 'breaker' | 'shatterHead' | 'longShaft' | 'recoil' | 'through' | 'perfect' | 'stillSniper' | 'shockHead' | 'bounceAdd' | 'hiddenLine' | 'cornered' | 'angleRead' | 'thirdHead' | 'trick' | 'openAim' | 'focused' | 'spotVital' | 'lightBow' | 'quickPulls' | 'weakFlurry' | 'lightSteps' | 'volleyGuard' | 'gapShot' | 'retrieve2' | 'lethal' | 'building' | 'heavyRain' | 'gale' | 'impale' | 'lightQuiver' | 'broadheads'
   | 'sprint' | 'sprintDaze' | 'marks' | 'endless' | 'tauntDecoy' | 'fingers' | 'thrust' | 'deadlyExit' | 'quickStep' | 'rock' | 'lootMax' | 'fence' | 'heavyLoot' | 'thief' | 'evadeMax' | 'evadeAt' | 'doubleImage' | 'decoyBurst' | 'decoyBack';
 export type Perks = Partial<Record<PerkId, number>>;
@@ -338,6 +342,10 @@ export interface Unit {
   grace?: number;
   deferred?: number[];
   brand?: string;
+  /** Cleric: Guarded until this tick; branded by Blessing and Brand until this tick; the debuffs last seen on the hero. */
+  guard?: number;
+  brandedUntil?: number;
+  had?: string[];
   statuses: Status[];
   /** null = idle, free to start an action. */
   current: RunningAction | null;
@@ -578,7 +586,7 @@ export function isFreeToAct(unit: Unit): boolean {
 }
 
 function removeUnit(battle: Battle, unit: Unit): void {
-  battle.units.splice(battle.units.indexOf(unit), 1);
+  if (battle.units.includes(unit)) battle.units.splice(battle.units.indexOf(unit), 1);
 }
 
 export function isFree(battle: Battle, h: Hex): boolean {
@@ -661,7 +669,7 @@ export function lineTargets(battle: Battle, unit: Unit, effect: Extract<Effect, 
   let h = unit.pos;
   // Wind Reader: an arrow passes over the first rock in its way.
   let over = !!unit.perks?.windReader && !effect.wide;
-  for (let n = 0; n < effect.range; n++) {
+  for (let n = 0; n < effect.range + (unit.perks?.mandate && isGuarded(battle, unit) && unit.skills.some((a) => (a.cooldown || a.mana) && a.effect?.type === 'line' && a.effect.range === effect.range && a.effect.powerPercent === effect.powerPercent) ? 2 : 0); n++) {
     h = hexAdd(h, HEX_DIRECTIONS[dir]!);
     const block = obstacleAt(battle, h);
     if (inArena(battle, h) && block?.blocksProjectiles && !block.blastPercent && over) {
@@ -708,6 +716,10 @@ export function heldBy(battle: Battle, hero: Unit): Unit | undefined {
   return battle.units.find((u) => u.id === hero.holding?.id && hexDistance(u.pos, hero.pos) === 1 && u.statuses.some((s) => s.id === 'grabbed'));
 }
 
+/** Can't Step. Silent Practice: Chill lets the first one of a turn through. */
+export const stuck = (unit: Unit) =>
+  hasRule(unit.perks?.silent && !unit.turn?.moved ? unit.statuses.filter((s) => s.id !== 'chilled') : unit.statuses, 'preventsMoving');
+
 /** A Swift action doesn't end the turn: the player acts again before time moves on. */
 export const isSwift = (action: ActionDef) => !!action.tags?.includes('swift');
 /** Mana it takes. The talisman: dearer under Great Mana Drain, cheaper the first time each turn with Quick Script. */
@@ -715,6 +727,8 @@ export const manaOf = (unit: Unit, action: ActionDef) =>
   Math.max(0, (action.mana ?? 0)
     + (action.id === 'talisman' ? (unit.perks?.sealCost ?? 0) - (unit.turn?.sealed ? 0 : (unit.perks?.quickScript ?? 0)) : 0)
     - (action.id === 'battle heal' && unit.perks?.swiftPrayer && !unit.tally?.mends ? 9 : 0)
+    // Karma Ledger's mastery.
+    - (unit.perks?.karmaCheap && (unit.tally?.karma ?? 0) >= 4 && !unit.turn?.cheapened && action.mana ? 1 : 0)
     - (action.id === 'water mirror' ? (unit.perks?.clearMirror ?? 0) : 0)
     // Saved Time and Clockwork Tuning's mastery.
     - (action.id === 'fleeting moment' ? (unit.perks?.savedTime && !unit.tally?.moments ? 9 : 0) + (!unit.turn?.moment ? (unit.perks?.momentCheap ?? 0) : 0) : 0)
@@ -764,7 +778,7 @@ export function bump(unit: Unit, bag: 'turn' | 'tally', key: string, by = 1): nu
 
 /** True if a step from the unit's tile in `dir` is allowed right now. */
 export function canStep(battle: Battle, unit: Unit, dir: Direction): boolean {
-  return !hasRule(unit.statuses, 'preventsMoving') && canEnter(battle, unit, hexAdd(unit.pos, HEX_DIRECTIONS[dir]!));
+  return !stuck(unit) && canEnter(battle, unit, hexAdd(unit.pos, HEX_DIRECTIONS[dir]!));
 }
 
 /** A free tile, or for Siege Juggernaut a cracked rock it can break through. */
@@ -1017,6 +1031,31 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
   // The Cleric: Grace spent on this hit, and what was put off coming back.
   const spend = hunter && !attacker.turn?.noGrace ? graceSpend(attacker) : 0;
   if (spend >= 20 && perk('graceExpose')) afflict(battle, victim, [VULNERABLE]);
+  const kinds = debuffs(attacker).length;
+  if (hunter) {
+    if (perk('vessel') && kinds >= 3) afflict(battle, victim, [VULNERABLE]);
+    if (skill === 'radiant beam' && perk('brightPath') && !attacker.turn?.bright) {
+      (attacker.turn ??= {}).bright = 1;
+      afflict(battle, victim, [VULNERABLE]);
+    }
+    if (isVulnerable(victim) && victim.shield && perk('judgeLight')) victim.shield--;
+    if (attacker.turn?.penance) up(35);
+    if (skill === 'bitter lash') up(20 * kinds);
+    if (nature === 'internal') up(perk('painfulPower') * kinds);
+    if (isGuarded(battle, attacker)) up(perk('shining') * (attacker.turn?.moved ?? 0));
+  } else {
+    if (isGuarded(battle, victim)) {
+      up(-20);
+      if (victim.perks?.vowGuard) {
+        afflict(battle, attacker, [{ id: 'vulnerable', ticks: 1 }]);
+        if (victim.perks.vowMomentum && !victim.turn?.vowed) {
+          (victim.turn ??= {}).vowed = 1;
+          victim.momentum = Math.min(MAX_MOMENTUM, victim.momentum + 1);
+        }
+      }
+    }
+    up(victim.turn?.open ?? 0);
+  }
   if (!hunter) {
     if (perk('ascetic') === 0 && victim.perks?.ascetic && victim.statuses.length) up(-victim.perks.ascetic);
     if (victim.grace) up(-(victim.perks?.radiance ?? 0));
@@ -1079,7 +1118,9 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
   // Saw Blade: each hit already landed on it this turn makes the next one bigger.
   const sawn = attacker.turn?.[`hit:${victim.id}`] ?? 0;
   const tripped = victim.statuses.some((s) => s.id === 'tripped');
-  const critUp = (spend ? perk('graceCrit') : 0) + (hunter && nature === 'internal' && counted(attacker) >= 150 ? perk('focused') : 0) + (cast ? perk('spellCrit') : 0) + (cast ? (turn.actZero && perk('surge') ? 35 : 0) + (turn.spells === 2 ? perk('condense') : 0) : 0) + (blade ? perk('keenBlade') + (attacker.turn?.swapped && !attacker.turn.meleeHit ? perk('ambushSwap') : 0) : 0) + (frozen ? perk('snowfield') : 0) + war.critDamage + (breaks ? perk('boneBreaker') : 0) + (back ? perk('backCrit') : 0);
+  const brand = hunter && (victim.brandedUntil ?? 0) > battle.tick;
+  const soft = !hunter && (victim.perks?.ironSpirit || victim.perks?.vessel) ? Math.round((attacker.stats.critDamage - 100) / 2) : 0;
+  const critUp = (brand ? perk('holyBrand') : 0) - soft + (hunter ? 12 * karmaOf(attacker) : 0) + (brand && isGuarded(battle, attacker) && perk('mandate') ? 25 : 0) + (spend ? perk('graceCrit') : 0) + (hunter && nature === 'internal' && counted(attacker) >= 150 ? perk('focused') : 0) + (cast ? perk('spellCrit') : 0) + (cast ? (turn.actZero && perk('surge') ? 35 : 0) + (turn.spells === 2 ? perk('condense') : 0) : 0) + (blade ? perk('keenBlade') + (attacker.turn?.swapped && !attacker.turn.meleeHit ? perk('ambushSwap') : 0) : 0) + (frozen ? perk('snowfield') : 0) + war.critDamage + (breaks ? perk('boneBreaker') : 0) + (back ? perk('backCrit') : 0);
   const by = critUp ? { ...attacker.stats, critDamage: attacker.stats.critDamage + critUp } : attacker.stats;
   let defense = Math.max(0, victim.stats.defense - war.ignore);
   if (stacksOf(victim) >= 3) defense = Math.max(0, defense - perk('bleedPierce'));
@@ -1098,6 +1139,9 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
   }
   if (hunter && nature === 'blunt') defense = Math.max(0, defense - perk('sacred'));
   if (!hunter && (victim.grace ?? 0) >= 10) defense += victim.perks?.lightArmour ?? 0;
+  if (hunter) defense = Math.max(0, defense - perk('weightOfSin') * karmaOf(attacker));
+  if (brand && perk('guiding') && isVulnerable(victim)) defense = 0;
+  if (!hunter && debuffs(victim).length >= 2) defense += victim.perks?.holyPenance ?? 0;
   const on = { ...victim.stats, defense };
   const gold = perk('gold') * Math.min(12, Math.floor((attacker.gold ?? 0) / 50));
   const sharper = cloaked && perk('fangs') ? { ...by, critDamage: by.critDamage + perk('fangs') } : by;
@@ -1124,6 +1168,11 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
     }
   }
   if (hunter && melee) {
+    // Flagellation: your own fire goes in with the blow.
+    if (perk('flagellation') && burnOf(attacker) && !attacker.turn?.flogged) {
+      (attacker.turn ??= {}).flogged = 1;
+      full += burnDamage(attacker, attacker);
+    }
     if (attacker.turn?.healed) attacker.turn.healSwung = 1;
     if (perk('defer') && attacker.tally?.vengeance) {
       full += attacker.tally.vengeance;
@@ -1721,7 +1770,7 @@ function moveTo(battle: Battle, unit: Unit, to: Hex): TickEvent {
   const from = { ...unit.pos };
   // Blocked (or rooted since it started): stays put, time is still spent.
   const stepping = unit.current!.action.effect?.type === 'move';
-  const moved = !(stepping && hasRule(unit.statuses, 'preventsMoving')) && isFree(battle, to);
+  const moved = !(stepping && stuck(unit)) && isFree(battle, to);
   if (moved) unit.pos = to;
   return { type: 'move', unitId: unit.id, actionId: unit.current!.action.id, from, to, moved };
 }
@@ -1838,7 +1887,9 @@ function resolveEffect(battle: Battle, unit: Unit): TickEvent[] {
   if (effect?.type === 'nova') nova(battle, unit, out);
   if (effect?.type === 'mirror') raise(battle, unit);
   if (effect) clericEffect(battle, unit, effect, (run.target && unitAt(battle, run.target)) || unit, out);
-  if (unit.team === 'player') clericAfter(unit, run.action, out);
+  if (effect?.type === 'penance') penance(battle, unit, out);
+  if (effect?.type === 'blessing') blessing(battle, unit, (run.target && unitAt(battle, run.target)) || unit, out);
+
   if (effect?.type === 'moment') {
     moment(battle, unit, run.target ? unitAt(battle, run.target) : undefined, out);
     tune(unit);
@@ -2108,7 +2159,11 @@ function resolveEffect(battle: Battle, unit: Unit): TickEvent[] {
   if (unit.team === 'enemy' && effect?.type === 'hit' && unit.hp > 0 && burnOf(unit)) backfire(battle, unit, out);
   talismanSweep(battle, [...out], out);
   if (run.action.id === 'yin-yang strike') yinYang(battle, unit, out);
-  if (unit.team === 'player') afterSpell(battle, unit, run.action, out);
+  if (unit.team === 'player') {
+    afterSpell(battle, unit, run.action, out);
+    clericAfter(unit, run.action, out);
+    karmaAfter(battle, unit, run.action, out);
+  }
   if (unit.team === 'player') {
     burstBarbs(battle, unit, out);
     const landed = out.flatMap((e) => (e.type === 'hit' && e.unitId === unit.id && e.actionId !== 'coin' ? e.hits : []));
@@ -2161,6 +2216,7 @@ export function* teamSteps(battle: Battle, team: Team): Generator<TickEvent[], v
       talismanEnd(battle, u, out);
       mirrorEnd(u, out);
       clericEnd(battle, u, out);
+      karmaEnd(battle, u, out);
       timeEnd(battle, u, out);
       fire(battle, u, 'end', { pos: u.pos }, out);
     }
@@ -2212,6 +2268,7 @@ export function* endTick(battle: Battle): Generator<TickEvent, void, void> {
     if (unit.team === 'player') {
       refillMana(unit);
       clericTurn(unit, out);
+      karmaTurn(battle, unit, out);
     } else if (unit.stats.maxMana) unit.mana = Math.min(unit.stats.maxMana, (unit.mana ?? 0) + 1);
     yield* out;
   }

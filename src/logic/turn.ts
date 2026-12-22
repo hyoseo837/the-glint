@@ -2,14 +2,14 @@
 // Works for any number of players: wait for a choice from each, then resolve them together.
 
 import { chooseAction } from './ai.ts';
-import { type ActionDef, type Battle, type TickEvent, type Unit, battleResult, blinkSpot, canEnter, knivesOf, canStep, endSwift, endTick, heldBy, hitTiles, inArena, isFree, isFreeToAct, isReady, isSwift, kegAt, lineTargets, obstacleAt, pushedByMe, pushedFoes, shotTarget, startAction, teamSteps, unitAt, isVulnerable, ticking, costOf } from './battle.ts';
-import { hasRule } from './statuses.ts';
+import { type ActionDef, type Battle, type TickEvent, type Unit, battleResult, blinkSpot, canEnter, knivesOf, canStep, endSwift, endTick, heldBy, hitTiles, inArena, isFree, isFreeToAct, isReady, isSwift, kegAt, lineTargets, obstacleAt, pushedByMe, pushedFoes, shotTarget, startAction, teamSteps, unitAt, isVulnerable, ticking, costOf, stuck } from './battle.ts';
 import { REACH } from './hold.ts';
 import { SMOKE_RANGE, canAssassinate, coinPrice, coinTiles, isHidden, smokeAt, whispers } from './smoke.ts';
 import { robbable } from './loot.ts';
 import { bounces } from './shot.ts';
 import { recallable } from './barb.ts';
 import { leapTiles } from './hunt.ts';
+import { isGuarded } from './karma.ts';
 import { markTiles } from './talisman.ts';
 import { canPay } from './time.ts';
 import { hexKey } from './path.ts';
@@ -97,7 +97,8 @@ function choicesOf(battle: Battle, unit: Unit): Choice[] {
   const elusive = (unit.turn?.moved ?? 0) < (unit.perks?.elusiveSteps ?? 0);
   const haste = !!unit.turn?.haste && (unit.turn.moved ?? 0) < 2;
   const holy = !!unit.perks?.holySteps && (unit.grace ?? 0) >= 15 && !unit.turn?.moved;
-  const quick = open || ambush || elusive || haste || holy || !!unit.turn?.freeStep || ((!!unit.perks?.quickStep || unit.tally?.swiftStep === battle.tick) && unit.stepped !== battle.tick);
+  const guardedStep = isGuarded(battle, unit) && (unit.turn?.moved ?? 0) < (unit.perks?.guiding ? 2 : 1);
+  const quick = open || ambush || elusive || haste || holy || guardedStep || !!unit.turn?.freeStep || ((!!unit.perks?.quickStep || unit.tally?.swiftStep === battle.tick) && unit.stepped !== battle.tick);
   return unit.skills.flatMap((action): Choice[] => {
     const effect = action.effect;
     const base = { unitId: unit.id, action };
@@ -112,7 +113,11 @@ function choicesOf(battle: Battle, unit: Unit): Choice[] {
     if (effect?.type === 'detonate') return battle.talismans?.length ? [base] : [];
     if (effect?.type === 'gather') return battle.tiles.filter((t) => hexDistance(unit.pos, t) <= effect.range && foes.some((f) => hexDistance(f.pos, t) <= 2 && hexDistance(f.pos, t) > 0)).map(aimAt);
     if (effect?.type === 'flame') return foes.filter((f) => hexDistance(unit.pos, f.pos) <= effect.range).map((f) => aimAt(f.pos));
-    if (effect?.type === 'mirror' || effect?.type === 'manaSurge' || effect?.type === 'consecrate') return [base];
+    if (effect?.type === 'mirror' || effect?.type === 'manaSurge' || effect?.type === 'consecrate' || effect?.type === 'penance') return [base];
+    if (effect?.type === 'blessing') {
+      const reach = effect.range + (unit.perks?.mandate && isGuarded(battle, unit) ? 2 : 0);
+      return [base, ...foes.filter((f) => hexDistance(unit.pos, f.pos) <= reach).map((f) => aimAt(f.pos))];
+    }
     if (effect?.type === 'holyBurst') return unit.grace ? [base] : [];
     // Yourself or an ally; an enemy too once a capstone lets it.
     if (effect?.type === 'mend') {
@@ -194,7 +199,7 @@ function choicesOf(battle: Battle, unit: Unit): Choice[] {
         ...(action.id === 'step' && closer(dir) && swiftAs('stride')),
       }));
       // Relentless Stride: a straight run that stops next to a pushed enemy, up to 3 tiles.
-      const stride = action.id === 'step' && prey.length > 0 && !hasRule(unit.statuses, 'preventsMoving') && swiftAs('stride');
+      const stride = action.id === 'step' && prey.length > 0 && !stuck(unit) && swiftAs('stride');
       const strides = stride ? DIRECTIONS.flatMap((dir): Choice[] => {
         const out: Choice[] = [];
         let h = unit.pos;
@@ -209,7 +214,7 @@ function choicesOf(battle: Battle, unit: Unit): Choice[] {
     }
     if (effect?.type === 'trample') return runs(battle, unit, effect.range).map((r) => ({ ...base, ...r }));
     if (effect?.type === 'charge') {
-      if (hasRule(unit.statuses, 'preventsMoving')) return [];
+      if (stuck(unit)) return [];
       // Any distance up to where the way is shut; past an enemy, the tiles left push it.
       return DIRECTIONS.flatMap((dir) => {
         const out: Choice[] = [];
@@ -299,7 +304,7 @@ const besideFree = (battle: Battle, unit: Unit) => DIRECTIONS.map((d) => hexAdd(
 
 /** The straight runs through enemies and cracked rocks: each direction, up to `range` tiles or a solid rock. */
 function runs(battle: Battle, unit: Unit, range: number): { dir: Direction; distance: number }[] {
-  if (hasRule(unit.statuses, 'preventsMoving')) return [];
+  if (stuck(unit)) return [];
   return DIRECTIONS.flatMap((dir) => {
     const out: { dir: Direction; distance: number }[] = [];
     let h = unit.pos;

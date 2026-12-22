@@ -103,3 +103,39 @@ test('Consecrated ground: you take less and enemies take more', () => {
   punch(b);
   assert.ok(foe(b).hp < foe(plain).hp);
 });
+
+// --- Karma and Penance -------------------------------------------------------------------------
+
+test('Blessing and Brand guards the hero and makes the enemy Vulnerable', () => {
+  const b = arena([[5, 4]], ['c-blessing-and-brand']);
+  play(b, 'blessing and brand', 5);
+  assert.ok(has(b, 'vulnerable'));
+  assert.ok(hero(b).guard! > 0);
+});
+
+test('Penance Brand puts the first debuff you lack on you and pays for it', () => {
+  const b = arena([[6, 4]], ['c-penance-brand']);
+  hero(b).mana = 1;
+  hero(b).momentum = 0;
+  play(b, 'penance brand');
+  assert.deepEqual(hero(b).statuses.map((s) => s.id), ['burn']);
+  assert.equal(hero(b).mana, 2);
+  assert.equal(hero(b).momentum, 1);
+});
+
+test('Resonance of Pain rings on a new debuff, and Cursed Touch hands it over', () => {
+  const b = arena([[4, 4]], ['c-penance-brand', 'c-resonance-of-pain', 'c-cursed-touch']);
+  play(b, 'penance brand');
+  assert.ok(foe(b).hp < 500);
+  resolveTurn(b, [legalChoices(b, hero(b)).find((c) => c.action.id === 'cursed touch' && c.dir === 0)!]);
+  assert.ok(has(b, 'burn'));
+});
+
+test('Judgement of Karma: three debuffs go, as beams and as curses', () => {
+  const b = arena([[5, 4]], ['c-blessing-and-brand', 'c-karma-release']);
+  for (const id of ['burn', 'chilled', 'vulnerable'] as const) hero(b).statuses.push({ id, ticks: 3, potency: 3, appliedTick: 0 });
+  play(b, 'blessing and brand', 5);
+  assert.deepEqual(hero(b).statuses, []);
+  assert.ok(foe(b).hp < 500);
+  assert.ok(has(b, 'burn') && has(b, 'chilled'));
+});

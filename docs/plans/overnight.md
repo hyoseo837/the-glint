@@ -71,8 +71,16 @@ Built with `?dev` buttons (src/logic/cleric.ts, src/content/cleric.ts). Random f
 - Grace and delayed damage show as small numbers beside Mana; holy ground is pale gold.
 - Masteries of mine: Holy Burst, Offering, Consecrate.
 
+## Cleric axis 2, Karma and Penance (Vessel of Calamity, Karma Release, High Priest's Mandate)
+Built with `?dev` buttons (src/logic/karma.ts). Random fights: no crash, previews match. Bots: High Priest wins every run; Vessel 1 in 4 and Karma Release none (they burn themselves with Penance Brand; a player should look).
+Fixed on the way, an old bug: hitting an already dead unit could delete another unit from the fight.
+- **Parked (needs co-op allies):** Comradeship, Devoted Guard, Shared Strike, Bond Wall are on the tree and do nothing alone. Vow of Protection works for your own Guard.
+- Guiding Light's "pass through enemies" isn't built (a Step is one tile).
+- Silent Practice, Iron Spirit and Vessel's halving cover Chill and Vulnerable; Vessel also halves your Burn.
+- Copied debuffs (Cursed Touch) last 2 turns.
+
 ## Next
-Cleric, then Engineer. Then the after-the-trees steps A to E.
+Cleric axis 3 (Smite), then Engineer. Then the after-the-trees steps A to E.
 
 ## Calls made
 - All Warrior points come back to old characters (every price changed).

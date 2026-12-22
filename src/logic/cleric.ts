@@ -43,6 +43,7 @@ function branded(battle: Battle, hero: Unit): Unit | undefined {
 export function heal(battle: Battle, hero: Unit, target: Unit, amount: number, out: TickEvent[]): number {
   const perk = hero.perks ?? {};
   let total = healing(amount, hero.stats);
+  if (hero.turn?.penance) total = Math.floor((total * 135) / 100);
   if (target === hero) total = Math.floor((total * (100 - (perk.refuse ?? 0))) / 100);
   const top = target === hero && perk.healCap ? Math.floor((target.stats.maxHp * perk.healCap) / 100) : target.stats.maxHp;
   const got = Math.max(0, Math.min(total, top - target.hp));

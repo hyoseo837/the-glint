@@ -10,6 +10,12 @@ export const HOLY_BURST: ActionDef = { id: 'holy burst', ...INSTANT, cooldown: 2
 export const OFFERING: ActionDef = { ...lineAttack('offering', ['internal', 'swift'], { powerPercent: 240, range: 4, seeks: true }), hpCost: 8, cooldown: 2 };
 export const CONSECRATE: ActionDef = { id: 'consecrate', ...INSTANT, mana: 1, cooldown: 3, tags: ['swift'], effect: { type: 'consecrate' } };
 
+export const BLESSING: ActionDef = { id: 'blessing and brand', ...INSTANT, mana: 1, pp: 2, cooldown: 2, tags: ['swift'], effect: { type: 'blessing', range: 3 } };
+export const PENANCE: ActionDef = { id: 'penance brand', ...INSTANT, pp: 1, tags: ['swift'], effect: { type: 'penance' } };
+export const CURSED_TOUCH: ActionDef = { ...lineAttack('cursed touch', ['internal'], { powerPercent: 200, range: 1 }), cooldown: 2 };
+export const BITTER_LASH: ActionDef = { ...lineAttack('bitter lash', ['melee', 'blunt'], { powerPercent: 180, range: 1 }), cooldown: 1 };
+export const RADIANT_BEAM: ActionDef = { ...lineAttack('radiant beam', ['internal'], { powerPercent: 180, range: 4, pierce: true }), mana: 1, cooldown: 2 };
+
 const skill = (id: string, add: Record<string, number>) => ({ [id]: { add } });
 const mastery = (goal: number, event: Trigger['on'], counts: string, gives: string, gain: Pick<Build, 'skills' | 'triggers' | 'perks'>, when: Omit<Trigger, 'do' | 'on'> = {}) => ({ goal, when: { on: event, ...when }, counts, gives, ...gain });
 const casts = (id: string) => ({ skills: [id] });
@@ -64,4 +70,51 @@ export const CLERIC_BUILDS: Build[] = [
   { id: 'c-consecrate', name: 'Consecrate', text: 'A skill. Swift, 1 Mana: your tile and those next to it are holy for 3 turns. You take 15% less there; enemies there take 15% more. Ready every fourth turn.', adds: CONSECRATE, mastery: mastery(15, 'use', 'grounds consecrated', 'it is ready a turn sooner', { skills: { consecrate: { cooldown: 2 } } }, casts('consecrate')) },
   { id: 'c-wide-circle', name: 'Wide Circle', text: 'Holy ground lasts 4 turns.', perks: { wideCircle: 1 } },
   { id: 'c-sanctuary', name: 'Sanctuary', text: 'With 20 Grace when your action ends, every enemy within 2 takes your Grace past Defense and you get 6 Block. Grace isn’t spent.', perks: { sanctuary: 2 }, mastery: mastery(25, 'turn', 'turns', 'it reaches 3', { perks: { sanctuary: 1 } }) },
+
+  // --- Axis 2: Karma and Penance ---
+  { id: 'c-blessing-and-brand', name: 'Blessing and Brand', text: 'A skill. Swift, 1 Mana, twice a turn: Guard yourself for 2 turns (20% less damage, first Step each turn Swift) and make an enemy within 3 Vulnerable. Ready every third turn.', adds: BLESSING, mastery: mastery(30, 'crit', 'crits', 'it is ready every other turn', { skills: { 'blessing and brand': { cooldown: 1 } } }) },
+  { id: 'c-holy-brand', name: 'Holy Brand', text: '30% more Crit Damage on enemies you branded.', perks: { holyBrand: 30 } },
+  { id: 'c-penance-brand', name: 'Penance Brand', text: 'A skill. Swift, once a turn: take a debuff for 2 turns (Burn, Chill or Vulnerable, the first you lack); 1 Mana, 1 Momentum, and you deal and heal 35% more this turn.', adds: PENANCE, mastery: mastery(15, 'use', 'brands', 'twice a turn', { skills: { 'penance brand': { pp: 1 } } }, casts('penance brand')) },
+  { id: 'c-silent-practice', name: 'Silent Practice', text: 'Chill doesn’t stop your first Step each turn.', perks: { silent: 1 } },
+  { id: 'c-resonance-of-pain', name: 'Resonance of Pain', text: 'While debuffed, at your turn start and on each new debuff, enemies within 2 take 7 Internal per kind of debuff on you, past Defense; 4 Block per kind when your action ends.', perks: { resonance2: 70, resonanceBlock: 4 }, mastery: mastery(35, 'turn', 'turns', 'they are Chilled too', { perks: { resonanceChill: 1 } }) },
+  { id: 'c-wider-pain', name: 'Wider Pain', text: 'Resonance reaches 3.', perks: { widerPain: 1 } },
+  { id: 'c-iron-spirit', name: 'Iron Spirit', text: 'While Vulnerable, take 50% less of the bonus.', perks: { ironSpirit: 50 } },
+  { id: 'c-contagious-pain', name: 'Contagious Pain', text: 'Enemies Resonance hits catch your first debuff for a turn.', perks: { contagious: 1 } },
+  { id: 'c-holy-penance', name: 'Holy Penance', text: 'Defense +3 with 2 or more kinds of debuff on you.', perks: { holyPenance: 30 } },
+  { id: 'c-cursed-touch', name: 'Cursed Touch', text: 'A skill: 20 Internal damage to an enemy next to you, and it gets a copy of every debuff on you. Ready every third turn.', adds: CURSED_TOUCH, mastery: mastery(20, 'hit', 'touches that hit', 'it deals 4 more', { skills: skill('cursed touch', { powerPercent: 40 }) }, casts('cursed touch')) },
+  { id: 'c-heavy-curse', name: 'Heavy Curse', text: 'Copied debuffs last a turn longer.', perks: { heavyCurse: 1 } },
+  { id: 'c-refuse-healing', name: 'Refuse Healing', text: 'Oath: healing you receive is 40% weaker.', perks: { refuse: 40 }, mastery: mastery(30, 'kill', 'kills', 'only 15% weaker', { perks: { refuse: -25 } }) },
+  { id: 'c-vessel-of-calamity', name: 'Vessel of Calamity', text: 'Your Burn harms you half as much. With 3 kinds of debuff on you, your hits make their target Vulnerable just before, and your turn starts with 1 Momentum and 1 Mana.', perks: { vessel: 1 }, mastery: mastery(30, 'turn', 'turns', '7 Block per kind', { perks: { resonanceBlock: 3 } }) },
+
+  // Release.
+  { id: 'c-ascetic-vigour', name: 'Ascetic Vigour', text: 'A new debuff on you heals 4% of Max HP, once a turn.', perks: { vigour: 4 } },
+  { id: 'c-painful-power', name: 'Painful Power', text: '12% more Internal damage per kind of debuff on you.', perks: { painfulPower: 12 } },
+  { id: 'c-flagellation', name: 'Flagellation', text: 'While Burning, your first melee hit each turn adds your Burn.', perks: { flagellation: 1 } },
+  { id: 'c-karma-ledger', name: 'Karma Ledger', text: 'A new debuff or a Burn biting you gives 1 Karma (up to 6). 12% more Crit Damage per Karma; a debuff ending heals 4% of Max HP.', perks: { karmaCap: 6 }, mastery: mastery(40, 'hit', 'hits', 'at 4 Karma a skill costs 1 less Mana, once a turn', { perks: { karmaCheap: 1 } }) },
+  { id: 'c-heavy-karma', name: 'Heavy Karma', text: 'Karma up to 10.', perks: { karmaCap: 4 } },
+  { id: 'c-quick-atonement', name: 'Quick Atonement', text: 'At 3 Karma, your debuffs last a turn less with Firm Faith.', perks: { atonement: 1 } },
+  { id: 'c-karma-shield', name: 'Karma Shield', text: 'Each debuff gone from you: 6 Block when your action ends.', perks: { karmaShield: 6 } },
+  { id: 'c-weight-of-sin', name: 'Weight of Sin', text: 'Your hits ignore 1 Defense per Karma.', perks: { weightOfSin: 10 } },
+  { id: 'c-bitter-lash', name: 'Bitter Lash', text: 'A skill: 18 Blunt damage to an enemy next to you, 20% more per kind of debuff on you. Ready every other turn.', adds: BITTER_LASH, mastery: mastery(20, 'hit', 'lashes that hit', 'it deals 4 more', { skills: skill('bitter lash', { powerPercent: 40 }) }, casts('bitter lash')) },
+  { id: 'c-sting', name: 'Sting', text: 'Bitter Lash gives 1 Karma.', perks: { sting: 1 } },
+  { id: 'c-open-atonement', name: 'Open Atonement', text: 'Oath: after Judgement of Karma you take 20% more until your next turn.', perks: { openWound: 20 }, mastery: mastery(20, 'use', 'brands', 'only 10% more', { perks: { openWound: -10 } }, casts('blessing and brand')) },
+  { id: 'c-karma-release', name: 'Karma Release', text: 'With 3 kinds of debuff on you, Blessing and Brand is Judgement of Karma: all your debuffs and Karma go, one 15 beam for each at enemies within 3, past Defense, and they catch the debuffs.', perks: { release2: 1 }, mastery: mastery(20, 'use', 'brands', '19 a beam, and they make targets Vulnerable', { perks: { beamUp: 40 } }, casts('blessing and brand')) },
+
+  // Guardian.
+  { id: 'c-warm-guard', name: 'Warm Guard', text: 'Guard heals 8% of Max HP, 3 times a fight.', perks: { warmGuard: 8 } },
+  { id: 'c-double-brand', name: 'Double Brand', text: 'Also brands an enemy next to you.', perks: { doubleBrand: 1 } },
+  { id: 'c-afterglow', name: 'Afterglow', text: '8 Block when your action ends on the last turn of Guard.', perks: { afterGuard: 8 } },
+  { id: 'c-vow-of-protection', name: 'Vow of Protection', text: 'An enemy that hits a Guarded one becomes Vulnerable for a turn.', perks: { vowGuard: 1 }, mastery: mastery(25, 'turn', 'turns', '1 Momentum when a Guarded one is hit, once a turn', { perks: { vowMomentum: 1 } }) },
+  { id: 'c-comradeship', name: 'Comradeship', text: 'For allies in co-op; nothing alone yet.' },
+  { id: 'c-devoted-guard', name: 'Devoted Guard', text: 'For allies in co-op; nothing alone yet.' },
+  { id: 'c-shared-strike', name: 'Shared Strike', text: 'For allies in co-op; nothing alone yet.' },
+  { id: 'c-bond-wall', name: 'Bond Wall', text: 'For allies in co-op; nothing alone yet.' },
+  { id: 'c-guiding-light', name: 'Guiding Light', text: 'Your hits on enemies you branded and left Vulnerable ignore Defense; while Guarded your first two Steps each turn are Swift.', perks: { guiding: 1 }, mastery: mastery(30, 'kill', 'kills', 'a kill readies Blessing and Brand', { triggers: [{ on: 'kill', do: [{ type: 'ready', skill: 'blessing and brand' }] }] }) },
+  { id: 'c-holy-wind', name: 'Holy Wind', text: 'Your first Step after Blessing and Brand is Swift.', perks: { holyWind: 1 } },
+  { id: 'c-shining-charge', name: 'Shining Charge', text: 'While Guarded, 12% more per tile moved this turn.', perks: { shining: 12 } },
+  { id: 'c-radiant-shield', name: 'Radiant Shield', text: 'Move 2 tiles or more while Guarded: a shield, twice a fight.', perks: { radiantShield: 2 } },
+  { id: 'c-light-of-judgement', name: 'Light of Judgement', text: 'Hits on Vulnerable enemies take a shield off first.', perks: { judgeLight: 1 } },
+  { id: 'c-radiant-beam', name: 'Radiant Beam', text: 'A skill, 1 Mana: 18 Internal damage to everyone in a straight line of 4. Ready every third turn.', adds: RADIANT_BEAM, mastery: mastery(20, 'hit', 'beams that hit', 'it deals 4 more', { skills: skill('radiant beam', { powerPercent: 40 }) }, casts('radiant beam')) },
+  { id: 'c-bright-path', name: 'Bright Path', text: 'Radiant Beam makes the first enemy it hits Vulnerable.', perks: { brightPath: 1 } },
+  { id: 'c-high-priests-mandate', name: 'High Priest’s Mandate', text: 'While Guarded your skills reach 2 further, you crit 25% harder on enemies you branded, and your first attack each turn also reaches those beside its target at 60%.', perks: { mandate: 60 }, mastery: mastery(25, 'hit', 'hits', '85%, and 1 Mana when it spreads', { perks: { mandate: 25, mandateMana: 1 } }) },
 ];

@@ -135,7 +135,8 @@ export function strike(battle: Battle, by: Unit, kind: StrikeKind, victims: Unit
   const hits = victims.map((v): Struck => {
     if (takeMark(v)) lit.push({ ...v.pos });
     const { damage: dealt, ...soaked } = pure ? lose(v, damage(v)) : absorb(v, damage(v));
-    if (v.hp === 0 && !v.decoy) battle.units.splice(battle.units.indexOf(v), 1);
+    // One already dead is already gone: splice(-1) would take the last unit instead.
+    if (v.hp === 0 && !v.decoy && battle.units.includes(v)) battle.units.splice(battle.units.indexOf(v), 1);
     return { unitId: v.id, pos: { ...v.pos }, damage: dealt, killed: v.hp === 0, ...soaked };
   });
   out.push({ type: 'strike', unitId: by.id, kind, tiles, hits, ...(pos ? { pos: { ...pos } } : {}) });
