@@ -1,5 +1,6 @@
 // The Shadow Decoy: a 1-HP ally that enemies can aim at, that joins the hero's melee attacks, and can swap places.
 
+import { constructGone } from './beacons.ts';
 import { type Battle, type TickEvent, type Unit, createUnit, isFree, relocate, resolveHit, turnToward } from './battle.ts';
 import { type Hex, HEX_DIRECTIONS, hexAdd, hexDistance, hexToward } from './hex.ts';
 import { hitDamage } from './stats.ts';
@@ -10,7 +11,7 @@ const HIT = 100;
 const SWAP = 120;
 const BURST = 140;
 
-export const decoyOf = (battle: Battle) => battle.units.find((u) => u.decoy);
+export const decoyOf = (battle: Battle) => battle.units.find((u) => u.decoy && !u.construct);
 
 export function spawnDecoy(battle: Battle, hero: Unit, pos: Hex, out: TickEvent[]): Unit {
   const decoy = createUnit({ id: 'decoy', team: hero.team, pos, hp: 1, facing: hero.facing });
@@ -35,6 +36,7 @@ export function spawnDecoy(battle: Battle, hero: Unit, pos: Hex, out: TickEvent[
 export function decoyGone(battle: Battle, decoy: Unit, out: TickEvent[]): void {
   const i = battle.units.indexOf(decoy);
   if (i >= 0) battle.units.splice(i, 1);
+  if (decoy.construct) return constructGone(battle, decoy, out);
   const hero = battle.units.find((u) => u.team === decoy.team && !u.decoy);
   if (!hero?.perks?.decoyBurst) return;
   const near = battle.units.filter((u) => u.team !== decoy.team && hexDistance(u.pos, decoy.pos) === 1);

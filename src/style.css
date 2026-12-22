@@ -103,8 +103,9 @@ footer {
   text-shadow: 0 0 3px #000, 0 0 3px #000;
 }
 
-/* The Rogue's Chain, after the Momentum count. */
-#momentum span {
+/* The Rogue's Chain after the Momentum count; Grace, Scrap, Heat and the like after Mana. */
+#momentum span,
+#mana span {
   margin-left: 14px;
   font-size: 13px;
   white-space: nowrap;

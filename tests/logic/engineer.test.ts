@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BUILDS, FIGHTS, HERO_ID, MASTERY_BUILDS, createBrawl } from '../../src/content/brawl.ts';
+import { BUILDS, FIGHTS, HERO_ID, MASTERY_BUILDS, createBrawl, slotsOf } from '../../src/content/brawl.ts';
 import { type Battle, type TickEvent, createBattle, getUnit } from '../../src/logic/battle.ts';
 import { hexBoard } from '../../src/logic/hex.ts';
 import { endTurn, enemiesDecide, legalChoices, resolveTurn } from '../../src/logic/turn.ts';
@@ -78,4 +78,41 @@ test('Electromagnet: full Charge pulls the armoured in', () => {
   play(b, 'electromagnet');
   assert.deepEqual(foe(b).pos, at(4, 4));
   assert.equal(hero(b).charge, 0);
+});
+
+// --- Turrets and beacons -----------------------------------------------------------------------
+
+const built = (b: Battle, kind: string) => b.units.filter((u) => u.construct === kind);
+const hitAt = (b: Battle, dir: number) => resolveTurn(b, [legalChoices(b, hero(b)).find((c) => c.action.id === 'punch' && c.dir === dir)!]);
+
+test('hitting your beacon makes the turret fire', () => {
+  const b = arena([[6, 4]], ['e-1', 'e-deploy']);
+  play(b, 'deploy beacon', 4);
+  play(b, 'deploy turret', 4, 3);
+  assert.equal(b.tick, 0, 'Swift');
+  hitAt(b, 0);
+  assert.ok(foe(b).hp < 500);
+  assert.equal(built(b, 'beacon').length, 1);
+});
+
+test('Field Upgrade: Deploy on your construct upgrades it; Teardown gives the Scrap back', () => {
+  const b = arena([[7, 4]], ['e-1', 'e-deploy', 'e-field-upgrade', 'e-teardown']);
+  hero(b).scrap = 6;
+  play(b, 'deploy turret', 4);
+  play(b, 'deploy turret', 4);
+  assert.equal(built(b, 'turret')[0]!.level, 2);
+  play(b, 'teardown', 4);
+  assert.equal(built(b, 'turret').length, 0);
+  assert.equal(hero(b).scrap, 6);
+});
+
+test('Demolition Expert: a construct torn down explodes', () => {
+  const b = arena([[5, 4]], ['e-1', 'e-deploy', 'e-teardown', 'e-demolition-expert']);
+  play(b, 'deploy turret', 4);
+  play(b, 'teardown', 4);
+  assert.ok(foe(b).hp < 500);
+});
+
+test('Tool Belt and Mobile Fortress add skill slots', () => {
+  assert.equal(slotsOf(BUILDS.filter((x) => ['e-tool-belt', 'e-mobile-fortress'].includes(x.id))), 6);
 });

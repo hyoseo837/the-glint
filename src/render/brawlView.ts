@@ -557,7 +557,7 @@ function drawUnit(unit: Unit, battle: Battle, size: number, show: BrawlShow, her
   if (unit.turn?.stance) base.ellipse(0, 0, 0.66 * size, 0.66 * SQUASH * size).stroke({ width: 0.11 * size, color: 0xc9a46a });
   view.addChild(base, body);
   // The Shadow Decoy: the hero, seen through.
-  if (unit.decoy) body.alpha = 0.45;
+  if (unit.decoy && !unit.construct) body.alpha = 0.45;
   // Chilled, and Shadow Leap's afterimage mark: rings at the feet.
   for (const [id, color, at] of [['chilled', 0x8fd8ff, 0.5], ['afterimage', 0xb98cff, 0.58]] as const) {
     if (unit.statuses.some((s) => s.id === id)) base.ellipse(0, 0, at * size, at * SQUASH * size).stroke({ width: 0.07 * size, color });
@@ -565,7 +565,16 @@ function drawUnit(unit: Unit, battle: Battle, size: number, show: BrawlShow, her
 
   const posture = lookOf(unit);
   const own = events.find((e) => e.type === 'hit' && e.unitId === unit.id);
-  if (posture) drawPosture(body, unit, posture, battle, own, size, project, ux, uy);
+  if (unit.construct) {
+    // The Engineer's: a square turret, a pointed beacon, a plain crate.
+    const g = new Graphics();
+    const [w, y] = [0.3 * size, -up];
+    if (unit.construct === 'beacon') g.poly([0, y - w * 1.5, w, y, 0, y + w, -w, y]).fill(0x8fe3ff);
+    else g.rect(-w, y - w, w * 2, w * 2).fill(unit.construct === 'turret' ? 0xb8a26a : 0x8a6a48);
+    g.stroke({ width: 0.07 * size, color: 0x1a1a1a });
+    for (let i = 1; i < (unit.level ?? 1); i++) g.circle(-w + i * w * 0.7, y - w * 1.8, 0.06 * size).fill(0xffe38a);
+    body.addChild(g);
+  } else if (posture) drawPosture(body, unit, posture, battle, own, size, project, ux, uy);
   else {
     const g = new Graphics();
     g.circle(0, -up, look.radius * size).fill(look.color).stroke({ width: (striking ? 0.1 : 0.07) * size, color: striking ? 0xfff3c8 : look.edge });

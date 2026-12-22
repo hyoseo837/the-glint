@@ -3,7 +3,7 @@
 import { Application, Container } from 'pixi.js';
 import { ACT_1 } from './content/acts.ts';
 import { DEPTHS, depthActs, depthRules } from './content/depths.ts';
-import { BUILDS, type Build, FIGHTS, type Fight, HERO_ID, HERO_STATS, AUGMENT_BUILDS, ATTACK_TEXT, MASTERY_BUILDS, PUNCH_BUILD, RETIRED_BUILDS, SLOTS, applyBuild, attackLines, brought, createBrawl, isActive, masteredId, masteredSkills, placeCard, titleCase, trackerId } from './content/brawl.ts';
+import { BUILDS, type Build, FIGHTS, type Fight, HERO_ID, HERO_STATS, AUGMENT_BUILDS, ATTACK_TEXT, MASTERY_BUILDS, PUNCH_BUILD, RETIRED_BUILDS, SLOTS, slotsOf, applyBuild, attackLines, brought, createBrawl, isActive, masteredId, masteredSkills, placeCard, titleCase, trackerId } from './content/brawl.ts';
 import { GROWTH } from './content/growth.ts';
 import { DEV_BUILDS, NODES, REWORKED_COSTS, WARRIOR_COSTS, TREE, TUTORIAL_POINTS, oldCost, rebuildRogue, rebuildWarrior, v9Cost } from './content/tree.ts';
 import { HOME, LAYOUT, type Spot, TITLES } from './content/treeLayout.ts';
@@ -501,7 +501,7 @@ function taps(choices: Choice[]): Tap[] {
   if (throws.length) {
     const foes = [...new Map(throws.map((c) => [hexKey(c.from!), c.from!])).values()];
     const picked = foes.length === 1 ? foes[0]! : foes.find((f) => thrown && hexEquals(f, thrown));
-    if (!picked) return foes.map((tile): Tap => ({ tile, kind: 'attack', cost: '', gain: actionName(armed!), dealt: {}, absorbed: {}, blast: [], shoves: [], onTap: () => ((thrown = tile), render()), onHover: (over) => (el('info').textContent = over ? (armed === 'whisper' ? 'Turn this one.' : armed === 'snare leap' ? 'Leap here.' : armed === 'phase swap' ? 'Swap this one.' : armed === 'banish' ? 'Banish this one.' : 'Throw this one.') : hint()) }));
+    if (!picked) return foes.map((tile): Tap => ({ tile, kind: 'attack', cost: '', gain: actionName(armed!), dealt: {}, absorbed: {}, blast: [], shoves: [], onTap: () => ((thrown = tile), render()), onHover: (over) => (el('info').textContent = over ? (armed === 'whisper' ? 'Turn this one.' : armed === 'snare leap' ? 'Leap here.' : armed === 'relocate' ? 'Move this one.' : armed === 'phase swap' ? 'Swap this one.' : armed === 'banish' ? 'Banish this one.' : 'Throw this one.') : hint()) }));
     choices = throws.filter((c) => hexEquals(c.from!, picked));
   }
   // A Siege run onto an enemy gives way to the attack on that tile: tapping an enemy next to you still punches it.
@@ -723,7 +723,7 @@ function freeAttack(): string | undefined {
 function showSkills(): void {
   const { hero, builds } = session!;
   const free = freeAttack();
-  const squares: (ActionDef | null)[] = Array.from({ length: SLOTS }, () => null);
+  const squares: (ActionDef | null)[] = Array.from({ length: slotsOf(builds) }, () => null);
   const outside: ActionDef[] = [];
   const skills = hero.skills.filter((a) => a.effect?.type !== 'move' && a.id !== free && !a.extra);
   for (const a of skills) {
@@ -1019,7 +1019,7 @@ function drawTreePanel(): void {
           else {
             const free = c.loadout.indexOf(null);
             if (free >= 0) c.loadout[free] = b.id;
-            else if (c.loadout.length < SLOTS) c.loadout.push(b.id);
+            else if (c.loadout.length < SLOTS + 2) c.loadout.push(b.id);
           }
         }),
       );
@@ -1060,13 +1060,13 @@ function loadoutMenu(c: Character, locked: boolean): MenuState['loadout'] {
   ];
   const weapon = (id: string) => !!BUILDS.find((b) => b.id === id)?.weapon;
   return {
-    note: `${names.join(', ')} (${brought.length} of ${SLOTS} slots)`,
+    note: `${names.join(', ')} (${brought.length} of ${slotsOf(owned(c))} slots)`,
     view: {
       cards,
       state: { attack: c.attack, loadout: c.loadout },
-      slots: SLOTS,
+      slots: slotsOf(owned(c)),
       locked,
-      fits: (id, to) => placeCard({ attack: c.attack, loadout: c.loadout }, id, to, weapon),
+      fits: (id, to) => placeCard({ attack: c.attack, loadout: c.loadout }, id, to, weapon, slotsOf(owned(c))),
       onChange: (next) => {
         Object.assign(c, next);
         saveCharacters();

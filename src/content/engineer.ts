@@ -2,23 +2,30 @@
 
 import type { ActionDef, Effect } from '../logic/battle.ts';
 import type { Trigger } from '../logic/triggers.ts';
-import { INSTANT } from './actions.ts';
+import { INSTANT, lineAttack } from './actions.ts';
 import type { Build } from './brawl.ts';
 
 const swift = (id: string, effect: Effect, extra: Partial<ActionDef> = {}): ActionDef => ({ id, ...INSTANT, tags: ['swift'], effect, ...extra });
 
-export const SAW = swift('saw module', { type: 'temper', module: 'saw' }, { scrap: 1 });
-export const VIBRATION = swift('vibration module', { type: 'temper', module: 'vibration' }, { scrap: 1 });
-export const HEAT = swift('heat module', { type: 'temper', module: 'heat' }, { scrap: 1 });
-export const NAILS = swift('nail gun', { type: 'temper', module: 'nails' }, { scrap: 2 });
+export const SAW = swift('saw module', { type: 'temper', module: 'saw' }, { scrap: 1, pp: 3 });
+export const VIBRATION = swift('vibration module', { type: 'temper', module: 'vibration' }, { scrap: 1, pp: 3 });
+export const HEAT = swift('heat module', { type: 'temper', module: 'heat' }, { scrap: 1, pp: 3 });
+export const NAILS = swift('nail gun', { type: 'temper', module: 'nails' }, { scrap: 2, pp: 3 });
 export const OVERDRIVE = swift('overdrive', { type: 'overdrive' }, { cooldown: 3 });
 export const RIP_OUT: ActionDef = { id: 'rip out', ...INSTANT, cooldown: 2, tags: ['sharp'], effect: { type: 'ripOut' } };
 export const STOKE = swift('stoke', { type: 'stoke' }, { cooldown: 2 });
-export const VENT = swift('vent', { type: 'vent' });
+export const VENT = swift('vent', { type: 'vent' }, { extra: true });
 export const MAGNET_PULL = swift('magnet pull', { type: 'magnet', pull: true }, { cooldown: 2 });
 export const MAGNET_PUSH = swift('magnet push', { type: 'magnet', pull: false }, { cooldown: 2 });
 export const REPULSE = swift('repulse', { type: 'repulse' }, { cooldown: 3 });
-export const ELECTROMAGNET = swift('electromagnet', { type: 'electromagnet' }, { pp: 1 });
+export const ELECTROMAGNET = swift('electromagnet', { type: 'electromagnet' }, { pp: 1, extra: true });
+export const TURRET = swift('deploy turret', { type: 'deploy', kind: 'turret' }, { scrap: 1, pp: 3 });
+export const BEACON = swift('deploy beacon', { type: 'deploy', kind: 'beacon' }, { scrap: 1, pp: 3 });
+export const REMOTE_PULSE = swift('remote pulse', { type: 'remotePulse' }, { cooldown: 2 });
+export const FOCUS_FIRE = swift('focus fire', { type: 'focusFire' }, { cooldown: 2 });
+export const RELOCATE = swift('relocate', { type: 'relocate' }, { cooldown: 1 });
+export const TEARDOWN = swift('teardown', { type: 'teardown' }, { extra: true, pp: 3 });
+export const SCRAP_SHOT: ActionDef = { ...lineAttack('scrap shot', ['projectile', 'blunt'], { powerPercent: 240, range: 3, seeks: true }), cooldown: 1, scrap: 1 };
 
 const mastery = (goal: number, event: Trigger['on'], counts: string, gives: string, gain: Pick<Build, 'skills' | 'triggers' | 'perks'>, when: Omit<Trigger, 'do' | 'on'> = {}) => ({ goal, when: { on: event, ...when }, counts, gives, ...gain });
 const casts = (...ids: string[]) => ({ skills: ids });
@@ -87,4 +94,58 @@ export const ENGINEER_BUILDS: Build[] = [
   { id: 'e-repulse', name: 'Repulse', text: 'A skill. Swift: push everything next to you 2 tiles away. Ready every fourth turn.', adds: REPULSE, mastery: mastery(15, 'use', 'repulses', 'it is ready a turn sooner', { skills: { repulse: { cooldown: 2 } } }, casts('repulse')) },
   { id: 'e-strong-field', name: 'Strong Field', text: 'Repulse deals 8 Blunt.', perks: { strongField: 80 } },
   { id: 'e-electromagnet', name: 'Electromagnet', text: 'At 5 Charge, once a turn, spend it (Swift): pull every enemy with Block or a shield 2 tiles toward you; what collides takes damage.', grants: [ELECTROMAGNET], mastery: mastery(20, 'use', 'uses', 'every enemy within 3 is pulled', { perks: { widePull: 1 } }, casts('electromagnet')) },
+
+  // --- Axis 2: Turrets and Beacons ---
+  { id: 'e-deploy', name: 'Deploy', text: 'Swift, 1 Scrap: place a turret or a beacon within 2, up to 2 of each. Hit a beacon and every turret within 3 of it fires 17 at the nearest enemy within 4.', adds: TURRET, grants: [BEACON], perks: { deployer: 1 }, mastery: mastery(50, 'use', 'constructs built', 'turrets deal 4 more', { perks: { turretUp: 40 } }, casts('deploy turret', 'deploy beacon')) },
+  { id: 'e-long-barrel-2', name: 'Long Barrel', text: 'Turrets reach 5 and crit 25% harder.', perks: { longAim: 25 } },
+  { id: 'e-signal-amp', name: 'Signal Amp', text: 'Beacons reach 4. Hitting one with a module fitted gives the shots that module’s trait.', perks: { pulseUp: 1, signalAmp: 1 }, mastery: mastery(30, 'use', 'pulses started', 'that hit doesn’t end the turn, once a turn', { perks: { swiftSignal: 1 } }, casts('punch')) },
+  { id: 'e-wide-broadcast', name: 'Wide Broadcast', text: 'Beacons reach 5.', perks: { pulseUp: 1 } },
+  { id: 'e-relay', name: 'Relay', text: 'A beacon within another’s pulse pulses too.', perks: { relay: 1 }, mastery: mastery(30, 'turn', 'turns', '6 Block for each relay', { perks: { relayBlock: 6 } }) },
+  { id: 'e-overcharge', name: 'Overcharge', text: '2 relays in a turn: 1 Scrap next turn.', perks: { overcharge: 1 } },
+  { id: 'e-field-lines', name: 'Field Lines', text: 'Enemies on a straight line between two beacons take 12 per pulse.', perks: { fieldLines: 120 } },
+  { id: 'e-synced-aim', name: 'Synced Aim', text: 'A relay aims turrets at the weakest enemy and makes it Vulnerable, once a turn.', perks: { synced: 1 } },
+  { id: 'e-efficient-relay', name: 'Efficient Relay', text: 'Relayed pulses don’t count against a beacon’s limit.', perks: { efficient: 1 } },
+  { id: 'e-remote-pulse', name: 'Remote Pulse', text: 'A skill. Swift: set off one of your beacons, wherever it is. Ready every third turn.', adds: REMOTE_PULSE, mastery: mastery(15, 'use', 'remote pulses', 'it is ready every other turn', { skills: { 'remote pulse': { cooldown: 1 } } }, casts('remote pulse')) },
+  { id: 'e-clean-signal', name: 'Clean Signal', text: 'Turrets answering Remote Pulse deal 20% more.', perks: { cleanSignal: 20 } },
+  { id: 'e-chain-grid', name: 'Chain Grid', text: 'Relayed pulses fire turrets twice; with 2 beacons the oldest pulses at your turn start; enemies in a pulse are Vulnerable.', perks: { grid: 1 }, mastery: mastery(30, 'use', 'constructs built', '3 turrets and 3 beacons', { perks: { moreBuilds: 1 } }, casts('deploy turret', 'deploy beacon')) },
+  { id: 'e-amplified-fire', name: 'Amplified Fire', text: 'Turrets deal 25% more.', perks: { amplified: 25 } },
+  { id: 'e-interference', name: 'Interference', text: 'Enemies in a pulse have 2 less Defense that turn.', perks: { interference: 1 } },
+  { id: 'e-backflow', name: 'Backflow', text: 'Setting a beacon off by hitting it: 6 Block when your action ends.', perks: { backflowBlock: 6 } },
+  { id: 'e-impact-sensor', name: 'Impact Sensor', text: 'Beacons also pulse when an enemy hits them, and once for each of your hits. Up to 4 pulses a turn.', perks: { sensor: 1 }, mastery: mastery(40, 'use', 'constructs built', '5 pulses a turn', { perks: { hyper: 5 } }, casts('deploy turret', 'deploy beacon')) },
+  { id: 'e-hypersensitive', name: 'Hypersensitive', text: '6 pulses per beacon a turn.', perks: { hyper: 6 } },
+  { id: 'e-shock-return', name: 'Shock Return', text: 'An enemy hitting your construct takes 14 back, and the nearest beacon pulses.', perks: { shockReturn: 140 } },
+  { id: 'e-combo-sync', name: 'Combo Sync', text: '3 hits on one enemy: the nearest beacon pulses, once a turn.', perks: { comboSync: 1 } },
+  { id: 'e-cooling', name: 'Cooling', text: 'A turret that fires 3 times in a turn: 7 Block for it and you.', perks: { cooling: 7 } },
+  { id: 'e-focus-fire', name: 'Focus Fire', text: 'A skill. Swift: every turret that can reach it shoots an enemy you choose. Ready every third turn.', adds: FOCUS_FIRE, mastery: mastery(15, 'use', 'volleys', 'it is ready every other turn', { skills: { 'focus fire': { cooldown: 1 } } }, casts('focus fire')) },
+  { id: 'e-tracer', name: 'Tracer', text: 'Your turrets make their target Vulnerable first, once per enemy per turn.', perks: { tracer: 1 } },
+  { id: 'e-light-beacons', name: 'Light Beacons', text: 'Oath: beacons have 8 HP.', perks: { lightBeacons: 8 }, mastery: mastery(20, 'use', 'volleys', '12 HP', { perks: { lightBeacons: 4 } }, casts('focus fire')) },
+  { id: 'e-resonant-gatling', name: 'Resonant Gatling', text: 'A turret’s shots in one turn grow 25% each; they make targets Vulnerable just before, once per enemy per turn.', perks: { gatling: 1 }, mastery: mastery(20, 'use', 'volleys', 'shots pierce 30% of Defense and crit 35% harder', { perks: { pierceShot: 1 } }, casts('focus fire')) },
+
+  // Upgrades.
+  { id: 'e-emergency-drop', name: 'Emergency Drop', text: 'The first Deploy each fight is free.', perks: { freeDeploy: 1 } },
+  { id: 'e-dug-in', name: 'Dug In', text: '4 Block per construct beside you when your action ends.', perks: { dugIn: 4 } },
+  { id: 'e-proximity-pulse', name: 'Proximity Pulse', text: 'An enemy ending its move next to a beacon sets it off, once a turn.', perks: { proximity: 1 } },
+  { id: 'e-field-upgrade', name: 'Field Upgrade', text: 'Deploy on your own construct next to you upgrades it: 15 more HP, full repair; turrets deal 35% more; beacons also zap what’s beside them.', perks: { upgrade: 1 }, mastery: mastery(25, 'use', 'deploys', 'a destroyed upgraded one drops 1 Scrap', { perks: { levelScrap: 1 } }, casts('deploy turret', 'deploy beacon')) },
+  { id: 'e-remote-mod', name: 'Remote Mod', text: 'Upgrade within 3.', perks: { remoteMod: 1 } },
+  { id: 'e-heavy-turret', name: 'Heavy Turret', text: 'Upgraded turrets deal 40% to units next to their target.', perks: { heavyTurret: 1 } },
+  { id: 'e-shield-generator', name: 'Shield Generator', text: 'Upgrading gives the construct and you a shield, twice a fight.', perks: { shieldGen: 2 } },
+  { id: 'e-mana-rewiring', name: 'Mana Rewiring', text: 'Oath: Max Mana -1.', mastery: mastery(20, 'use', 'constructs built', 'start with 1 more Scrap', { perks: { scrapper: 1 } }, casts('deploy turret', 'deploy beacon')) },
+  { id: 'e-tool-belt', name: 'Tool Belt', text: '+1 skill slot. Use 2 different skills in a turn: 7 Block.', perks: { slots: 1, beltBlock: 7 }, mastery: mastery(30, 'use', 'skills used', '1 Momentum on using 3 different ones', { perks: { beltMomentum: 1 } }) },
+  { id: 'e-tactical-belt', name: 'Tactical Belt', text: 'Your Step on a fight’s first turn is Swift.', perks: { openStep: 1 } },
+  { id: 'e-mobile-maintenance', name: 'Mobile Maintenance', text: '3 Block per skill used when your action ends.', perks: { maintenance: 3 } },
+  { id: 'e-multitask', name: 'Multitask', text: 'After 2 different skills in a turn, the next costs 1 less Scrap or Mana.', perks: { multitask: 1 } },
+  { id: 'e-gear-mastery', name: 'Gear Mastery', text: '6% more damage and Crit Damage per skill you brought.', perks: { gear: 6 } },
+  { id: 'e-relocate', name: 'Relocate', text: 'A skill. Swift: move one of your constructs up to 3 tiles. Ready every other turn.', adds: RELOCATE, mastery: mastery(15, 'use', 'moves', 'ready every turn', { skills: { relocate: { cooldown: 0 } } }, casts('relocate')) },
+  { id: 'e-well-oiled', name: 'Well Oiled', text: 'A relocated construct regains 5 HP.', perks: { wellOiled: 5 } },
+  { id: 'e-heavy-frame', name: 'Heavy Frame', text: 'Oath: your Step is ready only every other turn.', skills: { step: { cooldown: 1 } }, mastery: mastery(15, 'use', 'upgrades', 'the Step comes back', { skills: { step: { cooldown: 0 } } }, casts('deploy turret', 'deploy beacon')) },
+  { id: 'e-mobile-fortress', name: 'Mobile Fortress', text: '+1 more skill slot; constructs reach level 3 (turrets fire twice, beacons reach 5). Beside your construct take 25% less and can’t be pushed.', perks: { slots: 1, fortress: 1 }, mastery: mastery(20, 'use', 'deploys', 'each upgrade: 6 more Block every turn', { perks: { upgradeBlock: 6 } }, casts('deploy turret', 'deploy beacon')) },
+  { id: 'e-repair-drone', name: 'Repair Drone', text: 'Constructs repair 5 when your action ends.', perks: { repair: 5 } },
+  { id: 'e-teardown', name: 'Teardown', text: 'Swift: tear down your construct within 2. Its Scrap comes back; 16 Blunt shrapnel to enemies beside it, pushed 1.', grants: [TEARDOWN], mastery: mastery(25, 'use', 'teardowns', '8 Block when your action ends', { perks: { teardownBlock: 8 } }, casts('teardown')) },
+  { id: 'e-shrapnel-spray', name: 'Shrapnel Spray', text: 'Teardown deals 24 and 2 Bleed.', perks: { shrapnelSpray: 240 } },
+  { id: 'e-tactical-retreat', name: 'Tactical Retreat', text: 'A Swift Step after a teardown, once a turn.', perks: { retreat: 1 } },
+  { id: 'e-unstable-core', name: 'Unstable Core', text: 'Constructs at half HP when your action ends explode twice as hard.', perks: { unstable: 1 } },
+  { id: 'e-salvage', name: 'Salvage', text: '1 extra Scrap per teardown, once a turn.', perks: { salvage: 1 } },
+  { id: 'e-scrap-shot', name: 'Scrap Shot', text: 'A skill, 1 Scrap: 24 Blunt damage to an enemy within 3. A kill gives the Scrap back. Ready every other turn.', adds: SCRAP_SHOT, mastery: mastery(20, 'hit', 'shots that hit', 'it deals 4 more', { skills: { 'scrap shot': { add: { powerPercent: 40 } } } }, casts('scrap shot')) },
+  { id: 'e-sharp-edges', name: 'Sharp Edges', text: 'Scrap Shot adds 1 Bleed.', perks: { sharpEdges: 1 } },
+  { id: 'e-demolition-expert', name: 'Demolition Expert', text: 'A construct destroyed or torn down explodes: 36 past Defense within 2, Vulnerable; you get 1 Scrap and a free Deploy.', perks: { demolish: 2 }, mastery: mastery(25, 'use', 'teardowns', 'radius 3, and they Burn', { perks: { demolish: 1, demolishBurn: 1 } }, casts('teardown')) },
 ];

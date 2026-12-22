@@ -96,8 +96,18 @@ Built with `?dev` buttons (src/logic/forge.ts, src/content/engineer.ts). Random 
 - **Parked:** Scrap Magnet (no Scrap lies on the board yet); Electromagnet doesn't pull Scrap either; nails don't carry on past a pinned target (Rivet Storm); Saw-Vibration Resonance is already true of every push into a wall.
 - Masteries of mine: Overdrive, Rip Out, Stoke, Magnetic Core, Repulse.
 
+## Engineer axis 2, Turrets and Beacons (Chain Grid, Resonant Gatling, Mobile Fortress, Demolition Expert)
+Built with `?dev` buttons (src/logic/beacons.ts). Turrets are squares, beacons light-blue points; dots above show the level. Random fights: no crash, previews match. Bots can't use these (0 to 1 win in 4): they don't place beacons and hit them.
+- Deploy is two buttons, turret and beacon, in one slot; up to 3 uses a turn, paid in Scrap.
+- A beacon is set off by any of your line attacks that reaches it, including the free one.
+- A module's trait on turret shots: Saw 1 Bleed, Vibration push 1, Heat Burn 1 turn.
+- Impact Sensor reads "pulses when an enemy hits it, and once per hit of yours".
+- Focus Fire shoots at once rather than changing where the next volley goes.
+- **Parked:** the penalties of Mana Rewiring and Light Beacons aren't counted toward "fights won" style masteries (stand-ins).
+- Masteries of mine: Remote Pulse, Focus Fire, Relocate, Scrap Shot, Mana Rewiring.
+
 ## Next
-Engineer axis 2 (turrets) and 3 (barricades). Then the after-the-trees steps A to E.
+Engineer axis 3 (barricades). Then the after-the-trees steps A to E.
 
 ## Calls made
 - All Warrior points come back to old characters (every price changed).

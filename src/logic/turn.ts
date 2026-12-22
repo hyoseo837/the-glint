@@ -10,7 +10,8 @@ import { bounces } from './shot.ts';
 import { recallable } from './barb.ts';
 import { leapTiles } from './hunt.ts';
 import { isGuarded } from './karma.ts';
-import { heatOf, holds, isWeapon, nailGun, overheated, scrapOf } from './forge.ts';
+import { canBuild, constructs, upgradable } from './beacons.ts';
+import { holds, isWeapon, nailGun, overheated, scrapOf } from './forge.ts';
 import { judging } from './smite.ts';
 import { markTiles } from './talisman.ts';
 import { canPay } from './time.ts';
@@ -88,7 +89,7 @@ function choicesOf(battle: Battle, unit: Unit): Choice[] {
   // The hero can also aim a hit at a keg: to set it off, or to push it (D-108).
   const foeOn = (h: Hex) => {
     const u = unitAt(battle, h);
-    return (!!u && u.team !== unit.team) || (unit.team === 'player' && !!kegAt(battle, h));
+    return (!!u && u.team !== unit.team) || (unit.team === 'player' && (!!kegAt(battle, h) || (!!unit.perks?.deployer && u?.construct === 'beacon')));
   };
   // Relentless Stride: a Step toward an enemy the hero pushed is Swift.
   const prey = unit.perks?.stride && !unit.tally?.strode ? pushedFoes(battle, unit) : [];
@@ -132,6 +133,15 @@ function choicesOf(battle: Battle, unit: Unit): Choice[] {
     if (effect?.type === 'electromagnet') return (unit.charge ?? 0) >= 5 ? [base] : [];
     if (effect?.type === 'ripOut') return foes.some((f) => hexDistance(unit.pos, f.pos) <= 4 && f.statuses.some((s) => s.id === 'rooted')) ? [base] : [];
     if (effect?.type === 'magnet') return foes.filter((f) => hexDistance(unit.pos, f.pos) <= 3).map((f) => aimAt(f.pos));
+    if (effect?.type === 'deploy') {
+      const up = effect.kind === 'crate' ? [] : upgradable(battle, unit, effect.kind).map((c) => c.pos);
+      const free = canBuild(battle, unit, effect.kind) ? battle.tiles.filter((t) => hexDistance(unit.pos, t) <= 2 && isFree(battle, t)) : [];
+      return [...free, ...up].map((t) => aimAt(t));
+    }
+    if (effect?.type === 'remotePulse') return constructs(battle, 'beacon').map((c) => aimAt(c.pos));
+    if (effect?.type === 'focusFire') return constructs(battle, 'turret').length ? foes.map((f) => aimAt(f.pos)) : [];
+    if (effect?.type === 'relocate') return constructs(battle).flatMap((c) => battle.tiles.filter((t) => hexDistance(c.pos, t) <= 3 && isFree(battle, t)).map((target) => ({ ...base, dir: hexToward(unit.pos, c.pos), from: c.pos, target })));
+    if (effect?.type === 'teardown') return constructs(battle).filter((c) => hexDistance(unit.pos, c.pos) <= 2).map((c) => aimAt(c.pos));
     if (effect?.type === 'vent') return overheated(unit) ? DIRECTIONS.map((dir) => ({ ...base, dir })) : [];
     if (effect?.type === 'leap') return battle.tiles.filter((t) => hexDistance(unit.pos, t) <= effect.range && isFree(battle, t)).map((t) => aimAt(t));
     if (effect?.type === 'blessing') {

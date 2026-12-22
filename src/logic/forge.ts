@@ -34,14 +34,18 @@ function addHeat(hero: Unit, n: number): void {
 export function scrapOf(unit: Unit, action: ActionDef): number {
   if (!action.scrap) return 0;
   const perk = unit.perks ?? {};
+  // Emergency Drop, and Demolition Expert's next one.
+  if (action.effect?.type === 'deploy' && ((perk.freeDeploy && !unit.tally?.deployed) || unit.tally?.freeDeploy)) return 0;
   const free = action.effect?.type === 'temper' && (unit.turn?.tempers ?? 0) < (perk.freeSwaps ?? 0);
-  return free ? 0 : Math.max(0, action.scrap - (unit.tally?.scrapUsed ? 0 : (perk.tuned ?? 0)));
+  const multi = perk.multitask && (unit.turn?.kinds ?? 0) >= 2 && !unit.turn?.multi ? 1 : 0;
+  return free ? 0 : Math.max(0, action.scrap - multi - (unit.tally?.scrapUsed ? 0 : (perk.tuned ?? 0)));
 }
 
 export function payScrap(unit: Unit, action: ActionDef, out: TickEvent[]): void {
   const cost = scrapOf(unit, action);
   if (!action.scrap) return;
   (unit.tally ??= {}).scrapUsed = 1;
+  if (action.effect?.type === 'deploy') unit.tally.deployed = 1;
   unit.scrap = (unit.scrap ?? 0) - cost;
   if (cost && unit.perks?.spare) bump(unit, 'turn', 'spent', cost);
 }
