@@ -30,7 +30,7 @@ const stats = (maxHp: number, power = 0): Modifier[] => [...(power ? [{ stat: 'p
  */
 const STEPS = { free: ['minor', 0], way: ['minor', 1], twig: ['minor', 2], notable: ['notable', 4], major: ['major', 4], oath: ['oath', 0], capstone: ['capstone', 10] } as const;
 type Row = [id: string, step: keyof typeof STEPS, parent: string, extra?: Partial<TreeNode>];
-const DIRECTION_OF = { w: 'Warrior', r: 'Rogue' } as const;
+const DIRECTION_OF = { w: 'Warrior', r: 'Rogue', a: 'Archer' } as const;
 /** A direction's nodes, one line each. A node's build has its id (the first node is only stats). */
 const path = (letter: keyof typeof DIRECTION_OF, entry: string, rows: Row[]): TreeNode[] =>
   rows.map(([id, step, parent, extra]) => {
@@ -192,6 +192,58 @@ export const NODES: TreeNode[] = [
     ['w-bull-charge', 'capstone', 'w-oath-charge'],
   ]),
 
+  // --- Archer (docs/plans/archer-tree.md): Entry and Hundred-Step Shot ---
+  ...path('a', 't-4', [
+    ['a-1', 'free', 't-4', { name: 'Keen Sight', build: 'a-1', modifiers: [{ stat: 'critDamage', add: 15 }] }],
+    ['a-bow', 'major', 'a-1'],
+    ['a-barbed-heads', 'way', 'a-bow'],
+    ['a-light-quiver', 'notable', 'a-barbed-heads'],
+    ['a-gilded-broadheads', 'way', 'a-bow'],
+    ['a-aim-for-the-vitals', 'major', 'a-barbed-heads'],
+    // Pierce.
+    ['a-true-zero', 'way', 'a-aim-for-the-vitals'],
+    ['a-heavy-draw', 'major', 'a-true-zero'],
+    ['a-steel-string', 'way', 'a-heavy-draw'],
+    ['a-armour-piercer', 'major', 'a-steel-string'],
+    ['a-pierced-ankles', 'way', 'a-armour-piercer'],
+    ['a-chain-exposure', 'twig', 'a-pierced-ankles'],
+    ['a-terrain-breaker', 'notable', 'a-chain-exposure'],
+    ['a-shatter-warhead', 'way', 'a-pierced-ankles'],
+    ['a-piercing-arrow', 'major', 'a-shatter-warhead'],
+    ['a-long-shaft', 'way', 'a-piercing-arrow'],
+    ['a-snipers-recoil', 'oath', 'a-long-shaft'],
+    ['a-hundred-step-strike', 'capstone', 'a-snipers-recoil'],
+    // Ricochet.
+    ['a-perfect-draw', 'way', 'a-heavy-draw'],
+    ['a-still-sniper', 'twig', 'a-perfect-draw'],
+    ['a-shock-warhead', 'notable', 'a-still-sniper'],
+    ['a-bank-shot', 'major', 'a-perfect-draw'],
+    ['a-ricochet-spin', 'way', 'a-bank-shot'],
+    ['a-hidden-line', 'twig', 'a-ricochet-spin'],
+    ['a-cornered', 'notable', 'a-hidden-line'],
+    ['a-angle-read', 'way', 'a-ricochet-spin'],
+    ['a-split-arrow', 'major', 'a-angle-read'],
+    ['a-third-head', 'way', 'a-split-arrow'],
+    ['a-trick-shot-master', 'capstone', 'a-third-head'],
+    // Light Bow.
+    ['a-opening-aim', 'way', 'a-aim-for-the-vitals'],
+    ['a-focused-breath', 'twig', 'a-opening-aim'],
+    ['a-spot-the-vital', 'notable', 'a-focused-breath'],
+    ['a-light-bow', 'major', 'a-opening-aim'],
+    ['a-quick-pulls', 'way', 'a-light-bow'],
+    ['a-weak-spot-flurry', 'twig', 'a-quick-pulls'],
+    ['a-light-steps', 'notable', 'a-weak-spot-flurry'],
+    ['a-volley-guard', 'way', 'a-quick-pulls'],
+    ['a-snap-reload', 'major', 'a-volley-guard'],
+    ['a-gap-shot', 'way', 'a-snap-reload'],
+    ['a-retrieve-round', 'twig', 'a-gap-shot'],
+    ['a-lethal-reload', 'notable', 'a-retrieve-round'],
+    ['a-building-intent', 'way', 'a-gap-shot'],
+    ['a-arrow-rain', 'major', 'a-building-intent'],
+    ['a-heavy-rain', 'way', 'a-arrow-rain'],
+    ['a-light-shafts', 'oath', 'a-heavy-rain'],
+    ['a-gale-volley', 'capstone', 'a-light-shafts'],
+  ]),
   // Rogue. Entry: Light Feet, the side minors, and the two axes built (Smoke comes in the second rework).
   ...path('r', 't-4', [
     ['r-1', 'free', 't-4', { name: 'Light Feet', build: 'r-1', modifiers: [{ stat: 'backAttack', add: 15 }, { stat: 'critDamage', add: 15 }] }],
@@ -337,6 +389,9 @@ export const DEV_BUILDS: { capstone: string; loadout: string[]; attack?: string;
   { capstone: 'r-endless', loadout: ['r-dash', 'r-snap'] },
   { capstone: 'r-counter', loadout: ['r-decoy', 'r-dash'] },
   { capstone: 'r-thief', loadout: ['r-pickpocket', 'r-dash'] },
+  { capstone: 'a-hundred-step-strike', attack: 'a-bow', loadout: ['a-heavy-draw', 'a-piercing-arrow'] },
+  { capstone: 'a-trick-shot-master', attack: 'a-bow', loadout: ['a-bank-shot', 'a-split-arrow', 'a-heavy-draw'] },
+  { capstone: 'a-gale-volley', attack: 'a-bow', loadout: ['a-snap-reload', 'a-arrow-rain'] },
   { capstone: 'r-betrayal', loadout: ['r-smoke', 'r-whisper'] },
   { capstone: 'r-choking', loadout: ['r-smoke', 'r-venom', 'r-ignite'] },
   { capstone: 'r-unseen', loadout: ['r-smoke', 'r-vanish', 'r-assassinate'] },

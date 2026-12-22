@@ -205,11 +205,62 @@ export const LAYOUT = new Map<string, Spot>([
       ['r-needle', 76, 900],
     ] as const
   ).map(([id, deg, out]): [string, Spot] => [id, polar(deg, out)]),
+  // Archer: long straight reaches.
+  ...(
+    [
+      ['a-1', 90, 130],
+      ['a-bow', 90.9, 195],
+      ['a-barbed-heads', 91.4, 263],
+      ['a-light-quiver', 82.8, 283],
+      ['a-gilded-broadheads', 99.2, 231],
+      ['a-aim-for-the-vitals', 92.1, 330],
+      ['a-true-zero', 93.5, 393],
+      ['a-heavy-draw', 94.3, 463],
+      ['a-steel-string', 97, 535],
+      ['a-armour-piercer', 97, 609],
+      ['a-pierced-ankles', 97, 685],
+      ['a-shatter-warhead', 97, 760],
+      ['a-piercing-arrow', 97, 835],
+      ['a-long-shaft', 97, 910],
+      ['a-snipers-recoil', 97, 985],
+      ['a-hundred-step-strike', 97, 1060],
+      ['a-chain-exposure', 101, 700],
+      ['a-terrain-breaker', 103, 760],
+      ['a-perfect-draw', 89.7, 532],
+      ['a-still-sniper', 93.2, 563],
+      ['a-shock-warhead', 93, 625],
+      ['a-bank-shot', 87, 605],
+      ['a-ricochet-spin', 87, 685],
+      ['a-angle-read', 87, 765],
+      ['a-split-arrow', 87, 845],
+      ['a-third-head', 87, 925],
+      ['a-trick-shot-master', 87, 1005],
+      ['a-hidden-line', 83, 715],
+      ['a-cornered', 82, 780],
+      ['a-opening-aim', 103.5, 382],
+      ['a-focused-breath', 99.1, 416],
+      ['a-spot-the-vital', 99.7, 477],
+      ['a-light-bow', 111, 450],
+      ['a-quick-pulls', 111, 522],
+      ['a-volley-guard', 111, 594],
+      ['a-snap-reload', 111, 666],
+      ['a-gap-shot', 111, 738],
+      ['a-building-intent', 111, 810],
+      ['a-arrow-rain', 111, 882],
+      ['a-heavy-rain', 111, 954],
+      ['a-light-shafts', 111, 1026],
+      ['a-gale-volley', 111, 1098],
+      ['a-weak-spot-flurry', 116, 545],
+      ['a-light-steps', 118, 605],
+      ['a-retrieve-round', 116, 820],
+      ['a-lethal-reload', 118, 880],
+    ] as const
+  ).map(([id, deg, out]): [string, Spot] => [id, polar(deg, out)]),
 ]);
 
 /** Each direction's name, just out from the middle, so the empty ones still read as slices. */
 // A direction with nodes there has its name closer in, beside the link.
-export const TITLES = (Object.keys(ANGLE) as (keyof typeof ANGLE)[]).map((text) => ({ text, ...(text === 'Rogue' || text === 'Warrior' ? polar(ANGLE[text], 90, -40) : polar(ANGLE[text], TITLE_OUT)) }));
+export const TITLES = (Object.keys(ANGLE) as (keyof typeof ANGLE)[]).map((text) => ({ text, ...(text === 'Rogue' || text === 'Warrior' || text === 'Archer' ? polar(ANGLE[text], 90, -40) : polar(ANGLE[text], TITLE_OUT)) }));
 
 /** Where the tree screen opens and the Center button goes: between the trunk and the Rogue capstones. */
 export const HOME: Spot = { x: 0, y: -140 };

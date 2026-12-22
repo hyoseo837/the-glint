@@ -16,6 +16,7 @@ import { type FoeRule, type Run, actName, nextAct, buyItem, priceOf, startMoment
 import { type Character, type Tree, type TreeNode, buildPicks, canPick, canRefund, clearDepth, grantTutorial, heroFrom, investment, isPicked, isReachable, lockPicks, makeTree, newCharacter, openDepth, pick, refund, refundAll, refundGone, runPay } from './logic/tree.ts';
 import { MAX_MOMENTUM } from './logic/triggers.ts';
 import { endsTurn, keepsTurn, type Choice, type Outcome, WAIT, choiceTile, endTurn, enemiesDecide, legalChoices, preview, startChoices } from './logic/turn.ts';
+import { headEvery, shotCount } from './logic/shot.ts';
 import { boom, enemyStrike, heroStrike, impact, masteredBurst } from './render/brawlMotion.ts';
 import { type BrawlHandles, type Tap, drawBrawl } from './render/brawlView.ts';
 import { tileCenter } from './render/board.ts';
@@ -601,7 +602,7 @@ function render(): void {
   el('tree-panel').hidden = !treeOpen;
   el('hp').style.visibility = treeOpen ? 'hidden' : '';
   // Momentum only if something spends it. Hidden, not removed, so the board keeps its size.
-  el('momentum').style.visibility = fight && (fight.hero.perks?.chain || fight.hero.skills.some((a) => a.cost)) ? '' : 'hidden';
+  el('momentum').style.visibility = fight && (fight.hero.perks?.chain || fight.hero.perks?.headshot || fight.hero.skills.some((a) => a.cost)) ? '' : 'hidden';
   el('mana').style.display = fight && fight.hero.skills.some((a) => a.mana) ? '' : 'none';
   el('xp').style.display = !treeOpen && !session && run?.state === 'map' ? '' : 'none';
   el('side').hidden = treeOpen || !(fight || (run?.state === 'map' && !session));
@@ -677,7 +678,7 @@ function renderFight(): void {
 
   meter(staged?.hp.get(HERO_ID) ?? hero.hp, hero.stats.maxHp);
   // One icon and a number each, never a row of pips (D-133).
-  el('momentum').innerHTML = `<i class="${hero.momentum >= MAX_MOMENTUM ? 'on' : ''}"></i><b>${hero.momentum}/${MAX_MOMENTUM}</b>${hero.perks?.chain ? `<span>Chain ${chainOf(hero)}</span>` : ''}`;
+  el('momentum').innerHTML = `<i class="${hero.momentum >= MAX_MOMENTUM ? 'on' : ''}"></i><b>${hero.momentum}/${MAX_MOMENTUM}</b>${hero.perks?.chain ? `<span>Chain ${chainOf(hero)}</span>` : ''}${hero.perks?.headshot ? `<span>${hero.tally?.heavy ? 'Drawn' : `Shot ${Math.min(shotCount(hero), headEvery(hero) - 1)}/${headEvery(hero)}`}</span>` : ''}`;
   el('mana').innerHTML = `<i></i><b>${hero.mana}/${hero.stats.maxMana}</b>`;
   el('info').textContent = hint();
   const lesson = session!.lessons && currentLesson(session!.lessons, hero.skills.map((a) => a.id));

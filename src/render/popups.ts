@@ -49,6 +49,7 @@ const STATUS_TEXT: Record<StatusId, string> = {
   held: '',
   poison: 'poisoned',
   hidden: 'hidden',
+  impaled: 'impaled',
   grabbed: 'grabbed!',
   pushed: '',
   weakened: 'weakened!',

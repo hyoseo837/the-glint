@@ -7,8 +7,10 @@ import { hasRule } from './statuses.ts';
 import { REACH } from './hold.ts';
 import { SMOKE_RANGE, canAssassinate, coinPrice, coinTiles, smokeAt, whispers } from './smoke.ts';
 import { robbable } from './loot.ts';
+import { bounces } from './shot.ts';
+import { hexKey } from './path.ts';
 import { throwTiles } from './throw.ts';
-import { type Direction, HEX_DIRECTIONS, type Hex, hexAdd, hexDistance, hexEquals, hexStraight, hexToward } from './hex.ts';
+import { type Direction, HEX_DIRECTIONS, type Hex, hexAdd, hexDistance, hexEquals, hexNeighbors, hexStraight, hexToward } from './hex.ts';
 
 export interface Choice {
   unitId: string;
@@ -97,6 +99,12 @@ function choicesOf(battle: Battle, unit: Unit): Choice[] {
     const held = effect?.type === 'throw' ? heldBy(battle, unit) : undefined;
     if ((action.cost ?? 0) > unit.momentum && !held) return [];
     if (effect?.type === 'block' || effect?.type === 'vanish') return [base];
+    if (effect?.type === 'draw') return unit.tally?.heavy || !unit.perks?.headshot ? [] : [base];
+    if (effect?.type === 'rain') return battle.tiles.filter((t) => hexDistance(unit.pos, t) <= effect.range && [t, ...hexNeighbors(t)].some(foeOn)).map((target) => ({ ...base, dir: hexToward(unit.pos, target), target }));
+    // Bank Shot goes only where a straight arrow can't; Trick Shot Master lets every arrow turn.
+    const turns = effect?.type === 'line' && action.tags?.includes('projectile') && !effect.loot && !effect.seeks && (effect.bank || unit.perks?.trick);
+    const bounced = turns ? [...bounces(battle, unit, effect.range, effect.bank ? effect.bank + (unit.perks?.trick ?? 0) : 1).values()] : [];
+    if (effect?.type === 'line' && effect.bank) return bounced.map((b) => ({ ...base, dir: hexToward(unit.pos, b.target), target: b.target }));
     if (effect?.type === 'smoke') return battle.tiles.filter((t) => hexDistance(unit.pos, t) <= SMOKE_RANGE).map((target) => ({ ...base, dir: hexToward(unit.pos, target), target }));
     if (effect?.type === 'venom') return battle.units.some((u) => u.team !== unit.team && (smokeAt(battle, u.pos) || hexDistance(u.pos, unit.pos) === 1)) ? [base] : [];
     if (effect?.type === 'ignite') return battle.units.some((u) => u.team !== unit.team && smokeAt(battle, u.pos)) ? [base] : [];
@@ -204,7 +212,10 @@ function choicesOf(battle: Battle, unit: Unit): Choice[] {
     }
     if (effect?.type === 'line') {
       const straight = DIRECTIONS.filter((dir) => lineTargets(battle, unit, effect, dir).length > 0).map((dir) => ({ ...base, dir }));
-      if (!effect.anywhere) return straight;
+      if (!effect.anywhere) {
+        const direct = new Set(straight.map((c) => hexKey(lineTargets(battle, unit, effect, c.dir)[0]!)));
+        return [...straight, ...bounced.filter((b) => !direct.has(hexKey(b.target))).map((b) => ({ ...base, dir: hexToward(unit.pos, b.target), target: b.target }))];
+      }
       // Aimed anywhere in range: every foe or keg off the straight lines that a shot would reach first.
       const aimed = battle.tiles.filter((t) => {
         if (hexStraight(unit.pos, t) || hexDistance(unit.pos, t) > effect.range || !foeOn(t)) return false;
