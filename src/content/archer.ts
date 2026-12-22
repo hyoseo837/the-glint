@@ -14,6 +14,12 @@ export const SPLIT_ARROW: ActionDef = { ...lineAttack('split arrow', ['projectil
 export const SNAP_RELOAD: ActionDef = { ...lineAttack('snap reload', ['projectile', 'sharp', 'swift'], { powerPercent: 200, range: 2 }), cooldown: 3 };
 export const ARROW_RAIN: ActionDef = { id: 'arrow rain', ...INSTANT, cooldown: 3, tags: ['projectile', 'sharp'], effect: { type: 'rain', range: 5, powerPercent: 100 } };
 
+export const SHORT_ARROW: ActionDef = { ...lineAttack('short arrow', ['projectile', 'sharp', 'swift'], { powerPercent: 140, range: 2, seeks: true, impale: 1, statuses: [{ id: 'vulnerable', ticks: 1 }] }), pp: 2 };
+export const PINNING_SHOT: ActionDef = { ...lineAttack('pinning shot', ['projectile', 'blunt'], { powerPercent: 200, range: 2, knockback: 2, collide: 100 }), cooldown: 2 };
+export const ROPE_ARROW: ActionDef = { id: 'rope arrow', ...INSTANT, cooldown: 2, tags: ['swift'], effect: { type: 'rope', range: 4, tiles: 2 } };
+export const FEATHER_RECALL: ActionDef = { id: 'feather recall', ...INSTANT, cooldown: 2, tags: ['swift', 'internal'], effect: { type: 'recall', radius: 2, powerPercent: 130 } };
+export const LEAD_SHAFT: ActionDef = { ...lineAttack('lead shaft', ['projectile', 'sharp'], { powerPercent: 240, range: 2, seeks: true, impale: 2 }), cooldown: 2 };
+
 const skill = (id: string, add: Record<string, number>) => ({ [id]: { add } });
 const on = (event: Trigger['on'], effects: TriggerEffect[], more: Partial<Trigger> = {}): Trigger => ({ on: event, ...more, do: effects });
 const mastery = (goal: number, event: Trigger['on'], counts: string, gives: string, gain: Pick<Build, 'skills' | 'triggers' | 'perks'>, when: Omit<Trigger, 'do' | 'on'> = {}) => ({ goal, when: { on: event, ...when }, counts, gives, ...gain });
@@ -75,4 +81,48 @@ export const ARCHER_BUILDS: Build[] = [
   { id: 'a-heavy-rain', name: 'Heavy Rain', text: 'Arrow Rain deals 20% more to enemies you hit last turn.', perks: { heavyRain: 20 } },
   { id: 'a-light-shafts', name: 'Light Shafts', text: 'Oath: headshots deal 20% less.', perks: { headAdd: -20 }, mastery: mastery(15, 'kill', 'ranged kills', 'the penalty goes', { perks: { headAdd: 20 } }) },
   { id: 'a-gale-volley', name: 'Gale Volley', text: 'Every 2nd shot is a headshot. A headshot crit gives 1 Momentum and the skill back, once per enemy per turn.', perks: { gale: 1 }, triggers: [], mastery: mastery(40, 'crit', 'crits', 'headshots have 35% more Crit Damage and add 1 Bleed', { perks: { headCrit: 35 }, triggers: [on('crit', [{ type: 'bleed', stacks: 1 }])] }) },
+
+  // --- Axis 2: Short Arrow and Strong Bow ---
+  { id: 'a-short-arrow', name: 'Short Arrow', text: 'A skill. Swift, twice a turn: 14 Sharp damage to an enemy within 3. It becomes Vulnerable for a turn and gets 1 Impaled.', adds: SHORT_ARROW, mastery: mastery(30, 'hit', 'short arrows that hit', 'three times a turn', { skills: skill('short arrow', { pp: 1 }) }, shoots('short arrow')) },
+  { id: 'a-keen-short-arrow', name: 'Keen Short Arrow', text: 'Short Arrow deals 25% more.', skills: skill('short arrow', { powerPercent: 35 }) },
+
+  // Strong Bow.
+  { id: 'a-blunt-head', name: 'Blunt Head', text: 'Your arrows push 1.', perks: { bluntHead: 1 }, mastery: mastery(30, 'hit', 'arrows that hit', '20% more arrow damage to recently pushed enemies', { perks: { shoveAim: 20 } }) },
+  { id: 'a-impact-arrow', name: 'Impact Arrow', text: 'With Blunt Head, Short Arrow pushes 2.', perks: { impact: 1 } },
+  { id: 'a-counterweight', name: 'Counterweight', text: '35% more arrow Crit Damage on recently pushed enemies.', perks: { counterweight: 35 } },
+  { id: 'a-splinters', name: 'Splinters', text: 'An arrow that pushes one enemy into another deals 9 damage to both.', perks: { splinters: 90 } },
+  { id: 'a-off-balance', name: 'Off Balance', text: 'Enemies your arrows push are Chilled.', perks: { shotChill: 1 } },
+  { id: 'a-pinning-shot', name: 'Pinning Shot', text: 'A skill: 20 Blunt damage and push 2. An enemy that hits a rock or the edge also gets 2 Impaled. Ready every third turn.', adds: PINNING_SHOT, mastery: mastery(20, 'hit', 'pinning shots that hit', 'it deals 4 more', { skills: skill('pinning shot', { powerPercent: 40 }) }, shoots('pinning shot')) },
+  { id: 'a-crush-arrow', name: 'Crush Arrow', text: '30% more arrow damage to Dazed enemies.', perks: { crush: 30 } },
+  { id: 'a-tactical-distance', name: 'Tactical Distance', text: 'An enemy Dazed by your arrow’s push gives 7 Block when your action ends.', perks: { tactical: 7 } },
+  { id: 'a-nailed', name: 'Nailed', text: 'An enemy Dazed by your arrow’s push is Chilled the turn after.', perks: { nailed: 1 } },
+  { id: 'a-wall-breaker', name: 'Wall Breaker', text: 'An enemy Dazed by your arrow’s push loses 3 Defense for the fight.', perks: { wallBreaker: 30 } },
+  { id: 'a-rope-arrow', name: 'Rope Arrow', text: 'A skill. Swift: pull an enemy within 4 up to 2 tiles toward you. Ready every third turn.', adds: ROPE_ARROW, mastery: mastery(20, 'use', 'ropes shot', 'it is ready a turn sooner', { skills: skill('rope arrow', { cooldown: -1 }) }, shoots('rope arrow')) },
+  { id: 'a-strong-rope', name: 'Strong Rope', text: 'Rope Arrow pulls 3 tiles.', skills: skill('rope arrow', { tiles: 1 }) },
+  { id: 'a-armour-breaker-bow', name: 'Armour-Breaker Bow', text: 'Your arrows’ pushes go 1 tile further, and their collisions deal double.', perks: { armourBow: 1 }, mastery: mastery(15, 'kill', 'kills', '20% more arrow damage to Dazed enemies', { perks: { crush: 20 } }) },
+
+  // Feather Recall.
+  { id: 'a-barrel-boost', name: 'Barrel Boost', text: 'Short Arrow reaches 1 further and ignores 2 Defense.', perks: { barrel: 20 }, skills: skill('short arrow', { range: 1 }) },
+  { id: 'a-quick-exit', name: 'Quick Exit', text: 'After Short Arrow, your next Step this turn is Swift, once a turn.', perks: { quickExit: 1 } },
+  { id: 'a-ambush-arrow', name: 'Ambush Arrow', text: 'A Short Arrow from behind has 35% more Crit Damage and gives 1 Momentum, once per enemy per turn.', perks: { ambush: 35 } },
+  { id: 'a-barbed-arrow', name: 'Barbed Arrow', text: 'Arrows leave 1 more Impaled, and it lasts 4 turns.', perks: { barbed: 1 }, mastery: mastery(50, 'hit', 'arrows that hit', 'enemies with 3 or more Impaled have 3 less Defense against you', { perks: { barbPierce: 30 } }) },
+  { id: 'a-deep-barbs', name: 'Deep Barbs', text: 'Impaled goes up to 7.', perks: { barbCap: 2 } },
+  { id: 'a-reckless-archer', name: 'Reckless Archer', text: 'Oath: 15 less Max HP.', mastery: mastery(20, 'kill', 'kills', '10% more Crit Damage on enemies with 4 or more Impaled', { perks: { overload: 10 } }) },
+  { id: 'a-feather-recall', name: 'Feather Recall', text: 'A skill. Swift: pull every arrow out of the enemies within 2, 13 Internal damage for each, and 1 Momentum for each enemy, once a turn. Ready every third turn.', adds: FEATHER_RECALL, mastery: mastery(30, 'use', 'recalls', 'it reaches 3', { skills: skill('feather recall', { radius: 1 }) }, shoots('feather recall')) },
+  { id: 'a-sharp-extraction', name: 'Sharp Extraction', text: 'Feather Recall deals 17 for each arrow.', perks: { sharpExtract: 40 } },
+  { id: 'a-lingering-barb', name: 'Lingering Barb', text: 'Pulling 2 or more leaves 1 Impaled behind.', perks: { lingeringBarb: 1 } },
+  { id: 'a-recall-leap', name: 'Recall Leap', text: 'After Feather Recall, your next Step this turn is Swift, once a turn.', perks: { recallLeap: 1 } },
+  { id: 'a-blood-shield', name: 'Blood Shield', text: '3 Block for each arrow pulled out.', perks: { bloodShield: 3 } },
+  { id: 'a-bloody-quiver', name: 'Bloody Quiver', text: 'Pulling 3 or more from one enemy makes it Vulnerable first and gives back the ranged skills used this turn, once per enemy per turn. That turn, arrows at an enemy next to you count as from behind.', perks: { quiver: 1 }, mastery: mastery(20, 'use', 'recalls', '4 Block for each arrow pulled, when your action ends', { perks: { quiverBlock: 4 } }, shoots('feather recall')) },
+
+  // Pin Cushion.
+  { id: 'a-painful-steps', name: 'Painful Steps', text: 'An Impaled enemy takes 3 damage for each when it Steps.', perks: { painful: 30 } },
+  { id: 'a-bleeding-barbs', name: 'Bleeding Barbs', text: 'Hitting an enemy with 3 or more Impaled adds 1 Bleed, once per enemy per turn.', perks: { bleedBarbs: 1 } },
+  { id: 'a-expose', name: 'Expose', text: 'Short Arrow on an enemy with 2 or more Impaled makes it Vulnerable just before it hits.', perks: { expose: 1 } },
+  { id: 'a-lead-shaft', name: 'Lead Shaft', text: 'A skill: 24 Sharp damage to an enemy within 3 and 2 Impaled. An enemy with 3 or more Impaled is Chilled. Ready every third turn.', adds: LEAD_SHAFT, mastery: mastery(20, 'hit', 'lead shafts that hit', 'it deals 4 more', { skills: skill('lead shaft', { powerPercent: 40 }) }, shoots('lead shaft')) },
+  { id: 'a-heavy-steps', name: 'Heavy Steps', text: 'Chilled enemies get 1 more Impaled from each hit.', perks: { heavySteps: 1 } },
+  { id: 'a-heavy-barbs', name: 'Heavy Barbs', text: 'Enemies with 2 or more Impaled deal 20% less.', perks: { heavyBarbs: 20 } },
+  { id: 'a-splinter-spread', name: 'Splinter Spread', text: 'An Impaled enemy that dies gives half of it to the enemies next to it.', perks: { spread: 1 } },
+  { id: 'a-overload', name: 'Overload', text: '40% more Crit Damage on enemies with 4 or more Impaled.', perks: { overload: 40 } },
+  { id: 'a-pin-cushion', name: 'Pin Cushion', text: 'An enemy that reaches 5 Impaled bursts for 50 damage past Defense; every enemy next to it gets 2 Impaled and is Vulnerable for a turn, and can burst in turn. Once per enemy per turn.', perks: { cushion: 5 }, mastery: mastery(15, 'kill', 'kills', 'they burst at 4', { perks: { cushion: -1 } }) },
 ];

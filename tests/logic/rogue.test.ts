@@ -434,6 +434,7 @@ test('Choking Cloud drifts toward the enemies and poisons them', () => {
 test('Vanish: enemies start no attack on the Hidden; attacking ends it', () => {
   const b = arena([[6, 4]], ['r-vanish'], [club]);
   play(b, 'vanish');
+  assert.ok(!choose(b, 'vanish'));
   pass(b);
   assert.equal(foe(b).current, null);
   assert.equal(hero(b).hp, 100);

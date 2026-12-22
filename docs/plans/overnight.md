@@ -22,8 +22,12 @@ Bots lose with all four (Choking Cloud wins one in four): they play smoke badly,
 ## Archer Entry and axis 1, Hundred-Step Shot (Hundred-Step Strike, Trick Shot Master, Gale Volley)
 Built with `?dev` buttons (src/logic/shot.ts, src/content/archer.ts). Screenshot: screens/archer.png. Bots: Strike half, Volley one in four, Trick Shot none. No browser errors.
 
+## Archer axis 2, Short Arrow and Strong Bow (Armour-Breaker Bow, Bloody Quiver, Pin Cushion)
+Built with `?dev` buttons (src/logic/barb.ts). Bots: Bow wins every run (watch for too strong), Quiver three in four, Cushion half. No browser errors.
+Fixed on the way: Vanish could be pressed forever while standing in smoke.
+
 ## Next
-Archer axis 2 (Short Arrow and Strong Bow), then axis 3; then, Mage, Cleric, Engineer.
+Archer axis 3 (Hunting Ground); then, Mage, Cleric, Engineer.
 
 ## Calls made
 - All Warrior points come back to old characters (every price changed).
@@ -52,3 +56,6 @@ Archer axis 2 (Short Arrow and Strong Bow), then axis 3; then, Mage, Cleric, Eng
 - "1 PP back" (Chain Exposure, Retrieve Round, Gale Volley) lets that skill be used again this turn.
 - Ranged means any arrow or thrown skill except thrown Loot and Throwing Knife for the headshot count.
 - Masteries the design didn't give for new majors are stand-ins of mine (Bow, Heavy Draw, Bank Shot, Split Arrow, Piercing Arrow, Snap Reload, Arrow Rain).
+- A "pin" is an arrow's push into a rock or the edge, which Dazes as any push of yours does.
+- Quick Exit and Recall Leap make the next Step Swift in any direction, not only backward.
+- Masteries the design didn't give are stand-ins of mine (Pinning Shot, Rope Arrow, Lead Shaft, Reckless Archer, Armour-Breaker Bow).

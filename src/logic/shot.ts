@@ -9,7 +9,6 @@ import { MAX_MOMENTUM, strike } from './triggers.ts';
 
 const DIRECTIONS: Direction[] = [0, 1, 2, 3, 4, 5];
 const EVERY = 5;
-const MAX_IMPALED = 5;
 
 export interface Aim {
   head: boolean;
@@ -85,15 +84,6 @@ export function bounces(battle: Battle, unit: Unit, range: number, max: number):
 
 /** The direction from `at` into something solid, if any: where Cornered pushes. */
 export const wallBy = (battle: Battle, at: Hex) => DIRECTIONS.find((d) => !inArena(battle, hexAdd(at, HEX_DIRECTIONS[d]!)) || !!obstacleAt(battle, hexAdd(at, HEX_DIRECTIONS[d]!))?.blocksMovement);
-
-/** Barbed Heads: a ranged hit leaves a stack, up to 5, for 3 turns. */
-export function impale(battle: Battle, victim: Unit): void {
-  let s = victim.statuses.find((x) => x.id === 'impaled');
-  if (!s) victim.statuses.push((s = { id: 'impaled', ticks: 0, potency: 0, appliedTick: battle.tick }));
-  s.potency = Math.min(MAX_IMPALED, s.potency + 1);
-  s.ticks = 3;
-  s.appliedTick = battle.tick;
-}
 
 /** What follows an arrow once it has landed: `hits` in the order it went, `skill` the one that fired it. */
 export function arrowLanded(battle: Battle, unit: Unit, shot: Aim, hits: HitResult[], skill: string, out: TickEvent[]): void {

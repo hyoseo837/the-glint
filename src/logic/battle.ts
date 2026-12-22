@@ -14,7 +14,8 @@ import {
 } from './statuses.ts';
 import { BLEED_PERCENT, bleed, chill, setOffBleed, stacksOf } from './bleed.ts';
 import { assassinate, bomb, ignite, inSmoke, isHidden, poisonTick, smokeAt, smokeEnd, smokeTurn, strikeCoins, toss as flip, turnedStrike, unhide, vanish, venom, whisper } from './smoke.ts';
-import { aim, arrowLanded, bounces, impale, shotEnd, shotTurn, spot, wallBy } from './shot.ts';
+import { barbEnd, barbLanded, barbsOf, burstBarbs, impale, painfulStep, recall, rope } from './barb.ts';
+import { aim, arrowLanded, bounces, shotEnd, shotTurn, spot, wallBy } from './shot.ts';
 import { hexKey } from './path.ts';
 import { behind, decoyGone, decoyOf, decoyStrike, spawnDecoy, swapDecoy } from './decoy.ts';
 import { evade, refillEvasion, slip } from './evasion.ts';
@@ -62,6 +63,8 @@ export type Effect =
   /** Hits the first foe in a straight line. How its modifiers combine: see `lineAttack` below. */
   | {
       type: 'line';
+      /** Leaves this many arrows stuck in (Short Arrow, Lead Shaft). */
+      impale?: number;
       /** An arrow that only goes by bouncing (Bank Shot), this many times at most. */
       bank?: number;
       /** Also this many enemies next to the target, for this % of it (Split Arrow). */
@@ -139,6 +142,8 @@ export type Effect =
   | { type: 'snap'; powerPercent: number }
   /** Steal: takes the weapon of an enemy next to the user. */
   | { type: 'filch' }
+  | { type: 'recall'; radius: number; powerPercent: number }
+  | { type: 'rope'; range: number; tiles: number }
   /** The Archer: the next shot is a headshot; arrows on a tile and around it (shot.ts). */
   | { type: 'draw' }
   | { type: 'rain'; range: number; powerPercent: number }
@@ -192,11 +197,6 @@ export type Effect =
       noDefense?: boolean;
       /** This % more on a bleeding unit. */
       bleedBonus?: number;
-      /** An arrow that only goes by bouncing (Bank Shot), this many times at most. */
-      bank?: number;
-      /** Also this many enemies next to the target, for this % of it (Split Arrow). */
-      split?: number;
-      splitPercent?: number;
       /** Each further unit this hit reaches takes this % more. */
       ramp?: number;
       /** This much more Power % for each tile the user moved this turn, up to 8 (Hard Stop). */
@@ -229,6 +229,7 @@ export type PerkId = 'chain' | 'sawFlat' | 'vitalPoint' | 'thrown' | 'burst' | '
   | 'chargeMomentum' | 'stride' | 'vanguard' | 'linePressure' | 'crushAdvance' | 'siege' | 'bull' | 'openStep' | 'doubleTap' | 'raging'
   // Rogue (content/rogue.ts)
   | 'taken' | 'drain' | 'weakness' | 'backCrit' | 'gold' | 'overbleed' | 'bleedPierce' | 'bloodTrail' | 'clot' | 'resonance' | 'doOrDie' | 'meridian' | 'backflow' | 'chainWound' | 'mist' | 'distrust' | 'contagion' | 'inciteBlood' | 'misfire' | 'incite' | 'betrayal' | 'bystander' | 'concentrate' | 'choke' | 'erosion' | 'aftermath' | 'embers' | 'choking' | 'footprints' | 'smokeRest' | 'veil' | 'ambushStep' | 'patience' | 'quiet' | 'markPrey' | 'fangs' | 'exposed' | 'unseen' | 'lucky' | 'openingSmoke' | 'goldShield' | 'bribe' | 'highRoller' | 'ricochet' | 'called' | 'trickster'
+  | 'bluntHead' | 'impact' | 'counterweight' | 'splinters' | 'shotChill' | 'crush' | 'tactical' | 'nailed' | 'wallBreaker' | 'armourBow' | 'shoveAim' | 'barrel' | 'quickExit' | 'ambush' | 'barbed' | 'barbCap' | 'barbPierce' | 'sharpExtract' | 'lingeringBarb' | 'recallLeap' | 'bloodShield' | 'quiver' | 'quiverBlock' | 'painful' | 'bleedBarbs' | 'expose' | 'heavySteps' | 'heavyBarbs' | 'spread' | 'overload' | 'cushion'
   | 'headshot' | 'headAdd' | 'headCrit' | 'armourPiercer' | 'ankles' | 'exposure' | 'breaker' | 'shatterHead' | 'longShaft' | 'recoil' | 'through' | 'perfect' | 'stillSniper' | 'shockHead' | 'bounceAdd' | 'hiddenLine' | 'cornered' | 'angleRead' | 'thirdHead' | 'trick' | 'openAim' | 'focused' | 'spotVital' | 'lightBow' | 'quickPulls' | 'weakFlurry' | 'lightSteps' | 'volleyGuard' | 'gapShot' | 'retrieve2' | 'lethal' | 'building' | 'heavyRain' | 'gale' | 'impale' | 'lightQuiver' | 'broadheads'
   | 'sprint' | 'sprintDaze' | 'marks' | 'endless' | 'tauntDecoy' | 'fingers' | 'thrust' | 'deadlyExit' | 'quickStep' | 'rock' | 'lootMax' | 'fence' | 'heavyLoot' | 'thief' | 'evadeMax' | 'evadeAt' | 'doubleImage' | 'decoyBurst' | 'decoyBack';
 export type Perks = Partial<Record<PerkId, number>>;
@@ -864,7 +865,13 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
   const up = (more: number) => (pct = (pct * (100 + more)) / 100);
   if (!melee) up(victim.perks?.rangedTaken ?? 0);
   const ranged = attacker.team === 'player' && tags.includes('projectile');
-  if (attacker.team === 'player') up(8 * (victim.statuses.find((s) => s.id === 'impaled')?.potency ?? 0));
+  if (attacker.team === 'player') up(8 * barbsOf(victim));
+  else if (victim.perks?.heavyBarbs && barbsOf(attacker) >= 2) up(-victim.perks.heavyBarbs);
+  const shoved = attacker.team === 'player' && pushedByMe(battle, attacker, victim);
+  if (ranged && shoved && perk('shoveAim')) up(perk('shoveAim'));
+  if (ranged && perk('crush') && victim.statuses.some((s) => s.id === 'dazed')) up(perk('crush'));
+  if (ranged && attacker.turn?.quiver && hexDistance(attacker.pos, victim.pos) === 1) back = true;
+  if (skill === 'short arrow' && perk('expose') && barbsOf(victim) >= 2) afflict(battle, victim, [VULNERABLE]);
   if (ranged && perk('gapShot') && isVulnerable(victim)) up(perk('gapShot'));
   if (ranged && perk('quickPulls') && (attacker.turn?.shots ?? 0) >= 2) up(perk('quickPulls'));
   if (skill === 'arrow rain' && perk('heavyRain') && victim.tally?.shotAt === battle.tick - 1) up(perk('heavyRain'));
@@ -910,11 +917,14 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
   const by = critUp ? { ...attacker.stats, critDamage: attacker.stats.critDamage + critUp } : attacker.stats;
   let defense = Math.max(0, victim.stats.defense - war.ignore);
   if (stacksOf(victim) >= 3) defense = Math.max(0, defense - perk('bleedPierce'));
+  if (barbsOf(victim) >= 3) defense = Math.max(0, defense - perk('barbPierce'));
+  if (skill === 'short arrow') defense = Math.max(0, defense - perk('barrel'));
   if (pierce || breaks || effect.noDefense) defense = 0;
   const on = { ...victim.stats, defense };
   const gold = perk('gold') * Math.min(12, Math.floor((attacker.gold ?? 0) / 50));
   const sharper = cloaked && perk('fangs') ? { ...by, critDamage: by.critDamage + perk('fangs') } : by;
-  const keen = ranged ? (effect.head ? perk('headCrit') : 0) + perk('building') * (attacker.tally?.shots ?? 0) : 0;
+  const keen = (ranged ? (effect.head ? perk('headCrit') : 0) + perk('building') * (attacker.tally?.shots ?? 0) + (shoved ? perk('counterweight') : 0) + (back && skill === 'short arrow' ? perk('ambush') : 0) : 0)
+    + (attacker.team === 'player' && barbsOf(victim) >= 4 ? perk('overload') : 0);
   const barbs = ranged ? perk('broadheads') * Math.min(12, Math.floor((attacker.gold ?? 0) / 50)) : 0;
   if (effect.through && victim.shield) victim.shield--;
   const damageOf = (crit: boolean) => hitDamage(effect.powerPercent, keen ? { ...sharper, critDamage: sharper.critDamage + keen } : sharper, on, crit, pct, sawn * perk('sawFlat') + war.flat + gold + barbs);
@@ -936,7 +946,7 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
   if (breaks && perk('armourCrush') && victim.block) victim.block = Math.max(0, victim.block - Math.min(victim.block, full));
   let { damage, ...soaked } = absorb(victim, full, pierce || !!effect.through);
   if (ranged && damage) {
-    if (perk('impale') && victim.hp > 0) impale(battle, victim);
+    if (perk('impale')) impale(battle, attacker, victim);
     (victim.tally ??= {}).shotAt = battle.tick;
   }
   const executed = !!line && !soaked.blocked && victim.hp > 0 && victim.hp * 100 <= victim.stats.maxHp * (line / (victim.boss ? 2 : 1));
@@ -1180,9 +1190,14 @@ function lineAttack(battle: Battle, unit: Unit, effect: Extract<Effect, { type: 
   const { knockback, collide, wallStatuses } = effect;
   const power = (effect.powerPercent * (shot?.pct ?? 100) * (100 + (bounce ? bounce.bounces * ((unit.perks?.bounceAdd ?? 0) + (unit.perks?.trick ? 30 : 0)) : 0))) / 10000;
   const wall = bounce && unit.perks?.cornered ? wallBy(battle, bounce.target) : undefined;
+  // Blunt Head: arrows push; Armour-Breaker Bow sends every arrow's push further and doubles what it runs into.
+  const blunt = arrow && unit.perks?.bluntHead ? 1 + (unit.current!.action.id === 'short arrow' ? (unit.perks.impact ?? 0) : 0) : 0;
+  const shove = arrow ? (knockback ?? 0) + blunt : (knockback ?? 0);
+  const far = arrow && shove ? shove + (unit.perks?.armourBow ?? 0) : shove;
+  const push_ = arrow && far ? { knockback: far, collide: (collide ?? 100) * (unit.perks?.armourBow ? 2 : 1) } : {};
   const more_: Partial<HitEffect> = { ...(shot?.head && { head: true, ...(unit.perks?.through && { through: true }) }), ...(effect.bank && { back: true }) };
   const swing = (more: Partial<HitEffect>) => {
-    const base: HitEffect = { type: 'hit', powerPercent: power, pattern: [], of: hits, ...(effect.pin && { pin: true }), ...(effect.execute && { execute: effect.execute }), ...(knockback && { knockback, collide, wallStatuses }), ...(effect.bleedBonus && { bleedBonus: effect.bleedBonus }), ...(wall !== undefined && { knockback: 1, collide: 100 }), ...thrown, ...more_, ...more };
+    const base: HitEffect = { type: 'hit', powerPercent: power, pattern: [], of: hits, ...(effect.pin && { pin: true }), ...(effect.execute && { execute: effect.execute }), ...(knockback && { knockback, collide, wallStatuses }), ...(effect.bleedBonus && { bleedBonus: effect.bleedBonus }), ...push_, ...(wall !== undefined && { knockback: 1, collide: 100 }), ...thrown, ...more_, ...more };
     // Split Arrow's side arrows are weaker; Long Shaft's last enemy takes more.
     const tail = effect.split ? targets.slice(1) : unit.perks?.longShaft && unit.current!.action.id === 'piercing arrow' && targets.length > 1 ? targets.slice(-1) : [];
     const percent = effect.split ? effect.splitPercent! : 100 + (unit.perks?.longShaft ?? 0);
@@ -1197,6 +1212,10 @@ function lineAttack(battle: Battle, unit: Unit, effect: Extract<Effect, { type: 
   fire(battle, unit, 'attack', { skill: unit.current!.action.id, pos: unit.pos, count: landed() }, out);
   if (loot && main) afterThrow(battle, unit, loot, main, out);
   if (shot) arrowLanded(battle, unit, shot, out.flatMap((e) => (e.type === 'hit' && e.unitId === unit.id ? e.hits : [])), unit.current!.action.id, out);
+  if (arrow) {
+    if (effect.impale) for (const u of struck) impale(battle, unit, u, effect.impale);
+    barbLanded(battle, unit, unit.current!.action.id, [...out], out);
+  }
   if (grudge && main && unit.perks?.echoHeal) echoGrudge(battle, unit, grudge, main.pos, hpBefore - Math.max(0, main.hp), out);
   if (effect.knife && (spots[0] ?? (aimed && !kegAt(battle, aimed)))) stick(battle, unit, spots[0] ?? aimed!, main);
   // Blood Storm: the other bleeding enemies next to the user take half the hits.
@@ -1588,6 +1607,8 @@ function resolveEffect(battle: Battle, unit: Unit): TickEvent[] {
     if (isFree(battle, run.target)) spawnDecoy(battle, unit, run.target, out);
   }
   if (effect?.type === 'swap') swapDecoy(battle, unit, out);
+  if (effect?.type === 'recall') recall(battle, unit, effect.radius, effect.powerPercent, out);
+  if (effect?.type === 'rope' && run.target) rope(battle, unit, run.target, effect.tiles, out);
   if (effect?.type === 'draw') (unit.tally ??= {}).heavy = 1;
   if (effect?.type === 'rain' && run.target) {
     const shot = aim(battle, unit, false, 2);
@@ -1724,7 +1745,9 @@ function resolveEffect(battle: Battle, unit: Unit): TickEvent[] {
       if (allies.length) strike(battle, turner, 'turncoat', allies, damage, run.tiles, out);
     }
   }
+  if (unit.team === 'enemy' && effect?.type === 'move' && out.some((e) => e.type === 'move' && e.moved)) painfulStep(battle, unit, out);
   if (unit.team === 'player') {
+    burstBarbs(battle, unit, out);
     const landed = out.flatMap((e) => (e.type === 'hit' && e.unitId === unit.id && e.actionId !== 'coin' ? e.hits : []));
     if (landed.length) strikeCoins(battle, unit, landed, run.action, out);
     if (unit.perks?.lucky) unit.gold = (unit.gold ?? 0) + unit.perks.lucky * landed.filter((h) => h.crit && h.killed).length;
@@ -1770,6 +1793,7 @@ export function* teamSteps(battle: Battle, team: Team): Generator<TickEvent[], v
       armBulwark(battle, u, out);
       smokeEnd(battle, u, out);
       shotEnd(battle, u, out);
+      barbEnd(u, out);
       fire(battle, u, 'end', { pos: u.pos }, out);
     }
     if (out.length) yield out;

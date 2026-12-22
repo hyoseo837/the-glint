@@ -90,3 +90,49 @@ test('Barbed Heads: each arrow stuck in makes the next hit harder', () => {
   for (let i = 0; i < 4; i++) resolveTurn(b, [endTurn(hero(b))!]);
   assert.ok(!foe(b).statuses.some((s) => s.id === 'impaled'), 'gone after 3 turns');
 });
+
+// --- Short Arrow and Strong Bow ----------------------------------------------------------------
+
+const barbs = (b: Battle, i = 0) => foe(b, i).statuses.find((s) => s.id === 'impaled')?.potency ?? 0;
+
+test('Short Arrow: Swift, twice, leaves the enemy Vulnerable and Impaled', () => {
+  const b = arena([[5, 4]], ['a-short-arrow']);
+  play(b, 'short arrow', 5);
+  assert.equal(b.tick, 0);
+  assert.equal(barbs(b), 1);
+  play(b, 'short arrow', 5);
+  assert.ok(!choose(b, 'short arrow', 5));
+});
+
+test('Blunt Head pushes; into a rock it Dazes, and Pinning Shot adds 2 Impaled', () => {
+  const b = arena([[5, 4]], ['a-blunt-head']);
+  play(b, 'arrow shot');
+  assert.deepEqual(foe(b).pos, at(6, 4));
+  const c = arena([[5, 4]], ['a-pinning-shot'], [[6, 4]]);
+  play(c, 'pinning shot');
+  assert.equal(barbs(c), 2);
+});
+
+test('Rope Arrow pulls toward the hero', () => {
+  const b = arena([[7, 4]], ['a-rope-arrow']);
+  play(b, 'rope arrow', 7);
+  assert.deepEqual(foe(b).pos, at(5, 4));
+});
+
+test('Feather Recall pulls every arrow out for damage, Block and Momentum', () => {
+  const b = arena([[5, 4]], ['a-short-arrow', 'a-feather-recall', 'a-blood-shield']);
+  assert.ok(!choose(b, 'feather recall'));
+  play(b, 'short arrow', 5);
+  assert.ok(lost(b, 0, () => play(b, 'feather recall')) > 0);
+  assert.equal(barbs(b), 0);
+  assert.ok(hero(b).block! > 0);
+});
+
+test('Pin Cushion: at 5 Impaled they burst, onto the next ones', () => {
+  const b = arena([[5, 4], [6, 4]], ['a-short-arrow', 'a-pin-cushion']);
+  foe(b).statuses.push({ id: 'impaled', ticks: 3, potency: 4, appliedTick: 0 });
+  assert.ok(lost(b, 1, () => play(b, 'short arrow', 5)) === 0);
+  assert.equal(barbs(b), 0);
+  assert.equal(barbs(b, 1), 2);
+  assert.ok(foe(b).hp < 440);
+});

@@ -5,9 +5,10 @@ import { chooseAction } from './ai.ts';
 import { type ActionDef, type Battle, type TickEvent, type Unit, battleResult, blinkSpot, canEnter, knivesOf, canStep, endSwift, endTick, heldBy, hitTiles, inArena, isFree, isFreeToAct, isReady, isSwift, kegAt, lineTargets, obstacleAt, pushedByMe, pushedFoes, shotTarget, startAction, teamSteps, unitAt, isVulnerable } from './battle.ts';
 import { hasRule } from './statuses.ts';
 import { REACH } from './hold.ts';
-import { SMOKE_RANGE, canAssassinate, coinPrice, coinTiles, smokeAt, whispers } from './smoke.ts';
+import { SMOKE_RANGE, canAssassinate, coinPrice, coinTiles, isHidden, smokeAt, whispers } from './smoke.ts';
 import { robbable } from './loot.ts';
 import { bounces } from './shot.ts';
+import { recallable } from './barb.ts';
 import { hexKey } from './path.ts';
 import { throwTiles } from './throw.ts';
 import { type Direction, HEX_DIRECTIONS, type Hex, hexAdd, hexDistance, hexEquals, hexNeighbors, hexStraight, hexToward } from './hex.ts';
@@ -98,7 +99,11 @@ function choicesOf(battle: Battle, unit: Unit): Choice[] {
     // Throwing the one Human Shield holds costs nothing.
     const held = effect?.type === 'throw' ? heldBy(battle, unit) : undefined;
     if ((action.cost ?? 0) > unit.momentum && !held) return [];
-    if (effect?.type === 'block' || effect?.type === 'vanish') return [base];
+    if (effect?.type === 'block') return [base];
+    // No cooldown in smoke, so not twice: Hidden already is Hidden.
+    if (effect?.type === 'vanish') return isHidden(unit) ? [] : [base];
+    if (effect?.type === 'recall') return recallable(battle, unit, effect.radius).length ? [base] : [];
+    if (effect?.type === 'rope') return battle.units.filter((u) => u.team !== unit.team && hexDistance(u.pos, unit.pos) > 1 && hexDistance(u.pos, unit.pos) <= effect.range).map((f) => ({ ...base, dir: hexToward(unit.pos, f.pos), target: f.pos }));
     if (effect?.type === 'draw') return unit.tally?.heavy || !unit.perks?.headshot ? [] : [base];
     if (effect?.type === 'rain') return battle.tiles.filter((t) => hexDistance(unit.pos, t) <= effect.range && [t, ...hexNeighbors(t)].some(foeOn)).map((target) => ({ ...base, dir: hexToward(unit.pos, target), target }));
     // Bank Shot goes only where a straight arrow can't; Trick Shot Master lets every arrow turn.
