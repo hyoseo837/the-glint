@@ -127,3 +127,55 @@ test('Flying Slash spends all the Mana and cuts harder for it', () => {
   };
   assert.ok(dealt(5) > dealt(1));
 });
+
+// --- Time and the Forbidden --------------------------------------------------------------------
+
+const slam = { id: 'slam it', windup: 0, active: 1, recovery: 0, tags: ['melee' as const], effect: { type: 'hit' as const, powerPercent: 100, pattern: [{ q: 1, r: 0 }] } };
+
+test('Fleeting Moment: an enemy attack comes a turn later', () => {
+  const b = arena([[4, 4]], ['m-fleeting-moment']);
+  foe(b).skills = [slam];
+  enemiesDecide(b);
+  const hp = hero(b).hp;
+  play(b, 'fleeting moment', 4);
+  resolveTurn(b, [endTurn(hero(b))!]);
+  assert.equal(hero(b).hp, hp, 'not yet');
+  resolveTurn(b, [endTurn(hero(b))!]);
+  assert.ok(hero(b).hp < hp);
+});
+
+test('Borrowed Time lends what the next turn would have brought', () => {
+  const b = arena([[6, 4]], ['m-five-element-talisman', 'm-borrowed-time']);
+  hero(b).mana = 1;
+  play(b, 'talisman', 6);
+  assert.equal(hero(b).mana, 0);
+  resolveTurn(b, [endTurn(hero(b))!]);
+  assert.equal(hero(b).mana, 0, 'the debt eats the refill');
+});
+
+test('Blood Chant pays in HP when Mana runs out; Blood Spear always does', () => {
+  const b = arena([[6, 4]], ['m-five-element-talisman', 'm-blood-chant', 'm-blood-spear']);
+  hero(b).mana = 0;
+  const hp = hero(b).hp;
+  play(b, 'talisman', 6);
+  assert.equal(hero(b).hp, hp - 8);
+  play(b, 'blood spear');
+  assert.equal(hero(b).hp, hp - 18);
+});
+
+test('Echo casts the last spell again for nothing', () => {
+  const b = arena([[6, 4]], ['m-shatter', 'm-echo']);
+  assert.ok(!choose(b, 'echo'));
+  play(b, 'ice shatter', 6);
+  const [hp, mana] = [foe(b).hp, hero(b).mana];
+  play(b, 'echo', 6);
+  assert.ok(foe(b).hp < hp);
+  assert.equal(hero(b).mana, mana);
+});
+
+test('Mana Backlash: reaching 0 after spending 3 blows up every enemy', () => {
+  const b = arena([[6, 4], [2, 3]], ['m-forbidden-chant', 'm-mana-backlash']);
+  hero(b).mana = 3;
+  play(b, 'forbidden chant', 6);
+  assert.ok(foe(b, 1).hp < 500);
+});

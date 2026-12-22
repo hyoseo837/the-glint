@@ -20,6 +20,12 @@ export const FLYING_SLASH: ActionDef = { ...lineAttack('flying slash', ['melee',
 export const PHASE_SWAP: ActionDef = { id: 'phase swap', ...INSTANT, mana: 1, cooldown: 1, tags: ['swift', 'spell'], effect: { type: 'phase', range: 2 } };
 export const BANISH: ActionDef = { id: 'banish', ...INSTANT, mana: 2, cooldown: 2, tags: ['spell'], effect: { type: 'banish', range: 3 } };
 
+export const FLEETING_MOMENT: ActionDef = { id: 'fleeting moment', ...INSTANT, mana: 2, cooldown: 3, tags: ['swift', 'spell'], effect: { type: 'moment', range: 4 } };
+export const ECHO: ActionDef = { id: 'echo', ...INSTANT, cooldown: 3, tags: ['swift'], effect: { type: 'echo' } };
+export const FORBIDDEN_CHANT: ActionDef = { ...lineAttack('forbidden chant', ['spell', 'internal'], { powerPercent: 360, range: 3, seeks: true, splash: 180 }), mana: 3, cooldown: 1 };
+export const BLOOD_SPEAR: ActionDef = { ...lineAttack('blood spear', ['spell', 'internal'], { powerPercent: 300, range: 5 }), hpCost: 10, cooldown: 1 };
+export const MANA_SURGE: ActionDef = { id: 'mana surge', ...INSTANT, cooldown: 4, tags: ['swift'], effect: { type: 'manaSurge', gain: 2 } };
+
 const skill = (id: string, add: Record<string, number>) => ({ [id]: { add } });
 const mastery = (goal: number, event: Trigger['on'], counts: string, gives: string, gain: Pick<Build, 'skills' | 'triggers' | 'perks'>, when: Omit<Trigger, 'do' | 'on'> = {}) => ({ goal, when: { on: event, ...when }, counts, gives, ...gain });
 const casts = (id: string) => ({ skills: [id] });
@@ -124,4 +130,55 @@ export const MAGE_BUILDS: Build[] = [
   { id: 'm-banish', name: 'Banish', text: 'A skill, 2 Mana: move an enemy within 3 to any free tile within 3 of it. It keeps its facing. Ready every third turn.', adds: BANISH, mastery: mastery(20, 'use', 'banishes', 'it is ready a turn sooner', { skills: { banish: { cooldown: 1 } } }, casts('banish')) },
   { id: 'm-dizzy-landing', name: 'Dizzy Landing', text: 'A banished enemy deals 25% less with its next attack.', perks: { dizzy: 25 } },
   { id: 'm-space-weaver', name: 'Space Weaver', text: 'Phase Swap twice a turn, and it can trade two others’ places. A swapped enemy lands with its back to you.', perks: { weaver: 1 }, skills: { 'phase swap': { pp: 2, cooldown: 0 } }, mastery: mastery(20, 'use', 'swaps', '5 Block for each swap', { perks: { swapGuard: 5 } }, casts('phase swap')) },
+
+  // --- Axis 3: Time and the Forbidden ---
+  { id: 'm-arcane-focus', name: 'Arcane Focus', text: 'Spells and talismans reach 1 further. 15% more spell Crit Damage.', perks: { spellCrit: 15 }, modifies: { tag: 'spell', reach: 1 }, skills: { talisman: { add: { range: 1 } } } },
+  { id: 'm-yin-and-yang', name: 'Yin and Yang', text: '15% more to Burning, Frozen or Vulnerable enemies. A fight starts with 1 Mana over your Max.', perks: { yinYang: 15, openMana: 1 } },
+  { id: 'm-fleeting-moment', name: 'Fleeting Moment', text: 'A skill. Swift, 2 Mana. On an enemy within 4: what it was about to do comes a turn later. On yourself: your next Step is Swift, and 1 Momentum. Ready every fourth turn.', adds: FLEETING_MOMENT, mastery: mastery(20, 'use', 'moments', 'a delayed enemy is Vulnerable', { perks: { delayExpose: 1 } }, casts('fleeting moment')) },
+  { id: 'm-quickened-mind', name: 'Quickened Mind', text: 'After a Moment on yourself, your next spell deals 30% more.', perks: { quickened: 30 } },
+  { id: 'm-borrowed-time', name: 'Borrowed Time', text: 'Once a turn, short on Mana, borrow up to 2 from next turn.', perks: { borrow: 2 }, mastery: mastery(25, 'hit', 'hits', 'spells paid with borrowed Mana deal 25% more', { perks: { borrowPower: 25 } }) },
+  { id: 'm-free-loan', name: 'Free Loan', text: 'Borrow up to 3.', perks: { borrow: 1 } },
+  { id: 'm-debt-forgiven', name: 'Debt Forgiven', text: 'A kill with a borrowed spell cancels the debt.', perks: { debtForgiven: 1 } },
+  { id: 'm-hasty-mana', name: 'Hasty Mana', text: 'A spell paid with borrowed Mana makes its target Vulnerable just before, once a turn.', perks: { hasty: 1 } },
+  { id: 'm-prepaid-guard', name: 'Prepaid Guard', text: 'Borrow: 8 Block when your action ends.', perks: { prepaid: 8 } },
+  { id: 'm-clockwork-tuning', name: 'Clockwork Tuning', text: 'Each Moment brings your other skills back a turn sooner. 4 Block for each Mana left when your action ends.', perks: { tuning: 4 }, mastery: mastery(25, 'use', 'moments', 'the first Moment each turn costs 1 less', { perks: { momentCheap: 1 } }, casts('fleeting moment')) },
+  { id: 'm-repeating-hand', name: 'Repeating Hand', text: 'Delayed enemies deal 25% less.', perks: { repeating: 25 } },
+  { id: 'm-stored-time', name: 'Stored Time', text: 'Each Mana left unspent: your spells deal 15% more next turn, up to 45%.', perks: { stored: 15 } },
+  { id: 'm-clockwork-haste', name: 'Clockwork Haste', text: 'A Moment on yourself makes your first two Steps Swift.', perks: { haste: 1 } },
+  { id: 'm-fine-gears', name: 'Fine Gears', text: 'Your spells come back a turn sooner, never under every third turn.', perks: { fineGears: 1 } },
+  { id: 'm-echo', name: 'Echo', text: 'A skill. Swift: cast your last spell again at half strength, for no Mana. Ready every fourth turn.', adds: ECHO, mastery: mastery(15, 'use', 'echoes', 'it is ready a turn sooner', { skills: { echo: { cooldown: 2 } } }, casts('echo')) },
+  { id: 'm-clear-echo', name: 'Clear Echo', text: 'Echo has 65% of the strength.', perks: { echoPercent: 65 } },
+  { id: 'm-clockwork-sage', name: 'Clockwork Sage', text: 'Each delay brings all skills back a turn sooner and gives 1 Momentum, once per enemy per turn. Once a fight, a Moment rewinds a slow attack to its start and leaves its owner Vulnerable.', perks: { sage: 1 }, mastery: mastery(15, 'use', 'moments', 'it rewinds twice a fight', { perks: { sage: 1 } }, casts('fleeting moment')) },
+
+  // The Moment's side twig.
+  { id: 'm-saved-time', name: 'Saved Time', text: 'The first Moment each fight costs no Mana.', perks: { savedTime: 1 } },
+  { id: 'm-time-ripple', name: 'Time Ripple', text: 'Enemies beside a delayed one are Chilled.', perks: { ripple: 1 } },
+  { id: 'm-rift', name: 'Rift', text: 'A delayed enemy takes 16 past Defense.', perks: { rift: 160 } },
+
+  // The Forbidden.
+  { id: 'm-forbidden-chant', name: 'Forbidden Chant', text: 'A skill, 3 Mana: 36 Internal damage to an enemy within 3 and 18 to everyone beside it, past half of Defense and Block. Ready every other turn.', adds: FORBIDDEN_CHANT, mastery: mastery(20, 'hit', 'chants that hit', 'it deals 4 more', { skills: skill('forbidden chant', { powerPercent: 40 }) }, casts('forbidden chant')) },
+  { id: 'm-abyssal-mana', name: 'Abyssal Mana', text: 'Max Mana +1. 15% more spell and Internal damage.', perks: { spellUp: 15 } },
+  { id: 'm-price-of-blood', name: 'Price of Blood', text: 'Oath: 15 less Max HP.', mastery: mastery(20, 'kill', 'kills with spells', '8 Block for a Blood Spear kill', { perks: { thirst: 8 } }, casts('blood spear')) },
+  { id: 'm-blood-chant', name: 'Blood Chant', text: 'Short on Mana, a spell costs 8 HP instead. A spell paid in HP deals 35% more and makes its target Vulnerable just before it hits.', perks: { bloodChant: 8 }, mastery: mastery(30, 'hit', 'hits', '1 Momentum for a spell paid in HP, once a turn', { perks: { bloodMomentum: 1 } }) },
+  { id: 'm-blood-shield', name: 'Blood Shield', text: '6 Block for each spell paid in HP.', perks: { bloodShield: 6 } },
+  { id: 'm-pain-to-power', name: 'Pain to Power', text: 'Spells deal 8% more for each tenth of your HP you have lost.', perks: { pain: 8 } },
+  { id: 'm-life-extraction', name: 'Life Extraction', text: 'A kill with a spell paid in HP gives Block, 15% of its Max HP.', perks: { extraction: 15 } },
+  { id: 'm-cursed-blood', name: 'Cursed Blood', text: 'Spells paid in HP add 2 Bleed.', perks: { cursed: 2 } },
+  { id: 'm-blood-spear', name: 'Blood Spear', text: 'A skill costing 10 HP, no Mana: 30 Internal damage to the first enemy in a straight line of 5. Ready every other turn.', adds: BLOOD_SPEAR, mastery: mastery(20, 'hit', 'spears that hit', 'it deals 4 more', { skills: skill('blood spear', { powerPercent: 40 }) }, casts('blood spear')) },
+  { id: 'm-thirst', name: 'Thirst', text: 'A Blood Spear kill gives 8 Block.', perks: { thirst: 8 } },
+  { id: 'm-blood-frenzy', name: 'Blood Frenzy', text: 'At half HP or less your spells are Swift. HP you pay comes back as Block, one and a half times, when your action ends.', perks: { frenzy: 1, frenzyBlock: 150 }, mastery: mastery(10, 'kill', 'kills', 'spells cost 6 HP', { perks: { bloodChant: -2 } }) },
+
+  // The Surge.
+  { id: 'm-condense', name: 'Condense', text: '35% more Crit Damage on your second spell in a turn.', perks: { condense: 35 } },
+  { id: 'm-overload-seal', name: 'Overload Seal', text: 'Forbidden Chant leaves a talisman under its target, once a turn.', perks: { overloadSeal: 1 } },
+  { id: 'm-forbidden-recoil', name: 'Forbidden Recoil', text: 'A spell that breaks an enemy’s Block leaves it Vulnerable.', perks: { forbiddenRecoil: 1 } },
+  { id: 'm-empty-vessel', name: 'Empty Vessel', text: 'Oath: end a turn at 0 Mana and you have no Defense.', perks: { empty: 1 }, mastery: mastery(25, 'turn', 'turns', 'half your Defense stays', { perks: { empty: 1 } }) },
+  { id: 'm-crimson-surge', name: 'Crimson Surge', text: '1 more Mana comes back each turn. The spell that takes you to 0 deals 45% more, with 35% more Crit Damage.', perks: { refill: 1, surge: 45 }, mastery: mastery(30, 'hit', 'hits', 'reaching 0 Mana gives 1 Momentum next turn', { perks: { zeroMomentum: 1 } }) },
+  { id: 'm-mana-release', name: 'Mana Release', text: 'With 1 Mana or less, spells ignore Defense.', perks: { release: 1 } },
+  { id: 'm-quick-recharge', name: 'Quick Recharge', text: 'A kill at 0 Mana gives 1 Mana back, once a turn.', perks: { recharge: 1 } },
+  { id: 'm-last-spark', name: 'Last Spark', text: 'Your melee attack after reaching 0 Mana doesn’t end the turn, once a turn.', perks: { spark: 1 } },
+  { id: 'm-drained-armour', name: 'Drained Armour', text: '10 Block when your action ends at 0 Mana.', perks: { drained: 10 } },
+  { id: 'm-mana-surge', name: 'Mana Surge', text: 'A skill. Swift: gain 2 Mana now; 1 less comes back next turn. Ready every fifth turn.', adds: MANA_SURGE, mastery: mastery(15, 'use', 'surges', 'it gives 3', { skills: skill('mana surge', { gain: 1 }) }, casts('mana surge')) },
+  { id: 'm-deep-well', name: 'Deep Well', text: 'Mana Surge also gives 1 Momentum.', perks: { deepWell: 1 } },
+  { id: 'm-mana-backlash', name: 'Mana Backlash', text: 'Spend 3 Mana or more and reach 0: every enemy takes 36 past Defense and is Vulnerable, once a turn.', perks: { backlash: 360 }, mastery: mastery(25, 'kill', 'kills', '44, and they are Chilled', { perks: { backlash: 80, backlashChill: 1 } }) },
 ];

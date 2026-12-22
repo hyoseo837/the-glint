@@ -52,8 +52,17 @@ Built with `?dev` buttons (src/logic/mirror.ts). Random fights: no crash, previe
 - Erode lowers Defense for your own hits that turn.
 - Masteries the design didn't give (Light Ray, Yin-Yang, Flying Slash, Phase Swap, Banish) are stand-ins of mine.
 
+## Mage axis 3, Time and the Forbidden (Clockwork Sage, Blood Frenzy, Mana Backlash). The Mage is finished.
+Built with `?dev` buttons (src/logic/time.ts). Random fights: no crash, previews match. Bots: Blood Frenzy and Mana Backlash win every run, Clockwork Sage one in four.
+Fixed on the way: with Lifesteal, the preview left out what the Decoy's hit heals.
+- Borrowed Mana and HP payment happen on their own when Mana is short (borrowing first); no extra tap.
+- Echo recasts the last spell at any target it could have now. Only its damage is weakened; setting a talisman or raising the mirror echoes whole.
+- Price of Blood's mastery can't give Max HP back, so it gives 8 Block for a Blood Spear kill instead.
+- Fine Gears takes a turn off spells of 3 or more.
+- Masteries the design didn't give are stand-ins of mine.
+
 ## Next
-Mage axis 3 (Time), then Cleric, then Engineer. Then the after-the-trees steps A to E.
+Cleric, then Engineer. Then the after-the-trees steps A to E.
 
 ## Calls made
 - All Warrior points come back to old characters (every price changed).

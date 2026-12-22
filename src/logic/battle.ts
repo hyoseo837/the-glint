@@ -17,6 +17,7 @@ import { poisonOf, assassinate, bomb, ignite, inSmoke, isHidden, poisonTick, smo
 import { type Snare, baited, hopBack, huntEnd, huntTurn, nearBait, nearSnare, overwatch, placeBait, snareLeap, springSnares, watch } from './hunt.ts';
 import { type Floor, type Talisman, burn, burnDamage, burnOf, burnTick, gilt, detonate, gather, icy, mark, nova, spreadFlame, talismanEnd, talismanSweep, talismanTurn } from './talisman.ts';
 import { banish, mirrorEnd, mirrorGuard, mirrorTurn, raise, reflect, swap } from './mirror.ts';
+import { backlash, canPay, moment, pay, refillMana, timeEnd, tune } from './time.ts';
 import { barbEnd, barbLanded, barbsOf, burstBarbs, impale, painfulStep, recall, rope } from './barb.ts';
 import { aim, arrowLanded, bounces, shotEnd, shotTurn, spot, wallBy } from './shot.ts';
 import { hexKey } from './path.ts';
@@ -66,6 +67,8 @@ export type Effect =
   /** Hits the first foe in a straight line. How its modifiers combine: see `lineAttack` below. */
   | {
       type: 'line';
+      /** Forbidden Chant: what everyone next to the target takes, % of Power. */
+      splash?: number;
       /** Flying Slash: spends all the Mana, this much % of Power more for each. */
       perMana?: number;
       /** Shatter: what a chilled or frozen target sends to those beside it, % of Power. */
@@ -159,6 +162,9 @@ export type Effect =
   | { type: 'area'; range: number; powerPercent: number }
   | { type: 'nova' }
   | { type: 'mirror' }
+  | { type: 'moment'; range: number }
+  | { type: 'echo' }
+  | { type: 'manaSurge'; gain: number }
   | { type: 'phase'; range: number }
   | { type: 'banish'; range: number }
   | { type: 'snare'; far: number }
@@ -254,6 +260,7 @@ export type PerkId = 'chain' | 'sawFlat' | 'vitalPoint' | 'thrown' | 'burst' | '
   | 'weakCrit' | 'windReader' | 'leapShot' | 'moreSnares' | 'windFirst' | 'blessing' | 'net' | 'netMomentum' | 'toughNet' | 'entangle' | 'prey' | 'reuseSnare' | 'driving' | 'snarePush' | 'funnel' | 'rusty' | 'chainSnares' | 'killZone' | 'freshBait' | 'watchPower' | 'watchful' | 'weakWatch' | 'stopping' | 'lurk' | 'watchAmbush' | 'watchChill' | 'camouflage' | 'opening' | 'blindSpot' | 'shadowAmbush' | 'emergency' | 'galeSteps' | 'lightLanding' | 'windStep' | 'circling' | 'pursuit' | 'lightArmour' | 'elusive' | 'elusiveSteps'
   | 'spellUp' | 'lasting' | 'manaFlow' | 'catalyst' | 'carve' | 'quickScript' | 'drawingSeal' | 'fireSeal' | 'flash' | 'fierce' | 'backfire' | 'heatWall' | 'chainSeal' | 'residual' | 'blastPressure' | 'remote' | 'armourMelt' | 'gust' | 'sealCost' | 'samadhi' | 'chainMana' | 'emberKeep' | 'fanned' | 'scorched' | 'flare' | 'painfulFire' | 'wildfire' | 'seals' | 'frostSeal' | 'deepFreeze' | 'permafrost' | 'frostbite' | 'frostArmour' | 'coldSpread' | 'iceSplash' | 'coldReturn' | 'brittleHit' | 'frozenShards' | 'coldAir' | 'snowfield' | 'snowMomentum' | 'dryTinder'
   | 'doubleMirror' | 'phantomStep' | 'gleam' | 'kaleidoscope' | 'mirrorPower' | 'refraction' | 'wideRefraction' | 'piercingReflection' | 'mirrorChill' | 'dazzling' | 'refractedPower' | 'mirrorImage' | 'imageExpose' | 'shardBurst' | 'mirrorCopy' | 'weaver' | 'swapGuard' | 'riftMark' | 'dizzy' | 'mirrorWall' | 'spellGuard' | 'yinGuard' | 'clearMirror' | 'waterSkin' | 'prism' | 'glass' | 'rune' | 'runeMastery' | 'keenBlade' | 'erode' | 'fencing' | 'charged' | 'taiji' | 'ambushSwap' | 'phaseGuard' | 'demon'
+  | 'spellCrit' | 'yinYang' | 'openMana' | 'quickened' | 'haste' | 'delayExpose' | 'ripple' | 'rift' | 'savedTime' | 'momentCheap' | 'borrow' | 'borrowPower' | 'prepaid' | 'debtForgiven' | 'hasty' | 'tuning' | 'repeating' | 'stored' | 'fineGears' | 'echoPercent' | 'sage' | 'bloodChant' | 'bloodShield' | 'bloodMomentum' | 'pain' | 'extraction' | 'cursed' | 'thirst' | 'frenzy' | 'frenzyBlock' | 'condense' | 'overloadSeal' | 'forbiddenRecoil' | 'empty' | 'surge' | 'refill' | 'zeroMomentum' | 'release' | 'recharge' | 'spark' | 'drained' | 'deepWell' | 'backlash' | 'backlashChill'
   | 'headshot' | 'headAdd' | 'headCrit' | 'armourPiercer' | 'ankles' | 'exposure' | 'breaker' | 'shatterHead' | 'longShaft' | 'recoil' | 'through' | 'perfect' | 'stillSniper' | 'shockHead' | 'bounceAdd' | 'hiddenLine' | 'cornered' | 'angleRead' | 'thirdHead' | 'trick' | 'openAim' | 'focused' | 'spotVital' | 'lightBow' | 'quickPulls' | 'weakFlurry' | 'lightSteps' | 'volleyGuard' | 'gapShot' | 'retrieve2' | 'lethal' | 'building' | 'heavyRain' | 'gale' | 'impale' | 'lightQuiver' | 'broadheads'
   | 'sprint' | 'sprintDaze' | 'marks' | 'endless' | 'tauntDecoy' | 'fingers' | 'thrust' | 'deadlyExit' | 'quickStep' | 'rock' | 'lootMax' | 'fence' | 'heavyLoot' | 'thief' | 'evadeMax' | 'evadeAt' | 'doubleImage' | 'decoyBurst' | 'decoyBack';
 export type Perks = Partial<Record<PerkId, number>>;
@@ -284,6 +291,8 @@ export interface ActionDef {
   cost?: number;
   /** Mana spent when it fires (D-116). */
   mana?: number;
+  /** Paid in HP instead (Blood Spear). */
+  hpCost?: number;
   /** A step of a combo: [which step, of how many]. Only the unit's current step can be started (D-119). */
   combo?: [step: number, of: number];
 }
@@ -318,6 +327,8 @@ export interface Unit {
   /** Actions this unit can use (AI picks from these; a 'move' skill is how it walks). */
   skills: ActionDef[];
   /** Lasting effects (dazed, rooted, ...). See statuses.ts. */
+  /** The last spell cast, for Echo. */
+  lastSpell?: string;
   statuses: Status[];
   /** null = idle, free to start an action. */
   current: RunningAction | null;
@@ -494,7 +505,7 @@ export function createUnit(u: UnitSpec): Unit {
       current: null,
       cooldowns: {},
       momentum: u.momentum ?? 0,
-      mana: stats.maxMana, // every fight starts full
+      mana: stats.maxMana + (u.perks?.openMana ?? 0), // every fight starts full; Yin and Yang, one over
       triggers: u.triggers ?? [],
       flanks: u.flanks ?? false,
       closesIn: u.closesIn ?? false,
@@ -669,6 +680,8 @@ export function cooldownLeft(battle: Battle, unit: Unit, action: ActionDef): num
 
 /** Puts the action on cooldown, counted in tick ends after the current tick. */
 function startCooldown(battle: Battle, unit: Unit, action: ActionDef): void {
+  // Fine Gears: Mage skills come back a turn sooner, never under 2.
+  if (unit.perks?.fineGears && (action.cooldown ?? 0) > 2 && action.tags?.includes('spell')) action = { ...action, cooldown: action.cooldown! - 1 };
   if (action.cooldown) unit.cooldowns[action.id] = battle.tick + 1 + Math.max(action.minCooldown ?? 0, reduceByPercent(action.cooldown, unit.stats.cooldownReduction));
 }
 
@@ -690,6 +703,8 @@ export const manaOf = (unit: Unit, action: ActionDef) =>
   Math.max(0, (action.mana ?? 0)
     + (action.id === 'talisman' ? (unit.perks?.sealCost ?? 0) - (unit.turn?.sealed ? 0 : (unit.perks?.quickScript ?? 0)) : 0)
     - (action.id === 'water mirror' ? (unit.perks?.clearMirror ?? 0) : 0)
+    // Saved Time and Clockwork Tuning's mastery.
+    - (action.id === 'fleeting moment' ? (unit.perks?.savedTime && !unit.tally?.moments ? 9 : 0) + (!unit.turn?.moment ? (unit.perks?.momentCheap ?? 0) : 0) : 0)
     // Taiji Cycle: a spell after a melee hit.
     - (unit.turn?.meleeHit && !unit.turn.taiji && action.tags?.includes('spell') ? (unit.perks?.taiji ?? 0) : 0));
 /** Momentum it takes. Pursuit Shot: a ranged skill right after a Step costs 1 less, once a turn. */
@@ -757,7 +772,7 @@ export function startAction(battle: Battle, unitId: string, action: ActionDef, d
   if (!isReady(battle, unit, action)) throw new Error(`${action.id} is on cooldown or out of PP`);
   if (isSwift(action) && (action.windup > 0 || action.recovery > 0)) throw new Error(`A Swift action fires at once: ${action.id}`);
   if (costOf(battle, unit, action) > unit.momentum) throw new Error(`Not enough Momentum for ${action.id}`);
-  if (manaOf(unit, action) > (unit.mana ?? 0)) throw new Error(`Not enough Mana for ${action.id}`);
+  if (!canPay(unit, action)) throw new Error(`Not enough Mana for ${action.id}`);
   const facing = dir ?? unit.facing;
   const effect = action.effect;
   // A Siege run may start into an enemy: it runs it over.
@@ -943,6 +958,25 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
   if (!hunter && icy(attacker)) up(-(victim.perks?.frostbite ?? 0));
   // The Mage's blade and spells.
   const blade = hunter && melee;
+  const cast = hunter && spell;
+  const turn = attacker.turn ?? {};
+  if (cast) {
+    const lost = Math.floor(((attacker.stats.maxHp - attacker.hp) * 10) / attacker.stats.maxHp);
+    up(perk('pain') * lost);
+    if (turn.actBlood) up(35);
+    if (turn.actBorrow) up(perk('borrowPower'));
+    if (turn.actZero) up(perk('surge'));
+    up(turn.quick ?? 0);
+    delete attacker.turn?.quick;
+    if (attacker.tally?.storedAt === battle.tick) up(attacker.tally.stored ?? 0);
+    if (turn.actBlood && perk('bloodChant')) afflict(battle, victim, [VULNERABLE]);
+    if (turn.actBorrow && perk('hasty') && !turn.hastened) {
+      (attacker.turn ??= {}).hastened = 1;
+      afflict(battle, victim, [VULNERABLE]);
+    }
+  }
+  if (hunter && turn.echo) up(turn.echo - 100);
+  if (hunter && perk('yinYang') && (burnOf(victim) || victim.statuses.some((s) => s.id === 'frozen' || s.id === 'vulnerable'))) up(perk('yinYang'));
   if (!hunter && victim.turn?.mirrored) up(-(victim.perks?.waterSkin ?? 0));
   if (!hunter && !melee && victim.turn?.swapped) up(-(victim.perks?.phaseGuard ?? 0));
   if (skill === 'light ray' && (attacker.tally?.reflected ?? -9) >= battle.tick - 1) up(50);
@@ -1016,7 +1050,7 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
   // Saw Blade: each hit already landed on it this turn makes the next one bigger.
   const sawn = attacker.turn?.[`hit:${victim.id}`] ?? 0;
   const tripped = victim.statuses.some((s) => s.id === 'tripped');
-  const critUp = (blade ? perk('keenBlade') + (attacker.turn?.swapped && !attacker.turn.meleeHit ? perk('ambushSwap') : 0) : 0) + (frozen ? perk('snowfield') : 0) + war.critDamage + (breaks ? perk('boneBreaker') : 0) + (back ? perk('backCrit') : 0);
+  const critUp = (cast ? perk('spellCrit') : 0) + (cast ? (turn.actZero && perk('surge') ? 35 : 0) + (turn.spells === 2 ? perk('condense') : 0) : 0) + (blade ? perk('keenBlade') + (attacker.turn?.swapped && !attacker.turn.meleeHit ? perk('ambushSwap') : 0) : 0) + (frozen ? perk('snowfield') : 0) + war.critDamage + (breaks ? perk('boneBreaker') : 0) + (back ? perk('backCrit') : 0);
   const by = critUp ? { ...attacker.stats, critDamage: attacker.stats.critDamage + critUp } : attacker.stats;
   let defense = Math.max(0, victim.stats.defense - war.ignore);
   if (stacksOf(victim) >= 3) defense = Math.max(0, defense - perk('bleedPierce'));
@@ -1026,6 +1060,13 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
   if (attacker.turn?.[`eroded:${victim.id}`]) defense = Math.max(0, defense - perk('erode'));
   if (!hunter) defense = Math.max(0, defense - (victim.perks?.glass ?? 0));
   if (sword && nature === 'internal') defense = 0;
+  if (cast && perk('release') && attacker.mana <= 1) defense = 0;
+  if (!hunter && victim.turn?.empty) defense = victim.turn.empty > 1 ? Math.floor(defense / 2) : 0;
+  // Forbidden Chant: past half of Defense and Block.
+  if (skill === 'forbidden chant') {
+    defense = Math.floor(defense / 2);
+    if (victim.block) victim.block = Math.floor(victim.block / 2);
+  }
   const on = { ...victim.stats, defense };
   const gold = perk('gold') * Math.min(12, Math.floor((attacker.gold ?? 0) / 50));
   const sharper = cloaked && perk('fangs') ? { ...by, critDamage: by.critDamage + perk('fangs') } : by;
@@ -1057,6 +1098,21 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
   if (blade && !soaked.blocked) {
     (attacker.turn ??= {}).meleeHit = 1;
     if (perk('erode') && perk('rune')) attacker.turn[`eroded:${victim.id}`] = 1;
+  }
+  if (cast && perk('forbiddenRecoil') && blocking && !victim.block && victim.hp > 0) afflict(battle, victim, [VULNERABLE]);
+  if (cast && turn.actBlood && perk('cursed') && victim.hp > 0) bleed(battle, attacker, victim, perk('cursed'), out);
+  if (hunter && victim.hp <= 0) {
+    if (turn.actBorrow && perk('debtForgiven')) delete attacker.tally?.debt;
+    if (turn.actBlood && perk('extraction')) gainBlock(attacker, Math.floor((victim.stats.maxHp * perk('extraction')) / 100), out);
+    if (skill === 'blood spear' && perk('thirst')) gainBlock(attacker, perk('thirst'), out);
+    if (perk('recharge') && attacker.mana === 0 && !turn.recharged) {
+      (attacker.turn ??= {}).recharged = 1;
+      attacker.mana = 1;
+    }
+  }
+  if (skill === 'forbidden chant' && perk('overloadSeal') && !turn.overloaded && victim.hp > 0) {
+    (attacker.turn ??= {}).overloaded = 1;
+    mark(battle, attacker, victim.pos, out);
   }
   // Wildfire: a hit keeps it burning.
   if (hunter && perk('wildfire') && burnOf(victim) && !attacker.turn?.[`stoke:${victim.id}`]) {
@@ -1342,6 +1398,10 @@ function lineAttack(battle: Battle, unit: Unit, effect: Extract<Effect, { type: 
   fire(battle, unit, 'attack', { skill: unit.current!.action.id, pos: unit.pos, count: landed() }, out);
   if (loot && main) afterThrow(battle, unit, loot, main, out);
   if (shot) arrowLanded(battle, unit, shot, out.flatMap((e) => (e.type === 'hit' && e.unitId === unit.id ? e.hits : [])), unit.current!.action.id, out);
+  if (effect.splash && spots[0]) {
+    const near = battle.units.filter((u) => u.team !== unit.team && hexDistance(u.pos, spots[0]!) === 1);
+    if (near.length) strike(battle, unit, 'blast', near, (v) => hitDamage(effect.splash!, unit.stats, { ...v.stats, defense: v.stats.defense / 2 }, false), hexNeighbors(spots[0]).filter((h) => inArena(battle, h)), out, spots[0]);
+  }
   // Shatter: a chilled or frozen one breaks over those beside it.
   if (effect.shards) shardsOf(battle, unit, effect.shards, out);
   if (effect.hop && struck[0]) hopBack(battle, unit, struck[0].pos, out);
@@ -1433,6 +1493,16 @@ function rupture(battle: Battle, unit: Unit, at: Hex, out: TickEvent[]): void {
   // Blood Storm: what it removed goes to the nearest.
   const next = nearestFoe(battle, unit, at);
   if (unit.perks?.storm && next && stacks) bleed(battle, unit, next, stacks, out);
+}
+
+/** What the hero's action leaves: the spell to Echo, Last Spark, and Mana Backlash. */
+function afterSpell(battle: Battle, unit: Unit, action: ActionDef, out: TickEvent[]): void {
+  const spell = !!action.tags?.includes('spell');
+  if (spell && !unit.turn?.echo && action.effect?.type !== 'echo') unit.lastSpell = action.id;
+  // Last Spark: the melee attack after running dry keeps the turn.
+  if (unit.perks?.spark && action.tags?.includes('melee') && unit.turn?.spark && !unit.turn.sparked) unit.turn.sparked = unit.turn.again = 1;
+  delete unit.turn?.echo;
+  backlash(battle, unit, out);
 }
 
 /** Yin-Yang Strike: 1 Mana back, and a free talisman under a Vulnerable enemy it struck. */
@@ -1649,8 +1719,20 @@ export function resolveHit(battle: Battle, unit: Unit, effect: HitEffect, tiles:
   return [{ type: 'hit', unitId: unit.id, actionId: skill, tiles: tiles.map((t) => ({ ...t })), hits, healed }, ...answered, ...after];
 }
 
+/** Echo becomes the last spell, at part strength, at no cost and Swift. */
+function echoed(battle: Battle, unit: Unit): void {
+  const run = unit.current!;
+  const last = unit.skills.find((a) => a.id === unit.lastSpell);
+  if (!last) return;
+  startCooldown(battle, unit, run.action);
+  (unit.turn ??= {}).echo = unit.perks?.echoPercent ?? 50;
+  run.action = { ...last, mana: 0, hpCost: 0, cooldown: 0, cost: 0, tags: [...(last.tags ?? []).filter((t) => t !== 'swift'), 'swift'] };
+}
+
 function resolveEffect(battle: Battle, unit: Unit): TickEvent[] {
   const run = unit.current!;
+  if (unit.team === 'player') delete unit.turn?.echo;
+  if (run.action.effect?.type === 'echo') echoed(battle, unit);
   const effect = run.action.effect;
   if (unit.team === 'player' && !unit.turn?.began) {
     unit.from = { ...unit.pos };
@@ -1669,6 +1751,7 @@ function resolveEffect(battle: Battle, unit: Unit): TickEvent[] {
   const acts = unit.team === 'enemy' && (effect?.type === 'move' || effect?.type === 'hit');
   const shot = acts && overwatch(battle, unit, watched);
   if (shot && (unit.hp <= 0 || !unit.current)) return watched;
+  const paid: TickEvent[] = [];
   startCooldown(battle, unit, run.action); // the action fires now
   if (run.action.charges) {
     addCharge(unit, run.action, -1);
@@ -1683,21 +1766,17 @@ function resolveEffect(battle: Battle, unit: Unit): TickEvent[] {
     delete unit.turn.freeUse;
     bump(unit, 'turn', `pp:${run.action.id}`);
   }
-  const mana = manaOf(unit, run.action);
   if (run.action.tags?.includes('spell') && unit.team === 'player') {
     if (unit.turn?.meleeHit) unit.turn.taiji = 1;
     (unit.turn ??= {}).spellCast = 1;
   }
-  if (mana) {
-    unit.mana -= mana;
-    bump(unit, 'turn', 'manaSpent', mana);
-  }
+  if (unit.team === 'player') pay(unit, run.action, paid);
   if (run.action.id === 'talisman') (unit.turn ??= {}).sealed = 1;
   if (run.action.combo) unit.combo = (run.action.combo[0] + 1) % run.action.combo[1];
   const ahead = (n: number) => ({ q: unit.pos.q + HEX_DIRECTIONS[run.dir]!.q * n, r: unit.pos.r + HEX_DIRECTIONS[run.dir]!.r * n });
   const out: TickEvent[] = [];
   fire(battle, unit, 'use', { skill: run.action.id, pos: unit.pos }, out);
-  out.unshift(...watched);
+  out.unshift(...watched, ...paid);
   if (effect?.type === 'snare' && run.target) snareLeap(battle, unit, run.from ?? run.target, run.from ? run.target : undefined, out);
   if (effect?.type === 'watch') watch(unit);
   if (effect?.type === 'talisman' && run.target) mark(battle, unit, run.target, out);
@@ -1706,6 +1785,15 @@ function resolveEffect(battle: Battle, unit: Unit): TickEvent[] {
   if (effect?.type === 'flame' && run.target) spreadFlame(battle, unit, run.target);
   if (effect?.type === 'nova') nova(battle, unit, out);
   if (effect?.type === 'mirror') raise(battle, unit);
+  if (effect?.type === 'moment') {
+    moment(battle, unit, run.target ? unitAt(battle, run.target) : undefined, out);
+    tune(unit);
+  }
+  if (effect?.type === 'manaSurge') {
+    unit.mana = Math.min(unit.stats.maxMana, unit.mana + effect.gain);
+    (unit.tally ??= {}).surge = 1;
+    if (unit.perks?.deepWell) unit.momentum = Math.min(MAX_MOMENTUM, unit.momentum + 1);
+  }
   if (effect?.type === 'phase' && run.target) {
     const a = unitAt(battle, run.from ?? run.target);
     const c = run.from ? unitAt(battle, run.target) : unit;
@@ -1966,6 +2054,7 @@ function resolveEffect(battle: Battle, unit: Unit): TickEvent[] {
   if (unit.team === 'enemy' && effect?.type === 'hit' && unit.hp > 0 && burnOf(unit)) backfire(battle, unit, out);
   talismanSweep(battle, [...out], out);
   if (run.action.id === 'yin-yang strike') yinYang(battle, unit, out);
+  if (unit.team === 'player') afterSpell(battle, unit, run.action, out);
   if (unit.team === 'player') {
     burstBarbs(battle, unit, out);
     const landed = out.flatMap((e) => (e.type === 'hit' && e.unitId === unit.id && e.actionId !== 'coin' ? e.hits : []));
@@ -2017,6 +2106,7 @@ export function* teamSteps(battle: Battle, team: Team): Generator<TickEvent[], v
       huntEnd(battle, u, out);
       talismanEnd(battle, u, out);
       mirrorEnd(u, out);
+      timeEnd(battle, u, out);
       fire(battle, u, 'end', { pos: u.pos }, out);
     }
     if (out.length) yield out;
@@ -2064,7 +2154,8 @@ export function* endTick(battle: Battle): Generator<TickEvent, void, void> {
     // Clotting: still bleeding badly, it can't step next turn.
     if (stacksOf(unit) >= 3 && battle.units.some((u) => u.perks?.clot)) afflict(battle, unit, [{ id: 'chilled', ticks: 1 }]);
     fire(battle, unit, 'turn', { pos: unit.pos }, out);
-    if (unit.stats.maxMana) unit.mana = Math.min(unit.stats.maxMana, (unit.mana ?? 0) + 1);
+    if (unit.team === 'player') refillMana(unit);
+    else if (unit.stats.maxMana) unit.mana = Math.min(unit.stats.maxMana, (unit.mana ?? 0) + 1);
     yield* out;
   }
   battle.obstacles = battle.obstacles.filter((o) => (o.kind !== 'knife' && o.kind !== 'coin') || battle.tick < o.expires!);

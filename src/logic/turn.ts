@@ -2,7 +2,7 @@
 // Works for any number of players: wait for a choice from each, then resolve them together.
 
 import { chooseAction } from './ai.ts';
-import { type ActionDef, type Battle, type TickEvent, type Unit, battleResult, blinkSpot, canEnter, knivesOf, canStep, endSwift, endTick, heldBy, hitTiles, inArena, isFree, isFreeToAct, isReady, isSwift, kegAt, lineTargets, obstacleAt, pushedByMe, pushedFoes, shotTarget, startAction, teamSteps, unitAt, isVulnerable, ticking, costOf, manaOf } from './battle.ts';
+import { type ActionDef, type Battle, type TickEvent, type Unit, battleResult, blinkSpot, canEnter, knivesOf, canStep, endSwift, endTick, heldBy, hitTiles, inArena, isFree, isFreeToAct, isReady, isSwift, kegAt, lineTargets, obstacleAt, pushedByMe, pushedFoes, shotTarget, startAction, teamSteps, unitAt, isVulnerable, ticking, costOf } from './battle.ts';
 import { hasRule } from './statuses.ts';
 import { REACH } from './hold.ts';
 import { SMOKE_RANGE, canAssassinate, coinPrice, coinTiles, isHidden, smokeAt, whispers } from './smoke.ts';
@@ -11,6 +11,7 @@ import { bounces } from './shot.ts';
 import { recallable } from './barb.ts';
 import { leapTiles } from './hunt.ts';
 import { markTiles } from './talisman.ts';
+import { canPay } from './time.ts';
 import { hexKey } from './path.ts';
 import { throwTiles } from './throw.ts';
 import { type Direction, HEX_DIRECTIONS, type Hex, hexAdd, hexDistance, hexEquals, hexNeighbors, hexStraight, hexToward } from './hex.ts';
@@ -94,11 +95,12 @@ function choicesOf(battle: Battle, unit: Unit): Choice[] {
   const open = !!unit.perks?.openStep && battle.tick === 0;
   const ambush = !!unit.perks?.ambushStep && smokeAt(battle, unit.pos) && unit.stepped !== battle.tick;
   const elusive = (unit.turn?.moved ?? 0) < (unit.perks?.elusiveSteps ?? 0);
-  const quick = open || ambush || elusive || !!unit.turn?.freeStep || ((!!unit.perks?.quickStep || unit.tally?.swiftStep === battle.tick) && unit.stepped !== battle.tick);
+  const haste = !!unit.turn?.haste && (unit.turn.moved ?? 0) < 2;
+  const quick = open || ambush || elusive || haste || !!unit.turn?.freeStep || ((!!unit.perks?.quickStep || unit.tally?.swiftStep === battle.tick) && unit.stepped !== battle.tick);
   return unit.skills.flatMap((action): Choice[] => {
     const effect = action.effect;
     const base = { unitId: unit.id, action };
-    if (manaOf(unit, action) > (unit.mana ?? 0) || !isReady(battle, unit, action)) return [];
+    if (!canPay(unit, action) || !isReady(battle, unit, action)) return [];
     // Throwing the one Human Shield holds costs nothing.
     const held = effect?.type === 'throw' ? heldBy(battle, unit) : undefined;
     if (costOf(battle, unit, action) > unit.momentum && !held) return [];
@@ -109,7 +111,17 @@ function choicesOf(battle: Battle, unit: Unit): Choice[] {
     if (effect?.type === 'detonate') return battle.talismans?.length ? [base] : [];
     if (effect?.type === 'gather') return battle.tiles.filter((t) => hexDistance(unit.pos, t) <= effect.range && foes.some((f) => hexDistance(f.pos, t) <= 2 && hexDistance(f.pos, t) > 0)).map(aimAt);
     if (effect?.type === 'flame') return foes.filter((f) => hexDistance(unit.pos, f.pos) <= effect.range).map((f) => aimAt(f.pos));
-    if (effect?.type === 'mirror') return [base];
+    if (effect?.type === 'mirror' || effect?.type === 'manaSurge') return [base];
+    // On yourself, or on an enemy that is about to do something.
+    if (effect?.type === 'moment') return [base, ...foes.filter((f) => f.current && hexDistance(unit.pos, f.pos) <= effect.range).map((f) => aimAt(f.pos))];
+    if (effect?.type === 'echo') {
+      // Wherever the last spell could go now, at no cost.
+      const last = unit.skills.find((a) => a.id === unit.lastSpell);
+      if (!last) return [];
+      const free = { ...last, mana: 0, hpCost: 0, cooldown: 0, cost: 0 };
+      const ghost: Unit = { ...unit, skills: [free], cooldowns: {}, used: {}, turn: { ...unit.turn, sealed: 1 } };
+      return choicesOf(battle, ghost).map((c) => ({ ...c, action }));
+    }
     if (effect?.type === 'phase') {
       const near = battle.units.filter((u) => u !== unit && hexDistance(unit.pos, u.pos) <= effect.range);
       if (!unit.perks?.weaver) return near.map((u) => aimAt(u.pos));
@@ -366,13 +378,17 @@ export function preview(battle: Battle, choice: Choice): Outcome {
   const before = copy.units.find((u) => u.id === choice.unitId)!;
   const momentum = before.momentum;
   const out: Outcome = { hpLost: 0, healed: 0, hit: 0, dealt: {}, absorbed: {}, dazed: 0, booms: 0, momentum: 0, blast: [], crit: false, back: false, blocked: 0, guarded: 0, shoves: [] };
+  const paid = before.tally?.paid ?? 0;
   const events = resolveTurn(copy, [choice]);
+  // HP paid for a spell is HP lost too.
+  out.hpLost += (before.tally?.paid ?? 0) - paid;
   out.shoves = shovesOf(battle, copy, events);
   out.dazed = out.shoves.filter((s) => s.dazed && !s.killed).length;
   for (const e of events) {
     if (e.type === 'heal' && e.unitId === choice.unitId) out.healed += e.amount;
     if (e.type === 'move' && (e.actionId === 'rush' || (e.unitId === choice.unitId && ['charge', 'trample'].includes(choice.action.effect?.type ?? '')))) out.end = e.to;
-    if (e.type === 'hit' && e.unitId === choice.unitId) out.healed += e.healed;
+    // The Decoy's hits heal the hero too.
+    if (e.type === 'hit' && (e.unitId === choice.unitId || e.actionId === 'phantom decoy')) out.healed += e.healed;
     if (e.type === 'hit' && e.unitId === choice.unitId) for (const h of e.hits) {
       out.crit ||= h.crit;
       out.back ||= h.back;
