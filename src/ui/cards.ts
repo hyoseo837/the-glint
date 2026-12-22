@@ -44,6 +44,8 @@ export function cardFor(thing: Unit | Obstacle, foes: FoeRule[] = []): Card {
       ...(has('steadied') ? ["Steady: just got over Dazed, so it can't be Dazed this turn (only made Vulnerable). White chevrons."] : []),
       ...(has('brittle') ? ['Brittle: it gains half Block.'] : []),
       ...(has('bleed') ? [`Bleed ${thing.statuses.find((s) => s.id === 'bleed')!.potency}: it takes damage for each at the end of the enemy turn. The red drop.`] : []),
+      ...(has('poison') ? [`Poison ${thing.statuses.find((s) => s.id === 'poison')!.potency}: that much damage at the end of the enemy turn. It only wears off outside smoke.`] : []),
+      ...(thing.turned?.on ? ['Turned by Whisper: it attacks its own side this turn.'] : []),
       ...(has('chilled') ? ["Chilled: it can't Step on its next turn. Blue ring."] : []),
       ...(has('sealed') ? ['Sealed: it gains no Block.'] : []),
       ...(has('afterimage') ? ['Marked by Shadow Leap: passing it again this turn makes it Vulnerable. Violet ring.'] : []),
