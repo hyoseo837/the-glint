@@ -944,6 +944,15 @@ export const DEV_BUILDS: { capstone: string; loadout: string[]; attack?: string;
   { capstone: 'w-bull-charge', loadout: ['w-charge', 'w-frenzied', 'w-pile-driver'] },
 ];
 
+/** Two finished builds from different directions on one character (?dev), with a loadout from both. */
+export const DEV_PAIRS: { name: string; of: [string, string]; loadout: string[]; attack?: string }[] = [
+  { name: 'Smoke and snares', of: ['r-betrayal', 'a-kill-zone'], loadout: ['r-smoke', 'r-whisper', 'a-snare-leap', 'a-bait'], attack: 'a-bow' },
+  { name: 'Fire in the fog', of: ['r-choking', 'm-samadhi-fire'], loadout: ['r-smoke', 'r-venom', 'm-five-element-talisman', 'm-chain-blast'] },
+  { name: 'Rupture and Burn', of: ['r-storm', 'm-wildfire'], loadout: ['r-rupture', 'm-spreading-flame', 'm-fireball'], attack: 'r-flurry' },
+  { name: 'Coins and rams', of: ['r-trickster', 'w-billiards'], loadout: ['r-coin', 'w-ram', 'w-charge', 'w-breaker-lines'] },
+  { name: 'Knives in the walls', of: ['r-needle', 'e-crushing-walls'], loadout: ['r-knife', 'r-blink', 'e-barricade', 'e-slide'], attack: 'r-flurry' },
+];
+
 /** What the placeholder tree's nodes cost, to pay old characters back (everything not listed cost 4). */
 export const OLD_COSTS: Record<string, number> = { 't-hp': 0, 't-power': 0, kick: 1, brace: 6, dash: 6, arcane: 6, bow: 10, pierce: 10, 'bow-aim': 10, unleash: 10, reaper: 10 };
 export const oldCost = (id: string) => OLD_COSTS[id] ?? 4;

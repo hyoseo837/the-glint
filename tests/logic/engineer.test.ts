@@ -152,3 +152,12 @@ test('a satchel charge goes off after the enemies act', () => {
   resolveTurn(b, [endTurn(hero(b))!]);
   assert.ok(foe(b).hp < 500);
 });
+
+test('mixing: a Throwing Knife can wait in your own construct, unharmed', () => {
+  const b = arena([[7, 4]], ['e-1', 'e-barricade', 'r-1', 'r-knife', 'r-blink']);
+  play(b, 'barricade', 4);
+  const wall = built(b, 'barricade')[0]!;
+  resolveTurn(b, [legalChoices(b, hero(b)).find((c) => c.action.id === 'throwing knife' && c.target && c.target.q === wall.pos.q && c.target.r === wall.pos.r)!]);
+  assert.equal(wall.hp, wall.stats.maxHp);
+  assert.ok(legalChoices(b, hero(b)).some((c) => c.action.id === 'blink'));
+});

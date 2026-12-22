@@ -122,8 +122,18 @@ Checked every node against its design file: names, kinds, links, card text and m
 - Mastery conditions are simpler than the design's (e.g. "kills" for "double kills"): stand-ins.
 - Heavy Plate's "no Dash-type skills" is not enforced; only the Step penalty.
 
+## Step B, mixing (done)
+All 1,352 pairs of builds from two directions, 16 random fights each: no crash, no endless turn, no preview that lies. Checked the shared states in rogue-tree.md; one did nothing (knives couldn't go into your own constructs) and works now.
+Five pairs to try, each a `?dev` button ("Pair: ..."):
+1. **Smoke and snares** (Fog of Betrayal + Kill Zone): hold them in the smoke and turn them on each other.
+2. **Fire in the fog** (Choking Cloud + Samadhi Fire): the second talisman blast sets the smoke off.
+3. **Rupture and Burn** (Blood Storm + Wildfire): Rupture cashes the fire along with the Bleed.
+4. **Coins and rams** (Gilded Trickster + Billiards): one Shoulder Ram takes several coins.
+5. **Knives in the walls** (Shadow Needle + Crushing Walls): park a knife in a barricade, slide it, Blink there.
+- Phantom Counter can't Guard its Decoy with Blessing and Brand (Guard is on you); Vow of Protection covers a Decoy beside you.
+
 ## Next
-Steps B to E.
+Steps C to E.
 
 ## Calls made
 - All Warrior points come back to old characters (every price changed).

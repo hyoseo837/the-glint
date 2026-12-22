@@ -205,7 +205,7 @@ export function wallEffect(battle: Battle, hero: Unit, effect: Effect, target: H
 /** After the hero's action: what it did to the hero's own walls, mines and charges. */
 export function wallAfter(battle: Battle, hero: Unit, action: ActionDef, tiles: Hex[], out: TickEvent[]): void {
   const perk = hero.perks ?? {};
-  if (action.effect?.type === 'line') {
+  if (action.effect?.type === 'line' && !action.effect.knife) {
     for (const unit of barricades(battle).filter((b) => tiles.some((t) => hexEquals(t, b.pos)))) {
       if (perk.crushing && hexStraight(hero.pos, unit.pos)) slide(battle, hero, unit, hexToward(hero.pos, unit.pos), 1 + (perk.longSlide ?? 0), out);
       else damageWall(battle, hero, unit, hitDamage(action.effect.powerPercent, hero.stats, unit.stats, false), out);

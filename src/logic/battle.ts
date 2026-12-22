@@ -1530,7 +1530,9 @@ function lineAttack(battle: Battle, unit: Unit, effect: Extract<Effect, { type: 
   const mine = (h: Hex) => !!unitAt(battle, h) && unitAt(battle, h)!.team !== unit.team;
   if (kind === 'bow' && targets[0]) targets = [...hexLine(unit.pos, targets[0]).slice(1, -1).filter(mine), targets[0]];
   if (kind === 'magic' && targets[0]) targets = [targets[0], ...hexNeighbors(targets[0]).filter(mine)];
-  const struck = targets.map((t) => unitAt(battle, t)).filter((u) => u !== undefined) as Unit[];
+  // A knife thrown into your own construct stays in it, harmless.
+  const struck = targets.map((t) => unitAt(battle, t)).filter((u) => u !== undefined && !(effect.knife && u.construct)) as Unit[];
+  if (effect.knife) targets = targets.filter((t) => !unitAt(battle, t)?.construct);
   const spots = struck.map((u) => ({ ...u.pos }));
   const out: TickEvent[] = [];
   // Chain: the attack that ends the turn grows with the skills used before it.

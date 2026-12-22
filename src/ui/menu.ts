@@ -2,7 +2,7 @@
 
 import { type LoadoutView, drawLoadout } from './loadout.ts';
 import { BUILDS, FIGHTS, type Fight } from '../content/brawl.ts';
-import { DEV_BUILDS } from '../content/tree.ts';
+import { DEV_BUILDS, DEV_PAIRS } from '../content/tree.ts';
 import type { Modifier, StatId, Stats } from '../logic/stats.ts';
 
 export interface MenuState {
@@ -33,7 +33,7 @@ export interface MenuState {
   depths: { note: string; locked: boolean }[];
   onDepth: (n: number) => void;
   /** Test tools, behind ?dev in the address. */
-  dev: { onSkipAct: (() => void) | null; onDepths: () => void; onReset: () => void; onPoints: () => void; onBuild: ((capstone: string) => void) | null; onStress: () => void } | null;
+  dev: { onSkipAct: (() => void) | null; onDepths: () => void; onReset: () => void; onPoints: () => void; onBuild: ((name: string) => void) | null; onStress: () => void } | null;
 }
 
 export interface Option {
@@ -183,6 +183,7 @@ export function drawMenu(root: HTMLElement, s: MenuState): void {
       { name: 'Reset the character', note: 'a fresh tree with 20 points', onClick: s.dev.onReset },
       { name: '+20 points', note: 'for the current character, keeping its tree', onClick: s.dev.onPoints },
       ...DEV_BUILDS.map((b) => ({ name: `Build: ${BUILDS.find((x) => x.id === b.capstone)!.name}`, note: 'replaces the tree with this finished build and its loadout; not during a run', disabled: !s.dev!.onBuild, onClick: () => s.dev!.onBuild?.(b.capstone) })),
+      ...DEV_PAIRS.map((p) => ({ name: `Pair: ${p.name}`, note: p.of.map((id) => BUILDS.find((x) => x.id === id)!.name).join(' + '), disabled: !s.dev!.onBuild, onClick: () => s.dev!.onBuild?.(p.name) })),
       { name: 'Thousand-node tree', note: 'a made-up tree for the scale check; picks there are not saved', onClick: s.dev.onStress },
     ]));
   }

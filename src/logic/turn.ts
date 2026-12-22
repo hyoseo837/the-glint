@@ -310,7 +310,7 @@ function choicesOf(battle: Battle, unit: Unit): Choice[] {
     if (effect?.type === 'line' && effect.seeks) {
       // A spell: any foe or keg within range, whatever is on the way.
       // Throwing Knife goes to a free tile too.
-      return battle.tiles.filter((t) => hexDistance(unit.pos, t) <= effect.range && (foeOn(t) || (effect.knife && isFree(battle, t))) && !hexEquals(t, unit.pos)).map((target) => ({ ...base, dir: hexToward(unit.pos, target), target }));
+      return battle.tiles.filter((t) => hexDistance(unit.pos, t) <= effect.range && (foeOn(t) || (effect.knife && (isFree(battle, t) || !!unitAt(battle, t)?.construct))) && !hexEquals(t, unit.pos)).map((target) => ({ ...base, dir: hexToward(unit.pos, target), target }));
     }
     if (effect?.type === 'line') {
       const straight = DIRECTIONS.filter((dir) => lineTargets(battle, unit, effect, dir).length > 0).map((dir) => ({ ...base, dir }));
