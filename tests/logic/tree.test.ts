@@ -5,7 +5,7 @@ import { BUILDS, FIGHTS, HERO_ID, HERO_STATS, createBrawl } from '../../src/cont
 import { GROWTH } from '../../src/content/growth.ts';
 import { NODES, TREE, TRUNK, TUTORIAL_POINTS, oldCost } from '../../src/content/tree.ts';
 import { keywordsIn, misspelledKeywords, splitKeywords } from '../../src/content/keywords.ts';
-import { LAYOUT } from '../../src/content/treeLayout.ts';
+import { ANGLE, LAYOUT, type Spot } from '../../src/content/treeLayout.ts';
 import { nodeText } from '../../src/ui/cards.ts';
 import { stressTree } from '../../src/content/treeStress.ts';
 import { type ActionDef, getUnit } from '../../src/logic/battle.ts';
@@ -126,4 +126,23 @@ test('node keywords come from the description, written one way, and link nodes',
   for (const n of NODES) assert.deepEqual(misspelledKeywords(nodeText(n)), [], n.id);
   const has = (term: string) => NODES.filter((n) => keywordsIn(nodeText(n)).includes(term)).map((n) => n.id);
   assert.ok(has('Block').includes('t-3'));
+});
+
+test('every direction stays in its own 60° slice, with no two nodes on each other and no links crossing', () => {
+  const links = NODES.flatMap((n) => (n.parents ?? []).map((p) => [p, n.id] as const));
+  const at = (id: string) => LAYOUT.get(id)!;
+  const side = (a: Spot, b: Spot, c: Spot) => Math.sign((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x));
+  for (const n of NODES.filter((n) => n.direction)) {
+    const off = ((((Math.atan2(at(n.id).x, -at(n.id).y) * 180) / Math.PI - ANGLE[n.direction as keyof typeof ANGLE] + 540) % 360) - 180);
+    assert.ok(Math.abs(off) < 30, `${n.id} is ${Math.round(off)}° from the middle of ${n.direction}`);
+  }
+  const ids = NODES.map((n) => n.id);
+  ids.forEach((a, i) => ids.slice(i + 1).forEach((b) => assert.ok(Math.hypot(at(a).x - at(b).x, at(a).y - at(b).y) >= 33, `${a} on ${b}`)));
+  links.forEach(([a, b], i) =>
+    links.slice(i + 1).forEach(([c, d]) => {
+      if (a === c || a === d || b === c || b === d) return;
+      const [A, B, C, D] = [at(a), at(b), at(c), at(d)];
+      assert.ok(side(A, B, C) * side(A, B, D) >= 0 || side(C, D, A) * side(C, D, B) >= 0, `${a}-${b} crosses ${c}-${d}`);
+    }),
+  );
 });

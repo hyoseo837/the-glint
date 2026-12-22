@@ -4,7 +4,9 @@
 
 import type { TreeNode } from '../logic/tree.ts';
 import { DIRECTIONS, NODES } from './tree.ts';
-import { ANGLE, LAYOUT, RING, type Spot, polar } from './treeLayout.ts';
+import { ANGLE, LAYOUT, type Spot, polar } from './treeLayout.ts';
+
+const RING = { first: 130, step: 60 };
 
 const ROUTES = 4;
 const LENGTH = 40;

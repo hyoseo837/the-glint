@@ -26,6 +26,10 @@ Built with `?dev` buttons (src/logic/shot.ts, src/content/archer.ts). Screenshot
 Built with `?dev` buttons (src/logic/barb.ts). Bots: Bow wins every run (watch for too strong), Quiver three in four, Cushion half. No browser errors.
 Fixed on the way: Vanish could be pressed forever while standing in smoke.
 
+## Tree layout: six slices
+Positions are computed (scripts/layout-tree.ts writes src/content/treeSpots.ts; run it after adding or re-wiring nodes). Every direction keeps its own 60°, reaches about as far, and a test checks slices, overlaps and crossings.
+- My take: Rogue zigzags, the Warrior swings gently, the Archer runs straight.
+
 ## Next
 Stopped here at a finished state (my call, not a failure). Not built: Archer axis 3 (Hunting Ground: snares, Overwatch, bait), Mage, Cleric, Engineer.
 Before those: the tree layout. Rogue and Archer already spill past their 60° slices and there is no room for the next directions; each direction needs to fit its slice by growing outward.
