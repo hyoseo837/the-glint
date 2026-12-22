@@ -2,7 +2,7 @@
 // Works for any number of players: wait for a choice from each, then resolve them together.
 
 import { chooseAction } from './ai.ts';
-import { type ActionDef, type Battle, type TickEvent, type Unit, battleResult, canEnter, canStep, hitTiles, inArena, isFree, isFreeToAct, isReady, isSwift, kegAt, lineTargets, obstacleAt, pushedFoes, shotTarget, startAction, swiftAct, tick, unitAt } from './battle.ts';
+import { type ActionDef, type Battle, type TickEvent, type Unit, battleResult, canEnter, canStep, hitTiles, inArena, isFree, isFreeToAct, isReady, isSwift, kegAt, lineTargets, obstacleAt, pushedByMe, pushedFoes, shotTarget, startAction, swiftAct, tick, unitAt } from './battle.ts';
 import { hasRule } from './statuses.ts';
 import { throwDistances } from './throw.ts';
 import { type Direction, HEX_DIRECTIONS, type Hex, hexAdd, hexDistance, hexEquals, hexStraight, hexToward } from './hex.ts';
@@ -79,7 +79,7 @@ function choicesOf(battle: Battle, unit: Unit): Choice[] {
     return (!!u && u.team !== unit.team) || (unit.team === 'player' && !!kegAt(battle, h));
   };
   // Relentless Stride: a Step toward its enemy is Swift.
-  const prey = unit.tally?.strode ? undefined : battle.units.find((u) => u.id === unit.stride);
+  const prey = unit.tally?.strode ? undefined : battle.units.find((u) => u.id === unit.stride && pushedByMe(battle, unit, u));
   // Quick Step: the first Step of a turn is Swift. Rhythm Step: that, on the turn after a Flurry. Siege's mastery: every
   // Step on the first turn.
   const open = !!unit.perks?.openStep && battle.tick === 0;
@@ -90,7 +90,7 @@ function choicesOf(battle: Battle, unit: Unit): Choice[] {
     const base = { unitId: unit.id, action: swift ?? action };
     if ((action.cost ?? 0) > unit.momentum || (action.mana ?? 0) > (unit.mana ?? 0) || !isReady(battle, unit, base.action)) return [];
     if (effect?.type === 'block') return [base];
-    if (effect?.type === 'pushed') return pushedFoes(battle, unit).length ? [base] : [];
+    if (effect?.type === 'pushed') return pushedFoes(battle, unit).map((f) => ({ ...base, dir: hexToward(unit.pos, f.pos), target: f.pos }));
     if (effect?.type === 'decoy') return DIRECTIONS.filter((dir) => canStep(battle, unit, dir)).map((dir) => ({ ...base, dir }));
     if (effect?.type === 'swap') return battle.units.some((u) => u.decoy) ? [base] : [];
     if (effect?.type === 'line' && effect.loot && !unit.loot?.length) return [];
@@ -209,6 +209,8 @@ export interface Outcome {
   guarded: number;
   /** Every enemy it moves or newly Dazes, in the order they move: where from and to, and what it runs into. */
   shoves: Shove[];
+  /** Where a rush leaves the user. */
+  end?: Hex;
 }
 
 export interface Shove {
@@ -260,6 +262,7 @@ export function preview(battle: Battle, choice: Choice): Outcome {
   out.dazed = out.shoves.filter((s) => s.dazed && !s.killed).length;
   for (const e of events) {
     if (e.type === 'heal' && e.unitId === choice.unitId) out.healed += e.amount;
+    if (e.type === 'move' && e.actionId === 'rush') out.end = e.to;
     if (e.type === 'hit' && e.unitId === choice.unitId) out.healed += e.healed;
     if (e.type === 'hit' && e.unitId === choice.unitId) for (const h of e.hits) {
       out.crit ||= h.crit;

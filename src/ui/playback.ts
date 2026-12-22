@@ -17,6 +17,8 @@ export const MAX_MS = { player: 900, enemy: 900 };
 export const isBoom = (e: TickEvent) => e.type === 'strike' && (e.kind === 'blast' || e.kind === 'mark');
 const isSlam = (e: TickEvent) => e.type === 'strike' && e.kind === 'slam';
 export const isShove = (e: TickEvent) => e.type === 'move' && e.actionId === 'push';
+/** A beat of its own starts here: a rush reaching its next enemy, or a body vanishing after its flight. */
+const isStep = (e: TickEvent) => e.type === 'gone' || (e.type === 'move' && e.actionId === 'rush');
 
 /** Everyone a hit struck flies along with it; what follows keeps its order. */
 function together(events: TickEvent[]): { events: TickEvent[]; flights: Set<TickEvent> } {
@@ -43,7 +45,7 @@ export function plan(actions: TickEvent[][], maxMs: number): Beat[][] {
     const beats: Beat[] = [{ events: [], ms: 0 }];
     for (const e of events) {
       let beat = beats.at(-1)!;
-      if ((isBoom(e) || isSlam(e) || (isShove(e) && !flights.has(e))) && beat.events.length > 0) beats.push((beat = { events: [], ms: 0 }));
+      if ((isBoom(e) || isSlam(e) || isStep(e) || (isShove(e) && !flights.has(e))) && beat.events.length > 0) beats.push((beat = { events: [], ms: 0 }));
       beat.events.push(e);
       const knocked = isShove(e) || e.type === 'shove';
       const ms = isBoom(e) ? MS.boom : isSlam(e) ? MS.slam : knocked ? MS.knock : e.type === 'move' ? MS.move : e.type === 'hit' ? (e.hits.length ? MS.hit : MS.miss) : 0;
@@ -64,6 +66,8 @@ export interface Before {
   hp: Map<string, number>;
   /** Where each stands until the beat that moves it, so pushes play one after another. */
   at: Map<string, Hex>;
+  /** Killed but still flying: kept on screen until they're gone. */
+  bodies?: Set<string>;
   /** The battle's own list, so units called in mid-turn can be found when their beat plays (D-121). */
   live: Unit[];
 }
@@ -77,6 +81,7 @@ export function advance(before: Before, beat: Beat): void {
     if (e.type === 'move' && e.moved) before.at.set(e.unitId, e.to);
     if (e.type === 'heal') add(e.unitId, e.amount);
     if (e.type === 'hit') add(e.unitId, e.healed);
+    if (e.type === 'gone') before.units = before.units.filter((u) => u.id !== e.unitId);
     const called = e.type === 'summon' && before.live.find((u) => u.id === e.newId);
     if (called) {
       before.units = [...before.units, called];
@@ -86,7 +91,7 @@ export function advance(before: Before, beat: Beat): void {
     if (e.type !== 'hit' && e.type !== 'strike') continue;
     for (const h of e.hits) {
       add(h.unitId, -h.damage);
-      if (h.killed) before.units = before.units.filter((u) => u.id !== h.unitId);
+      if (h.killed && !before.bodies?.has(h.unitId)) before.units = before.units.filter((u) => u.id !== h.unitId);
     }
     if (e.type === 'strike' && e.pos) before.obstacles = before.obstacles.filter((o) => !o.blastPercent || !hexEquals(o.pos, e.pos!));
   }

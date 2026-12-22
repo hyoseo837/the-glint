@@ -56,7 +56,7 @@ const STRIKE_TEXT: Record<StrikeKind, string> = { echo: '-# echo', tremor: '-# t
 function popupsFor(event: TickEvent, actorPos: Hex | undefined): Popup[] {
   // A push that couldn't move it shows as its collision, not as a blocked step.
   if (event.type === 'move') return event.moved || event.actionId === 'push' ? [] : [['blocked', event.from, 'quiet']];
-  if (event.type === 'shove' || event.type === 'stagger') return [];
+  if (event.type === 'shove' || event.type === 'stagger' || event.type === 'gone') return [];
   if (event.type === 'summon') return [['called!', event.pos, 'status']];
   if (event.type === 'heal') return [[`+${event.amount}`, event.pos, 'heal']];
   if (event.type === 'block') return [[`+${event.amount} Block`, event.pos, 'block']];

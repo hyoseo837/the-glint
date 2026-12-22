@@ -113,7 +113,7 @@ export type Effect =
     }
   /** Heavenly Throw: an adjacent enemy, up to `range` tiles on; `powerPercent` is its collision damage. */
   | { type: 'throw'; range: number; powerPercent: number }
-  /** Follow Through: hits every recently pushed enemy, at any distance. */
+  /** Follow Through: rushes past every enemy the user pushed, ending at the one chosen. */
   | { type: 'pushed'; powerPercent: number }
   /**
    * Gives Block (D-157): `powerPercent` of the user's Power to each of its own team standing on the pattern's tiles (offsets
@@ -248,6 +248,8 @@ export interface Unit {
   refills?: Record<string, number>;
   /** The enemy Relentless Stride is after: the next Step toward it is Swift, or the next melee hit is bigger. */
   stride?: string;
+  /** The turn (tick) each hero last pushed it, by hero id. */
+  pushedBy?: Record<string, number>;
   /** Grudge: damage taken and Blocked, waiting for the next melee hit. */
   grudge?: number;
   /** The turn (tick) of its last Step. */
@@ -509,8 +511,38 @@ export function shotTarget(battle: Battle, from: Hex, to: Hex): Hex | null {
  */
 export const runUpOf = (effect: Extract<Effect, { type: 'line' }>) => (effect.runUp && effect.runUp > 0 ? effect.runUp + (effect.knockback ?? 0) - 2 : 0);
 
-/** The enemies recently pushed: what Follow Through hits. */
-export const pushedFoes = (battle: Battle, unit: Unit) => battle.units.filter((u) => u.team !== unit.team && u.statuses.some((s) => s.id === 'pushed'));
+/** Whether this hero pushed it, this turn or last: what Follow Through and Relentless Stride go after. */
+export const pushedByMe = (battle: Battle, me: Unit, foe: Unit) => battle.tick - (foe.pushedBy?.[me.id] ?? -2) <= 1;
+export const pushedFoes = (battle: Battle, unit: Unit) => battle.units.filter((u) => u.team !== unit.team && pushedByMe(battle, unit, u));
+
+/**
+ * Follow Through: the hero rushes past every enemy it pushed, the nearest first and the chosen one last, hitting each
+ * on reaching it, and ends next to the chosen one (none free there: the nearest free tile). Nothing stops the rush.
+ */
+function rush(battle: Battle, unit: Unit, powerPercent: number, target: Hex, out: TickEvent[]): void {
+  const chosen = unitAt(battle, target);
+  if (!chosen) return;
+  const start = unit.pos;
+  const reach = (foe: Unit) => {
+    if (foe.hp <= 0 || unit.hp <= 0) return;
+    const pos = { ...foe.pos };
+    const spot = battle.tiles
+      .filter((h) => hexEquals(h, unit.pos) || isFree(battle, h))
+      .sort((a, b) => hexDistance(a, pos) - hexDistance(b, pos) || hexDistance(a, unit.pos) - hexDistance(b, unit.pos))[0];
+    if (spot && !hexEquals(spot, unit.pos)) {
+      out.push({ type: 'move', unitId: unit.id, actionId: 'rush', from: unit.pos, to: spot, moved: true });
+      unit.pos = spot;
+    }
+    out.push(...resolveHit(battle, unit, { type: 'hit', powerPercent, pattern: [] }, [pos], hexToward(unit.pos, pos)));
+  };
+  const rest = pushedFoes(battle, unit).filter((u) => u !== chosen);
+  while (rest.length) {
+    rest.sort((a, b) => hexDistance(unit.pos, a.pos) - hexDistance(unit.pos, b.pos));
+    reach(rest.shift()!);
+  }
+  reach(chosen);
+  if (!hexEquals(start, unit.pos)) guardReact(battle, unit, start, out);
+}
 
 /** The 3 tiles in front of a wide attack's user standing on `from`. */
 const arc = (from: Hex, dir: Direction) => [0, 1, 5].map((k) => hexAdd(from, HEX_DIRECTIONS[(dir + k) % 6]!));
@@ -680,6 +712,8 @@ export interface HitResult {
 export type TickEvent =
   /** A push of the hero's Staggered it (`clash`: by running into an enemy), or would have if not unflinching (`held`). */
   | { type: 'stagger'; unitId: string; clash?: boolean; held?: boolean }
+  /** A body that flew has come to rest: it's gone. */
+  | { type: 'gone'; unitId: string }
   /** `bump`: the tile a push ran into. */
   | { type: 'move'; unitId: string; actionId: string; from: Hex; to: Hex; moved: boolean; bump?: Hex }
   /** `healed`: HP the attacker got back from Lifesteal. */
@@ -838,10 +872,20 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
     bump(attacker, 'turn', `hit:${victim.id}`);
   }
   const result: HitResult = { ...base, damage, killed: victim.hp === 0, ...soaked };
+  const rooted = victim.statuses.some((s) => s.id === 'rooted');
+  const held = planted(battle, attacker);
+  const kickRun = skill === 'kick' && (attacker.turn?.straight ?? 0) >= 2 ? perk('crushAdvance') : 0;
+  // Nothing pushes Grip Stance, or Plant Feet holding its ground.
+  const anchored = !!victim.turn?.stance || (!!victim.perks?.anchor && planted(battle, victim));
+  const more = effect.knockback ? kickRun + (held ? perk('unshaken') : 0) + (rooted ? perk('lever') : 0) : 0;
+  const reach = anchored || pinned ? 0 : Math.max(0, (effect.knockback ?? 0) + more + (sprinting ? 1 : 0) - (victim.perks?.knockbackResist ?? 0));
+  const how = { collide: effect.collide, wallStatuses: effect.wallStatuses, skill: attacker.current?.action.id, daze: sprinting && !!perk('sprintDaze') };
   if (result.killed) {
     if (victim.decoy) decoyGone(battle, victim, out);
     else removeUnit(battle, victim);
     if (executed) fire(battle, attacker, 'execute', { pos: result.pos }, out);
+    // Its body still flies as far as it would have, collides the same way and is gone (it's off the board already).
+    if (reach && !victim.decoy && attacker.team === 'player') push(battle, attacker, victim, from, reach, how, out);
     return result;
   }
   if (phaseOf(victim) === 'windup' && interrupts(attacker.current?.action.keywords, victim.current?.action.keywords)) {
@@ -857,13 +901,6 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
   if (internal && perk('chainWound') && blocking && !victim.block) result.statuses.push(...afflict(battle, victim, [VULNERABLE]));
   if (internal && perk('stiffen') && bump(attacker, 'turn', `int:${victim.id}`) === 2) chill(battle, victim);
   const bursts = internal && !!perk('burstEvery') && bump(victim, 'tally', 'internal') % perk('burstEvery') === 0;
-  const rooted = victim.statuses.some((s) => s.id === 'rooted');
-  const held = planted(battle, attacker);
-  const kickRun = skill === 'kick' && (attacker.turn?.straight ?? 0) >= 2 ? perk('crushAdvance') : 0;
-  // Nothing pushes Grip Stance, or Plant Feet holding its ground.
-  const anchored = !!victim.turn?.stance || (!!victim.perks?.anchor && planted(battle, victim));
-  const more = effect.knockback ? kickRun + (held ? perk('unshaken') : 0) + (rooted ? perk('lever') : 0) : 0;
-  const reach = anchored || pinned ? 0 : Math.max(0, (effect.knockback ?? 0) + more + (sprinting ? 1 : 0) - (victim.perks?.knockbackResist ?? 0));
   // Clinch: the melee hit holds it where the push leaves it.
   if (melee && perk('clinch') && attacker.team === 'player') {
     result.statuses.push(...afflict(battle, victim, [{ id: 'rooted', ticks: perk('tight') && !victim.boss ? 2 : 1 }]));
@@ -874,7 +911,7 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
   if (reach && victim.combo) victim.combo = 0; // pushed: its combo starts over (D-119)
   const before = victim.pos;
   // A radial hit (the upgraded flail) pushes away from the attacker; any other, along its own direction.
-  result.statuses.push(...push(battle, attacker, victim, from, reach, { collide: effect.collide, wallStatuses: effect.wallStatuses, skill: attacker.current?.action.id, daze: sprinting && !!perk('sprintDaze') }, out));
+  result.statuses.push(...push(battle, attacker, victim, from, reach, how, out));
   result.interrupted ||= wasActing && !victim.current;
   if (effect.turncoat && victim.hp > 0) victim.turned = { tick: battle.tick, by: attacker.id };
   if (!hexEquals(before, victim.pos)) {
@@ -1351,7 +1388,7 @@ function resolveEffect(battle: Battle, unit: Unit): TickEvent[] {
     }
   }
   if (effect?.type === 'swap') swapDecoy(battle, unit, out);
-  if (effect?.type === 'pushed') out.push(...resolveHit(battle, unit, { type: 'hit', powerPercent: effect.powerPercent, pattern: [], radial: true }, pushedFoes(battle, unit).map((u) => u.pos)));
+  if (effect?.type === 'pushed' && run.target) rush(battle, unit, effect.powerPercent, run.target, out);
   if (effect?.type === 'throw') throwFoe(battle, unit, run.dir, run.distance!, effect.powerPercent, out);
   if (effect?.type === 'line') {
     // Bull Charge: run up to the enemy first. A sentry can cut the run short.

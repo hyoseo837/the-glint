@@ -1,7 +1,7 @@
 // Draws a fight. Reads state only, and redraws from scratch on every change; hovering changes what's shown without a redraw.
 
 import { Container, Graphics, Rectangle, Text } from 'pixi.js';
-import { type Battle, type Effect, type Obstacle, type TickEvent, type Unit, blastArea, isVulnerable, guardReady, kegAt, phaseOf, ticksToStrike } from '../logic/battle.ts';
+import { type Battle, type Effect, type Obstacle, type TickEvent, type Unit, blastArea, isVulnerable, guardReady, kegAt, phaseOf, pushedByMe, ticksToStrike } from '../logic/battle.ts';
 import type { Shove } from '../logic/turn.ts';
 import { HEX_DIRECTIONS, type Hex, hexEquals, hexNeighbors } from '../logic/hex.ts';
 import { hexKey } from '../logic/path.ts';
@@ -52,6 +52,8 @@ export interface Tap {
   area?: Hex[];
   /** Enemies it moves or Dazes: paths, ghosts and collisions, drawn while hovered. */
   shoves?: Shove[];
+  /** Where a rush would leave the hero. */
+  end?: Hex;
   /** Tiles a keg it sets off would blast: shown while hovered, so walking into your own blast is a visible choice. */
   blast: Hex[];
   onTap: () => void;
@@ -314,6 +316,12 @@ function drawShoves(tap: Omit<Tap, 'tile'>, battle: Battle, size: number): Conta
     const text = [step, lost ? `-${lost}` : ''].filter(Boolean).join('\n');
     if (text) c.addChild(boldText(text, 0xffffff, 0.32, size, end.x, end.y - UNIT_LIFT));
   }
+  const hero = battle.units.find((u) => u.team === 'player' && !u.decoy);
+  if (tap.end && hero) {
+    const [a, b] = [tileCenter(hero.pos), tileCenter(tap.end)];
+    g.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width: 0.05, color: lookFor(hero).edge, alpha: 0.6 });
+    g.circle(b.x, b.y - UNIT_LIFT, lookFor(hero).radius).fill({ color: lookFor(hero).color, alpha: 0.55 }).stroke({ width: 0.08, color: 0xffffff });
+  }
   return c;
 }
 
@@ -508,7 +516,7 @@ function drawUnit(unit: Unit, battle: Battle, size: number, show: BrawlShow, her
   // Vulnerable (the next hit on it crits): a gold ring at its feet (D-115).
   if (show.waiting && unit.team === 'enemy' && isVulnerable(unit)) base.ellipse(0, 0, 0.62 * size, 0.62 * SQUASH * size).stroke({ width: 0.08 * size, color: CRIT });
   // Recently pushed: what Follow Through would hit, so only shown to a hero who has it.
-  if (show.waiting && unit.team === 'enemy' && hero?.skills.some((a) => a.effect?.type === 'pushed') && unit.statuses.some((s) => s.id === 'pushed')) base.ellipse(0, 0, 0.52 * size, 0.52 * SQUASH * size).stroke({ width: 0.07 * size, color: PUSHED });
+  if (show.waiting && unit.team === 'enemy' && hero && hero.skills.some((a) => a.effect?.type === 'pushed') && pushedByMe(battle, hero, unit)) base.ellipse(0, 0, 0.52 * size, 0.52 * SQUASH * size).stroke({ width: 0.07 * size, color: PUSHED });
   if (show.acting === unit.id) base.ellipse(0, 0, 0.75 * size, 0.75 * SQUASH * size).fill({ color: 0xffffff, alpha: 0.25 }).stroke({ width: 0.07 * size, color: 0xffffff });
   base
     .ellipse(0, 0, look.radius * size, look.radius * SQUASH * size)

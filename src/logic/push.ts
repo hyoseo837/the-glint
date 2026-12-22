@@ -31,6 +31,7 @@ export function shred(unit: Unit, by: number): void {
 /** It was pushed from `from`: recently pushed until the end of the pusher's next turn. */
 export function markPushed(battle: Battle, by: Unit, unit: Unit, from: Hex): void {
   if (by.team !== 'player' || unit.team === by.team || unit.hp <= 0) return;
+  (unit.pushedBy ??= {})[by.id] = battle.tick;
   afflict(battle, unit, [{ id: 'pushed', ticks: 1 }, ...(perk(by, 'disable') ? [{ id: 'weakened' as const, ticks: 1, potency: perk(by, 'disable') }] : [])]);
   (by.tally ??= {})[`left:${from.q},${from.r}`] = battle.tick;
 }
@@ -73,23 +74,26 @@ export function collide(battle: Battle, by: Unit, victim: Unit, next: Hex, how: 
   // The hero is never dazed by a push: losing a whole turn feels unfair (D-154).
   const onWall = other ? [] : (how.wallStatuses ?? []).filter((a) => victim.team !== 'player' || a.id !== 'dazed');
   const daze = how.daze || (ours && !other);
-  const wall = daze || onWall.length ? afflict(battle, victim, [...(daze ? [DAZED] : []), ...onWall.filter((a) => !daze || a.id !== 'dazed')]) : [];
-  if (ours && !other) stagger(victim, out);
+  // A body (killed by the hit) takes nothing: it only hits what it runs into.
+  const body = victim.hp <= 0;
+  const wall = !body && (daze || onWall.length) ? afflict(battle, victim, [...(daze ? [DAZED] : []), ...onWall.filter((a) => !daze || a.id !== 'dazed')]) : [];
+  if (ours && !other && !body) stagger(victim, out);
   if (ours && mate) {
-    for (const u of [victim, mate]) stagger(u, out, true);
-    wall.push(...afflict(battle, victim, [VULNERABLE]));
+    for (const u of body ? [mate] : [victim, mate]) stagger(u, out, true);
+    if (!body) wall.push(...afflict(battle, victim, [VULNERABLE]));
     afflict(battle, mate, [VULNERABLE]);
   }
   const at = out.length;
-  if (how.collide) {
+  const struck = (mate ? [victim, mate] : [victim]).filter((u) => u.hp > 0);
+  if (how.collide && struck.length) {
     // Collision Shrapnel: Ram and Kick collisions.
     const shrapnel = how.skill === 'shoulder ram' || how.skill === 'kick' ? perk(by, 'shrapnel') : 0;
     const percent = (how.collide * (100 + perk(by, 'collidePct')) * (100 + perk(by, 'accel')) * (100 + shrapnel)) / 1000000;
-    strike(battle, by, 'slam', mate ? [victim, mate] : [victim], (v) => hitDamage(percent, by.stats, v.stats, false), [], out);
+    strike(battle, by, 'slam', struck, (v) => hitDamage(percent, by.stats, v.stats, false), [], out);
   }
   fire(battle, by, 'slam', { skill: how.skill, pos: victim.pos, other: victim, hit: { wall: wall.includes('dazed'), solid: !other } }, out);
   // Statuses from hitting something belong to the impact, so they show after the slide.
-  const slam = out[at];
+  const slam = how.collide && struck.length ? out[at] : undefined;
   if (slam?.type === 'strike') slam.statuses = wall;
   explodeAt(battle, by, next, out);
   if (by.team !== 'player') return slam ? [] : wall;
@@ -113,11 +117,12 @@ export function collide(battle: Battle, by: Unit, victim: Unit, next: Hex, how: 
 }
 
 /**
- * Pushes `victim` up to `reach` tiles. Stopped by something, it collides; with Billiards, a unit it hits flies the
- * full distance again (`chain`: the units in the chain so far). Returns what was put on the victim outside the impact.
+ * Pushes `victim` up to `reach` tiles. Stopped by something, it collides; with Billiards, a unit it hits flies on for
+ * the tiles left, at least 1 (`chain`: the units in the chain so far). Returns what was put on the victim outside the impact.
  */
 export function push(battle: Battle, by: Unit, victim: Unit, dir: Direction, reach: number, how: Pushing, out: TickEvent[], chain: Unit[] = []): StatusId[] {
   const from = { ...victim.pos };
+  const body = victim.hp <= 0;
   const links = [...chain, victim];
   const put: StatusId[] = [];
   let pushed = 0;
@@ -131,7 +136,7 @@ export function push(battle: Battle, by: Unit, victim: Unit, dir: Direction, rea
   };
   /** Far enough to Stagger. Before what it runs into. */
   const far = () => {
-    if (pushed >= 2 && by.team === 'player' && victim.team !== by.team) stagger(victim, out);
+    if (!body && pushed >= 2 && by.team === 'player' && victim.team !== by.team) stagger(victim, out);
   };
   while (pushed < reach) {
     const next = hexAdd(victim.pos, HEX_DIRECTIONS[dir]!);
@@ -141,10 +146,12 @@ export function push(battle: Battle, by: Unit, victim: Unit, dir: Direction, rea
       slid(out.length, next);
       far();
       put.push(...collide(battle, by, victim, next, how, out));
-      if (other && other.team === victim.team && other.hp > 0 && perk(by, 'billiards') && !links.includes(other)) push(battle, by, other, dir, reach, how, out, links);
+      if (body) out.push({ type: 'gone', unitId: victim.id });
+      // One the collision killed still flies on: a body too.
+      if (other && other.team === victim.team && perk(by, 'billiards') && !links.includes(other)) push(battle, by, other, dir, Math.max(1, reach - pushed), how, out, links);
       else if (links.length > 1) endChain(battle, by, other ? [...links, other] : links, out);
       // Bank Off: at the edge of the board it slides along it, clockwise first.
-      if (!inArena(battle, next) && victim.hp > 0 && perk(by, 'bankOff')) void ([5, 1].some((k) => nudge(battle, victim, ((dir + k) % 6) as Direction, out)));
+      if (!inArena(battle, next) && !body && victim.hp > 0 && perk(by, 'bankOff')) void ([5, 1].some((k) => nudge(battle, victim, ((dir + k) % 6) as Direction, out)));
       break;
     }
     victim.pos = next;
@@ -156,6 +163,7 @@ export function push(battle: Battle, by: Unit, victim: Unit, dir: Direction, rea
     }
   }
   slid(out.length);
+  if (body && !stopped && pushed) out.push({ type: 'gone', unitId: victim.id });
   if (!stopped) far();
   if (!stopped && links.length > 1) endChain(battle, by, links, out);
   if (pushed > 0 || stopped) markPushed(battle, by, victim, from);

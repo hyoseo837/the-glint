@@ -150,3 +150,10 @@ Did I weigh two options in most turns, and did I use at least three of my slots?
 - **Every push by the hero, three steps:** 2 or more tiles Staggers (the attack about to be made is lost, a wind-up too); into another enemy, both take the damage and are Staggered and Vulnerable; into a rock, a keg or the edge, Dazed. Unflinching ignores Stagger, not Daze.
 - **Nodes:** Footlock, Disable and the Sprint mastery are as before round 2; Impact Stun Chills a collided enemy; Repeat Slam pays for any Lift Slam collision; Billiards' mastery still gives a Ram Charge, Shattered Bones still lowers Defense.
 - **Playback:** everyone one hit struck flies together, what follows comes one after another, 0.9 s at most.
+
+## Before playing round 2: bodies, shorter pushes, a rush (director)
+
+- **Bodies:** an enemy killed by a pushing hit of the hero's still flies as far as it would have, collides the same way, then is gone.
+- **Shorter:** Shoulder Ram pushes 2, 3 mastered. A Billiards chain flies on for the tiles left, at least 1. Bull Charge's run-up follows (3 tiles).
+- **Follow Through:** tap a pushed enemy; rush past every one, nearest first, each hurt as it's reached; end next to the chosen one. Nothing stops the rush.
+- **For co-op later:** each enemy remembers which hero pushed it. Follow Through and Relentless Stride only go after this hero's pushes of this turn or last; "recently pushed" bonuses still count anyone's.

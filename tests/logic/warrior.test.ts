@@ -191,7 +191,7 @@ test('Collision Shrapnel: a Ram into something hurts more, and only those in the
 test('Billiards: a pushed enemy sends the one it hits on for the tiles left', () => {
   const b = arena([[6, 4], [7, 4]], ['w-ram', 'w-billiards']);
   const events = play(b, 'shoulder ram', 0);
-  assert.deepEqual([foe(b).pos, foe(b, 1).pos], [at(6, 4), at(10, 4)]);
+  assert.deepEqual([foe(b).pos, foe(b, 1).pos], [at(6, 4), at(9, 4)]);
   assert.equal(strikes(events, 'slam').length, 2);
 });
 
@@ -204,10 +204,10 @@ test('Bank Off: pushed into the edge, it slides along it', () => {
 test('Relentless Stride: after a Ram, a Swift run straight to the enemy, and it stays recently pushed', () => {
   const b = arena([[6, 4]], ['w-ram', 'w-bulldoze']);
   play(b, 'shoulder ram', 0);
-  assert.deepEqual(foe(b).pos, at(9, 4));
+  assert.deepEqual(foe(b).pos, at(8, 4));
   assert.ok(has(b, 'pushed'));
-  play(b, 'stride', 0, 3);
-  assert.deepEqual(hero(b).pos, at(8, 4));
+  play(b, 'stride', 0, 2);
+  assert.deepEqual(hero(b).pos, at(7, 4));
   assert.equal(b.tick, 1, 'Swift');
   assert.ok(has(b, 'pushed'), 'still pushed on the next turn');
 });
@@ -215,7 +215,7 @@ test('Relentless Stride: after a Ram, a Swift run straight to the enemy, and it 
 test('Vanguard Breach: after a straight run of 2, a charge breaks half the Block', () => {
   const b = arena([[6, 4]], ['w-ram', 'w-bulldoze', 'w-vanguard']);
   play(b, 'shoulder ram', 0);
-  play(b, 'stride', 0, 3);
+  play(b, 'stride', 0, 2);
   foe(b).block = 100;
   play(b, 'shoulder ram', 0);
   assert.ok((foe(b).block ?? 0) <= 50);
@@ -242,14 +242,14 @@ test('Bull Charge: a Ram from 3 away that hits keeps the turn', () => {
 test('Shoulder Ram hits the 3 tiles in front and pushes them all the same way; 2 or more give Block', () => {
   const b = arena([[6, 4], [6, 3], [5, 5]], ['w-ram', 'w-shockwave']);
   play(b, 'shoulder ram', 0);
-  assert.deepEqual([0, 1, 2].map((i) => foe(b, i).pos), [at(9, 4), at(9, 3), at(8, 5)]);
+  assert.deepEqual([0, 1, 2].map((i) => foe(b, i).pos), [at(8, 4), at(8, 3), at(7, 5)]);
   assert.ok((hero(b).block ?? 0) > 0 || b.tick > 0);
 });
 
-test('Billiards: the one hit flies the full distance, however far the first had come', () => {
+test('Billiards: the one hit flies the tiles left, at least 1', () => {
   const b = arena([[6, 4], [8, 4]], ['w-ram', 'w-billiards']);
   play(b, 'shoulder ram', 0);
-  assert.deepEqual([foe(b).pos, foe(b, 1).pos], [at(7, 4), at(11, 4)]);
+  assert.deepEqual([foe(b).pos, foe(b, 1).pos], [at(7, 4), at(9, 4)]);
 });
 
 test('Siege Juggernaut: the run goes through cracked rocks and enemies, pushing them aside', () => {
@@ -282,7 +282,7 @@ test('Bull Charge: each further Ram on the same enemy hits harder; with a wall b
   const b = arena([[6, 4]], ['w-ram', 'w-bulldoze', 'w-bull-charge']);
   play(b, 'shoulder ram', 0);
   const first = 500 - foe(b).hp;
-  play(b, 'stride', 0, 3);
+  play(b, 'stride', 0, 2);
   play(b, 'shoulder ram', 0);
   assert.ok(500 - foe(b).hp - first > first);
   const wall = arena([[6, 4]], ['w-ram', 'w-bull-charge'], [], [[7, 4]]);
@@ -335,18 +335,39 @@ test('A push is reported in order for the preview: where each went, what it hit,
   const b = arena([[6, 4], [8, 4]], ['w-ram', 'w-billiards']);
   const [first, second] = preview(b, choose(b, 'shoulder ram', 0)!).shoves;
   assert.deepEqual([first!.path, first!.dazed, first!.clash], [[{ from: at(6, 4), to: at(7, 4), bump: at(8, 4) }], false, true]);
-  assert.deepEqual([second!.end, second!.stagger, second!.clash], [at(11, 4), true, true]);
+  assert.deepEqual([second!.end, second!.stagger, second!.clash], [at(9, 4), true, true]);
 });
 
-test('Follow Through hits every recently pushed enemy wherever it is, and nobody else', () => {
-  const b = arena([[6, 4], [5, 2]], ['w-ram', 'w-follow-through']);
+test('Follow Through rushes past every enemy this hero pushed, lately, and ends next to the chosen one', () => {
+  const b = arena([[6, 4], [5, 2], [3, 4]], ['w-ram', 'w-follow-through']);
   assert.ok(!choose(b, 'follow through'));
-  put(b, 'pushed', 0);
+  // Another hero's push, or an old one, doesn't count.
+  foe(b, 1).pushedBy = { other: b.tick, [HERO_ID]: b.tick - 2 };
+  assert.ok(!choose(b, 'follow through'));
   foe(b).pos = at(11, 4);
-  play(b, 'follow through');
-  assert.equal(b.tick, 0);
+  foe(b).pushedBy = { [HERO_ID]: b.tick };
+  foe(b, 2).pushedBy = { [HERO_ID]: b.tick - 1, other: b.tick };
+  foe(b, 2).hp = 1;
+  const chosen = legalChoices(b, hero(b)).find((c) => c.action.id === 'follow through' && c.target!.q === at(11, 4).q)!;
+  const end = preview(b, chosen).end!;
+  const events = resolveTurn(b, [chosen]);
+  assert.equal(events.filter((e) => e.type === 'move' && e.actionId === 'rush').length, 2);
+  assert.deepEqual(hero(b).pos, end);
+  assert.equal(hexDistance(end, foe(b).pos), 1);
   assert.ok(foe(b).hp < 500);
   assert.equal(foe(b, 1).hp, 500);
+  assert.ok(!b.units.some((u) => u.id === 'd2'));
+});
+
+test('A body killed by a pushing hit still flies, collides, and is gone', () => {
+  const b = arena([[6, 4], [8, 4]], ['w-ram']);
+  foe(b).hp = 1;
+  const [body] = preview(b, choose(b, 'shoulder ram', 0)!).shoves;
+  assert.deepEqual([body!.killed, body!.path], [true, [{ from: at(6, 4), to: at(7, 4), bump: at(8, 4) }]]);
+  const events = play(b, 'shoulder ram', 0);
+  assert.ok(events.some((e) => e.type === 'gone' && e.unitId === 'd0'));
+  assert.ok(foe(b, 1).hp < 500 && has(b, 'vulnerable', 1));
+  assert.ok(!b.units.some((u) => u.id === 'd0'));
 });
 
 test('Domino and Hurl Down killing in one collision take nobody else off the board', () => {

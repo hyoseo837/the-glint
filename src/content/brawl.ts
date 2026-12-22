@@ -49,7 +49,7 @@ export const ATTACK_TEXT: Record<string, string> = {
   'arcane bolt': 'Spend 3 Mana: 30 to any enemy within 3 tiles. Nothing on the way stops it.',
   flurry: '2 hits of 10 on an enemy next to you.',
   'lift slam': '20 to an enemy next to you, with Knockback 1. Stopped by something, 10 more: into a wall it is Dazed, into an enemy both are Staggered and Vulnerable.',
-  'shoulder ram': '20 to each enemy in the 3 tiles in front of you, all pushed the same way with Knockback 3. 2 Charges; one comes back every 3 turns.',
+  'shoulder ram': '20 to each enemy in the 3 tiles in front of you, all pushed the same way with Knockback 2. 2 Charges; one comes back every 3 turns.',
   'throwing knife': 'Swift, 2 PP: 12 to any enemy within 4 tiles.',
   'throw loot': 'Throws the oldest Loot you hold at an enemy within reach, for 24.',
 };
