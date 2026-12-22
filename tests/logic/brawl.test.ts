@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ACT_1 } from '../../src/content/acts.ts';
-import { BUILDS, FIGHTS, HERO_ID, HERO_STATS, MASTERY_BUILDS, PUNCH_BUILD, RETIRED_BUILDS, SLOTS, attackLines, brought, createBrawl, defaultLoadout, placeCard } from '../../src/content/brawl.ts';
+import { BUILDS, FIGHTS, HERO_ID, HERO_STATS, MASTERY_BUILDS, PUNCH_BUILD, SLOTS, attackLines, brought, createBrawl, defaultLoadout, placeCard } from '../../src/content/brawl.ts';
+import { RETIRED_BUILDS } from './retired.ts';
 /** The skills the tree can give, for fights that test them all. */
 const BASICS = ['kick', 'dash', 'brace', 'unleash'];
 import { KEG, ROCK } from '../../src/content/obstacles.ts';

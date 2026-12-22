@@ -1,7 +1,8 @@
 import type { TickEvent } from '../../src/logic/battle.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BUILDS, FIGHTS, HERO_ID, HERO_STATS, RETIRED_BUILDS, createBrawl } from '../../src/content/brawl.ts';
+import { BUILDS, FIGHTS, HERO_ID, HERO_STATS, createBrawl } from '../../src/content/brawl.ts';
+import { RETIRED_BUILDS } from '../logic/retired.ts';
 /** The skills the tree can give, for fights that test them all. */
 const BASICS = ['kick', 'dash', 'brace', 'unleash'];
 import { battleResult, endTick, teamSteps } from '../../src/logic/battle.ts';

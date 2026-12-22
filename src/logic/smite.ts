@@ -1,6 +1,6 @@
 // The Cleric's mace and shield (content/cleric.ts, axis 3): Smite, carried Block, fighting at low HP.
 
-import { type ActionDef, type Battle, type TickEvent, type Unit, VULNERABLE, afflict, bump, gainBlock, inArena, isVulnerable, readyAgain, resolveHit } from './battle.ts';
+import { type ActionDef, type Battle, type TickEvent, type Unit, VULNERABLE, afflict, bump, gainBlock, inArena, readyAgain, resolveHit } from './battle.ts';
 import { heal } from './cleric.ts';
 import { type Hex, hexDistance, hexNeighbors } from './hex.ts';
 import { shred } from './push.ts';

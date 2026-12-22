@@ -58,19 +58,11 @@ export const STAT_NAMES: Record<StatId, string> = {
 };
 export const FLAT: StatId[] = ['maxHp', 'power', 'defense', 'maxMana'];
 /** What a bonus does in the fights, in plain words. */
-const STAT_NOTES: Partial<Record<StatId, string>> = {
-  maxHp: 'and heals as much',
-  power: 'all your damage grows with it: 10 is normal',
-  defense: 'less damage from every hit',
-  lifesteal: 'heal this share of the damage you deal',
-  maxMana: 'every fight starts full; refills 1 a turn',
-};
 
 /** "+15 Max HP", "+8% Lifesteal". */
 export function modifierText(m: Modifier): string {
   return `${m.add >= 0 ? '+' : ''}${m.add}${FLAT.includes(m.stat) ? '' : '%'} ${STAT_NAMES[m.stat]}`;
 }
-export const modifierNote = (m: Modifier) => STAT_NOTES[m.stat] ?? '';
 
 /** What changes between two stat sets, e.g. "Defense 20 → 30, Max HP 110 → 100". */
 export function compareText(before: Stats, after: Stats): string {

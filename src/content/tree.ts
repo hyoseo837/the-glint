@@ -38,20 +38,8 @@ const path = (letter: keyof typeof DIRECTION_OF, entry: string, rows: Row[]): Tr
     return node(id, kind, parent, cost, { direction: DIRECTION_OF[letter], ...(parent !== entry || step !== 'free' ? { build: id } : {}), ...extra });
   });
 
-/** A Warrior node: its build has its id (w-1 is only stats). */
-const warrior = (id: string, kind: 'minor' | 'major' | 'capstone' | 'oath', parent: string, cost = COST[kind], extra: Partial<TreeNode> = {}) =>
-  node(id, kind, parent, cost, { direction: 'Warrior', ...(id !== 'w-1' && { build: id }), ...extra });
-/** A major (or a big node) and the minors that hang off it. */
-const hub = (id: string, kind: 'major' | 'capstone' | 'oath', parent: string, minors: (string | [string, Modifier[]])[] = [], extra: Partial<TreeNode> = {}) => [
-  warrior(id, kind, parent, COST[kind], extra),
-  ...minors.map((m) => (typeof m === 'string' ? warrior(m, 'minor', id) : warrior(m[0], 'minor', id, COST.minor, { modifiers: m[1] }))),
-];
 const defense = (add: number): Modifier => ({ stat: 'defense', add });
 const maxHp = (add: number): Modifier => ({ stat: 'maxHp', add });
-
-/** A Rogue node: its build has its id. */
-const rogue = (id: string, kind: 'minor' | 'major' | 'capstone' | 'oath', parent: string, cost = COST[kind], extra: Partial<TreeNode> = {}) =>
-  node(id, kind, parent, cost, { direction: 'Rogue', ...(id !== 'r-1' && { build: id }), ...extra });
 
 export const NODES: TreeNode[] = [
   // Every character starts here with Step and Punch.

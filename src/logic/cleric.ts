@@ -1,6 +1,6 @@
 // What the Cleric does in a fight (content/cleric.ts, axis 1): healing, Grace, deferred damage, the brand, holy ground.
 
-import { type ActionDef, type Battle, type Effect, type TickEvent, type Unit, VULNERABLE, afflict, bump, gainBlock, readyAgain } from './battle.ts';
+import { type ActionDef, type Battle, type Effect, type TickEvent, type Unit, afflict, bump, gainBlock, readyAgain } from './battle.ts';
 import { type Hex, hexDistance, hexEquals, hexNeighbors, hexToward } from './hex.ts';
 import { shoveOne } from './push.ts';
 import { healing, hitDamage } from './stats.ts';

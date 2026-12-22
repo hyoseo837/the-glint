@@ -1,7 +1,7 @@
 // Triggered effects: when something happens to a unit or because of it, something else follows. Builds are made of these.
 // Data on the unit. See docs/design/stats.md (Effect system).
 
-import { type Battle, type TickEvent, type Unit, absorb, addCharge, afflict, bump, counter, gainBlock, isSwift, chainOf, readyAgain, turnToward } from './battle.ts';
+import { type Battle, type TickEvent, type Unit, absorb, addCharge, afflict, bump, counter, gainBlock, chainOf, readyAgain, turnToward } from './battle.ts';
 import { bleed } from './bleed.ts';
 import { planted } from './guard.ts';
 import { decoyGone } from './decoy.ts';

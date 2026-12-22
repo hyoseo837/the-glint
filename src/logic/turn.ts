@@ -2,7 +2,7 @@
 // Works for any number of players: wait for a choice from each, then resolve them together.
 
 import { chooseAction } from './ai.ts';
-import { type ActionDef, type Battle, type TickEvent, type Unit, battleResult, blinkSpot, canEnter, knivesOf, canStep, endSwift, endTick, heldBy, hitTiles, inArena, isFree, isFreeToAct, isReady, isSwift, kegAt, lineTargets, obstacleAt, pushedByMe, pushedFoes, shotTarget, startAction, teamSteps, unitAt, isVulnerable, ticking, costOf, stuck } from './battle.ts';
+import { type ActionDef, type Battle, type TickEvent, type Unit, battleResult, blinkSpot, canEnter, knivesOf, canStep, endSwift, endTick, heldBy, hitTiles, inArena, isFree, isFreeToAct, isReady, isSwift, kegAt, lineTargets, obstacleAt, pushedFoes, shotTarget, startAction, teamSteps, unitAt, isVulnerable, ticking, costOf, stuck } from './battle.ts';
 import { REACH } from './hold.ts';
 import { SMOKE_RANGE, canAssassinate, coinPrice, coinTiles, isHidden, smokeAt, whispers } from './smoke.ts';
 import { robbable } from './loot.ts';

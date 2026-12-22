@@ -12,13 +12,13 @@ import {
   dealtPercent,
   hasRule,
 } from './statuses.ts';
-import { BLEED_PERCENT, bleed, chill, setOffBleed, stacksOf } from './bleed.ts';
+import { BLEED_PERCENT, bleed, setOffBleed, stacksOf } from './bleed.ts';
 import { poisonOf, assassinate, bomb, ignite, inSmoke, isHidden, poisonTick, smokeAt, smokeEnd, smokeTurn, strikeCoins, toss as flip, turnedStrike, unhide, vanish, venom, whisper } from './smoke.ts';
-import { type Snare, baited, hopBack, huntEnd, huntTurn, nearBait, nearSnare, overwatch, placeBait, snareLeap, springSnares, watch } from './hunt.ts';
+import { type Snare, hopBack, huntEnd, huntTurn, nearBait, nearSnare, overwatch, placeBait, snareLeap, springSnares, watch } from './hunt.ts';
 import { type Floor, type Talisman, burn, burnDamage, burnOf, burnTick, gilt, detonate, gather, icy, mark, nova, spreadFlame, talismanEnd, talismanSweep, talismanTurn } from './talisman.ts';
 import { banish, mirrorEnd, mirrorGuard, mirrorTurn, raise, reflect, swap } from './mirror.ts';
 import { type Bomb, type Mine, sharedDamage, springMines, wallAfter, wallEffect, wallEnd, wallHit, wallTurn } from './walls.ts';
-import { type Construct, buildAfter, buildEffect, buildEnd, buildTurn, constructGone, constructHit, proximity } from './beacons.ts';
+import { type Construct, buildAfter, buildEffect, buildEnd, buildTurn, constructHit, proximity } from './beacons.ts';
 import { type Module, forgeAfter, forgeBefore, forgeEffect, forgeEnd, forgeHit, forgeHurt, forgeKnockback, forgeSnapshot, forgeTurn, gainScrap, holds, payScrap, scrapOf } from './forge.ts';
 import { carried, hammers, judging, leap, shieldCounter, smiteAfter, smiteBefore, smiteEnd, smiteHit, vow } from './smite.ts';
 import { blessing, debuffs, isGuarded, karmaAfter, karmaEnd, karmaOf, karmaTurn, penance } from './karma.ts';
@@ -29,7 +29,7 @@ import { aim, arrowLanded, bounces, shotEnd, shotTurn, spot, wallBy } from './sh
 import { hexKey } from './path.ts';
 import { behind, decoyGone, decoyOf, decoyStrike, spawnDecoy, swapDecoy } from './decoy.ts';
 import { evade, refillEvasion, slip } from './evasion.ts';
-import { armBulwark, guarded, planted, storeGrudge } from './guard.ts';
+import { armBulwark, guarded, storeGrudge } from './guard.ts';
 import { type Loot, steal } from './loot.ts';
 import { grab, letGo, shatter, stomp, toss } from './lift.ts';
 import { answer, echoGrudge, provoke, reverse, settle } from './hold.ts';
@@ -299,9 +299,9 @@ export type PerkId = 'chain' | 'sawFlat' | 'vitalPoint' | 'thrown' | 'burst' | '
   | 'ascetic' | 'healBlock' | 'sacred' | 'swiftPrayer' | 'lingering' | 'cleanse' | 'wave' | 'holyImpact' | 'holyRing' | 'wideWave' | 'dazzlingWave' | 'overheal' | 'graceExpose' | 'graceCap' | 'graceCrit' | 'holyShield' | 'openGrace' | 'afterglow' | 'peace' | 'overload' | 'healSwing' | 'defer' | 'painMomentum' | 'endure' | 'chalice' | 'lastDrop' | 'chaliceBlessing' | 'focused' | 'cycle' | 'tears' | 'willing' | 'soulLink' | 'patient' | 'purgePain' | 'painShield' | 'radiance' | 'radianceMana' | 'keepGrace' | 'halo' | 'holySteps' | 'lightArmour' | 'wideCircle' | 'sanctuary' | 'refuse' | 'healCap'
   | 'atonement' | 'holyBrand' | 'silent' | 'resonance2' | 'resonanceBlock' | 'resonanceChill' | 'widerPain' | 'ironSpirit' | 'contagious' | 'holyPenance' | 'heavyCurse' | 'vessel' | 'vigour' | 'painfulPower' | 'flagellation' | 'karmaCap' | 'karmaCheap' | 'karmaShield' | 'weightOfSin' | 'sting' | 'openWound' | 'release2' | 'beamUp' | 'warmGuard' | 'doubleBrand' | 'afterGuard' | 'vowGuard' | 'vowMomentum' | 'guiding' | 'holyWind' | 'shining' | 'radiantShield' | 'judgeLight' | 'brightPath' | 'mandate' | 'mandateMana'
   | 'alms' | 'firmFaith' | 'holyStrike' | 'divine' | 'faithful' | 'mace' | 'shockwave' | 'tremor' | 'weight' | 'merciful' | 'mercyCrit' | 'savingHand' | 'penitent' | 'disabling' | 'heavyFall' | 'hammer' | 'breaker2' | 'counter' | 'shove' | 'carry' | 'bastion' | 'bastionCrit' | 'solid' | 'guardFocus' | 'judge' | 'judgeBlock' | 'fortify' | 'desperate' | 'desperateMastery' | 'berserk' | 'lastStand' | 'deathsDoor' | 'bloodJoy' | 'noRegrets' | 'martyr'
-  | 'holdFast' | 'thickPlate' | 'atonement2' | 'scrapper' | 'demolition' | 'toolDamage' | 'toughBuild' | 'piston' | 'tuned' | 'longTemper' | 'hotWeld' | 'rack' | 'rackBlock' | 'alloy' | 'freeSwaps' | 'partingShot' | 'swapMomentum' | 'hotSwap' | 'readySaw' | 'cleanChange' | 'rhythm' | 'fastHands' | 'juggle' | 'vibeHeat' | 'heatSaw' | 'nailUp' | 'longNail' | 'lastNail' | 'nailWall' | 'sacredNail' | 'ripBleed' | 'lightNails' | 'storm4' | 'keenSaw' | 'practised' | 'highOutput' | 'hitTemper' | 'hitTemperBlock' | 'heatKeep' | 'temperedDef' | 'heatCoat' | 'preheat' | 'preheatBlock' | 'rapidHeat' | 'heatShield' | 'meltStrike' | 'incandescent' | 'bellows' | 'warning' | 'vent' | 'ventBurn' | 'reactive' | 'magnetic' | 'lodestone' | 'attractStrike' | 'polarity' | 'strongField' | 'widePull' | 'spare' | 'scrapCap'
-  | 'toughBuild2' | 'moreBuilds' | 'upgrade' | 'fortress' | 'remoteMod' | 'lightBeacons' | 'nailedShut' | 'shieldGen' | 'upgradeBlock' | 'turretUp' | 'amplified' | 'gatling' | 'tracer' | 'longAim' | 'pierceShot' | 'heavyTurret' | 'pulseUp' | 'efficient' | 'hyper' | 'sensor' | 'grid' | 'interference' | 'synced' | 'fieldLines' | 'relay' | 'shockReturn' | 'levelScrap' | 'demolish' | 'demolishBurn' | 'salvage' | 'shrapnelSpray' | 'teardownBlock' | 'retreat' | 'cleanSignal' | 'wellOiled' | 'signalAmp' | 'backflowBlock' | 'swiftSignal' | 'comboSync' | 'beltMomentum' | 'relayBlock' | 'dugIn' | 'beltBlock' | 'maintenance' | 'cooling' | 'overcharge' | 'repair' | 'unstable' | 'proximity' | 'freeDeploy' | 'multitask' | 'gear' | 'sturdyWalls' | 'slots'
-  | 'sharpEdges' | 'deployer' | 'moreWalls' | 'moreMines' | 'scrapWall' | 'splinters' | 'crushing' | 'reinforced' | 'wallBarbs' | 'spiked' | 'spikeScrap' | 'ricochet' | 'chainBoom' | 'primer' | 'directed' | 'unstablePayload' | 'blastRadius' | 'longShove' | 'domino2' | 'wideBomb' | 'heavyCharge' | 'dazeBomb' | 'shortFuse' | 'sticky' | 'markedCarrier' | 'longSlide' | 'recovery' | 'overlap' | 'wallMend' | 'sturdy' | 'impactPlates' | 'cover' | 'rebar' | 'quickBuild' | 'mortar' | 'launch' | 'longMine' | 'shaped'
+  | 'holdFast' | 'thickPlate' | 'scrapper' | 'demolition' | 'toolDamage' | 'toughBuild' | 'piston' | 'tuned' | 'longTemper' | 'hotWeld' | 'rack' | 'rackBlock' | 'alloy' | 'freeSwaps' | 'partingShot' | 'swapMomentum' | 'hotSwap' | 'readySaw' | 'cleanChange' | 'rhythm' | 'fastHands' | 'juggle' | 'vibeHeat' | 'heatSaw' | 'nailUp' | 'longNail' | 'lastNail' | 'nailWall' | 'sacredNail' | 'ripBleed' | 'lightNails' | 'storm4' | 'keenSaw' | 'practised' | 'highOutput' | 'hitTemper' | 'hitTemperBlock' | 'heatKeep' | 'temperedDef' | 'heatCoat' | 'preheat' | 'preheatBlock' | 'rapidHeat' | 'heatShield' | 'meltStrike' | 'incandescent' | 'bellows' | 'warning' | 'vent' | 'ventBurn' | 'reactive' | 'magnetic' | 'lodestone' | 'attractStrike' | 'polarity' | 'strongField' | 'widePull' | 'spare' | 'scrapCap'
+  | 'moreBuilds' | 'upgrade' | 'fortress' | 'remoteMod' | 'lightBeacons' | 'nailedShut' | 'shieldGen' | 'upgradeBlock' | 'turretUp' | 'amplified' | 'gatling' | 'tracer' | 'longAim' | 'pierceShot' | 'heavyTurret' | 'pulseUp' | 'efficient' | 'hyper' | 'sensor' | 'grid' | 'interference' | 'synced' | 'fieldLines' | 'relay' | 'shockReturn' | 'levelScrap' | 'demolish' | 'demolishBurn' | 'salvage' | 'shrapnelSpray' | 'teardownBlock' | 'retreat' | 'cleanSignal' | 'wellOiled' | 'signalAmp' | 'backflowBlock' | 'swiftSignal' | 'comboSync' | 'beltMomentum' | 'relayBlock' | 'dugIn' | 'beltBlock' | 'maintenance' | 'cooling' | 'overcharge' | 'repair' | 'unstable' | 'proximity' | 'freeDeploy' | 'multitask' | 'gear' | 'slots'
+  | 'sharpEdges' | 'deployer' | 'moreWalls' | 'moreMines' | 'scrapWall' | 'splinters' | 'crushing' | 'reinforced' | 'wallBarbs' | 'spiked' | 'spikeScrap' | 'ricochet' | 'chainBoom' | 'primer' | 'directed' | 'unstablePayload' | 'blastRadius' | 'longShove' | 'domino2' | 'wideBomb' | 'heavyCharge' | 'dazeBomb' | 'shortFuse' | 'sticky' | 'markedCarrier' | 'longSlide' | 'recovery' | 'overlap' | 'wallMend' | 'sturdy' | 'impactPlates' | 'cover' | 'rebar' | 'quickBuild' | 'mortar' | 'longMine' | 'shaped'
   | 'headshot' | 'headAdd' | 'headCrit' | 'armourPiercer' | 'ankles' | 'exposure' | 'breaker' | 'shatterHead' | 'longShaft' | 'pierceRamp' | 'headFourth' | 'hpBack' | 'manaBack' | 'maceBlade' | 'sensorScrap' | 'recoil' | 'through' | 'perfect' | 'stillSniper' | 'shockHead' | 'bounceAdd' | 'hiddenLine' | 'cornered' | 'angleRead' | 'thirdHead' | 'trick' | 'openAim' | 'focused' | 'spotVital' | 'lightBow' | 'quickPulls' | 'weakFlurry' | 'lightSteps' | 'volleyGuard' | 'gapShot' | 'retrieve2' | 'lethal' | 'building' | 'heavyRain' | 'gale' | 'impale' | 'lightQuiver' | 'broadheads'
   | 'sprint' | 'sprintDaze' | 'marks' | 'endless' | 'tauntDecoy' | 'fingers' | 'thrust' | 'deadlyExit' | 'quickStep' | 'rock' | 'lootMax' | 'fence' | 'heavyLoot' | 'thief' | 'evadeMax' | 'evadeAt' | 'doubleImage' | 'decoyBurst' | 'decoyBack';
 export type Perks = Partial<Record<PerkId, number>>;
@@ -1187,7 +1187,6 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
   if ((effect.of ?? 1) === 1) up(-perk('singleHitPenalty'));
   // Saw Blade: each hit already landed on it this turn makes the next one bigger.
   const sawn = attacker.turn?.[`hit:${victim.id}`] ?? 0;
-  const tripped = victim.statuses.some((s) => s.id === 'tripped');
   const brand = hunter && (victim.brandedUntil ?? 0) > battle.tick;
   const soft = !hunter && (victim.perks?.ironSpirit || victim.perks?.vessel) ? Math.round((attacker.stats.critDamage - 100) / 2) : 0;
   const critUp = gear * perk('gear') + (brand ? perk('holyBrand') : 0) - soft + mace.crit + forge.crit + (hunter ? 12 * karmaOf(attacker) : 0) + (brand && isGuarded(battle, attacker) && perk('mandate') ? 25 : 0) + (spend ? perk('graceCrit') : 0) + (hunter && nature === 'internal' && counted(attacker) >= 150 ? perk('focused') : 0) + (cast ? perk('spellCrit') : 0) + (cast ? (turn.actZero && perk('surge') ? 35 : 0) + (turn.spells === 2 ? perk('condense') : 0) : 0) + (blade ? perk('keenBlade') + (attacker.turn?.swapped && !attacker.turn.meleeHit ? perk('ambushSwap') : 0) : 0) + (frozen ? perk('snowfield') : 0) + war.critDamage + (breaks ? perk('boneBreaker') : 0) + (back ? perk('backCrit') : 0);
@@ -2353,13 +2352,6 @@ export function* teamSteps(battle: Battle, team: Team): Generator<TickEvent[], v
       yield resolveEffect(battle, unit);
     }
   }
-}
-
-/** A Swift action: it happens and the player is free again. Time doesn't move and enemies don't act. */
-export function swiftAct(battle: Battle): TickEvent[] {
-  const events = [...teamSteps(battle, 'player')].flat();
-  endSwift(battle);
-  return events;
 }
 
 /** Frees whoever just did something Swift. */

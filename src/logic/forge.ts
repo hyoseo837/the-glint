@@ -1,9 +1,9 @@
 // The Engineer's field forging (content/engineer.ts, axis 1): Scrap, weapon modules, the nail gun, Heat and Charge.
 
-import { type ActionDef, type Battle, type Effect, type TickEvent, type Unit, VULNERABLE, afflict, bump, gainBlock, inArena, nudge } from './battle.ts';
+import { type ActionDef, type Battle, type Effect, type TickEvent, type Unit, VULNERABLE, afflict, bump, gainBlock, inArena } from './battle.ts';
 import { bleed, stacksOf } from './bleed.ts';
 import { type Direction, HEX_DIRECTIONS, type Hex, hexAdd, hexDistance, hexEquals, hexNeighbors, hexToward } from './hex.ts';
-import { markPushed, push } from './push.ts';
+import { push } from './push.ts';
 import { hitDamage } from './stats.ts';
 import { burn, burnOf } from './talisman.ts';
 import { MAX_MOMENTUM, strike } from './triggers.ts';

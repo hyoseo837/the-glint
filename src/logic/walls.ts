@@ -31,14 +31,8 @@ const once = (unit: Unit, key: string) => !unit.turn?.[key] && !!bump(unit, 'tur
 const barricades = (battle: Battle) => constructs(battle, 'barricade');
 const beside = (battle: Battle, unit: Unit) => barricades(battle).filter((b) => b !== unit && hexDistance(b.pos, unit.pos) === 1);
 
-export const canWall = (battle: Battle, hero: Unit) => barricades(battle).length < 3 + (hero.perks?.moreWalls ?? 0);
 export const canMine = (battle: Battle, hero: Unit) => (battle.mines?.length ?? 0) < 3 + (hero.perks?.moreMines ?? 0);
 export const bombsHeld = (battle: Battle) => (battle.bombs ?? []).reduce((n, b) => n + b.stack, 0);
-
-export function wall(hp: number, unit: Unit): void {
-  unit.stats = { ...unit.stats, maxHp: hp };
-  unit.hp = hp;
-}
 
 /** A barricade is damaged by the hero's side: it pays its Scrap back if that breaks it. */
 function damageWall(battle: Battle, hero: Unit, unit: Unit, damage: number, out: TickEvent[]): void {

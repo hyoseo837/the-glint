@@ -1,7 +1,7 @@
 // Pushes and what they run into: collisions, breakable rocks, chains, and who counts as recently pushed.
 
 import { type Battle, type Obstacle, type TickEvent, type Unit, addCharge, afflict, bump, hitTiles, inArena, isFree, cancelAction, nudge, obstacleAt, unitAt } from './battle.ts';
-import { type Direction, HEX_DIRECTIONS, type Hex, hexAdd, hexDistance } from './hex.ts';
+import { type Direction, HEX_DIRECTIONS, type Hex, hexAdd } from './hex.ts';
 import { hitDamage } from './stats.ts';
 import type { StatusApplication, StatusId } from './statuses.ts';
 import { explodeAt, fire, strike } from './triggers.ts';

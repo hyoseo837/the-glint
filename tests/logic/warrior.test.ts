@@ -30,7 +30,6 @@ function arena(dummies: [q: number, r: number][], ids: string[], skills: ActionD
 const hero = (b: Battle) => getUnit(b, HERO_ID);
 const foe = (b: Battle, i = 0) => getUnit(b, `d${i}`);
 const has = (b: Battle, id: string, i = 0) => foe(b, i).statuses.some((s) => s.id === id);
-const put = (b: Battle, id: 'dazed' | 'vulnerable' | 'pushed', i = 0) => foe(b, i).statuses.push({ id, ticks: 2, potency: 1, appliedTick: b.tick });
 const choose = (b: Battle, id: string, dir?: number, distance?: number): Choice | undefined =>
   legalChoices(b, hero(b)).find((c) => c.action.id === id && (dir === undefined || c.dir === dir) && c.distance === distance);
 const play = (b: Battle, id: string, dir?: number, distance?: number): TickEvent[] => {
@@ -40,7 +39,6 @@ const play = (b: Battle, id: string, dir?: number, distance?: number): TickEvent
 };
 const wait = (b: Battle) => resolveTurn(b, [endTurn(hero(b))!]);
 const strikes = (events: TickEvent[], kind: string) => events.flatMap((e) => (e.type === 'strike' && e.kind === kind ? e.hits : []));
-const swift = (b: Battle, id: string) => !!choose(b, id)?.action.tags?.includes('swift');
 
 test('every Warrior node can be bought, and no two tree nodes overlap', () => {
   const warriors = NODES.filter((n) => n.direction === 'Warrior');

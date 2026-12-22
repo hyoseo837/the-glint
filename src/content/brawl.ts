@@ -40,9 +40,9 @@ const STEP: ActionDef = { id: 'step', ...INSTANT, effect: { type: 'move' } };
 
 /** The basic attack, until a weapon replaces it. */
 const PUNCH = lineAttack('punch', ['melee', 'blunt'], { powerPercent: 200, range: 1 });
-const SWORD_SLASH = lineAttack('sword slash', ['melee', 'sharp'], { powerPercent: 400, range: 1 });
+export const SWORD_SLASH = lineAttack('sword slash', ['melee', 'sharp'], { powerPercent: 400, range: 1 });
 // The player's Bow: 2 tiles along the six straight lines; tree nodes reach further and aim anywhere (D-112).
-const FIRE_BLAST = lineAttack('fire blast', ['spell', 'internal'], { powerPercent: 200, range: 2, burstPercent: 100 });
+export const FIRE_BLAST = lineAttack('fire blast', ['spell', 'internal'], { powerPercent: 200, range: 2, burstPercent: 100 });
 const ATTACK_IDS = [PUNCH, SWORD_SLASH, ARROW_SHOT, FIRE_BLAST, FLURRY, KNIFE, LIFT_SLAM, SHOULDER_RAM, THROW_LOOT].map((a) => a.id).concat('siege run', FOLLOW_THROUGH.id, TRAMPLE.id, HARD_STOP.id, PILE_DRIVER.id, HIP_TOSS.id, STOMP.id, SHATTER.id, FINISHER.id, THROW.id, GRUDGE_BLOW.id, PRESSURE.id, BLINK.id, SNAP_BACK.id);
 export const ATTACK_TEXT: Record<string, string> = {
   punch: '20 to an enemy next to you.',
@@ -57,15 +57,15 @@ export const ATTACK_TEXT: Record<string, string> = {
   'throw loot': 'Throws the oldest Loot you hold at an enemy within reach, for 24.',
 };
 /** Through enemies, hurting nobody until tree nodes grow it. */
-const DASH: ActionDef = { id: 'dash', ...INSTANT, cost: 2, keywords: ['chip'], tags: ['sharp', 'swift'], effect: { type: 'dash', range: 2, powerPercent: 0 } };
+export const DASH: ActionDef = { id: 'dash', ...INSTANT, cost: 2, keywords: ['chip'], tags: ['sharp', 'swift'], effect: { type: 'dash', range: 2, powerPercent: 0 } };
 /** Knockback. */
 // One enemy, pushed 2 tiles: the damage is in where it lands (D-104). 10 for the kick, 20 more for hitting something.
 const KICK: ActionDef = { id: 'kick', ...INSTANT, cooldown: 3, tags: ['blunt'], effect: { type: 'hit', powerPercent: 100, pattern: [hex(1, 0)], knockback: 2, collide: 200, wallStatuses: [{ id: 'dazed', ticks: 1 }] } };
-const UNLEASH: ActionDef = { id: 'unleash', ...INSTANT, cost: 6, tags: ['blunt'], effect: { type: 'hit', powerPercent: 300, pattern: AROUND, radial: true } };
+export const UNLEASH: ActionDef = { id: 'unleash', ...INSTANT, cost: 6, tags: ['blunt'], effect: { type: 'hit', powerPercent: 300, pattern: AROUND, radial: true } };
 /** Gain Block: 200% of Power (20 at Power 10) until the end of the turn (D-157, D-163). */
-const BRACE: ActionDef = { id: 'brace', ...INSTANT, effect: { type: 'block', powerPercent: 200, pattern: [hex(0, 0)] } };
+export const BRACE: ActionDef = { id: 'brace', ...INSTANT, effect: { type: 'block', powerPercent: 200, pattern: [hex(0, 0)] } };
 /** The placeholder Mana spender (D-116): any enemy within 3, nothing on the way stops it. */
-const ARCANE_BOLT: ActionDef = { ...lineAttack('arcane bolt', ['spell', 'blunt'], { powerPercent: 300, range: 3, seeks: true }), mana: 3 };
+export const ARCANE_BOLT: ActionDef = { ...lineAttack('arcane bolt', ['spell', 'blunt'], { powerPercent: 300, range: 3, seeks: true }), mana: 3 };
 
 /** What every hero has: fighting earns Momentum. Step and Punch are the only skills everyone has. */
 const INNATE: Trigger[] = [
@@ -104,7 +104,6 @@ export interface Build {
   grants?: ActionDef[];
 }
 
-const VULNERABLE: StatusApplication = { id: 'vulnerable', ticks: 999 };
 
 export const BUILDS: Build[] = [
   // Keyword terms (src/content/keywords.ts) are written exactly as listed there, so they link nodes.
@@ -118,49 +117,6 @@ export const BUILDS: Build[] = [
 
 /** What augments do beyond stats (D-117): small, for one run. See src/content/growth.ts. */
 export const AUGMENT_BUILDS: Build[] = [{ id: 'aug-spring', name: 'Mana Spring', text: 'Mana refills 2 a turn, not 1.', triggers: [{ on: 'turn', do: [{ type: 'mana', amount: 1 }] }] }];
-
-/**
- * The prototype's and the placeholder tree's powers, all off the tree (D-097, D-180). Kept so the engine features
- * they use (stun on hit, marks, thorns, mines, turncoats, bursts, Mana, piercing and aimed shots) stay tested.
- */
-export const RETIRED_BUILDS: Build[] = [
-  { id: 'dash', name: 'Dash', text: '', adds: DASH },
-  { id: 'brace', name: 'Brace', text: '', adds: BRACE },
-  { id: 'unleash', name: 'Unleash', text: '', adds: UNLEASH },
-  { id: 'arcane', name: 'Arcane Bolt', text: '', adds: ARCANE_BOLT },
-  { id: 'dash-cut', name: 'Cutting Dash', text: '', skills: { dash: { add: { powerPercent: 100 } } } },
-  { id: 'dash-edge', name: 'Sharp Dash', text: '', skills: { dash: { add: { powerPercent: 100 } } } },
-  { id: 'dash-reach', name: 'Long Dash', text: '', skills: { dash: { add: { range: 1 } } } },
-  { id: 'dash-flow', name: 'Flowing Dash', text: '', triggers: [{ on: 'hit', skills: ['dash'], do: [{ type: 'momentum', amount: 1 }] }] },
-  { id: 'bow', name: 'Bow', text: '', weapon: ARROW_SHOT },
-  { id: 'bow-range', name: 'Long Shot', text: '', modifies: { tag: 'projectile', reach: 1 } },
-  { id: 'bow-aim', name: 'Free Aim', text: '', modifies: { tag: 'projectile', anywhere: true } },
-  { id: 'pierce', name: 'Piercing', text: 'Projectile attacks along a straight line go through everyone in it.', modifies: { tag: 'projectile', pierce: true } },
-  { id: 'reaper', name: 'Reaper', text: '', triggers: [{ on: 'kill', do: [{ type: 'blast', powerPercent: 200, radius: 1 }] }] },
-  { id: 'sword', name: 'Sword', text: '', weapon: SWORD_SLASH },
-  { id: 'stun', name: 'Stunning Blow', text: 'Melee attacks daze: no attack this turn or next, and it is Vulnerable.', modifies: { tag: 'melee', statuses: [{ id: 'dazed', ticks: 1 }] } },
-  {
-    id: 'thorns',
-    name: 'Thorns',
-    text: 'Whoever hits you takes 20, at any range. Bracing gives 1 Momentum.',
-    triggers: [
-      { on: 'hurt', do: [{ type: 'strikeBack', powerPercent: 200 }] },
-      { on: 'block', skills: ['brace'], do: [{ type: 'momentum', amount: 1 }] },
-    ],
-  },
-  {
-    id: 'wind',
-    name: 'Wind',
-    text: 'Dashing cuts every enemy you pass for 20, and gives 1 Momentum for each.',
-    triggers: [{ on: 'hit', skills: ['dash'], do: [{ type: 'momentum', amount: 1 }] }],
-    skills: { dash: { add: { powerPercent: 200 } } },
-  },
-  { id: 'staff', name: 'Fire Staff', text: '', weapon: FIRE_BLAST },
-  { id: 'mark', name: 'Arcane Mark', text: 'Spells mark the enemies they hit directly. The next thing that hurts a marked enemy sets it off: 20 to it and everyone next to it.', modifies: { tag: 'spell', statuses: [{ id: 'marked', ticks: 99 }] } },
-  { id: 'mines', name: 'Mines', text: 'You drop a mine on every tile you leave (up to 2). An enemy that touches one blows it up: 15 to everyone around.', triggers: [{ on: 'move', do: [{ type: 'mine', powerPercent: 150 }] }] },
-  { id: 'engine', name: 'Engine', text: 'Gain 1 Momentum every turn.', triggers: [{ on: 'turn', do: [{ type: 'momentum', amount: 1 }] }] },
-  { id: 'breaker', name: 'Breaker', text: 'Kick every other turn. Collisions deal 40.', skills: { kick: { cooldown: 1, effect: { collide: 400 } } } },
-];
 
 // --- The loadout (D-124): skills you press are brought in slots; passives are always on ---------
 

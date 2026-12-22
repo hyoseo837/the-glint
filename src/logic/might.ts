@@ -1,6 +1,6 @@
 // What the Warrior's nodes add to one of the hero's hits, worked out just before it lands.
 
-import { type Battle, type TickEvent, type Unit, afflict, bump, solidBehind } from './battle.ts';
+import { type Battle, type TickEvent, type Unit, afflict, solidBehind } from './battle.ts';
 import { hexDistance, hexToward } from './hex.ts';
 import { planted } from './guard.ts';
 import { perk } from './push.ts';

@@ -1,9 +1,8 @@
 // The game: the lobby, the tree, the run map, rooms and fights. One tap is one full turn; time only moves when the player acts.
 
 import { Application, Container } from 'pixi.js';
-import { ACT_1 } from './content/acts.ts';
 import { DEPTHS, depthActs, depthRules } from './content/depths.ts';
-import { BUILDS, type Build, FIGHTS, type Fight, HERO_ID, HERO_STATS, AUGMENT_BUILDS, ATTACK_TEXT, MASTERY_BUILDS, PUNCH_BUILD, RETIRED_BUILDS, SLOTS, slotsOf, applyBuild, attackLines, brought, createBrawl, isActive, masteredId, masteredSkills, placeCard, titleCase, trackerId } from './content/brawl.ts';
+import { BUILDS, type Build, FIGHTS, type Fight, HERO_ID, HERO_STATS, AUGMENT_BUILDS, ATTACK_TEXT, MASTERY_BUILDS, PUNCH_BUILD, SLOTS, slotsOf, applyBuild, attackLines, brought, createBrawl, isActive, masteredId, masteredSkills, placeCard, titleCase, trackerId } from './content/brawl.ts';
 import { GROWTH } from './content/growth.ts';
 import { DEV_BUILDS, DEV_PAIRS, NODES, REWORKED_COSTS, WARRIOR_COSTS, TREE, TUTORIAL_POINTS, oldCost, rebuildRogue, rebuildWarrior, v9Cost } from './content/tree.ts';
 import { HOME, LAYOUT, type Spot, TITLES } from './content/treeLayout.ts';
@@ -12,10 +11,10 @@ import { type ActionDef, chainOf, endSwift, inArena, isReady, isSwift, chargesLe
 import { xpToNext } from './logic/growth.ts';
 import { HEX_DIRECTIONS, type Hex, hexAdd, hexDistance, hexEquals, hexToward } from './logic/hex.ts';
 import { hexKey } from './logic/path.ts';
-import { type FoeRule, type Run, actName, nextAct, buyItem, priceOf, startMomentum, buyPotion, currentRoom, enterRoom, finishFight, heroStats, leaveShop, newRun, nextPick, nextRooms, pickAugment, roomFoes, statsIfWorn, takeDrop } from './logic/run.ts';
+import { type FoeRule, type Run, actName, nextAct, buyItem, priceOf, startMomentum, buyPotion, currentRoom, enterRoom, finishFight, heroStats, leaveShop, newRun, nextRooms, pickAugment, roomFoes, statsIfWorn, takeDrop } from './logic/run.ts';
 import { type Character, type Tree, type TreeNode, buildPicks, canPick, canRefund, clearDepth, grantTutorial, heroFrom, investment, isPicked, isReachable, lockPicks, makeTree, newCharacter, openDepth, pick, refund, refundAll, refundGone, runPay } from './logic/tree.ts';
 import { MAX_MOMENTUM } from './logic/triggers.ts';
-import { endsTurn, keepsTurn, type Choice, type Outcome, WAIT, choiceTile, endTurn, enemiesDecide, legalChoices, preview, startChoices } from './logic/turn.ts';
+import { keepsTurn, type Choice, type Outcome, WAIT, choiceTile, endTurn, enemiesDecide, legalChoices, preview, startChoices } from './logic/turn.ts';
 import { headEvery, shotCount } from './logic/shot.ts';
 import { boom, enemyStrike, heroStrike, impact, masteredBurst } from './render/brawlMotion.ts';
 import { type BrawlHandles, type Tap, drawBrawl } from './render/brawlView.ts';
@@ -157,8 +156,8 @@ function save(battle = session?.battle): void {
 
 const saveCharacters = () => remember(CHARACTERS_KEY, JSON.stringify(characters));
 
-/** Builds by id. Runs started before the tree may still carry retired powers: they play on until the run ends. */
-const buildsOf = (ids: string[]) => [PUNCH_BUILD, ...BUILDS, ...AUGMENT_BUILDS, ...MASTERY_BUILDS, ...RETIRED_BUILDS].filter((b) => ids.includes(b.id));
+/** Builds by id. */
+const buildsOf = (ids: string[]) => [PUNCH_BUILD, ...BUILDS, ...AUGMENT_BUILDS, ...MASTERY_BUILDS].filter((b) => ids.includes(b.id));
 
 /** The builds a character's tree owns, in the order they were bought. */
 const owned = (c: Character) => heroFrom(TREE, c, HERO_STATS).builds.flatMap((id) => BUILDS.find((b) => b.id === id) ?? []);

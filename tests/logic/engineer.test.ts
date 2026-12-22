@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { BUILDS, FIGHTS, HERO_ID, MASTERY_BUILDS, createBrawl, slotsOf } from '../../src/content/brawl.ts';
 import { type Battle, type TickEvent, createBattle, getUnit } from '../../src/logic/battle.ts';
 import { hexBoard } from '../../src/logic/hex.ts';
-import { endTurn, enemiesDecide, legalChoices, resolveTurn } from '../../src/logic/turn.ts';
+import { endTurn, legalChoices, resolveTurn } from '../../src/logic/turn.ts';
 
 const at = (q: number, r: number) => ({ q, r });
 
