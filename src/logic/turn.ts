@@ -2,7 +2,7 @@
 // Works for any number of players: wait for a choice from each, then resolve them together.
 
 import { chooseAction } from './ai.ts';
-import { type ActionDef, type Battle, type TickEvent, type Unit, battleResult, canEnter, canStep, hitTiles, inArena, isFree, isFreeToAct, isReady, isSwift, kegAt, lineTargets, obstacleAt, shotTarget, startAction, swiftAct, tick, unitAt } from './battle.ts';
+import { type ActionDef, type Battle, type TickEvent, type Unit, battleResult, canEnter, canStep, hitTiles, inArena, isFree, isFreeToAct, isReady, isSwift, kegAt, lineTargets, obstacleAt, pushedFoes, shotTarget, startAction, swiftAct, tick, unitAt } from './battle.ts';
 import { hasRule } from './statuses.ts';
 import { throwDistances } from './throw.ts';
 import { type Direction, HEX_DIRECTIONS, type Hex, hexAdd, hexDistance, hexEquals, hexStraight, hexToward } from './hex.ts';
@@ -38,7 +38,7 @@ export const missed = (battle: Battle) => battle.units.some((u) => u.turn?.miss 
 
 /** After a Siege run: no attack has anyone (or a keg) to hit, so the turn ends by itself. */
 const nothingInReach = (battle: Battle, unit: Unit) =>
-  !choicesOf(battle, { ...unit, current: null }).some((c) => ['line', 'hit', 'throw'].includes(c.action.effect?.type ?? ''));
+  !choicesOf(battle, { ...unit, current: null }).some((c) => ['line', 'hit', 'throw', 'pushed'].includes(c.action.effect?.type ?? ''));
 
 export function resolveTurn(battle: Battle, choices: Choice[]): TickEvent[] {
   startChoices(battle, choices);
@@ -90,6 +90,7 @@ function choicesOf(battle: Battle, unit: Unit): Choice[] {
     const base = { unitId: unit.id, action: swift ?? action };
     if ((action.cost ?? 0) > unit.momentum || (action.mana ?? 0) > (unit.mana ?? 0) || !isReady(battle, unit, base.action)) return [];
     if (effect?.type === 'block') return [base];
+    if (effect?.type === 'pushed') return pushedFoes(battle, unit).length ? [base] : [];
     if (effect?.type === 'decoy') return DIRECTIONS.filter((dir) => canStep(battle, unit, dir)).map((dir) => ({ ...base, dir }));
     if (effect?.type === 'swap') return battle.units.some((u) => u.decoy) ? [base] : [];
     if (effect?.type === 'line' && effect.loot && !unit.loot?.length) return [];
@@ -206,6 +207,36 @@ export interface Outcome {
   blocked: number;
   /** Sentries it makes strike, on anyone (D-120). */
   guarded: number;
+  /** Every enemy it moves or newly Dazes, in the order they move: where from and to, and what it runs into. */
+  shoves: Shove[];
+}
+
+export interface Shove {
+  unitId: string;
+  /** Each slide; empty for one Dazed where it stands. */
+  path: { from: Hex; to: Hex; bump?: Hex }[];
+  /** Where it ends up (or died). */
+  end: Hex;
+  dazed: boolean;
+  killed: boolean;
+}
+
+function shovesOf(before: Battle, after: Battle, events: TickEvent[]): Shove[] {
+  const foes = new Map(before.units.filter((u) => u.team === 'enemy').map((u) => [u.id, u]));
+  const out = new Map<string, Shove>();
+  const of = (id: string) => out.get(id) ?? out.set(id, { unitId: id, path: [], end: foes.get(id)!.pos, dazed: false, killed: false }).get(id)!;
+  for (const e of events) {
+    if (e.type === 'move' && e.actionId === 'push' && foes.has(e.unitId)) {
+      const s = of(e.unitId);
+      s.path.push({ from: e.from, to: e.to, ...(e.bump && { bump: e.bump }) });
+      s.end = e.to;
+    }
+    if (e.type === 'hit' || e.type === 'strike') for (const h of e.hits) if (h.killed && foes.has(h.unitId)) of(h.unitId).killed = true;
+  }
+  const dazed = (u: Unit) => u.statuses.some((s) => s.id === 'dazed');
+  for (const u of after.units) if (foes.has(u.id) && dazed(u) && !dazed(foes.get(u.id)!)) of(u.id).dazed = true;
+  // A kill that moved nothing isn't a shove: its HP bar already says it.
+  return [...out.values()].filter((s) => s.path.length || s.dazed);
 }
 
 /** What a choice would lead to this turn. Exact (nothing is random), unless another player gets in the way. */
@@ -213,8 +244,10 @@ export function preview(battle: Battle, choice: Choice): Outcome {
   const copy = structuredClone(battle);
   const before = copy.units.find((u) => u.id === choice.unitId)!;
   const momentum = before.momentum;
-  const out: Outcome = { hpLost: 0, healed: 0, hit: 0, dealt: {}, absorbed: {}, dazed: 0, booms: 0, momentum: 0, blast: [], crit: false, back: false, blocked: 0, guarded: 0 };
-  for (const e of resolveTurn(copy, [choice])) {
+  const out: Outcome = { hpLost: 0, healed: 0, hit: 0, dealt: {}, absorbed: {}, dazed: 0, booms: 0, momentum: 0, blast: [], crit: false, back: false, blocked: 0, guarded: 0, shoves: [] };
+  const events = resolveTurn(copy, [choice]);
+  out.shoves = shovesOf(battle, copy, events);
+  for (const e of events) {
     if (e.type === 'heal' && e.unitId === choice.unitId) out.healed += e.amount;
     if (e.type === 'hit' && e.unitId === choice.unitId) out.healed += e.healed;
     if (e.type === 'hit' && e.unitId === choice.unitId) for (const h of e.hits) {

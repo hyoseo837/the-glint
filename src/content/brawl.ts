@@ -13,7 +13,7 @@ import type { Trigger } from '../logic/triggers.ts';
 import { INSTANT, lineAttack } from './actions.ts';
 import { CRACKED, KEG, ROCK } from './obstacles.ts';
 import { DECOY, FLURRY, KNIFE, ROGUE_BUILDS, SHADOW_LEAP, THROW_LOOT } from './rogue.ts';
-import { GRIP_STANCE, HEAVENLY_THROW, LIFT_SLAM, SHOULDER_RAM, WARRIOR_BUILDS } from './warrior.ts';
+import { FOLLOW_THROUGH, GRIP_STANCE, HEAVENLY_THROW, LIFT_SLAM, SHOULDER_RAM, WARRIOR_BUILDS } from './warrior.ts';
 
 export const HERO_ID = 'hero';
 
@@ -40,7 +40,7 @@ const SWORD_SLASH = lineAttack('sword slash', ['melee', 'sharp'], { powerPercent
 // The player's Bow: 2 tiles along the six straight lines; tree nodes reach further and aim anywhere (D-112).
 const ARROW_SHOT = lineAttack('arrow shot', ['projectile', 'sharp'], { powerPercent: 200, range: 2 });
 const FIRE_BLAST = lineAttack('fire blast', ['spell', 'internal'], { powerPercent: 200, range: 2, burstPercent: 100 });
-const ATTACK_IDS = [PUNCH, SWORD_SLASH, ARROW_SHOT, FIRE_BLAST, FLURRY, KNIFE, LIFT_SLAM, SHOULDER_RAM, THROW_LOOT].map((a) => a.id).concat('siege run');
+const ATTACK_IDS = [PUNCH, SWORD_SLASH, ARROW_SHOT, FIRE_BLAST, FLURRY, KNIFE, LIFT_SLAM, SHOULDER_RAM, THROW_LOOT].map((a) => a.id).concat('siege run', FOLLOW_THROUGH.id);
 export const ATTACK_TEXT: Record<string, string> = {
   punch: '20 to an enemy next to you.',
   'sword slash': '40 to an enemy next to you.',
@@ -156,7 +156,7 @@ export const RETIRED_BUILDS: Build[] = [
   { id: 'mark', name: 'Arcane Mark', text: 'Spells mark the enemies they hit directly. The next thing that hurts a marked enemy sets it off: 20 to it and everyone next to it.', modifies: { tag: 'spell', statuses: [{ id: 'marked', ticks: 99 }] } },
   { id: 'mines', name: 'Mines', text: 'You drop a mine on every tile you leave (up to 2). An enemy that touches one blows it up: 15 to everyone around.', triggers: [{ on: 'move', do: [{ type: 'mine', powerPercent: 150 }] }] },
   { id: 'engine', name: 'Engine', text: 'Gain 1 Momentum every turn.', triggers: [{ on: 'turn', do: [{ type: 'momentum', amount: 1 }] }] },
-  { id: 'breaker', name: 'Breaker', text: 'Kick every other turn. Collisions deal 20, and kicked enemies hit each other for double.', skills: { kick: { cooldown: 1, effect: { collide: 200, turncoat: true } } } },
+  { id: 'breaker', name: 'Breaker', text: 'Kick every other turn. Collisions deal 40.', skills: { kick: { cooldown: 1, effect: { collide: 400 } } } },
 ];
 
 // --- The loadout (D-124): skills you press are brought in slots; passives are always on ---------
@@ -259,7 +259,7 @@ export const ENEMY_TEXT: Record<Kind, string> = {
   flailer: 'Runs up and swings a chain at everything within 2 tiles: 15. Take it out first.',
   archer: "Shoots in straight lines: 10. Can't shoot you up close. Rocks stop its arrows; a Keg in the way explodes.",
   brute: 'Takes a turn to wind up, then stomps everything within 2 tiles: 25. Kick it to stop it. Every fourth turn, with you within 3 tiles, it hunkers down instead: 20 Block.',
-  chief: 'The boss. Takes a turn to wind up, then stomps everything within 2 tiles: 25. A kick won\'t stop it, unless it hits a rock. Every fourth turn it rallies: 10 Block to itself and every ally within 2 tiles.',
+  chief: 'The boss. Takes a turn to wind up, then stomps everything within 2 tiles: 25. A push won\'t stop it, unless it runs into something. Every fourth turn it rallies: 10 Block to itself and every ally within 2 tiles.',
   shieldbearer: 'Jabs a spear 2 tiles straight ahead: 20. Each shield blocks one whole hit, crash or blast, then breaks for good. Kick it into something: the kick and the crash break two. Every third turn, with an ally next to it, it covers each of them: 15 Block.',
   snarer: "Throws a net in straight lines, 2 to 4 tiles: 5, and you can't step next turn. Dash and Kick still work. Rocks stop it; a Keg in the way explodes.",
   duelist: 'A combo of four: a jab at the tile in front (10), a sweep at the three in front (10), a turn\'s warning and a lunge 2 tiles ahead (25), then a parry: 15 Block. Step out of each. Kick it: the combo starts over.',
@@ -412,7 +412,7 @@ export const FIGHTS: Fight[] = [
 const BOARD = hexBoard(8, 5, 5);
 
 /** Skills a build can add, in the order their buttons and taps are tried. */
-const ADDED = [KNIFE, ARCANE_BOLT, SHADOW_LEAP, DECOY, DASH, KICK, UNLEASH, BRACE, GRIP_STANCE, SHOULDER_RAM, HEAVENLY_THROW].map((a) => a.id);
+const ADDED = [KNIFE, ARCANE_BOLT, SHADOW_LEAP, DECOY, DASH, KICK, UNLEASH, BRACE, GRIP_STANCE, SHOULDER_RAM, FOLLOW_THROUGH, HEAVENLY_THROW].map((a) => a.id);
 
 /**
  * A fresh fight. Enemies haven't decided yet. In a run, the hero comes in with the run's HP and stats.

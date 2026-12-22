@@ -48,7 +48,7 @@ const SEEN_KEY = 'glint-brawl-seen';
 const SAVE_VERSION = 17;
 /** The characters: each one a tree and its points, apart from the run save. */
 const CHARACTERS_KEY = 'glint-characters';
-const CHARACTERS_VERSION = 8;
+const CHARACTERS_VERSION = 9;
 /** What version 1's picks cost (the trunk of D-096), to pay them back. */
 const V1_COST = (id: string) => (['bow', 'pierce', 'reaper'].includes(id) ? 5 : 2);
 /** Test tools (20 points to start, a reset, the thousand-node tree) when the address has ?dev. */
@@ -225,6 +225,8 @@ function load(): void {
       const costs = { ...(saved.v <= 6 && REWORKED_COSTS), ...WARRIOR_COSTS };
       for (const c of saved.list as Character[]) refundGone(TREE, c, Object.keys(costs), (id) => costs[id] ?? oldCost(id));
     }
+    // Follow Through went in above Billiards (version 9): whatever no longer connects is paid back.
+    if (saved?.v >= 1 && saved.v <= 8) for (const c of saved.list as Character[]) refundGone(TREE, c, [], oldCost);
     if (saved?.v >= 1 && saved.v <= CHARACTERS_VERSION) characters = { ...saved, v: CHARACTERS_VERSION };
   } catch {
     // unreadable: a fresh character
@@ -1157,7 +1159,7 @@ function openMenu(): void {
             for (let id: string | undefined = capstone; id && id !== 'root'; id = TREE.get(id)!.parents![0]) path.push(id);
             const minors = NODES.filter((n) => n.kind === 'minor' && path.some((p) => TREE.get(p)!.kind !== 'minor' && n.parents?.[0] === p)).map((n) => n.id);
             const picked = [...path, ...minors, 't-kick'];
-            characters.list = characters.list.map((x) => (x.id === c.id ? { ...newCharacter(c.id), picked, loadout: ['w-ram', 'kick'], cleared: c.cleared, depth: c.depth, taught: true } : x));
+            characters.list = characters.list.map((x) => (x.id === c.id ? { ...newCharacter(c.id), picked, loadout: ['w-ram', ...(path.includes('w-follow-through') ? ['w-follow-through'] : []), 'kick'], cleared: c.cleared, depth: c.depth, taught: true } : x));
             saveCharacters();
             openMenu();
           },

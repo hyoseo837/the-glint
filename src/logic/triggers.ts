@@ -90,7 +90,7 @@ export type TriggerEffect =
    * for the fight.
    */
   /** `noDefense`: past Defense. `kind`: Tremor's and Shrapnel's own nodes grow theirs. */
-  | { type: 'around'; powerPercent: number; statuses?: StatusApplication[]; centre?: boolean; shred?: number; noDefense?: boolean; kind?: 'quake' | 'shrapnel' }
+  | { type: 'around'; powerPercent: number; statuses?: StatusApplication[]; centre?: boolean; shred?: number; noDefense?: boolean; kind?: 'quake' }
   /** Gives back the charge of the skill used, once per enemy per turn (Unstoppable). */
   | { type: 'refund' }
   /** Relentless Stride now goes for the other unit. */
@@ -260,20 +260,16 @@ export function fire(battle: Battle, unit: Unit, on: Trigger['on'], at: Occasion
       } else if (e.type === 'around') {
         const centre = at.other?.pos ?? at.pos;
         const quake = e.kind === 'quake';
-        const shrapnel = e.kind === 'shrapnel';
         const foes = battle.units.filter((u) => u.team !== unit.team && u !== at.other);
         // Earth's Roar: the 3 nearest within 2, not the ones next to it.
         const next = quake && perk(unit, 'roar') ? foes.filter((u) => hexDistance(u.pos, centre) <= 2).sort((a, b) => hexDistance(a.pos, centre) - hexDistance(b.pos, centre)).slice(0, 3) : foes.filter((u) => hexDistance(u.pos, centre) === 1);
         const all = e.centre && at.other && at.other.hp > 0 ? [at.other, ...next] : next;
-        const less = (e.shred ?? 0) + (quake && perk(unit, 'tremorPlus') ? 10 : 0) + (shrapnel ? perk(unit, 'shrapnelShred') : 0);
+        const less = (e.shred ?? 0) + (quake && perk(unit, 'tremorPlus') ? 10 : 0);
         for (const u of all) if (less) shred(u, less);
-        const percent = e.powerPercent + (quake ? perk(unit, 'tremorPlus') : shrapnel ? perk(unit, 'shrapnelPlus') : 0);
+        const percent = e.powerPercent + (quake ? perk(unit, 'tremorPlus') : 0);
         const targets = e.centre ? all : next;
         if (e.powerPercent && targets.length) strike(battle, unit, 'tremor', targets, (v) => hitDamage(percent, unit.stats, e.noDefense ? { ...v.stats, defense: 0 } : v.stats, false), battle.tiles.filter((h) => hexDistance(h, centre) === 1), out);
-        const extra: StatusApplication[] = [
-          ...((quake && perk(unit, 'tremorChill')) || (shrapnel && perk(unit, 'shrapnelStun')) ? [{ id: 'chilled' as const, ticks: 1 }] : []),
-          ...(shrapnel && perk(unit, 'shrapnelPlus') ? [{ id: 'vulnerable' as const, ticks: 999 }] : []),
-        ];
+        const extra: StatusApplication[] = quake && perk(unit, 'tremorChill') ? [{ id: 'chilled', ticks: 1 }] : [];
         for (const u of all) if (u.hp > 0 && (e.statuses || extra.length)) afflict(battle, u, [...(e.statuses ?? []), ...extra]);
         if (quake && next.length >= 2 && perk(unit, 'tremorGain') && !unit.turn?.tremor) unit.momentum = Math.min(MAX_MOMENTUM, unit.momentum + bump(unit, 'turn', 'tremor'));
       } else if (e.type === 'ramCharge') {

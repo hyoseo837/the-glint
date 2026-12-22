@@ -301,13 +301,6 @@ test('Wind: dashing through enemies hurts more and pays Momentum back', () => {
   assert.equal(hero(b).momentum, 4);
 });
 
-test('Breaker: a kicked enemy hits its allies too, for double', () => {
-  const b = arena([[6, 4], [7, 4], [4, 4]], ['breaker'], [club]); // d0 is held in place by d1; d2 stands behind the hero
-  enemiesDecide(b);
-  resolveTurn(b, [pickChoice(b, 'kick', 0)]);
-  assert.equal(getUnit(b, 'd2').hp, 80);
-});
-
 test('unleash: 6 Momentum, everything within 2, backs judged per victim', () => {
   const b = arena([[6, 4], [4, 4], [7, 4], [8, 4]]);
   hero(b).momentum = 6;
@@ -482,7 +475,7 @@ test('End Turn passes: the enemies act and nothing else happens, netted or not',
 test('every damaging attack has exactly one nature', () => {
   const NATURES = ['sharp', 'blunt', 'internal'];
   // Throw Loot takes the nature of whatever is thrown.
-  const hurts = (a: ActionDef) => a.effect?.type === 'hit' || (a.effect?.type === 'line' && !a.effect.loot) || a.effect?.type === 'dash' || a.effect?.type === 'throw';
+  const hurts = (a: ActionDef) => a.effect?.type === 'hit' || (a.effect?.type === 'line' && !a.effect.loot) || a.effect?.type === 'dash' || a.effect?.type === 'throw' || a.effect?.type === 'pushed';
   const all = new Map<string, ActionDef>();
   const add = (a: ActionDef) => {
     all.set(`${a.id} ${a.tags}`, a);

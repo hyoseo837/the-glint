@@ -45,7 +45,7 @@ export function throwFoe(battle: Battle, hero: Unit, dir: Direction, distance: n
     const rock = obstacleAt(battle, beyond);
     if (foe.hp > 0 && (rock || !inArena(battle, beyond))) {
       // A keg goes off; a cracked rock breaks; a rock or the edge just stops it.
-      collide(battle, hero, foe, beyond, 0, { collide: powerPercent, wallStatuses: [dazed], skill: 'heavenly throw' }, out);
+      collide(battle, hero, foe, beyond, { collide: powerPercent, wallStatuses: [dazed], skill: 'heavenly throw' }, out);
       if (rock?.breakable && battle.obstacles.includes(rock)) breakRock(battle, hero, rock, out);
     }
   }

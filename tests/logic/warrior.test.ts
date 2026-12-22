@@ -6,7 +6,7 @@ import { LAYOUT } from '../../src/content/treeLayout.ts';
 import { type ActionDef, type Battle, type TickEvent, createBattle, getUnit } from '../../src/logic/battle.ts';
 import { hexBoard, hexDistance } from '../../src/logic/hex.ts';
 import { newCharacter, pick, refundGone } from '../../src/logic/tree.ts';
-import { type Choice, endTurn, enemiesDecide, legalChoices, resolveTurn } from '../../src/logic/turn.ts';
+import { type Choice, endTurn, enemiesDecide, legalChoices, preview, resolveTurn } from '../../src/logic/turn.ts';
 
 const at = (q: number, r: number) => ({ q, r });
 const all = [PUNCH_BUILD, ...BUILDS, ...MASTERY_BUILDS];
@@ -44,7 +44,7 @@ const swift = (b: Battle, id: string) => !!choose(b, id)?.action.tags?.includes(
 
 test('every Warrior node can be bought, and no two tree nodes overlap', () => {
   const warriors = NODES.filter((n) => n.direction === 'Warrior');
-  assert.equal(warriors.length, 110);
+  assert.equal(warriors.length, 111);
   const c = newCharacter('c1', 10000);
   for (const id of ['t-1', 't-4', ...warriors.map((n) => n.id)]) pick(TREE, c, id);
   const spots = [...LAYOUT];
@@ -176,10 +176,16 @@ test('Heavenly Throw never goes over a rock, and against one it collides', () =>
   assert.ok(has(b, 'dazed'));
 });
 
-test('Shrapnel: a Ram into something cuts those around it', () => {
-  const b = arena([[6, 4], [8, 3]], ['w-ram', 'w-shatter-rock'], [], [[9, 4]]);
-  play(b, 'shoulder ram', 0);
-  assert.ok(foe(b, 1).hp < 500);
+test('Collision Shrapnel: a Ram into something hurts more, and only those in the collision', () => {
+  const lost = (ids: string[]) => {
+    const b = arena([[6, 4], [8, 3]], ids, [], [[7, 4]]);
+    play(b, 'shoulder ram', 0);
+    return [500 - foe(b).hp, 500 - foe(b, 1).hp];
+  };
+  const [plain] = lost(['w-ram']);
+  const [more, bystander] = lost(['w-ram', 'w-shatter-rock']);
+  assert.ok(more! > plain!);
+  assert.equal(bystander, 0);
 });
 
 test('Billiards: a pushed enemy sends the one it hits on for the tiles left', () => {
@@ -291,4 +297,46 @@ test('Bull Charge: on a clear line the same enemy can be Rammed again at once', 
   const hp = foe(b).hp;
   play(b, 'shoulder ram', 0);
   assert.ok(foe(b).hp < hp);
+});
+
+test('A push of 2 or more loses a shown attack, unless it is unflinching', () => {
+  for (const [keywords, swings] of [[[], false], [['unflinching'], true]] as const) {
+    const b = arena([[6, 4]], ['w-ram'], [{ ...club, keywords: [...keywords] }]);
+    enemiesDecide(b);
+    assert.equal(play(b, 'shoulder ram', 0).some((e) => e.type === 'hit' && e.unitId === 'd0'), swings);
+  }
+});
+
+test('Any collision Dazes; into another enemy, both take the same damage and both are Dazed', () => {
+  const b = arena([[6, 4], [7, 4]], ['w-ram']);
+  const events = play(b, 'shoulder ram', 0);
+  assert.ok(has(b, 'dazed', 0) && has(b, 'dazed', 1));
+  const [one, two] = strikes(events, 'slam');
+  assert.equal(one!.damage, two!.damage);
+});
+
+test('A push is reported in order for the preview: where each went, what it hit, who is Dazed', () => {
+  const b = arena([[6, 4], [8, 4]], ['w-ram', 'w-billiards']);
+  const [first, second] = preview(b, choose(b, 'shoulder ram', 0)!).shoves;
+  assert.deepEqual([first!.path, first!.dazed], [[{ from: at(6, 4), to: at(7, 4), bump: at(8, 4) }], true]);
+  assert.deepEqual([second!.end, second!.dazed], [at(11, 4), true]);
+});
+
+test('Follow Through hits every recently pushed enemy wherever it is, and nobody else', () => {
+  const b = arena([[6, 4], [5, 2]], ['w-ram', 'w-follow-through']);
+  assert.ok(!choose(b, 'follow through'));
+  put(b, 'pushed', 0);
+  foe(b).pos = at(11, 4);
+  play(b, 'follow through');
+  assert.equal(b.tick, 0);
+  assert.ok(foe(b).hp < 500);
+  assert.equal(foe(b, 1).hp, 500);
+});
+
+test('Domino and Hurl Down killing in one collision take nobody else off the board', () => {
+  const b = arena([[6, 4], [7, 4], [5, 2]], ['w-ram', 'w-domino', 'w-heavy-slam']);
+  for (const m of MASTERY_BUILDS.filter((x) => x.id.includes('w-heavy-slam'))) Object.assign((hero(b).perks ??= {}), m.perks);
+  foe(b, 1).hp = 35;
+  play(b, 'shoulder ram', 0);
+  assert.ok(b.units.some((u) => u.id === 'd2'));
 });

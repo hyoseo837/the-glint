@@ -46,7 +46,7 @@ export const ROGUE_BUILDS: Build[] = [
   { id: 'r-harvest', name: 'Mark Harvest', text: 'Each mark you set off adds 4 Block when your action ends.', triggers: [{ on: 'end', do: [{ type: 'block', amount: 4, per: 'setoffs' }] }] },
   { id: 'r-wind-cut', name: 'Wind Cut', text: "Marked enemies are Chilled: they can't Step on their next turn.", skills: leap({ markChill: true }) },
   { id: 'r-cutting-arc', name: 'Cutting Arc', text: 'Piercing Slash grows by 40% for each further enemy, not 25%.', skills: { 'shadow leap': { add: { ramp: 15 } } } },
-  { id: 'r-sprint', name: 'Sprint', text: 'Moving 2 or more tiles in a turn arms Sprint: your next melee attack makes its target Vulnerable just before it hits, and pushes it 1 tile.', perks: { sprint: 1 }, mastery: { goal: 30, when: { on: 'sprint' }, counts: 'Sprint hits', gives: 'a Sprint push that runs into something leaves it Dazed', perks: { sprintDaze: 1 } } },
+  { id: 'r-sprint', name: 'Sprint', text: 'Moving 2 or more tiles in a turn arms Sprint: your next melee attack makes its target Vulnerable just before it hits, and pushes it 1 tile.', perks: { sprint: 1 }, mastery: { goal: 30, when: { on: 'sprint' }, counts: 'Sprint hits', gives: 'a Sprint push goes 1 tile further', perks: { sprintFar: 1 } } },
   { id: 'r-quick-step', name: 'Quick Step', text: 'Your first Step each turn is Swift.', perks: { quickStep: 1 } },
   { id: 'r-thrust', name: 'Momentum Thrust', text: '12% more damage to melee attacks and Projectiles for every tile you moved this turn.', perks: { thrust: 12 } },
   { id: 'r-deadly-exit', name: 'Deadly Exit', text: 'After a Sprint hit, you step straight back, once a turn.', perks: { deadlyExit: 1 } },

@@ -19,6 +19,8 @@ export const LIFT_SLAM: ActionDef = { id: 'lift slam', ...INSTANT, keywords: ['c
 export const SHOULDER_RAM: ActionDef = { id: 'shoulder ram', ...INSTANT, charges: 2, recharge: 3, keywords: ['chip'], tags: ['melee', 'blunt'], effect: { type: 'line', powerPercent: 200, range: 1, wide: true, knockback: 3, collide: 100 } };
 /** Swift: less damage, a little Block and no pushes until the turn ends. */
 export const GRIP_STANCE: ActionDef = { id: 'grip stance', ...INSTANT, cooldown: 2, tags: ['swift'], effect: { type: 'block', powerPercent: 100, pattern: [{ q: 0, r: 0 }], stance: 35 } };
+/** Cashes in on pushes: hits every recently pushed enemy. */
+export const FOLLOW_THROUGH: ActionDef = { id: 'follow through', ...INSTANT, cooldown: 3, keywords: ['chip'], tags: ['melee', 'blunt', 'swift'], effect: { type: 'pushed', powerPercent: 200 } };
 export const HEAVENLY_THROW: ActionDef = { id: 'heavenly throw', ...INSTANT, cost: 2, cooldown: 2, keywords: ['chip'], tags: ['melee', 'blunt'], effect: { type: 'throw', range: 3, powerPercent: 400 } };
 
 const slam = (add: Record<string, number>) => ({ 'lift slam': { add } });
@@ -92,8 +94,8 @@ export const WARRIOR_BUILDS: Build[] = [
   { id: 'w-crushing-impact', name: 'Crushing Impact', text: 'Enemies you push into something take twice the damage.', perks: { collidePct: 100 } },
   { id: 'w-repeat-slam', name: 'Repeat Slam', text: '1 Momentum when Lift Slam leaves an enemy Dazed, once per enemy per turn.', triggers: [on('slam', [momentum], { skills: SLAM, when: 'wall', eachEnemy: true })] },
 
-  { id: 'w-heavy-slam', name: 'Hurl Down', text: 'An enemy you push into a wall or obstacle loses 2 Defense for the fight. A cracked rock breaks, and the enemy is Vulnerable again.', perks: { hurlDown: 20 }, mastery: mastery(25, 'slam', 'enemies pushed into walls', '30% more Crit Damage, and a collision deals 8 Blunt to enemies next to it', { perks: { hurlCrit: 30, hurlSplash: 80 } }, { when: 'solid' }) },
-  { id: 'w-footlock', name: 'Footlock', text: 'Enemies you push into something are Chilled.', perks: { footlock: 1 } },
+  { id: 'w-heavy-slam', name: 'Hurl Down', text: 'An enemy you push into a wall or obstacle loses 2 Defense for the fight. A cracked rock breaks, and the enemy is Vulnerable again.', perks: { hurlDown: 20 }, mastery: mastery(25, 'slam', 'enemies pushed into walls', '30% more Crit Damage, and a collision deals 8 more Blunt damage', { perks: { hurlCrit: 30, hurlSplash: 80 } }, { when: 'solid' }) },
+  { id: 'w-footlock', name: 'Footlock', text: "An enemy you push into something can't Step the turn after it wakes.", perks: { footlock: 1 } },
   { id: 'w-domino', name: 'Domino', text: 'Two enemies colliding both take 10 more Blunt damage.', perks: { domino: 100 } },
   { id: 'w-takedown', name: 'Takedown Kick', text: 'A kicked enemy that hits something takes twice the damage.', skills: { kick: { add: { collide: 200 } } } },
   { id: 'w-battle-surge', name: 'Battle Surge', text: 'Pushing an enemy into a wall or obstacle gives 6 Block.', triggers: [on('slam', [block(6)], { when: 'solid' })] },
@@ -136,19 +138,21 @@ export const WARRIOR_BUILDS: Build[] = [
   { id: 'w-reserve', name: 'Reserve Strength', text: 'Shoulder Ram holds 3 Charges.', skills: { 'shoulder ram': { charges: 3 } } },
   { id: 'w-shockwave', name: 'Heavy Shoulder', text: 'A Ram that hits 2 or more gives 6 Block.', triggers: [on('attack', [block(6)], { skills: RAM, atLeast: 2 })] },
 
-  { id: 'w-shatter-rock', name: 'Collision Shrapnel', text: 'An enemy your Ram or Kick pushes into something: 12 Sharp damage to the enemies next to it, and it is Vulnerable.', triggers: [on('slam', [{ type: 'around', powerPercent: 120, kind: 'shrapnel' }, status({ id: 'vulnerable', ticks: 1 })], { skills: [...RAM, 'kick'] })], mastery: mastery(25, 'slam', 'shrapnel bursts', 'shrapnel deals 18 and leaves its targets Vulnerable', { perks: { shrapnelPlus: 50 } }, { skills: [...RAM, 'kick'] }) },
-  { id: 'w-accelerated', name: 'Accelerated Impact', text: 'Collisions deal 35% more for each tile the enemy was pushed first.', perks: { accel: 35 } },
-  { id: 'w-shattered', name: 'Shattered Bones', text: 'Shrapnel lowers Defense by 2 for the fight.', perks: { shrapnelShred: 20 } },
+  { id: 'w-shatter-rock', name: 'Collision Shrapnel', text: 'Ram and Kick collisions deal 50% more.', perks: { shrapnel: 50 }, mastery: mastery(25, 'slam', 'Ram or Kick collisions', 'they deal 75% more', { perks: { shrapnel: 25 } }, { skills: [...RAM, 'kick'] }) },
+  { id: 'w-accelerated', name: 'Accelerated Impact', text: 'Collisions deal 35% more.', perks: { accel: 35 } },
+  { id: 'w-shattered', name: 'Shattered Bones', text: 'An enemy that collides loses 2 Defense for the fight.', perks: { collideShred: 20 } },
   { id: 'w-bank-off', name: 'Bank Off', text: 'An enemy pushed into the edge of the board slides 1 tile along it.', perks: { bankOff: 1 } },
-  { id: 'w-impact-stun', name: 'Impact Stun', text: 'Enemies hit by shrapnel are Chilled.', perks: { shrapnelStun: 1 } },
+  { id: 'w-impact-stun', name: 'Impact Stun', text: "An enemy that collides can't Step the turn after it wakes.", perks: { footlock: 1 } },
 
   { id: 'w-breaker-lines', name: 'Breaker of Lines', text: 'Melee hits on a recently pushed enemy ignore its Defense and have 35% more Crit Damage. Recently pushed: until your next turn ends.', perks: { linebreak: 35 }, mastery: mastery(25, 'hit', 'hits on pushed enemies', 'killing a pushed enemy gives back a Ram Charge', { triggers: [on('kill', [{ type: 'ramCharge' }], { when: 'pushed' })] }, { when: 'pushed' }) },
   { id: 'w-chasing', name: 'Chasing Blow', text: '25% more damage to recently pushed enemies.', perks: { chasing: 25 } },
-  { id: 'w-disable', name: 'Disable', text: 'Enemies you push deal 25% less with their next attack.', perks: { disable: 25 } },
+  { id: 'w-disable', name: 'Disable', text: 'Enemies you push deal 25% less for this turn and the next.', perks: { disable: 25 } },
   { id: 'w-rubble', name: 'Rubble', text: 'Breaking a cracked rock with an enemy gives 10 Block.', perks: { rubble: 10 } },
   { id: 'w-breakthrough', name: 'Breakthrough', text: '35% more Crit Damage on enemies with no Defense.', perks: { breakthrough: 35 } },
 
-  { id: 'w-billiards', name: 'Billiards', text: 'A pushed enemy that hits another sends it flying the full distance again, once each per chain. Each takes the collision damage. A chain that kills gives back a Ram Charge, once a turn.', perks: { billiards: 1 }, mastery: mastery(20, 'chain', 'chains of 3 or more', 'every enemy in a chain is Vulnerable', { perks: { chainExpose: 1 } }, { atLeast: 3 }) },
+  { id: 'w-follow-through', name: 'Follow Through', text: 'A skill. Swift: every recently pushed enemy, at any distance, takes 20 Blunt damage. Ready 3 turns after you use it.', adds: FOLLOW_THROUGH, mastery: mastery(20, 'kill', 'kills with Follow Through', 'ready 2 turns after you use it', { skills: { 'follow through': { cooldown: 2 } } }, { skills: ['follow through'] }) },
+
+  { id: 'w-billiards', name: 'Billiards', text: 'A pushed enemy that hits another sends it flying the full distance again, once each per chain. Each takes the collision damage. A chain that kills gives back a Ram Charge, once a turn.', perks: { billiards: 1 }, mastery: mastery(20, 'chain', 'chains of 3 or more', 'a chain of 3 or more gives back a Ram Charge', { triggers: [on('chain', [{ type: 'ramCharge' }], { atLeast: 3 })] }, { atLeast: 3 }) },
 
   { id: 'w-bulldoze', name: 'Relentless Stride', text: 'After a Ram or Kick, your next Step toward that enemy is Swift and runs up to 3 tiles to it, and your next melee hit on it deals 30% more.', triggers: [on('hit', [{ type: 'stride' }], { skills: [...RAM, 'kick'] })], mastery: mastery(25, 'use', 'strides', 'a stride gives 1 Momentum, once a turn', { triggers: [on('use', [momentum], { skills: ['stride'], perTurn: 1 })] }, { skills: ['stride'] }) },
   { id: 'w-unstoppable-stride', name: 'Unstoppable Stride', text: 'Your first Step each turn is Swift.', perks: { quickStep: 1 } },
