@@ -646,3 +646,9 @@ test('mastery conditions count on the battle (D-125): a slam, a bolt over a rock
   const mastered = kick(arena([], ['kick+mastered']));
   assert.ok(plain?.type === 'hit' && mastered?.type === 'hit' && mastered.collide === plain.collide! + 100);
 });
+
+test('a keg kicked into a unit explodes on that unit: its far side is in the blast', () => {
+  const b = arena([[7, 4], [8, 4]], [], [], [keg(6, 4)]);
+  resolveTurn(b, [pickChoice(b, 'kick', 0)]);
+  assert.ok(hps(b).every((hp) => hp < 100), 'both the unit hit and the one behind it');
+});

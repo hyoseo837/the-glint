@@ -71,7 +71,6 @@ The parking lot (`process.md`): one line each.
 - Per-act board colour and map tint (D-153).
 - Does the Brute's "Block 20" badge read clearly?
 - Enemy markers are hard to read on an upright phone.
-- Keg explosion position bug.
 - Equipment drag and drop.
 - Potion and augment display.
 - Art (D-066).

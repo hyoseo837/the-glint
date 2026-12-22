@@ -1108,14 +1108,15 @@ export function blastArea(battle: Battle, from: Hex[]): Hex[] {
 }
 
 /**
- * A pushed keg slides like a unit. It explodes where it hits something (a rock, the edge, a unit, another keg); if
- * nothing stops it, it comes to rest, still a keg (D-108).
+ * A pushed keg slides like a unit. Into a unit, it explodes on that unit's tile; into anything else (a rock, the
+ * edge, another keg), where it is. If nothing stops it, it comes to rest, still a keg (D-108).
  */
 function shoveKeg(battle: Battle, by: Unit, keg: Obstacle, dir: Direction, distance: number, out: TickEvent[]): void {
   const from = { ...keg.pos };
   for (let n = 0; n < distance; n++) {
     const next = hexAdd(keg.pos, HEX_DIRECTIONS[dir]!);
     if (!isFree(battle, next) || obstacleAt(battle, next)) {
+      if (unitAt(battle, next)) keg.pos = next;
       out.push({ type: 'shove', unitId: by.id, from, to: { ...keg.pos } });
       explodeAt(battle, by, keg.pos, out);
       return;
