@@ -1,7 +1,7 @@
 // Draws a fight. Reads state only, and redraws from scratch on every change; hovering changes what's shown without a redraw.
 
 import { Container, Graphics, Rectangle, Text } from 'pixi.js';
-import { type Battle, type Effect, type Obstacle, type TickEvent, type Unit, blastArea, isVulnerable, guardReady, kegAt, phaseOf, pushedByMe, ticksToStrike } from '../logic/battle.ts';
+import { type Battle, type Effect, type Obstacle, type TickEvent, type Unit, blastArea, isVulnerable, guardReady, kegAt, phaseOf, pushedByMe, ticksToStrike, knifeAt, knivesOf } from '../logic/battle.ts';
 import type { Shove } from '../logic/turn.ts';
 import { HEX_DIRECTIONS, type Hex, hexEquals, hexNeighbors } from '../logic/hex.ts';
 import { hexKey } from '../logic/path.ts';
@@ -118,6 +118,10 @@ export function drawBrawl(root: Container, battle: Battle, width: number, height
   for (const o of battle.obstacles.filter((o) => o.kind === 'mine')) {
     const c = tileCenter(o.pos);
     ground.ellipse(c.x, c.y, 0.32, 0.32 * SQUASH).fill(0x50545f).stroke({ width: 0.05, color: 0x8e93a0 }).circle(c.x, c.y, 0.07).fill(0xff5a4a);
+  }
+  for (const o of knivesOf(battle)) {
+    const c = tileCenter(knifeAt(battle, o));
+    ground.poly([c.x, c.y - 0.42, c.x + 0.09, c.y - 0.22, c.x, c.y - 0.02, c.x - 0.09, c.y - 0.22]).fill(0xdfe7f2).stroke({ width: 0.04, color: 0x6fe0ff });
   }
   root.addChild(ground);
 

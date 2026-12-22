@@ -12,7 +12,7 @@ import {
   dealtPercent,
   hasRule,
 } from './statuses.ts';
-import { bleed, chill, setOffBleed, stacksOf } from './bleed.ts';
+import { BLEED_PERCENT, bleed, chill, setOffBleed, stacksOf } from './bleed.ts';
 import { behind, decoyGone, decoyOf, decoyStrike, spawnDecoy, swapDecoy } from './decoy.ts';
 import { evade, refillEvasion, slip } from './evasion.ts';
 import { armBulwark, guarded, planted, storeGrudge } from './guard.ts';
@@ -76,20 +76,14 @@ export type Effect =
       seeks?: boolean;
       /** Hits this many times (1 if missing). */
       hits?: number;
-      /** After the last hit, which keeps Vulnerable: one more hit at this % for every hit landed this turn (Blood Storm). */
-      storm?: number;
-      /** Those extra hits are Internal. */
-      stormInternal?: boolean;
-      /** From behind or on a Vulnerable enemy: spends no PP (once per enemy per turn) and splits onto every foe next to it (Shadow Needle). */
-      needle?: boolean;
-      /** Those split hits deal this % more. */
-      splitUp?: number;
-      /** With something right behind the target, it bounces on to a foe next to it (Throwing Knife). */
-      bounce?: boolean;
-      /** A bounced hit counts as from behind and adds 1 Bleed. */
-      bounceBack?: boolean;
       /** With a rock or the edge right behind the target: double damage and Dazed (Pile Driver). */
       pin?: boolean;
+      /** Thrown at a free tile too, and it stays where it lands: Throwing Knife. */
+      knife?: boolean;
+      /** One hit more for each Chain (and for Rupture's), instead of Chain's damage: Flurry. */
+      chained?: boolean;
+      /** On an enemy another skill has hit this turn it doesn't use its cooldown, once a turn: Pressure Strike. */
+      pressing?: boolean;
       /** Grudge Blow: the whole Grudge goes into it. */
       grudge?: boolean;
       /** A target left at this % of its Max HP or less dies (a boss: half of it): Finisher. */
@@ -102,10 +96,7 @@ export type Effect =
       finisher?: number;
       /** The target is made Vulnerable just before the last hit. */
       gap?: boolean;
-      /** Every second extra strike of a storm sets off 1 Bleed. */
-      stormBleed?: boolean;
       /** Half of what a killing storm had left over goes on to the nearest foe. */
-      overkill?: boolean;
       /** Throws the oldest Loot held, with its nature. */
       loot?: boolean;
       /** Each foe hit bursts: this % of Power to every other foe next to it. */
@@ -135,6 +126,12 @@ export type Effect =
   | { type: 'provoke'; radius: number }
   /** Reversal: the chosen enemy's next melee attack on the user does nothing; it is hit and thrown to the other side. */
   | { type: 'reversal'; powerPercent: number }
+  /** Rupture: all the Bleed left on an enemy within `radius`, at once. */
+  | { type: 'rupture'; radius: number }
+  /** Sidestep: a step to a free tile next to the user; the next hit on it misses. */
+  | { type: 'sidestep' }
+  /** Blink: to one of the user's knives, cutting everyone next to it. */
+  | { type: 'blink'; powerPercent: number }
   /** War Cry: every enemy within `radius` is Vulnerable for a turn. */
   | { type: 'cry'; radius: number }
   /** Follow Through: rushes to the chosen enemy the user pushed, and hits it. */
@@ -200,7 +197,7 @@ export type Effect =
 export type Nature = 'sharp' | 'blunt' | 'internal';
 const isNature = (t: AttackTag): t is Nature => t === 'sharp' || t === 'blunt' || t === 'internal';
 /** Rules of the hero's that change how hits are worked out, by amount. Builds add them up. */
-export type PerkId = 'burstEvery' | 'burstPenalty' | 'sawFlat' | 'sawCrit' | 'vitalPoint' | 'pressurePoint' | 'singleHitPenalty' | 'noDefense'
+export type PerkId = 'chain' | 'sawFlat' | 'vitalPoint' | 'thrown' | 'burst' | 'burstUp' | 'storm' | 'needle' | 'needleUp' | 'landing' | 'retrieve' | 'singleHitPenalty' | 'noDefense'
   // Warrior (content/warrior.ts)
   | 'blockGain' | 'knockbackResist' | 'meleeUp' | 'plantFeet' | 'boneBreaker' | 'guillotine' | 'rangedTaken'
   | 'golden' | 'ironSkin' | 'defenseUp' | 'ironJaw' | 'bulwark' | 'bulwarkDef' | 'firmLine' | 'gateGuard' | 'provokeBlock' | 'zone' | 'thornsPlus' | 'offBalance' | 'exploit' | 'grudge' | 'boiling' | 'overwhelm' | 'echoHeal' | 'readyGuard' | 'readBody' | 'innerTrip' | 'heavyLanding'
@@ -209,7 +206,7 @@ export type PerkId = 'burstEvery' | 'burstPenalty' | 'sawFlat' | 'sawCrit' | 'vi
   | 'collideFlat' | 'steel' | 'shrapnel' | 'hold' | 'bankOff' | 'chasing' | 'disable' | 'breakthrough' | 'billiards'
   | 'chargeMomentum' | 'stride' | 'vanguard' | 'linePressure' | 'crushAdvance' | 'siege' | 'bull' | 'openStep' | 'doubleTap' | 'raging'
   // Rogue (content/rogue.ts)
-  | 'taken' | 'drain' | 'weakness' | 'backCrit' | 'gold' | 'overbleed' | 'bleedPierce' | 'bloodTrail' | 'clot' | 'release' | 'sublimation' | 'resonance' | 'doOrDie' | 'lowInternal' | 'meridian' | 'backflow' | 'chainWound' | 'stiffen' | 'sprint' | 'sprintDaze' | 'thrust' | 'deadlyExit' | 'quickStep' | 'rock' | 'lootMax' | 'fence' | 'heavyLoot' | 'thief' | 'evadeMax' | 'evadeAt' | 'doubleImage' | 'decoyBurst' | 'decoyBack';
+  | 'taken' | 'drain' | 'weakness' | 'backCrit' | 'gold' | 'overbleed' | 'bleedPierce' | 'bloodTrail' | 'clot' | 'resonance' | 'doOrDie' | 'meridian' | 'backflow' | 'chainWound' | 'sprint' | 'sprintDaze' | 'thrust' | 'deadlyExit' | 'quickStep' | 'rock' | 'lootMax' | 'fence' | 'heavyLoot' | 'thief' | 'evadeMax' | 'evadeAt' | 'doubleImage' | 'decoyBurst' | 'decoyBack';
 export type Perks = Partial<Record<PerkId, number>>;
 /** An action: timing in ticks, effect, keywords. Content data. */
 export type AttackTag = 'melee' | 'projectile' | 'spell' | 'swift' | Nature;
@@ -366,6 +363,9 @@ export interface UnitSpec {
 /** Terrain on a tile. What it blocks is data, so new kinds need no code. */
 export interface Obstacle {
   pos: Hex;
+  /** A knife: the enemy it's stuck in, and the last turn (tick) it stays. */
+  in?: string;
+  expires?: number;
   /** For the view (rock, pond, ...). */
   kind: string;
   /** Nothing can step, stand or be knocked onto it. */
@@ -729,6 +729,8 @@ export interface HitResult {
   /** Before the hit, it was Dazed, or recently pushed. */
   dazed?: boolean;
   pushed?: boolean;
+  /** It was Vulnerable as the hit came. */
+  exposed?: boolean;
   /** Grudge went into it; Bone Breaker did. */
   grudge?: boolean;
   broke?: boolean;
@@ -832,6 +834,8 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
   const pushedBefore = victim.statuses.some((s) => s.id === 'pushed');
   const war = might(battle, attacker, victim, skill, melee, out);
   for (const more of war.more) up(more);
+  if (!tags.includes('swift') && !(attacker.current?.action.effect as { chained?: boolean } | undefined)?.chained) up((perk('chain') ? chainOf(attacker, skill) : 0) * perk('chain'));
+  const exposed = isVulnerable(victim);
   const pinned = !!effect.pin && solidBehind(battle, victim, from);
   if (pinned) up(100);
   if (isVulnerable(victim)) up(perk('weakness'));
@@ -846,27 +850,26 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
   const breaks = melee && !!perk('boneBreaker') && isVulnerable(victim);
   // Finisher: each execution this turn raises the line (Champion's Guillotine).
   const line = effect.execute ? effect.execute + perk('executeUp') + (attacker.turn?.executions ?? 0) * perk('guillotine') : 0;
-  // Vital Point: the last hit of a melee attack goes past Defense and Block.
-  const pierce = !!perk('vitalPoint') && last && melee;
+  // Vital Point: the last hit of every attack goes past Defense and Block.
+  const pierce = !!perk('vitalPoint') && last;
   if (pierce) {
     nature = 'internal';
     up(perk('vitalPoint'));
-    if (attacker.hp * 2 <= attacker.stats.maxHp) up(perk('doOrDie'));
   }
-  // Pressure Point: against a badly hurt enemy, the first hit is Internal too.
-  if (perk('pressurePoint') && first && low) nature = 'internal';
   if (breaks) nature = 'internal';
-  if (nature === 'internal') {
-    if (attacker.tally?.harmAt === battle.tick) up(perk('resonance'));
-    if (low) up(perk('lowInternal'));
+  if (tags.includes('projectile')) up(perk('thrown'));
+  // Blood Resonance: more for each different skill already on it this turn.
+  up(perk('resonance') * skillsOn(victim));
+  // Do or Die: after a miss on it, its next attack is bigger.
+  if (attacker.tally?.spite) {
+    up(perk('doOrDie'));
+    if (last) delete attacker.tally.spite;
   }
-  if (nature === 'sharp' || nature === 'blunt') up(-perk('burstPenalty'));
   if ((effect.of ?? 1) === 1) up(-perk('singleHitPenalty'));
   // Saw Blade: each hit already landed on it this turn makes the next one bigger.
   const sawn = attacker.turn?.[`hit:${victim.id}`] ?? 0;
   const tripped = victim.statuses.some((s) => s.id === 'tripped');
-  const release = attacker.momentum >= MAX_MOMENTUM ? perk('release') : 0;
-  const critUp = sawn * perk('sawCrit') + war.critDamage + (breaks ? perk('boneBreaker') : 0) + (back ? perk('backCrit') : 0) + release;
+  const critUp = war.critDamage + (breaks ? perk('boneBreaker') : 0) + (back ? perk('backCrit') : 0);
   const by = critUp ? { ...attacker.stats, critDamage: attacker.stats.critDamage + critUp } : attacker.stats;
   let defense = Math.max(0, victim.stats.defense - war.ignore);
   if (stacksOf(victim) >= 3) defense = Math.max(0, defense - perk('bleedPierce'));
@@ -879,9 +882,14 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
   // Collision Shrapnel: one that collided stays Vulnerable through the next turn.
   if (crit && !effect.keepsVulnerable && !victim.statuses.some((s) => s.id === 'held')) victim.statuses = victim.statuses.filter((s) => !STATUS_RULES[s.id].critsAgainst); // used up
   const { full, stopped } = guarded(victim, attacker, damageOf(crit));
-  const base = { unitId: victim.id, pos: { ...victim.pos }, raw: damageOf(crit), crit, back, ...(dazed && { dazed }), ...(pushedBefore && { pushed: true }), ...(war.grudge && { grudge: true }), ...(breaks && { broke: true }), ...(stopped && { stopped }), ...(side && { side }), ...(low && { low }), ...(nature && { nature }), interrupted: false, statuses: [] as StatusId[], knockedTo: null };
-  // A big enough hit on a unit with an Evasion Charge does nothing at all.
-  if (evade(battle, victim, full)) return { ...base, damage: 0, crit: false, killed: false, blocked: true, evaded: true };
+  const base = { unitId: victim.id, pos: { ...victim.pos }, raw: damageOf(crit), crit, back, ...(dazed && { dazed }), ...(pushedBefore && { pushed: true }), ...(war.grudge && { grudge: true }), ...(exposed && { exposed }), ...(breaks && { broke: true }), ...(stopped && { stopped }), ...(side && { side }), ...(low && { low }), ...(nature && { nature }), interrupted: false, statuses: [] as StatusId[], knockedTo: null };
+  // Sidestep's miss, or a big enough hit on a unit with an Evasion Charge: nothing at all.
+  const slipped = victim.tally?.dodge === battle.tick && attacker.team !== victim.team;
+  if (slipped) delete victim.tally!.dodge;
+  if (slipped || evade(battle, victim, full)) {
+    if (victim.perks?.doOrDie) (victim.tally ??= {}).spite = 1;
+    return { ...base, damage: 0, crit: false, killed: false, blocked: true, evaded: true };
+  }
   const blocking = victim.block ?? 0;
   // Armour Crush: Bone Breaker takes the Block off twice as fast.
   if (breaks && perk('armourCrush') && victim.block) victim.block = Math.max(0, victim.block - Math.min(victim.block, full));
@@ -923,12 +931,18 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
   const wasActing = !!victim.current;
   result.statuses.push(...afflict(battle, victim, effect.statuses ?? []));
   result.interrupted ||= wasActing && !victim.current;
-  const internal = landed && nature === 'internal';
-  if (internal && perk('pressurePoint')) result.statuses.push(...afflict(battle, victim, [{ id: 'brittle', ticks: 2 }, ...(perk('meridian') ? [{ id: 'sealed' as const, ticks: 2 }] : [])]));
-  // Chain Wound: Internal damage that breaks its Block. Stiffen: the second Internal hit this turn.
-  if (internal && perk('chainWound') && blocking && !victim.block) result.statuses.push(...afflict(battle, victim, [VULNERABLE]));
-  if (internal && perk('stiffen') && bump(attacker, 'turn', `int:${victim.id}`) === 2) chill(battle, victim);
-  const bursts = internal && !!perk('burstEvery') && bump(victim, 'tally', 'internal') % perk('burstEvery') === 0;
+  // Which different skills have hit it this turn: what the second and third one set off.
+  let burstNow = false;
+  if (landed && attacker.team === 'player' && !victim.turn?.[`by:${skill}`]) {
+    (victim.turn ??= {})[`by:${skill}`] = 1;
+    const n = skillsOn(victim);
+    if (n === 2) {
+      if (perk('chainWound')) result.statuses.push(...afflict(battle, victim, [VULNERABLE]));
+      if (perk('backflow')) result.statuses.push(...afflict(battle, victim, [{ id: 'weakened', ticks: 1, potency: perk('backflow') }]));
+      if (perk('meridian')) result.statuses.push(...afflict(battle, victim, [{ id: 'sealed', ticks: 2 }]));
+    }
+    burstNow = n === 3 && !!perk('burst');
+  }
   // Clinch: the melee hit holds it where the push leaves it.
   if (melee && perk('clinch') && attacker.team === 'player') {
     result.statuses.push(...afflict(battle, victim, [{ id: 'rooted', ticks: 1 }]));
@@ -947,20 +961,24 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
     guardReact(battle, victim, result.pos, out);
   }
   // Last, so a unit that dies of it has already been pushed.
-  if (bursts && victim.hp > 0) burst(battle, attacker, victim, out);
+  if (burstNow && victim.hp > 0) burst(battle, attacker, victim, out);
   return result;
 }
 
-/** Burst Vein: a share of its Max HP past Defense, then Dazed; half of it comes back as Block. */
+/** How many different skills have hit it this turn. */
+const skillsOn = (u: Unit) => Object.keys(u.turn ?? {}).filter((k) => k.startsWith('by:')).length;
+
+/** Moves and the free attacks: not skills, for Chain. */
+const BASIC = ['step', 'stride', 'quick step', 'wait', 'punch', 'flurry', 'lift slam', 'siege run'];
+/** Chain: the different skills used this turn, up to 3 (`not`: the attack it's growing). */
+export const chainOf = (unit: Unit, not?: string) => (unit.perks?.chain ? Math.min(3, Object.keys(unit.used ?? {}).filter((id) => id !== not && !BASIC.includes(id)).length) : 0);
+
+/** Burst Vein: a share of its Max HP past Defense and Block; those next to it take half, and Bleed. */
 function burst(battle: Battle, by: Unit, victim: Unit, out: TickEvent[]): void {
-  const amount = Math.round((victim.stats.maxHp * (victim.boss ? 8 : 16)) / 100);
-  const at = out.length;
-  strike(battle, by, 'burst', [victim], () => amount, [], out);
-  const event = out[at];
-  if (victim.hp > 0 && event?.type === 'strike') event.statuses = afflict(battle, victim, [{ id: 'dazed', ticks: 1 }]);
-  gainBlock(by, Math.floor(amount / 2), out);
+  const amount = Math.round((victim.stats.maxHp * ((by.perks!.burst! + (by.perks!.burstUp ?? 0)) / (victim.boss ? 2 : 1))) / 100);
   const near = battle.units.filter((u) => u.team !== by.team && u !== victim && hexDistance(u.pos, victim.pos) === 1);
-  if (near.length) strike(battle, by, 'burst', near, () => Math.round(amount / 2), [], out);
+  strike(battle, by, 'burst', [victim], () => amount, [], out, undefined, true);
+  if (near.length) strike(battle, by, 'burst', near, () => Math.round(amount / 2), [], out, undefined, true);
   for (const u of near) bleed(battle, by, u, 2, out);
   fire(battle, by, 'burst', { pos: victim.pos }, out);
 }
@@ -1062,7 +1080,10 @@ function lineAttack(battle: Battle, unit: Unit, effect: Extract<Effect, { type: 
   const struck = targets.map((t) => unitAt(battle, t)).filter((u) => u !== undefined) as Unit[];
   const spots = struck.map((u) => ({ ...u.pos }));
   const out: TickEvent[] = [];
-  const hits = effect.hits ?? 1;
+  // Chain: the attack that ends the turn grows with the skills used before it.
+  const chain = isSwift(unit.current!.action) ? 0 : chainOf(unit, unit.current!.action.id);
+  const hits = (effect.hits ?? 1) + (effect.chained ? chain + (unit.turn?.rupture ?? 0) : 0);
+  if (effect.chained) delete unit.turn?.rupture;
   const alive = () => struck.some((u) => u.hp > 0);
   const main = struck[0];
   const expose = () => main && main.hp > 0 && afflict(battle, main, [VULNERABLE]);
@@ -1078,7 +1099,7 @@ function lineAttack(battle: Battle, unit: Unit, effect: Extract<Effect, { type: 
     : {};
   if (main && effect.finisher && main.hp * 100 <= main.stats.maxHp * effect.finisher) expose();
   if (main && effect.vital && isBackAttack(main, dir)) expose();
-  const exposed = !!main && isVulnerable(main);
+  const pressed = !!effect.pressing && !!main && Object.keys(main.turn ?? {}).some((k) => k.startsWith('by:') && k !== `by:${unit.current!.action.id}`);
   const grudge = effect.grudge ? (unit.grudge ?? 0) : 0;
   const hpBefore = main?.hp ?? 0;
   const { knockback, collide, wallStatuses } = effect;
@@ -1086,22 +1107,23 @@ function lineAttack(battle: Battle, unit: Unit, effect: Extract<Effect, { type: 
   const landed = () => out.reduce((n, e) => n + (e.type === 'hit' ? e.hits.filter((h) => !h.blocked).length : 0), 0);
   for (let i = 0; i < hits && (i === 0 || alive()); i++) {
     if (effect.gap && i === hits - 1) expose();
-    swing({ first: i === 0, last: i === hits - 1, keepsVulnerable: !!effect.storm && i === hits - 1 });
-  }
-  if (effect.storm) {
-    // Counted before the extra hits, which don't count themselves.
-    const before = unit.turn?.hits ?? 0;
-    for (let i = 0; i < before && alive(); i++) {
-      swing({ powerPercent: effect.storm, first: false, last: false, ...(effect.stormInternal && { nature: 'internal' }) });
-      if (effect.stormBleed && i % 2 === 1 && main) setOffBleed(battle, main, out);
-    }
-    if (effect.overkill) overkill(battle, unit, out);
+    swing({ first: i === 0, last: i === hits - 1 });
   }
   fire(battle, unit, 'attack', { skill: unit.current!.action.id, pos: unit.pos, count: landed() }, out);
   if (loot && main) afterThrow(battle, unit, loot, main, out);
   if (grudge && main && unit.perks?.echoHeal) echoGrudge(battle, unit, grudge, main.pos, hpBefore - Math.max(0, main.hp), out);
-  const split = !!effect.needle && !!main && needle(battle, unit, effect, main, spots[0]!, exposed, out);
-  if (effect.bounce && !split && main) bounce(battle, unit, effect, main, spots[0]!, dir, out);
+  if (effect.knife && (spots[0] ?? (aimed && !kegAt(battle, aimed)))) stick(battle, unit, spots[0] ?? aimed!, main);
+  // Blood Storm: the other bleeding enemies next to the user take half the hits.
+  if (unit.perks?.storm && unit.current!.action.id === 'flurry') {
+    for (const next of battle.units.filter((u) => u.team !== unit.team && u !== main && stacksOf(u) && hexDistance(u.pos, unit.pos) === 1)) {
+      for (let i = 0; i < Math.ceil((hits * unit.perks.storm) / 100) && next.hp > 0; i++) again(battle, unit, effect.powerPercent, unit.pos, next, { first: i === 0, last: false }, out);
+    }
+  }
+  // Pressure Strike: on one another skill already hit, its cooldown isn't used.
+  if (pressed && !unit.turn?.pressed) {
+    bump(unit, 'turn', 'pressed');
+    readyAgain(unit, unit.current!.action.id);
+  }
   for (const t of targets) explodeAt(battle, unit, t, out);
   if (effect.burstPercent) {
     for (const spot of spots) {
@@ -1118,57 +1140,76 @@ function lineAttack(battle: Battle, unit: Unit, effect: Extract<Effect, { type: 
   return out;
 }
 
-/** The foes next to a tile, clockwise from the front of the unit that stood there. */
-function around(battle: Battle, by: Unit, spot: Hex, target: Unit): Unit[] {
-  return [0, 1, 2, 3, 4, 5]
-    .map((k) => unitAt(battle, hexAdd(spot, HEX_DIRECTIONS[(target.facing - k + 6) % 6]!)))
-    .filter((u): u is Unit => !!u && u !== target && u.team !== by.team);
-}
 
-/** One more hit of a line attack on another enemy: it splits or bounces onto it. */
+/** One more hit of a line attack, on another enemy. */
 function again(battle: Battle, unit: Unit, powerPercent: number, spot: Hex, next: Unit, more: Partial<HitEffect>, out: TickEvent[]): void {
   out.push(...resolveHit(battle, unit, { type: 'hit', powerPercent, pattern: [], ...more }, [next.pos], hexToward(spot, next.pos)));
 }
 
-/**
- * Shadow Needle: a knife from behind, or on a Vulnerable enemy, spends no PP (once per enemy per turn) and splits onto
- * every enemy next to it, leaving each Vulnerable and setting off 1 Bleed on it. True if it split.
- */
-function needle(battle: Battle, unit: Unit, effect: Extract<Effect, { type: 'line' }>, target: Unit, spot: Hex, exposed: boolean, out: TickEvent[]): boolean {
-  const first = out.find((e) => e.type === 'hit');
-  if (first?.type !== 'hit' || !(exposed || first.hits[0]?.back)) return false;
-  if (!unit.turn?.[`needle:${target.id}`]) {
-    bump(unit, 'turn', `needle:${target.id}`);
-    bump(unit, 'turn', `pp:${unit.current!.action.id}`);
-  }
-  for (const next of around(battle, unit, spot, target)) {
-    again(battle, unit, (effect.powerPercent * (100 + (effect.splitUp ?? 0))) / 100, spot, next, {}, out);
-    if (next.hp <= 0) continue;
-    afflict(battle, next, [VULNERABLE]);
-    setOffBleed(battle, next, out);
-  }
-  return true;
+/** Where a knife is now: with the enemy it's stuck in, or where it fell. */
+export const knifeAt = (battle: Battle, knife: Obstacle): Hex => battle.units.find((u) => u.id === knife.in)?.pos ?? knife.pos;
+export const knivesOf = (battle: Battle) => battle.obstacles.filter((o) => o.kind === 'knife');
+
+/** Retrieve: the knife under the hero goes back for 1 PP. */
+function pickUp(battle: Battle, unit: Unit): void {
+  if (!unit.perks?.retrieve) return;
+  const knife = knivesOf(battle).find((k) => hexEquals(knifeAt(battle, k), unit.pos));
+  if (!knife) return;
+  battle.obstacles.splice(battle.obstacles.indexOf(knife), 1);
+  bump(unit, 'turn', 'pp:throwing knife');
 }
 
-/** A knife with a wall, an obstacle or another enemy right behind its target goes on to one next to it. */
-function bounce(battle: Battle, unit: Unit, effect: Extract<Effect, { type: 'line' }>, target: Unit, spot: Hex, dir: Direction, out: TickEvent[]): void {
-  const past = hexAdd(spot, HEX_DIRECTIONS[dir]!);
-  if (!(!inArena(battle, past) || obstacleAt(battle, past) || (unitAt(battle, past) && unitAt(battle, past)!.team !== unit.team))) return;
-  const next = around(battle, unit, spot, target)[0];
-  if (!next) return;
-  again(battle, unit, effect.powerPercent, spot, next, effect.bounceBack ? { back: true } : {}, out);
-  if (effect.bounceBack) bleed(battle, unit, next, 1, out);
-  fire(battle, unit, 'bounce', { pos: next.pos, other: next }, out);
+/** Rupture: all the Bleed left on it at once. Flurry hits once more for every 2 stacks. */
+function rupture(battle: Battle, unit: Unit, at: Hex, out: TickEvent[]): void {
+  const foe = unitAt(battle, at);
+  const bled = foe?.statuses.find((s) => s.id === 'bleed');
+  if (!foe || !bled) return;
+  const { potency: stacks, ticks } = bled;
+  foe.statuses = foe.statuses.filter((s) => s !== bled);
+  const from = out.length;
+  strike(battle, unit, 'bleed', [foe], (v) => hitDamage(BLEED_PERCENT * stacks * ticks, unit.stats, v.stats, false), [], out, undefined, true);
+  bump(unit, 'turn', 'rupture', Math.floor(stacks / 2));
+  const killed = out.slice(from).some((e) => e.type === 'strike' && e.hits.some((h) => h.killed));
+  if (!killed) return;
+  fire(battle, unit, 'kill', { skill: 'rupture', pos: at }, out);
+  // Blood Storm: what it removed goes to the nearest.
+  const next = nearestFoe(battle, unit, at);
+  if (unit.perks?.storm && next) bleed(battle, unit, next, stacks, out);
 }
 
-/** Blood Storm's mastery: half of what its killing hit didn't need goes on to the nearest enemy. */
-function overkill(battle: Battle, unit: Unit, out: TickEvent[]): void {
-  const dead = out.flatMap((e) => (e.type === 'hit' ? e.hits : [])).find((h) => h.killed);
-  const over = dead ? Math.floor((dead.raw - (dead.absorbed ?? 0) - dead.damage) / 2) : 0;
-  if (!dead || over <= 0) return;
-  const foes = battle.units.filter((u) => u.team !== unit.team);
-  const next = foes.length ? foes.reduce((a, b) => (hexDistance(dead.pos, b.pos) < hexDistance(dead.pos, a.pos) ? b : a)) : undefined;
-  if (next) strike(battle, unit, 'overkill', [next], () => over, [], out);
+const nearestFoe = (battle: Battle, unit: Unit, to: Hex) =>
+  battle.units.filter((u) => u.team !== unit.team).sort((a, b) => hexDistance(a.pos, to) - hexDistance(b.pos, to))[0];
+
+/** Blink: to a knife, cutting everyone next to it, and picking it up. */
+function blink(battle: Battle, unit: Unit, powerPercent: number, at: Hex, out: TickEvent[]): void {
+  const landing = (k: Obstacle) => blinkSpot(battle, unit, k);
+  const knife = knivesOf(battle).find((k) => { const to = landing(k); return !!to && hexEquals(to, at); });
+  if (!knife) return;
+  battle.obstacles.splice(battle.obstacles.indexOf(knife), 1);
+  relocate(battle, unit, at, 'blink', out);
+  const near = battle.units.filter((u) => u.team !== unit.team && hexDistance(u.pos, unit.pos) === 1).map((u) => u.pos);
+  if (near.length) out.push(...resolveHit(battle, unit, { type: 'hit', powerPercent, pattern: [], nature: 'sharp', tags: ['melee', 'sharp'] }, near, hexToward(unit.pos, near[0]!)));
+  if (near.length && unit.perks?.landing) gainBlock(unit, unit.perks.landing * near.length, out);
+  // Shadow Needle: every other knife out flies at the nearest.
+  if (!unit.perks?.needle) return;
+  for (const other of knivesOf(battle)) {
+    const next = nearestFoe(battle, unit, unit.pos);
+    if (!next) return;
+    battle.obstacles.splice(battle.obstacles.indexOf(other), 1);
+    out.push(...resolveHit(battle, unit, { type: 'hit', powerPercent: unit.perks.needle + (unit.perks.needleUp ?? 0), pattern: [], nature: 'sharp', tags: ['projectile', 'sharp'] }, [next.pos], hexToward(unit.pos, next.pos)));
+  }
+}
+
+/** Where a Blink to this knife lands: on it, or next to the enemy it's in, on the side nearest the user. */
+export function blinkSpot(battle: Battle, unit: Unit, knife: Obstacle): Hex | undefined {
+  const at = knifeAt(battle, knife);
+  if (isFree(battle, at)) return at;
+  return HEX_DIRECTIONS.map((d) => hexAdd(at, d)).filter((h) => isFree(battle, h)).sort((a, b) => hexDistance(a, unit.pos) - hexDistance(b, unit.pos))[0];
+}
+
+/** The knife stays where it lands (in the enemy it hit) until the next turn ends. */
+function stick(battle: Battle, unit: Unit, at: Hex, target: Unit | undefined): void {
+  battle.obstacles.push({ pos: { ...at }, kind: 'knife', blocksMovement: false, blocksProjectiles: false, expires: battle.tick + 1, ...(target && { in: target.id }) });
 }
 
 /** What a thrown weapon does besides its damage (Pickpocket and Master Thief). */
@@ -1306,7 +1347,7 @@ export function resolveHit(battle: Battle, unit: Unit, effect: HitEffect, tiles:
   const healed = battle.units.includes(unit) ? Math.min(unit.stats.maxHp - unit.hp, healing((dealt * unit.stats.lifesteal) / 100, unit.stats)) : 0;
   unit.hp += healed;
   for (const [i, h] of hits.entries()) {
-    const at = { skill, pos: h.pos, other: victims[i], hit: { back: h.back, side: h.side, low: h.low, sharp: h.nature === 'sharp', melee, first: effect.first ?? true, last: effect.last ?? true, dazed: h.dazed, pushed: h.pushed, grudge: h.grudge, broke: h.broke } };
+    const at = { skill, pos: h.pos, other: victims[i], hit: { back: h.back, side: h.side, low: h.low, sharp: h.nature === 'sharp', melee, first: effect.first ?? true, last: effect.last ?? true, dazed: h.dazed, pushed: h.pushed, grudge: h.grudge, broke: h.broke, exposed: h.exposed } };
     if (!h.evaded) fire(battle, unit, 'hit', at, after);
     if (h.crit) fire(battle, unit, 'crit', at, after);
     if (h.killed) fire(battle, unit, 'kill', at, after);
@@ -1362,6 +1403,7 @@ function resolveEffect(battle: Battle, unit: Unit): TickEvent[] {
     // Human Shield: the one held comes along, into the tile just left.
     const held = battle.units.find((u) => u.id === unit.holding?.id && u.statuses.some((s) => s.id === 'grabbed'));
     if (held && hexDistance(held.pos, unit.pos) > 1 && isFree(battle, move.from)) relocate(battle, held, move.from, 'held', out);
+    if (unit.team === 'player') pickUp(battle, unit);
     fire(battle, unit, 'move', { pos: move.from }, out);
     guardReact(battle, unit, move.from, out);
     // Blood Trail: stepping costs a bleeding enemy a stack's damage.
@@ -1457,6 +1499,12 @@ function resolveEffect(battle: Battle, unit: Unit): TickEvent[] {
   if (effect?.type === 'stomp') stomp(battle, unit, effect.powerPercent, ahead(1), out);
   if (effect?.type === 'shatter') shatter(battle, unit, effect, out);
   if (effect?.type === 'grab') grab(battle, unit, ahead(1), out);
+  if (effect?.type === 'rupture' && run.target) rupture(battle, unit, run.target, out);
+  if (effect?.type === 'sidestep' && run.target) {
+    relocate(battle, unit, run.target, 'sidestep', out);
+    (unit.tally ??= {}).dodge = battle.tick;
+  }
+  if (effect?.type === 'blink' && run.target) blink(battle, unit, effect.powerPercent, run.target, out);
   if (effect?.type === 'provoke') provoke(battle, unit, effect.radius, out);
   if (effect?.type === 'reversal' && run.target) reverse(battle, unit, run.target, out);
   if (effect?.type === 'line') {
@@ -1654,6 +1702,7 @@ export function* endTick(battle: Battle): Generator<TickEvent, void, void> {
     if (unit.stats.maxMana) unit.mana = Math.min(unit.stats.maxMana, (unit.mana ?? 0) + 1);
     yield* out;
   }
+  battle.obstacles = battle.obstacles.filter((o) => o.kind !== 'knife' || battle.tick < o.expires!);
   const decoy = decoyOf(battle);
   if (decoy && battle.tick >= decoy.expires!) {
     const out: TickEvent[] = [];

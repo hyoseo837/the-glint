@@ -67,8 +67,8 @@ test('the rebuild pays back every Warrior pick at its old price, keeps the trunk
 });
 
 test('a ?dev build takes its path and the side branches off it, and no other big node', () => {
-  for (const { capstone, loadout } of DEV_BUILDS) {
-    const picks = buildPicks(TREE, capstone);
+  for (const { capstone, loadout, also = [] } of DEV_BUILDS) {
+    const picks = [...buildPicks(TREE, capstone), ...also];
     const c = newCharacter('c1', 10000);
     for (const id of ['t-1', 't-4']) pick(TREE, c, id);
     for (const id of picks.filter((id) => !c.picked.includes(id))) pick(TREE, c, id);

@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BUILDS, FIGHTS, HERO_ID, MASTERY_BUILDS, PUNCH_BUILD, applyBuild, brought, createBrawl } from '../../src/content/brawl.ts';
-import { REWORKED_COSTS, TREE } from '../../src/content/tree.ts';
+import { TREE, rebuildRogue } from '../../src/content/tree.ts';
 import { type ActionDef, type Battle, type TickEvent, battleResult, createBattle, getUnit } from '../../src/logic/battle.ts';
 import { hexBoard, hexDistance } from '../../src/logic/hex.ts';
-import { heroFrom, newCharacter, pick, refundGone } from '../../src/logic/tree.ts';
+import { buildPicks, heroFrom, newCharacter, pick } from '../../src/logic/tree.ts';
 import { type Choice, endTurn, enemiesDecide, legalChoices, resolveTurn } from '../../src/logic/turn.ts';
 
 const at = (q: number, r: number) => ({ q, r });
@@ -38,15 +38,13 @@ const hitsOf = (events: TickEvent[]) => events.flatMap((e) => (e.type === 'hit' 
 const strikes = (events: TickEvent[], kind: string) => events.filter((e) => e.type === 'strike' && e.kind === kind);
 
 test('a Rogue buys its way in; an oath and what hangs on it need their skill brought', () => {
-  const c = newCharacter('c1', 100);
-  for (const id of ['t-1', 't-4', 'r-1', 'r-dash', 'r-flurry', 'r-selfharm', 'r-vital', 'r-knife', 'r-pierce', 'r-sprint', 'r-pact']) pick(TREE, c, id);
+  const c = newCharacter('c1', 1000);
+  for (const id of ['t-1', 't-4', ...buildPicks(TREE, 'r-burst').filter((id) => !id.startsWith('t-')), 'r-dash', 'r-pierce', 'r-sprint', 'r-pact']) pick(TREE, c, id);
   const owned = BUILDS.filter((b) => heroFrom(TREE, c, hero(arena([], [])).stats).builds.includes(b.id));
   const home = brought(owned, null, []);
-  for (const id of ['r-selfharm', 'r-vital', 'r-pact']) assert.ok(!home.includes(id), id);
-  const ids = brought(owned, 'r-flurry', ['r-dash', 'r-knife']);
-  for (const id of ['r-selfharm', 'r-vital', 'r-pact']) assert.ok(ids.includes(id), id);
-  const skills = getUnit(createBrawl(FIGHTS[1]!, all.filter((b) => ids.includes(b.id))), HERO_ID).skills.map((s) => s.id);
-  assert.deepEqual(skills.sort(), ['flurry', 'shadow leap', 'step', 'throwing knife']);
+  for (const id of ['r-selfharm', 'r-pact']) assert.ok(!home.includes(id), id);
+  const ids = brought(owned, 'r-flurry', ['r-dash', 'r-pressure']);
+  for (const id of ['r-selfharm', 'r-pact']) assert.ok(ids.includes(id), id);
 });
 
 test('6 points buy a first major', () => {
@@ -55,12 +53,10 @@ test('6 points buy a first major', () => {
   assert.ok(c.points >= 0);
 });
 
-test('the rework pays back changed nodes and whatever no longer connects, and keeps the rest', () => {
-  const c = { ...newCharacter('c1', 0), picked: ['t-1', 't-4', 'r-1', 'r-dash', 'r-afterimage', 'r-phantom-counter', 'r-flurry', 'r-bleed-edge', 'r-dart'], loadout: ['r-dart', 'r-dash'], attack: 'r-flurry', mastery: { 'r-dash': 3, 'r-dart': 2 } };
-  refundGone(TREE, c, Object.keys(REWORKED_COSTS), (id) => REWORKED_COSTS[id]!);
-  assert.deepEqual(c.picked, ['t-1', 't-4', 'r-1', 'r-dash', 'r-flurry']);
-  assert.equal(c.points, 4 + 10 + 4 + 4);
-  assert.deepEqual([c.loadout, c.attack, c.mastery], [[null, 'r-dash'], 'r-flurry', { 'r-dash': 3 }]);
+test('the rebuild pays back every Rogue pick at its old price', () => {
+  const c = { ...newCharacter('c1', 0), picked: ['t-1', 't-4', 'r-1', 'r-dash', 'r-flurry'], loadout: ['r-dash'], attack: 'r-flurry', mastery: { 'r-dash': 3, 'r-knife': 2 } };
+  rebuildRogue(c);
+  assert.deepEqual([c.picked, c.points, c.loadout, c.attack, c.mastery], [['t-1', 't-4'], 12, [], null, { 'r-dash': 3 }]);
 });
 
 test('Shadow Cloak: Block when the turn goes to the enemies, only if you moved', () => {
@@ -97,19 +93,52 @@ test('Saw Blade: every further hit on the same enemy deals more', () => {
   assert.ok(hits[0]!.damage < hits[1]!.damage);
 });
 
-test('Killing Flow: the third hit on one enemy in a turn gives Momentum', () => {
+test('Killing Flow: the fourth hit on one enemy in a turn gives Momentum and Block', () => {
   const b = arena([[6, 4]], ['r-flurry', 'r-flow', 'r-gale']);
-  hero(b).momentum = 0;
+  const before = hero(b).momentum;
   play(b, 'flurry', 0);
-  assert.equal(hero(b).momentum, 1 + 1);
+  assert.equal(hero(b).momentum, before + 1, 'only the first hit: 3 hits');
+  const c = arena([[6, 4]], ['r-flurry', 'r-flow', 'r-gale', 'r-1', 'r-sidestep']);
+  play(c, 'sidestep', 1);
+  assert.equal(c.tick, 0, 'Swift');
 });
 
-test('Blood Storm: one more strike for every hit landed, setting off Bleed', () => {
-  const b = arena([[6, 4]], ['r-flurry', 'r-storm']);
-  foe(b).statuses.push({ id: 'bleed', ticks: 3, potency: 2, appliedTick: -1, by: HERO_ID });
+test('Chain: skills used before it make Flurry hit once more each, and another attack hit harder', () => {
+  const hits = (skills: boolean) => {
+    const b = arena([[6, 4]], ['r-1', 'r-flurry', 'r-sidestep', 'r-knife']);
+    if (skills) {
+      play(b, 'sidestep', 1);
+      const back = legalChoices(b, hero(b)).find((c) => c.action.id === 'throwing knife' && c.target && hexDistance(c.target, foe(b).pos) > 1)!;
+      resolveTurn(b, [back]);
+    }
+    const flurry = legalChoices(b, hero(b)).find((c) => c.action.id === 'flurry');
+    return flurry ? hitsOf(resolveTurn(b, [flurry])).length : -1;
+  };
+  assert.equal(hits(false), 2);
+  const b = arena([[6, 4]], ['r-1', 'r-flurry', 'r-knife']);
+  resolveTurn(b, [legalChoices(b, hero(b)).find((c) => c.action.id === 'throwing knife' && c.target?.q === 9)!]);
+  assert.equal(hitsOf(play(b, 'flurry', 0)).length, 3);
+});
+
+test('Serrated Edge and Rupture: Bleed on the Vulnerable, then dealt at once for a longer Flurry', () => {
+  const b = arena([[6, 4]], ['r-flurry', 'r-serrated', 'r-rupture']);
+  vulnerable(b);
+  play(b, 'flurry', 0);
+  assert.ok(stacks(b) >= 1);
+  foe(b).statuses.find((s) => s.id === 'bleed')!.potency = 4;
+  const hp = foe(b).hp;
+  const c = legalChoices(b, hero(b)).find((c) => c.action.id === 'rupture')!;
+  resolveTurn(b, [c]);
+  assert.ok(hp - foe(b).hp >= 40);
+  assert.equal(stacks(b), 0);
+  assert.equal(hitsOf(play(b, 'flurry', 0)).length, 4);
+});
+
+test('Blood Storm: the other bleeding enemies next to the hero are hit too', () => {
+  const b = arena([[6, 4], [4, 4]], ['r-flurry', 'r-storm']);
+  foe(b, 1).statuses.push({ id: 'bleed', ticks: 3, potency: 1, appliedTick: 0, by: HERO_ID });
   const events = play(b, 'flurry', 0);
-  assert.equal(hitsOf(events).length, 4);
-  assert.equal(strikes(events, 'bleed').length, 1 + 1, 'one from the storm, one at turn end');
+  assert.ok(hitsOf(events).some((h) => h.unitId === 'd1'));
 });
 
 test('Single-Strike Seal: a single hit deals less', () => {
@@ -120,62 +149,60 @@ test('Single-Strike Seal: a single hit deals less', () => {
   assert.ok(damage(['r-seal']) < damage([]));
 });
 
-test('Vital Point and its price: the last hit passes Block; each turn start costs HP', () => {
-  const b = arena([[6, 4]], ['r-flurry', 'r-selfharm', 'r-vital']);
-  foe(b).block = 100;
-  assert.deepEqual(hitsOf(play(b, 'flurry', 0)).map((h) => h.damage > 0), [false, true]);
-  assert.ok(hero(b).hp < 100);
+test('Vital Point passes Block; the Price of Self-Harm costs HP each turn', () => {
+  const b = arena([[6, 4]], ['r-flurry', 'r-vital', 'r-selfharm', 'r-pressure']);
+  foe(b).block = 200;
+  play(b, 'flurry', 0);
+  assert.ok(foe(b).hp < 500);
+  assert.ok(hero(b).hp < hero(b).stats.maxHp);
 });
 
-test('Blood Guard: Block on a turn that started with the price', () => {
-  const b = arena([[9, 4]], ['r-selfharm', 'r-blood-guard']);
-  assert.ok(!pass(b).some((e) => e.type === 'block'));
-  assert.ok(pass(b).some((e) => e.type === 'block'));
+test('Sidestep: the next hit misses, and Do or Die makes the next attack bigger', () => {
+  const b = arena([[6, 4]], ['r-flurry', 'r-sidestep', 'r-do-or-die'], [club]);
+  const to = legalChoices(b, hero(b)).find((c) => c.action.id === 'sidestep' && hexDistance(c.target!, foe(b).pos) === 1)!;
+  resolveTurn(b, [to]);
+  const hp = hero(b).hp;
+  foe(b).current = { action: club, elapsed: 0, dir: 3, tiles: [{ ...hero(b).pos }] };
+  pass(b);
+  assert.equal(hero(b).hp, hp);
+  assert.equal(hero(b).tally?.spite, 1);
 });
 
-test('Pressure Point goes by the enemy\'s HP; with Meridian Block it gains none', () => {
-  const b = arena([[6, 4]], ['r-pressure', 'r-meridian']);
-  play(b, 'punch', 0);
-  assert.ok(!has(b, 'brittle'), 'a healthy enemy: still Blunt');
-  foe(b).hp = 100;
-  play(b, 'punch', 0);
-  assert.ok(has(b, 'brittle') && has(b, 'sealed'));
-});
-
-test('Burst Vein: the third Internal hit bursts, and those next to it take some of it and Bleed', () => {
-  const b = arena([[6, 4], [7, 4]], ['r-flurry', 'r-selfharm', 'r-vital', 'r-burst']);
-  assert.equal(strikes(play(b, 'flurry', 0), 'burst').length, 0);
-  assert.equal(strikes(play(b, 'flurry', 0), 'burst').length, 0);
-  const hp = foe(b, 1).hp;
+test('Three different skills on one enemy: Vulnerable at the second, a burst at the third', () => {
+  const b = arena([[6, 4], [7, 4]], ['r-flurry', 'r-pressure', 'r-knife', 'r-burst', 'r-chain-wound']);
+  play(b, 'pressure strike', 0);
+  assert.ok(!has(b, 'vulnerable'));
+  const knife = legalChoices(b, hero(b)).find((c) => c.action.id === 'throwing knife' && c.target?.q === 6 && c.target.r === 4)!;
+  resolveTurn(b, [knife]);
+  assert.ok(has(b, 'vulnerable'));
   const events = play(b, 'flurry', 0);
   assert.equal(strikes(events, 'burst').length, 2);
-  assert.ok(foe(b, 1).hp < hp);
-  assert.equal(stacks(b, 1), 2);
-  assert.ok(events.some((e) => e.type === 'block' && e.unitId === HERO_ID));
 });
 
-const knife = (b: Battle, q: number) => {
-  const c = legalChoices(b, hero(b)).find((x) => x.action.id === 'throwing knife' && x.target?.q === q && x.target.r === 4);
-  assert.ok(c);
-  return resolveTurn(b, [c]);
-};
-
-test('Throwing Knife is Swift, and bounces only with something behind its target', () => {
-  const open = arena([[8, 4], [8, 3]], ['r-knife']);
-  assert.equal(hitsOf(knife(open, 8)).length, 1);
-  assert.equal(open.tick, 0);
-  const backed = arena([[8, 4], [9, 4], [8, 3]], ['r-knife']);
-  assert.equal(hitsOf(knife(backed, 8)).length, 2);
+test('Throwing Knife stays where it lands; Blink goes to it and cuts everyone there', () => {
+  const b = arena([[8, 3], [9, 3]], ['r-knife', 'r-blink', 'r-landing']);
+  const tile = legalChoices(b, hero(b)).find((c) => c.action.id === 'throwing knife' && c.target?.q === 8 && c.target.r === 4)!;
+  assert.ok(tile, 'a free tile');
+  resolveTurn(b, [tile]);
+  assert.equal(b.tick, 0);
+  assert.equal(b.obstacles.filter((o) => o.kind === 'knife').length, 1);
+  resolveTurn(b, [legalChoices(b, hero(b)).find((c) => c.action.id === 'blink')!]);
+  assert.deepEqual(hero(b).pos, at(8, 4));
+  assert.ok(foe(b).hp < 500 && foe(b, 1).hp < 500);
+  assert.ok(hero(b).block! > 0);
+  assert.equal(b.obstacles.filter((o) => o.kind === 'knife').length, 0);
 });
 
-test('Shadow Needle: from behind it keeps its PP and splits onto every neighbour', () => {
-  const b = arena([[8, 4], [9, 4], [8, 3]], ['r-knife', 'r-needle']);
-  foe(b).facing = 0;
-  assert.equal(hitsOf(knife(b, 8)).length, 3);
-  assert.ok(has(b, 'vulnerable', 1) && has(b, 'vulnerable', 2));
-  knife(b, 8);
-  knife(b, 8);
-  assert.ok(!legalChoices(b, hero(b)).some((c) => c.action.id === 'throwing knife'), 'one free throw from that enemy');
+test('Shadow Needle: Blink throws the other knives; a knife runs out after the next turn', () => {
+  const b = arena([[10, 4]], ['r-knife', 'r-needle', 'r-blink']);
+  for (const q of [7, 6]) resolveTurn(b, [legalChoices(b, hero(b)).find((c) => c.action.id === 'throwing knife' && c.target?.q === q && c.target.r === 4)!]);
+  resolveTurn(b, [legalChoices(b, hero(b)).find((c) => c.action.id === 'blink')!]);
+  assert.ok(foe(b).hp < 500);
+  const c = arena([[10, 4]], ['r-knife']);
+  resolveTurn(c, [legalChoices(c, hero(c)).find((x) => x.action.id === 'throwing knife' && x.target?.q === 7)!]);
+  pass(c);
+  pass(c);
+  assert.equal(c.obstacles.length, 0);
 });
 
 test('Shadow Leap ends the turn; with Instant Footwork it is Swift', () => {

@@ -92,7 +92,7 @@ export const LAYOUT = new Map<string, Spot>([
   ...(
     [
       ['r-1', 30, 130],
-      ['r-2', 30, 208], ['r-3', 19, 175], ['r-4', 41, 175], ['r-5', 23, 252], ['r-6', 37, 252],
+      ['r-3', 20, 190], ['r-2', 17, 140], ['r-4', 39, 200], ['r-powder', 30, 232], ['r-6', 25, 285], ['r-5', 44, 262],
       // Shadow Leap.
       ['r-dash', 13, 270], ['r-swift-step', 2, 255], ['r-backstab-flow', 3, 322], ['r-feint', 19, 320], ['r-shadow-wall', 7, 212],
       // 1-A.
@@ -103,16 +103,41 @@ export const LAYOUT = new Map<string, Spot>([
       ['r-mirage', 17, 420], ['r-lingering', 15, 500], ['r-quick-reset', 22, 385], ['r-keen', 24, 450], ['r-taunt', 21, 505],
       ['r-decoy', 12, 620], ['r-swap', 8, 660], ['r-decoy-burst', 16, 670], ['r-double', 7, 730], ['r-counter', 11, 780],
       ['r-pickpocket', 23, 620], ['r-fingers', 19, 590], ['r-fence', 28, 590], ['r-heavy-loot', 27, 665], ['r-long-arm', 19, 705], ['r-thief', 23, 770],
-      // Flurry.
-      ['r-flurry', 47, 270], ['r-cuts', 57, 245], ['r-gap', 58, 310], ['r-rhythm', 41, 315],
-      // 3-A.
-      ['r-serrated', 41, 420], ['r-bleed-edge', 35, 385], ['r-overbleed', 34, 450], ['r-trail', 41, 478], ['r-clot', 46, 362],
-      ['r-flow', 39, 560], ['r-release', 34, 525], ['r-adrenaline', 33, 590], ['r-execution', 44, 525], ['r-battle-rhythm', 44, 605], ['r-gale', 34, 660],
-      ['r-seal', 40, 680], ['r-storm', 40, 790],
-      // 3-B.
-      ['r-selfharm', 56, 385], ['r-vital', 55, 480], ['r-sublimation', 50, 455], ['r-resonance', 50, 515], ['r-do-or-die', 61, 440], ['r-blood-guard', 61, 510],
-      ['r-pressure', 51, 610], ['r-meridian', 46, 665], ['r-backflow', 56, 640], ['r-chain-wound', 47, 725], ['r-stiffen', 55, 710], ['r-burst', 51, 790],
-      ['r-knife', 63, 600], ['r-poisoned', 68, 560], ['r-retrieve', 68, 630], ['r-extra-knife', 60, 678], ['r-vital-knife', 68, 695], ['r-needle', 62, 740],
+      // Flurry and Blood: thin, winding, splitting often.
+      ['r-flurry', 46, 330],
+      ['r-cuts', 41, 400],
+      ['r-gale', 35, 385],
+      ['r-serrated', 43, 470],
+      ['r-bleed-edge', 38, 540],
+      ['r-trail', 33, 510],
+      ['r-overbleed', 32, 575],
+      ['r-rupture', 41, 615],
+      ['r-clot', 36, 675],
+      ['r-flow', 39, 750],
+      ['r-adrenaline', 35, 825],
+      ['r-battle-rhythm', 31, 855],
+      ['r-seal', 37, 895],
+      ['r-storm', 34, 980],
+      ['r-gap', 52, 400],
+      ['r-rhythm', 47, 440],
+      ['r-sidestep', 55, 480],
+      ['r-do-or-die', 50, 545],
+      ['r-vital', 53, 620],
+      ['r-resonance', 48, 685],
+      ['r-backflow', 44, 705],
+      ['r-meridian', 45, 780],
+      ['r-pressure', 51, 760],
+      ['r-chain-wound', 47, 835],
+      ['r-selfharm', 51, 900],
+      ['r-burst', 47, 975],
+      ['r-poisoned', 61, 455],
+      ['r-knife', 59, 555],
+      ['r-extra-knife', 63, 625],
+      ['r-retrieve', 59, 665],
+      ['r-vital-knife', 61, 730],
+      ['r-blink', 65, 710],
+      ['r-landing', 60, 810],
+      ['r-needle', 63, 900],
     ] as const
   ).map(([id, deg, out]): [string, Spot] => [id, polar(deg, out)]),
 ]);

@@ -1,7 +1,7 @@
 // Triggered effects: when something happens to a unit or because of it, something else follows. Builds are made of these.
 // Data on the unit. See docs/design/stats.md (Effect system).
 
-import { type Battle, type TickEvent, type Unit, absorb, addCharge, afflict, bump, counter, gainBlock, isSwift, readyAgain, turnToward } from './battle.ts';
+import { type Battle, type TickEvent, type Unit, absorb, addCharge, afflict, bump, counter, gainBlock, isSwift, chainOf, readyAgain, turnToward } from './battle.ts';
 import { bleed } from './bleed.ts';
 import { planted } from './guard.ts';
 import { decoyGone } from './decoy.ts';
@@ -39,7 +39,7 @@ export interface Trigger {
   when?: 'pastCover' | 'back' | 'side' | 'melee' | 'sharp' | 'first' | 'last' | 'low' | 'stance' | 'wall' | 'moved'
     // The Warrior's: about the hit (the enemy was Dazed or recently pushed; Grudge or Bone Breaker went into it; a wall
     // stopped the push; Block stopped all of it), or about the unit.
-    | 'dazed' | 'pushed' | 'grudge' | 'broke' | 'solid' | 'whole' | 'planted' | 'still' | 'bloodied' | 'bulwark' | 'holding' | 'farMoved' | 'hitTwo' | 'threeSkills';
+    | 'dazed' | 'pushed' | 'grudge' | 'broke' | 'solid' | 'whole' | 'planted' | 'still' | 'bloodied' | 'bulwark' | 'holding' | 'farMoved' | 'hitTwo' | 'threeSkills' | 'exposed' | 'chain3';
   /** At most this many times a fight. */
   perFight?: number;
   /** Only the nth hit on that enemy this turn; only the unit's nth hit this turn; only attacks of this many hits. */
@@ -193,7 +193,7 @@ export interface Occasion {
   skill?: string;
   pos: Hex;
   other?: Unit;
-  hit?: { back?: boolean; side?: boolean; melee?: boolean; sharp?: boolean; first?: boolean; last?: boolean; low?: boolean; stance?: boolean; wall?: boolean; dazed?: boolean; pushed?: boolean; grudge?: boolean; broke?: boolean; solid?: boolean; whole?: boolean };
+  hit?: { back?: boolean; side?: boolean; melee?: boolean; sharp?: boolean; first?: boolean; last?: boolean; low?: boolean; stance?: boolean; wall?: boolean; dazed?: boolean; pushed?: boolean; grudge?: boolean; broke?: boolean; exposed?: boolean; solid?: boolean; whole?: boolean };
   /** How many hits the attack landed. */
   count?: number;
   /** What the hit taken would have done with nothing in its way. */
@@ -213,6 +213,8 @@ function holds(battle: Battle, when: NonNullable<Trigger['when']>, unit: Unit, a
   if (when === 'holding') return beside().some((u) => u.statuses.some((s) => s.id === 'rooted' || s.id === 'grabbed'));
   if (when === 'farMoved') return (unit.turn?.moved ?? 0) >= 3;
   if (when === 'hitTwo') return Object.keys(unit.turn ?? {}).filter((k) => k.startsWith('hit:')).length >= 2;
+  if (when === 'exposed') return !!at.hit?.exposed;
+  if (when === 'chain3') return chainOf(unit) === 3;
   if (when === 'threeSkills') return Object.keys(unit.used ?? {}).filter((id) => !BASIC.includes(id)).length >= 3;
   if (when !== 'pastCover') return !!at.hit?.[when];
   const between = hexLine(unit.pos, at.pos).slice(1, -1);
@@ -294,10 +296,6 @@ export function fire(battle: Battle, unit: Unit, on: Trigger['on'], at: Occasion
         out.push({ type: 'strike', unitId: unit.id, kind: 'drain', tiles: [], hits: [{ unitId: unit.id, pos: { ...unit.pos }, damage, killed: false }] });
         // It happens as the next turn starts: what goes by it looks at that turn.
         Object.assign((unit.tally ??= {}), { harm: damage, harmAt: battle.tick + 1 });
-        if (unit.perks?.sublimation) {
-          unit.momentum = Math.min(MAX_MOMENTUM, unit.momentum + 1);
-          gainBlock(unit, 5, out);
-        }
       } else if (e.type === 'bleed') {
         if (at.other) bleed(battle, unit, at.other, e.stacks, out);
       } else if (e.type === 'hasten') {

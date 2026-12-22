@@ -2,6 +2,7 @@
 // percentages of tree.md count against Punch, so they're doubled here (Punch is 200% of Power).
 
 import type { ActionDef } from '../logic/battle.ts';
+import type { Trigger, TriggerEffect } from '../logic/triggers.ts';
 import type { StatusApplication } from '../logic/statuses.ts';
 import { INSTANT, lineAttack } from './actions.ts';
 import type { Build } from './brawl.ts';
@@ -9,9 +10,13 @@ import type { Build } from './brawl.ts';
 const VULNERABLE: StatusApplication = { id: 'vulnerable', ticks: 999 };
 
 /** Two cuts that add up to one punch; mastery adds a third. */
-export const FLURRY = lineAttack('flurry', ['melee', 'sharp'], { powerPercent: 100, range: 1, hits: 2 });
-/** A skill that attacks. Reaches any enemy within range. */
-export const KNIFE: ActionDef = { ...lineAttack('throwing knife', ['projectile', 'internal', 'swift'], { powerPercent: 120, range: 4, seeks: true, bounce: true }), pp: 2 };
+export const FLURRY = lineAttack('flurry', ['melee', 'sharp'], { powerPercent: 100, range: 1, hits: 2, chained: true });
+export const RUPTURE: ActionDef = { id: 'rupture', ...INSTANT, cooldown: 2, tags: ['swift'], effect: { type: 'rupture', radius: 2 } };
+export const SIDESTEP: ActionDef = { id: 'sidestep', ...INSTANT, cooldown: 3, tags: ['swift'], effect: { type: 'sidestep' } };
+export const PRESSURE: ActionDef = { id: 'pressure strike', ...INSTANT, cooldown: 1, tags: ['melee', 'internal', 'swift'], effect: { type: 'line', powerPercent: 120, range: 1, pressing: true } };
+export const BLINK: ActionDef = { id: 'blink', ...INSTANT, cooldown: 1, keywords: ['chip'], tags: ['melee', 'sharp', 'swift'], effect: { type: 'blink', powerPercent: 120 } };
+/** A skill that attacks. Reaches any enemy within range, or a free tile; the knife stays where it lands. */
+export const KNIFE: ActionDef = { ...lineAttack('throwing knife', ['projectile', 'sharp', 'swift'], { powerPercent: 120, range: 4, seeks: true, knife: true }), pp: 2 };
 /** Through enemies, cutting each one passed. */
 export const SHADOW_LEAP: ActionDef = { id: 'shadow leap', ...INSTANT, cost: 1, pp: 2, cooldown: 2, keywords: ['chip'], tags: ['sharp'], effect: { type: 'dash', range: 3, powerPercent: 170 } };
 export const DECOY: ActionDef = { id: 'phantom decoy', ...INSTANT, cost: 1, cooldown: 3, tags: ['swift'], effect: { type: 'decoy' } };
@@ -21,16 +26,18 @@ export const THROW_LOOT: ActionDef = { ...lineAttack('throw loot', ['projectile'
 
 const leap = (effect: object) => ({ 'shadow leap': { effect } });
 const flurry = (effect: object) => ({ flurry: { effect } });
-const knife = (effect: object) => ({ 'throwing knife': { effect } });
-/** Vital Point and what hangs on it: only with a skill of its axis brought (the Price of Self-Harm goes with it). */
-const VITAL = ['r-flurry', 'r-knife'];
+const skill = (id: string, add: Record<string, number>) => ({ [id]: { add } });
+const on = (event: Trigger['on'], effects: TriggerEffect[], more: Partial<Trigger> = {}): Trigger => ({ on: event, ...more, do: effects });
+const mastery = (goal: number, event: Trigger['on'], counts: string, gives: string, gain: Pick<Build, 'skills' | 'triggers' | 'perks'>, when: Omit<Trigger, 'do' | 'on'> = {}) => ({ goal, when: { on: event, ...when }, counts, gives, ...gain });
 
 export const ROGUE_BUILDS: Build[] = [
   // --- Entry ---
-  { id: 'r-2', name: 'Weak Spot, Pommel Strike', text: 'Back attacks make the enemy Vulnerable. Kick deals 4 more.', triggers: [{ on: 'hit', when: 'back', do: [{ type: 'status', status: VULNERABLE }] }], skills: { kick: { add: { powerPercent: 40 } } } },
+  { id: 'r-1', name: 'Light Feet', text: 'Back attacks and Crit Damage 15% more. Chain: each different skill you use in a turn gives 1 Chain, up to 3; the attack that ends your turn deals 20% more for each.', perks: { chain: 20 } },
+  { id: 'r-2', name: 'Weak Spot', text: 'Back attacks make the enemy Vulnerable.', triggers: [{ on: 'hit', when: 'back', do: [{ type: 'status', status: VULNERABLE }] }] },
   { id: 'r-3', name: 'Shadow Cloak', text: 'If you Stepped or Dashed this turn, gain 5 Block when your action ends.', triggers: [{ on: 'end', when: 'moved', do: [{ type: 'block', amount: 5 }] }] },
   { id: 'r-4', name: 'Read Weakness', text: '12% more damage to Vulnerable enemies.', perks: { weakness: 12 } },
-  { id: 'r-5', name: 'Nimble Body', text: '10 more Max HP. 15% more Crit Damage from behind.', perks: { backCrit: 15 } },
+  { id: 'r-5', name: 'Nimble Body', text: '15% more Crit Damage from behind.', perks: { backCrit: 15 } },
+  { id: 'r-powder', name: 'Loose Powder', text: '10 more Max HP.' },
   { id: 'r-6', name: 'Weight of Gold', text: '1 more damage for every 50 gold you hold (up to 12).', perks: { gold: 1 } },
 
   // --- Axis 1: Shadow Leap ---
@@ -75,46 +82,45 @@ export const ROGUE_BUILDS: Build[] = [
   { id: 'r-long-arm', name: 'Long Arm', text: 'Throw Loot reaches 4 tiles.', skills: { 'throw loot': { add: { range: 1 } } } },
   { id: 'r-thief', name: 'Master Thief', text: 'Throw Loot is Swift. A weapon thrown back at its owner leaves it Dazed. A kill with Loot takes from the nearest enemy, once a turn.', perks: { thief: 1 }, skills: { 'throw loot': { tags: ['projectile', 'swift'] } }, mastery: { goal: 20, when: { on: 'kill', skills: ['throw loot'] }, counts: 'kills with Loot', gives: 'you start each fight holding a rock (Blunt Loot)', perks: { rock: 1 } } },
 
-  // --- Axis 3: Flurry and Blood ---
-  { id: 'r-flurry', name: 'Flurry', text: '', weapon: FLURRY, mastery: { goal: 40, when: { on: 'crit', skills: ['flurry'] }, counts: 'crits with Flurry', gives: 'Flurry hits 3 times', skills: { flurry: { add: { hits: 1 } } } } },
+  // --- Axis 3: Blood ---
+  { id: 'r-flurry', name: 'Flurry', text: '', weapon: FLURRY, mastery: mastery(40, 'crit', 'crits with Flurry', 'Flurry hits 3 times', { skills: skill('flurry', { hits: 1 }) }, { skills: ['flurry'] }) },
+
+  // Blood Storm.
   { id: 'r-cuts', name: 'Continuous Cuts', text: 'Each Flurry hit deals 1 more.', skills: { flurry: { add: { powerPercent: 10 } } } },
+  { id: 'r-gale', name: 'Gale Dance', text: 'Flurry hits once more.', skills: skill('flurry', { hits: 1 }) },
+  { id: 'r-serrated', name: 'Serrated Edge', text: 'Each Flurry hit on a Vulnerable enemy adds 1 Bleed: 3 turns, 5 damage each at the end of the enemy turn, past Block, up to 5.', triggers: [on('hit', [{ type: 'bleed', stacks: 1 }], { skills: ['flurry'], when: 'exposed' })], mastery: mastery(40, 'bleed', 'Bleed added', 'your attacks ignore 3 Defense on enemies with 3 or more Bleed', { perks: { bleedPierce: 3 } }) },
+  { id: 'r-bleed-edge', name: 'Saw Blade', text: 'Each further hit on the same enemy in a turn deals 2 more.', perks: { sawFlat: 2 } },
+  { id: 'r-trail', name: 'Blood Trail', text: "A Step costs an enemy one Bleed's damage at once.", perks: { bloodTrail: 1 } },
+  { id: 'r-overbleed', name: 'Overbleed', text: 'Bleed has no limit and lasts 1 turn more.', perks: { overbleed: 1 } },
+  { id: 'r-rupture', name: 'Rupture', text: 'A skill. Swift: all the Bleed left on an enemy within 2 tiles is dealt at once. Your next Flurry this turn hits once more for every 2 Bleed. Ready every third turn.', adds: RUPTURE, mastery: mastery(20, 'use', 'ruptures', 'it reaches 3 tiles', { skills: skill('rupture', { radius: 1 }) }, { skills: ['rupture'] }) },
+  { id: 'r-clot', name: 'Clotting', text: 'Enemies with 3 or more Bleed are Chilled on their next turn.', perks: { clot: 1 } },
+  { id: 'r-flow', name: 'Killing Flow', text: 'The 4th hit on the same enemy in a turn gives 1 Momentum and 4 Block.', triggers: [on('hit', [{ type: 'momentum', amount: 1 }, { type: 'block', amount: 4 }], { nthOn: 4 })], mastery: mastery(20, 'hit', '4th hits', '3 more Block from it', { triggers: [on('hit', [{ type: 'block', amount: 3 }], { nthOn: 4 })] }, { nthOn: 4 }) },
+  { id: 'r-adrenaline', name: 'Adrenaline', text: 'Each Momentum you spend adds 3 Block when your action ends.', triggers: [{ on: 'end', do: [{ type: 'block', amount: 3, per: 'spent' }] }] },
+  { id: 'r-battle-rhythm', name: 'Battle Rhythm', text: 'After a turn at 3 Chain, start the next with 1 more Momentum.', triggers: [on('turn', [{ type: 'momentum', amount: 1 }], { when: 'chain3' })] },
+  { id: 'r-seal', name: 'Single-Strike Seal', text: 'Oath: attacks with a single hit deal 35% less, while Flurry is brought.', needs: ['r-flurry'], perks: { singleHitPenalty: 35 }, mastery: mastery(25, 'attack', 'attacks of 4 or more hits', 'only 15% less', { perks: { singleHitPenalty: -20 } }, { atLeast: 4 }) },
+  { id: 'r-storm', name: 'Blood Storm', text: 'Flurry also hits every other bleeding enemy next to you, with half its hits. A Rupture that kills passes its Bleed to the nearest enemy.', perks: { storm: 50 }, mastery: mastery(20, 'kill', 'kills with Flurry', 'they take all its hits', { perks: { storm: 50 } }, { skills: ['flurry'] }) },
+
+  // Burst Vein.
   { id: 'r-gap', name: 'Find the Gap', text: 'Flurry makes its target Vulnerable just before the last hit.', skills: flurry({ gap: true }) },
   { id: 'r-rhythm', name: 'Rhythm Step', text: 'On the turn after a Flurry, your first Step is Swift.', triggers: [{ on: 'use', skills: ['flurry'], do: [{ type: 'swiftStep' }] }] },
-  { id: 'r-gale', name: 'Gale Dance', text: 'Flurry hits once more.', skills: { flurry: { add: { hits: 1 } } } },
+  { id: 'r-sidestep', name: 'Sidestep', text: 'A skill. Swift: step to a free tile next to you. The next hit on you before your next turn misses. Ready every fourth turn.', adds: SIDESTEP, mastery: mastery(20, 'use', 'sidesteps', 'ready every third turn', { skills: { sidestep: { cooldown: 2 } } }, { skills: ['sidestep'] }) },
+  { id: 'r-do-or-die', name: 'Do or Die', text: 'After a hit misses you, your next attack deals 25% more.', perks: { doOrDie: 25 } },
+  { id: 'r-vital', name: 'Vital Point', text: 'The last hit of every attack is Internal, ignores Defense and Block, and deals 25% more.', perks: { vitalPoint: 25 }, mastery: mastery(20, 'crit', 'last-hit crits', 'it deals 40% more', { perks: { vitalPoint: 15 } }, { when: 'last' }) },
+  { id: 'r-resonance', name: 'Resonance', text: '10% more damage to an enemy for each different skill that hit it this turn.', perks: { resonance: 10 } },
+  { id: 'r-backflow', name: 'Backflow', text: 'An enemy hit by 2 different skills in a turn deals 20% less with its next attack.', perks: { backflow: 20 } },
+  { id: 'r-meridian', name: 'Meridian Block', text: 'An enemy hit by 2 different skills in a turn gains no Block until your next turn ends.', perks: { meridian: 1 } },
+  { id: 'r-pressure', name: 'Pressure Strike', text: 'A skill. Swift: 12 Internal damage to an enemy next to you. On one another skill hit this turn, its cooldown is not used (once a turn). Ready every other turn.', adds: PRESSURE, mastery: mastery(30, 'hit', 'Pressure Strikes', 'it deals 4 more', { skills: skill('pressure strike', { powerPercent: 40 }) }, { skills: ['pressure strike'] }) },
+  { id: 'r-chain-wound', name: 'Chain Wound', text: 'The second different skill to hit an enemy in a turn makes it Vulnerable.', perks: { chainWound: 1 } },
+  { id: 'r-selfharm', name: 'Price of Self-Harm', text: 'Oath: at each turn start you lose 6% of your HP, while Pressure Strike is brought.', needs: ['r-pressure'], perks: { drain: 6 }, triggers: [{ on: 'turn', do: [{ type: 'drain' }] }], mastery: mastery(30, 'turn', 'turns paid', 'you lose only 3%', { perks: { drain: -3 } }) },
+  { id: 'r-burst', name: 'Burst Vein', text: 'The third different skill to hit the same enemy in a turn bursts it: 16% of its Max HP (8% for a boss), past Defense and Block. Enemies next to it take half and 2 Bleed.', perks: { burst: 16 }, mastery: mastery(15, 'burst', 'bursts', '20% of its Max HP', { perks: { burstUp: 4 } }) },
 
-  // The Bleed engine.
-  { id: 'r-serrated', name: 'Serrated Edge', text: 'A Sharp crit adds 1 Bleed: 3 turns, 5 damage each at the end of the enemy turn, past Block and shields, up to 5.', triggers: [{ on: 'crit', when: 'sharp', do: [{ type: 'bleed', stacks: 1 }] }], mastery: { goal: 40, when: { on: 'bleed' }, counts: 'Bleed added', gives: 'your attacks ignore 3 Defense on enemies with 3 or more Bleed', perks: { bleedPierce: 3 } } },
-  { id: 'r-bleed-edge', name: 'Saw Blade', text: 'Each further hit on the same enemy in a turn deals 6 more, with 15% more Crit Damage.', perks: { sawFlat: 6, sawCrit: 15 } },
-  { id: 'r-overbleed', name: 'Overbleed', text: 'Bleed has no limit and lasts 1 turn more.', perks: { overbleed: 1 } },
-  { id: 'r-trail', name: 'Blood Trail', text: "A Step costs an enemy one Bleed's damage at once.", perks: { bloodTrail: 1 } },
-  { id: 'r-clot', name: 'Clotting', text: 'Enemies with 3 or more Bleed are Chilled on their next turn.', perks: { clot: 1 } },
-  { id: 'r-flow', name: 'Killing Flow', text: 'The 3rd hit on the same enemy in a turn gives 1 Momentum.', triggers: [{ on: 'hit', nthOn: 3, do: [{ type: 'momentum', amount: 1 }] }], mastery: { goal: 25, when: { on: 'hit', nthHit: 5 }, counts: 'turns with 5 hits', gives: 'your 5th hit in a turn lets the next Swift skill use no PP', triggers: [{ on: 'hit', nthHit: 5, do: [{ type: 'freeUse' }] }] } },
-  { id: 'r-release', name: 'Release', text: 'At 6 Momentum, 40% more Crit Damage.', perks: { release: 40 } },
-  { id: 'r-adrenaline', name: 'Adrenaline', text: 'Each Momentum you spend adds 3 Block when your action ends.', triggers: [{ on: 'end', do: [{ type: 'block', amount: 3, per: 'spent' }] }] },
-  { id: 'r-execution', name: 'Execution Instinct', text: 'Flurry on an enemy at 35% HP or less makes it Vulnerable just before the first hit.', skills: flurry({ finisher: 35 }) },
-  { id: 'r-battle-rhythm', name: 'Battle Rhythm', text: 'Gain 2 Block for each Momentum left when your action ends.', triggers: [{ on: 'end', do: [{ type: 'block', amount: 2, per: 'momentum' }] }] },
-  { id: 'r-seal', name: 'Single-Strike Seal', text: 'Oath: attacks with a single hit deal 35% less, while Flurry is brought.', needs: ['r-flurry'], perks: { singleHitPenalty: 35 }, mastery: { goal: 25, when: { on: 'attack', atLeast: 4 }, counts: 'attacks of 4 or more hits', gives: 'only 15% less', perks: { singleHitPenalty: -20 } } },
-  { id: 'r-storm', name: 'Blood Storm', text: "Flurry's last hit keeps the enemy Vulnerable, then strikes again for 8 once per hit landed this turn. Every 2 of those strikes set off 1 Bleed.", skills: flurry({ storm: 80, stormBleed: true }), mastery: { goal: 20, when: { on: 'kill', skills: ['flurry'] }, counts: 'kills with Flurry', gives: 'the extra strikes are Internal, and half the damage a kill had left over goes to the nearest enemy', skills: flurry({ stormInternal: true, overkill: true }) } },
-
-  // Vitals.
-  { id: 'r-selfharm', name: 'Price of Self-Harm', text: 'Oath: at each turn start you lose 6% of your HP, while Flurry or Throwing Knife is brought.', needs: VITAL, perks: { drain: 6 }, triggers: [{ on: 'turn', do: [{ type: 'drain' }] }], mastery: { goal: 30, when: { on: 'turn' }, counts: 'turns paid', gives: 'you lose only 3%', perks: { drain: -3 } } },
-  { id: 'r-vital', name: 'Vital Point', text: 'While Flurry or Throwing Knife is brought: the last hit of a melee attack is Internal, ignores Defense and Block, and deals 25% more.', needs: VITAL, perks: { vitalPoint: 25 }, mastery: { goal: 20, when: { on: 'crit', when: 'last' }, counts: 'last-hit crits', gives: 'on a turn you hurt yourself, a last-hit crit gives 15% of that HP as Block', triggers: [{ on: 'crit', when: 'last', do: [{ type: 'block', amount: 0.15, per: 'harm' }] }] } },
-  { id: 'r-sublimation', name: 'Sublimation', text: 'When you pay the Price of Self-Harm: 1 Momentum and 5 Block.', needs: VITAL, perks: { sublimation: 1 } },
-  { id: 'r-resonance', name: 'Blood Resonance', text: '25% more Internal damage on a turn you hurt yourself.', needs: VITAL, perks: { resonance: 25 } },
-  { id: 'r-do-or-die', name: 'Do or Die', text: 'At half HP or less, the last hit of a melee attack deals 35% more.', needs: VITAL, perks: { doOrDie: 35 } },
-  { id: 'r-blood-guard', name: 'Blood Guard', text: 'On a turn you hurt yourself, gain half that HP as Block when your action ends.', needs: VITAL, triggers: [{ on: 'end', do: [{ type: 'block', amount: 0.5, per: 'harm' }] }] },
-  { id: 'r-pressure', name: 'Pressure Point', text: "An enemy hit by Internal damage gains half Block for 2 turns. On an enemy at half HP or less, your attack's first hit is Internal too.", perks: { pressurePoint: 1 }, mastery: { goal: 40, when: { on: 'hit', when: 'low' }, counts: 'hits on enemies at half HP or less', gives: '25% more Internal damage against them', perks: { lowInternal: 25 } } },
-  { id: 'r-meridian', name: 'Meridian Block', text: 'An enemy your Internal damage hits gains no Block at all for 2 turns.', perks: { meridian: 1 } },
-  { id: 'r-backflow', name: 'Backflow', text: 'An enemy under Pressure Point takes 7 Internal damage when it attacks.', perks: { backflow: 70 } },
-  { id: 'r-chain-wound', name: 'Chain Wound', text: 'Breaking Block with Internal damage makes the enemy Vulnerable.', perks: { chainWound: 1 } },
-  { id: 'r-stiffen', name: 'Stiffen', text: '2 Internal hits on one enemy in a turn leave it Chilled.', perks: { stiffen: 1 } },
-  { id: 'r-burst', name: 'Burst Vein', text: 'Every 3 Internal hits on one enemy burst it: 16% of its Max HP (8% for a boss), past its Defense, and it is Dazed. Enemies next to it take half and 2 Bleed. You gain Block worth half the burst. Sharp and Blunt attacks deal 35% less.', perks: { burstEvery: 3, burstPenalty: 35 }, mastery: { goal: 15, when: { on: 'burst', hpBelow: 40 }, counts: 'bursts with 40% HP or less', gives: 'a burst every 2 Internal hits', perks: { burstEvery: -1 } } },
-
-  // Knives.
-  { id: 'r-knife', name: 'Throwing Knife', text: 'A skill. Swift, 2 PP: 12 Internal damage to any enemy within 4 tiles. With a wall, an obstacle or another enemy right behind it, the knife bounces to an enemy next to it.', adds: KNIFE, mastery: { goal: 25, when: { on: 'bounce' }, counts: 'bounces', gives: 'a bounced knife counts as from behind and adds 1 Bleed', skills: knife({ bounceBack: true }) } },
-  { id: 'r-poisoned', name: 'Poisoned Edge', text: 'Throwing Knife deals 40% more to an enemy with Bleed.', skills: knife({ bleedBonus: 40 }) },
-  { id: 'r-retrieve', name: 'Retrieve', text: 'A kill with Throwing Knife gives 1 PP back, once a turn.', triggers: [{ on: 'kill', skills: ['throwing knife'], perTurn: 1, do: [{ type: 'pp' }] }] },
+  // Shadow Needle.
+  { id: 'r-poisoned', name: 'Balanced Blades', text: 'Thrown weapons deal 15% more.', perks: { thrown: 15 } },
+  { id: 'r-knife', name: 'Throwing Knife', text: 'A skill. Swift, 2 PP: 12 Sharp damage to an enemy within 4 tiles, or throw it at a free tile. The knife stays where it lands until your next turn ends.', adds: KNIFE, mastery: mastery(25, 'hit', 'knife hits', 'it reaches 5 tiles', { skills: skill('throwing knife', { range: 1 }) }, { skills: ['throwing knife'] }) },
   { id: 'r-extra-knife', name: 'Extra Knife', text: 'Throwing Knife has 3 PP.', skills: { 'throwing knife': { pp: 3 } } },
-  { id: 'r-vital-knife', name: 'Vital Knife', text: 'A Throwing Knife from behind makes its target Vulnerable just before it hits.', skills: knife({ vital: true }) },
-  { id: 'r-needle', name: 'Shadow Needle', text: 'A Throwing Knife from behind, or into a Vulnerable enemy, spends no PP (once per enemy per turn) and splits onto every enemy next to it: Internal damage, Vulnerable, and 1 Bleed set off on each.', skills: knife({ needle: true }), mastery: { goal: 25, when: { on: 'crit', skills: ['throwing knife'] }, counts: 'crits with Throwing Knife', gives: 'Throwing Knife reaches 5 tiles, and split knives deal 25% more', skills: { 'throwing knife': { add: { range: 1 }, effect: { splitUp: 25 } } } } },
+  { id: 'r-retrieve', name: 'Retrieve', text: 'Stepping or landing on one of your knives picks it up and gives 1 PP back.', perks: { retrieve: 1 } },
+  { id: 'r-vital-knife', name: 'Vital Knife', text: 'A Throwing Knife from behind makes its target Vulnerable just before it hits.', skills: { 'throwing knife': { effect: { vital: true } } } },
+  { id: 'r-blink', name: 'Blink', text: 'A skill. Swift: appear at one of your knives (next to the enemy it is in), cut everyone next to you for 12 Sharp, and pick it up. Ready every other turn.', adds: BLINK, mastery: mastery(30, 'hit', 'Blink cuts', 'it cuts for 16', { skills: skill('blink', { powerPercent: 40 }) }, { skills: ['blink'] }) },
+  { id: 'r-landing', name: 'Clean Landing', text: 'Gain 4 Block for each enemy Blink cuts.', perks: { landing: 4 } },
+  { id: 'r-needle', name: 'Shadow Needle', text: 'As Blink lands, every other knife you have out flies at the nearest enemies for 12 each. A kill with a knife or Blink readies Blink, once a turn.', perks: { needle: 120 }, triggers: [on('kill', [{ type: 'ready', skill: 'blink' }], { skills: ['throwing knife', 'blink'], perTurn: 1 })], mastery: mastery(15, 'kill', 'kills with a knife or Blink', 'the flying knives deal 16', { perks: { needleUp: 40 } }, { skills: ['throwing knife', 'blink'] }) },
 ];

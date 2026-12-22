@@ -193,13 +193,16 @@ export const NODES: TreeNode[] = [
   ]),
 
   // Rogue. Entry: Light Feet, the side minors, and the two axes built (Smoke comes in the second rework).
-  rogue('r-1', 'minor', 't-4', COST.free, { name: 'Light Feet', modifiers: [{ stat: 'backAttack', add: 15 }, { stat: 'critDamage', add: 15 }] }),
-  rogue('r-2', 'minor', 'r-1'),
-  rogue('r-3', 'minor', 'r-1'),
-  rogue('r-4', 'minor', 'r-1'),
-  rogue('r-5', 'minor', 'r-1', COST.minor, { modifiers: [{ stat: 'maxHp', add: 10 }] }),
-  rogue('r-6', 'minor', 'r-1'),
-  // Axis 1, Shadow Leap.
+  ...path('r', 't-4', [
+    ['r-1', 'free', 't-4', { name: 'Light Feet', build: 'r-1', modifiers: [{ stat: 'backAttack', add: 15 }, { stat: 'critDamage', add: 15 }] }],
+    ['r-3', 'way', 'r-1'],
+    ['r-2', 'notable', 'r-3'],
+    ['r-4', 'way', 'r-1'],
+    ['r-powder', 'way', 'r-4', { modifiers: [{ stat: 'maxHp', add: 10 }] }],
+    ['r-6', 'notable', 'r-powder'],
+    ['r-5', 'way', 'r-4'],
+  ]),
+  // Axis 1, Shadows: not rebuilt yet.
   rogue('r-dash', 'major', 'r-1'),
   rogue('r-swift-step', 'minor', 'r-dash'),
   rogue('r-backstab-flow', 'minor', 'r-dash', COST.minor, { modifiers: [{ stat: 'backAttack', add: 25 }] }),
@@ -235,49 +238,55 @@ export const NODES: TreeNode[] = [
   rogue('r-long-arm', 'minor', 'r-pickpocket'),
   rogue('r-thief', 'capstone', 'r-pickpocket'),
   // Axis 3, Flurry and Blood.
-  rogue('r-flurry', 'major', 'r-1'),
-  rogue('r-cuts', 'minor', 'r-flurry'),
-  rogue('r-gap', 'minor', 'r-flurry'),
-  rogue('r-rhythm', 'minor', 'r-flurry'),
-  // 3-A, the Bleed engine.
-  rogue('r-serrated', 'major', 'r-flurry'),
-  rogue('r-bleed-edge', 'minor', 'r-serrated'),
-  rogue('r-overbleed', 'minor', 'r-serrated'),
-  rogue('r-trail', 'minor', 'r-serrated'),
-  rogue('r-clot', 'minor', 'r-serrated'),
-  rogue('r-flow', 'major', 'r-serrated'),
-  rogue('r-release', 'minor', 'r-flow'),
-  rogue('r-adrenaline', 'minor', 'r-flow'),
-  rogue('r-execution', 'minor', 'r-flow'),
-  rogue('r-battle-rhythm', 'minor', 'r-flow'),
-  rogue('r-gale', 'minor', 'r-flow'),
-  rogue('r-seal', 'oath', 'r-flow'),
-  rogue('r-storm', 'capstone', 'r-seal'),
-  // 3-B, vitals: the self-harm, then Burst or Knives.
-  rogue('r-selfharm', 'oath', 'r-flurry'),
-  rogue('r-vital', 'major', 'r-selfharm'),
-  rogue('r-sublimation', 'minor', 'r-vital'),
-  rogue('r-resonance', 'minor', 'r-vital'),
-  rogue('r-do-or-die', 'minor', 'r-vital'),
-  rogue('r-blood-guard', 'minor', 'r-vital'),
-  rogue('r-pressure', 'major', 'r-vital'),
-  rogue('r-meridian', 'minor', 'r-pressure'),
-  rogue('r-backflow', 'minor', 'r-pressure'),
-  rogue('r-chain-wound', 'minor', 'r-pressure'),
-  rogue('r-stiffen', 'minor', 'r-pressure'),
-  rogue('r-burst', 'capstone', 'r-pressure'),
-  rogue('r-knife', 'major', 'r-vital'),
-  rogue('r-poisoned', 'minor', 'r-knife'),
-  rogue('r-retrieve', 'minor', 'r-knife'),
-  rogue('r-extra-knife', 'minor', 'r-knife'),
-  rogue('r-vital-knife', 'minor', 'r-knife'),
-  rogue('r-needle', 'capstone', 'r-knife'),
+  // Axis 3, Blood: thin and winding, splitting often.
+  ...path('r', 't-4', [
+    ['r-flurry', 'major', 'r-5'],
+    // Blood Storm.
+    ['r-cuts', 'way', 'r-flurry'],
+    ['r-gale', 'notable', 'r-cuts'],
+    ['r-serrated', 'major', 'r-cuts'],
+    ['r-bleed-edge', 'way', 'r-serrated'],
+    ['r-trail', 'twig', 'r-bleed-edge'],
+    ['r-overbleed', 'notable', 'r-trail'],
+    ['r-rupture', 'major', 'r-bleed-edge'],
+    ['r-clot', 'way', 'r-rupture'],
+    ['r-flow', 'major', 'r-clot'],
+    ['r-adrenaline', 'way', 'r-flow'],
+    ['r-battle-rhythm', 'notable', 'r-adrenaline'],
+    ['r-seal', 'oath', 'r-adrenaline'],
+    ['r-storm', 'capstone', 'r-seal'],
+    // Burst Vein.
+    ['r-gap', 'way', 'r-flurry'],
+    ['r-rhythm', 'notable', 'r-gap'],
+    ['r-sidestep', 'major', 'r-gap'],
+    ['r-do-or-die', 'way', 'r-sidestep'],
+    ['r-vital', 'major', 'r-do-or-die'],
+    ['r-resonance', 'way', 'r-vital'],
+    ['r-backflow', 'twig', 'r-resonance'],
+    ['r-meridian', 'notable', 'r-backflow'],
+    ['r-pressure', 'major', 'r-resonance'],
+    ['r-chain-wound', 'way', 'r-pressure'],
+    ['r-selfharm', 'oath', 'r-chain-wound'],
+    ['r-burst', 'capstone', 'r-selfharm'],
+    // Shadow Needle.
+    ['r-poisoned', 'way', 'r-sidestep'],
+    ['r-knife', 'major', 'r-poisoned'],
+    ['r-extra-knife', 'way', 'r-knife'],
+    ['r-retrieve', 'twig', 'r-extra-knife'],
+    ['r-vital-knife', 'notable', 'r-retrieve'],
+    ['r-blink', 'major', 'r-extra-knife'],
+    ['r-landing', 'way', 'r-blink'],
+    ['r-needle', 'capstone', 'r-landing'],
+  ]),
 ];
 
 export const TREE = makeTree(NODES);
 
 /** The finished builds, for the ?dev buttons: each capstone and the skills it brings. */
-export const DEV_BUILDS: { capstone: string; loadout: string[]; attack?: string }[] = [
+export const DEV_BUILDS: { capstone: string; loadout: string[]; attack?: string; also?: string[] }[] = [
+  { capstone: 'r-storm', loadout: ['r-rupture'], attack: 'r-flurry' },
+  { capstone: 'r-burst', loadout: ['r-pressure', 'r-knife', 'r-sidestep'], attack: 'r-flurry', also: ['r-poisoned', 'r-knife'] },
+  { capstone: 'r-needle', loadout: ['r-knife', 'r-blink', 'r-sidestep'], attack: 'r-flurry' },
   { capstone: 'w-gatekeeper', loadout: ['w-stance', 'w-provoke'] },
   { capstone: 'w-reversal', loadout: ['w-counter-trip', 'w-stance'] },
   { capstone: 'w-shockwave-body', loadout: ['w-grudge-blow', 'w-stance'] },
@@ -311,6 +320,19 @@ export const WARRIOR_COSTS: Record<string, number> = {
 const V9_MAJORS = ['w-stance', 'w-iron-skin', 'w-bulwark', 'w-thorns', 'w-counter-trip', 'w-grudge', 'w-slam', 'w-heavy-slam', 'w-aftershock', 'w-bone-breaker', 'w-plant-feet', 'w-clinch', 'w-ram', 'w-shatter-rock', 'w-breaker-lines', 'w-follow-through', 'w-bulldoze', 'w-vanguard', 'w-frenzied'];
 const V9_CAPSTONES = ['w-gatekeeper', 'w-reversal', 'w-shockwave-body', 'w-earthquake', 'w-execution-slam', 'w-heavenly', 'w-billiards', 'w-siege', 'w-bull-charge'];
 export const v9Cost = (id: string) => (id === 'w-1' || id.startsWith('w-oath') ? 0 : V9_CAPSTONES.includes(id) ? 10 : V9_MAJORS.includes(id) ? 6 : 4);
+
+/** Version 10 rebuilt the Rogue's Entry and Blood too: every Rogue point back, at what it cost in version 9. */
+const V9_ROGUE: Record<string, number> = { majors: 6, capstones: 10 };
+const V9_ROGUE_MAJORS = ['r-dash', 'r-pierce', 'r-sprint', 'r-mirage', 'r-decoy', 'r-pickpocket', 'r-flurry', 'r-serrated', 'r-flow', 'r-vital', 'r-pressure', 'r-knife'];
+const V9_ROGUE_CAPSTONES = ['r-endless', 'r-counter', 'r-thief', 'r-storm', 'r-burst', 'r-needle'];
+export function rebuildRogue(c: Character): void {
+  const mastery = { ...c.mastery };
+  const cost = (id: string) => (id === 'r-1' || ['r-pact', 'r-seal', 'r-selfharm'].includes(id) ? 0 : V9_ROGUE_CAPSTONES.includes(id) ? V9_ROGUE.capstones! : V9_ROGUE_MAJORS.includes(id) ? V9_ROGUE.majors! : 4);
+  refundGone(TREE, c, c.picked.filter((id) => id.startsWith('r-')), cost);
+  // Nodes that are something else now start their mastery over.
+  for (const id of ['r-serrated', 'r-flow', 'r-vital', 'r-pressure', 'r-knife', 'r-storm', 'r-burst', 'r-needle']) delete mastery[id];
+  c.mastery = mastery;
+}
 
 /**
  * Every Warrior point comes back (every price changed, and most connections): the character picks its Warrior again.

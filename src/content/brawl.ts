@@ -12,7 +12,7 @@ import type { StatusApplication } from '../logic/statuses.ts';
 import type { Trigger } from '../logic/triggers.ts';
 import { INSTANT, lineAttack } from './actions.ts';
 import { CRACKED, KEG, ROCK } from './obstacles.ts';
-import { DECOY, FLURRY, KNIFE, ROGUE_BUILDS, SHADOW_LEAP, THROW_LOOT } from './rogue.ts';
+import { DECOY, FLURRY, KNIFE, ROGUE_BUILDS, SHADOW_LEAP, THROW_LOOT, BLINK, PRESSURE, RUPTURE, SIDESTEP } from './rogue.ts';
 import { CHARGE, FINISHER, FOLLOW_THROUGH, GRIP_STANCE, GRUDGE_BLOW, HARD_STOP, HIP_TOSS, HUMAN_SHIELD, LIFT_SLAM, PILE_DRIVER, PROVOKE, REVERSAL, SHATTER, SHOULDER_RAM, STOMP, THROW, TRAMPLE, WAR_CRY, WARRIOR_BUILDS } from './warrior.ts';
 
 export const HERO_ID = 'hero';
@@ -40,7 +40,7 @@ const SWORD_SLASH = lineAttack('sword slash', ['melee', 'sharp'], { powerPercent
 // The player's Bow: 2 tiles along the six straight lines; tree nodes reach further and aim anywhere (D-112).
 const ARROW_SHOT = lineAttack('arrow shot', ['projectile', 'sharp'], { powerPercent: 200, range: 2 });
 const FIRE_BLAST = lineAttack('fire blast', ['spell', 'internal'], { powerPercent: 200, range: 2, burstPercent: 100 });
-const ATTACK_IDS = [PUNCH, SWORD_SLASH, ARROW_SHOT, FIRE_BLAST, FLURRY, KNIFE, LIFT_SLAM, SHOULDER_RAM, THROW_LOOT].map((a) => a.id).concat('siege run', FOLLOW_THROUGH.id, TRAMPLE.id, HARD_STOP.id, PILE_DRIVER.id, HIP_TOSS.id, STOMP.id, SHATTER.id, FINISHER.id, THROW.id, GRUDGE_BLOW.id);
+const ATTACK_IDS = [PUNCH, SWORD_SLASH, ARROW_SHOT, FIRE_BLAST, FLURRY, KNIFE, LIFT_SLAM, SHOULDER_RAM, THROW_LOOT].map((a) => a.id).concat('siege run', FOLLOW_THROUGH.id, TRAMPLE.id, HARD_STOP.id, PILE_DRIVER.id, HIP_TOSS.id, STOMP.id, SHATTER.id, FINISHER.id, THROW.id, GRUDGE_BLOW.id, PRESSURE.id, BLINK.id);
 export const ATTACK_TEXT: Record<string, string> = {
   punch: '20 to an enemy next to you.',
   'sword slash': '40 to an enemy next to you.',
@@ -50,7 +50,7 @@ export const ATTACK_TEXT: Record<string, string> = {
   flurry: '2 hits of 10 on an enemy next to you.',
   'lift slam': '20 to an enemy next to you, with Knockback 1. Stopped by something, 10 more: into a wall it is Dazed, into an enemy both are Staggered and Vulnerable.',
   'shoulder ram': '20 to each enemy in the 3 tiles in front of you, all pushed the same way with Knockback 2. 2 Charges; one comes back every 3 turns.',
-  'throwing knife': 'Swift, 2 PP: 12 to any enemy within 4 tiles.',
+  'throwing knife': 'Swift, 2 PP: 12 to any enemy within 4 tiles, or onto a free tile. It stays there until your next turn ends.',
   'throw loot': 'Throws the oldest Loot you hold at an enemy within reach, for 24.',
 };
 /** Through enemies, hurting nobody until tree nodes grow it. */
@@ -411,7 +411,7 @@ export const FIGHTS: Fight[] = [
 const BOARD = hexBoard(8, 5, 5);
 
 /** Skills a build can add, in the order their buttons and taps are tried. */
-const ADDED = [KNIFE, ARCANE_BOLT, SHADOW_LEAP, DECOY, DASH, KICK, UNLEASH, BRACE, GRIP_STANCE, CHARGE, SHOULDER_RAM, FOLLOW_THROUGH, TRAMPLE, HARD_STOP, WAR_CRY, PILE_DRIVER, HIP_TOSS, STOMP, SHATTER, FINISHER, HUMAN_SHIELD, THROW, PROVOKE, REVERSAL, GRUDGE_BLOW].map((a) => a.id);
+const ADDED = [KNIFE, ARCANE_BOLT, SHADOW_LEAP, DECOY, DASH, KICK, UNLEASH, BRACE, GRIP_STANCE, CHARGE, SHOULDER_RAM, FOLLOW_THROUGH, TRAMPLE, HARD_STOP, WAR_CRY, PILE_DRIVER, HIP_TOSS, STOMP, SHATTER, FINISHER, HUMAN_SHIELD, THROW, PROVOKE, REVERSAL, GRUDGE_BLOW, RUPTURE, SIDESTEP, PRESSURE, BLINK].map((a) => a.id);
 
 /**
  * A fresh fight. Enemies haven't decided yet. In a run, the hero comes in with the run's HP and stats.

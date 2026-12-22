@@ -8,7 +8,7 @@ import { fire, strike } from './triggers.ts';
 const MAX_STACKS = 5;
 const TURNS = 3;
 /** Each stack's damage, as a % of the Power of whoever made it bleed. */
-const PERCENT = 50;
+export const BLEED_PERCENT = 50;
 
 export const stacksOf = (unit: Unit) => unit.statuses.find((s) => s.id === 'bleed')?.potency ?? 0;
 
@@ -32,7 +32,7 @@ export function setOffBleed(battle: Battle, victim: Unit, out: TickEvent[], stac
   const s = victim.statuses.find((x) => x.id === 'bleed');
   const by = s && (battle.units.find((u) => u.id === s.by) ?? battle.units.find((u) => u.team !== victim.team && !u.decoy));
   if (!s || !by || victim.hp <= 0) return;
-  strike(battle, by, 'bleed', [victim], (v) => hitDamage(PERCENT * Math.min(stacks, s.potency), by.stats, v.stats, false), [], out, undefined, true);
+  strike(battle, by, 'bleed', [victim], (v) => hitDamage(BLEED_PERCENT * Math.min(stacks, s.potency), by.stats, v.stats, false), [], out, undefined, true);
 }
 
 /** Can't step on its next turn: applied from the hero's turn, it covers just the enemies' coming one. */

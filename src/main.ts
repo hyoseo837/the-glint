@@ -5,10 +5,10 @@ import { ACT_1 } from './content/acts.ts';
 import { DEPTHS, depthActs, depthRules } from './content/depths.ts';
 import { BUILDS, type Build, FIGHTS, type Fight, HERO_ID, HERO_STATS, AUGMENT_BUILDS, ATTACK_TEXT, MASTERY_BUILDS, PUNCH_BUILD, RETIRED_BUILDS, SLOTS, applyBuild, attackLines, brought, createBrawl, isActive, masteredId, masteredSkills, placeCard, titleCase, trackerId } from './content/brawl.ts';
 import { GROWTH } from './content/growth.ts';
-import { DEV_BUILDS, NODES, REWORKED_COSTS, WARRIOR_COSTS, TREE, TUTORIAL_POINTS, oldCost, rebuildWarrior, v9Cost } from './content/tree.ts';
+import { DEV_BUILDS, NODES, REWORKED_COSTS, WARRIOR_COSTS, TREE, TUTORIAL_POINTS, oldCost, rebuildRogue, rebuildWarrior, v9Cost } from './content/tree.ts';
 import { HOME, LAYOUT, type Spot, TITLES } from './content/treeLayout.ts';
 import { stressTree } from './content/treeStress.ts';
-import { type ActionDef, endSwift, inArena, isReady, isSwift, chargesLeft, type Battle, type Obstacle, type Team, type TickEvent, type Unit, battleResult, cooldownLeft, endTick, lineTargets, teamSteps, wideTiles } from './logic/battle.ts';
+import { type ActionDef, chainOf, endSwift, inArena, isReady, isSwift, chargesLeft, type Battle, type Obstacle, type Team, type TickEvent, type Unit, battleResult, cooldownLeft, endTick, lineTargets, teamSteps, wideTiles } from './logic/battle.ts';
 import { xpToNext } from './logic/growth.ts';
 import { HEX_DIRECTIONS, type Hex, hexAdd, hexDistance, hexEquals, hexToward } from './logic/hex.ts';
 import { hexKey } from './logic/path.ts';
@@ -226,6 +226,7 @@ function load(): void {
     if (saved?.v >= 1 && saved.v <= 9) for (const c of saved.list as Character[]) rebuildWarrior(c, (id) => (saved.v <= 7 ? WARRIOR_COSTS[id] : undefined) ?? v9Cost(id));
     // The Rogue rework (version 7): points back for the nodes that changed or left, and whatever no longer connects.
     if (saved?.v >= 1 && saved.v <= 6) for (const c of saved.list as Character[]) refundGone(TREE, c, Object.keys(REWORKED_COSTS), (id) => REWORKED_COSTS[id] ?? oldCost(id));
+    if (saved?.v >= 1 && saved.v <= 9) for (const c of saved.list as Character[]) rebuildRogue(c);
     if (saved?.v >= 1 && saved.v <= CHARACTERS_VERSION) characters = { ...saved, v: CHARACTERS_VERSION };
   } catch {
     // unreadable: a fresh character
@@ -598,7 +599,7 @@ function render(): void {
   el('tree-panel').hidden = !treeOpen;
   el('hp').style.visibility = treeOpen ? 'hidden' : '';
   // Momentum only if something spends it. Hidden, not removed, so the board keeps its size.
-  el('momentum').style.visibility = fight && fight.hero.skills.some((a) => a.cost) ? '' : 'hidden';
+  el('momentum').style.visibility = fight && (fight.hero.perks?.chain || fight.hero.skills.some((a) => a.cost)) ? '' : 'hidden';
   el('mana').style.display = fight && fight.hero.skills.some((a) => a.mana) ? '' : 'none';
   el('xp').style.display = !treeOpen && !session && run?.state === 'map' ? '' : 'none';
   el('side').hidden = treeOpen || !(fight || (run?.state === 'map' && !session));
@@ -674,7 +675,7 @@ function renderFight(): void {
 
   meter(staged?.hp.get(HERO_ID) ?? hero.hp, hero.stats.maxHp);
   // One icon and a number each, never a row of pips (D-133).
-  el('momentum').innerHTML = `<i class="${hero.momentum >= MAX_MOMENTUM ? 'on' : ''}"></i><b>${hero.momentum}/${MAX_MOMENTUM}</b>`;
+  el('momentum').innerHTML = `<i class="${hero.momentum >= MAX_MOMENTUM ? 'on' : ''}"></i><b>${hero.momentum}/${MAX_MOMENTUM}</b>${hero.perks?.chain ? `<b> Chain ${chainOf(hero)}</b>` : ''}`;
   el('mana').innerHTML = `<i></i><b>${hero.mana}/${hero.stats.maxMana}</b>`;
   el('info').textContent = hint();
   const lesson = session!.lessons && currentLesson(session!.lessons, hero.skills.map((a) => a.id));
@@ -1171,8 +1172,8 @@ function openMenu(): void {
           },
           // A finished build: every node on its path, masteries not yet earned.
           onBuild: r ? null : (capstone) => {
-            const { loadout, attack } = DEV_BUILDS.find((b) => b.capstone === capstone)!;
-            characters.list = characters.list.map((x) => (x.id === c.id ? { ...newCharacter(c.id), picked: buildPicks(TREE, capstone), loadout: [...loadout], attack: attack ?? null, cleared: c.cleared, depth: c.depth, taught: true } : x));
+            const { loadout, attack, also = [] } = DEV_BUILDS.find((b) => b.capstone === capstone)!;
+            characters.list = characters.list.map((x) => (x.id === c.id ? { ...newCharacter(c.id), picked: [...buildPicks(TREE, capstone), ...also], loadout: [...loadout], attack: attack ?? null, cleared: c.cleared, depth: c.depth, taught: true } : x));
             saveCharacters();
             openMenu();
           },

@@ -2,7 +2,7 @@
 // Works for any number of players: wait for a choice from each, then resolve them together.
 
 import { chooseAction } from './ai.ts';
-import { type ActionDef, type Battle, type TickEvent, type Unit, battleResult, canEnter, canStep, endSwift, endTick, heldBy, hitTiles, inArena, isFree, isFreeToAct, isReady, isSwift, kegAt, lineTargets, obstacleAt, pushedByMe, pushedFoes, shotTarget, startAction, teamSteps, unitAt, isVulnerable } from './battle.ts';
+import { type ActionDef, type Battle, type TickEvent, type Unit, battleResult, blinkSpot, canEnter, knivesOf, canStep, endSwift, endTick, heldBy, hitTiles, inArena, isFree, isFreeToAct, isReady, isSwift, kegAt, lineTargets, obstacleAt, pushedByMe, pushedFoes, shotTarget, startAction, teamSteps, unitAt, isVulnerable } from './battle.ts';
 import { hasRule } from './statuses.ts';
 import { REACH } from './hold.ts';
 import { throwTiles } from './throw.ts';
@@ -151,6 +151,16 @@ function choicesOf(battle: Battle, unit: Unit): Choice[] {
         return out;
       });
     }
+    if (effect?.type === 'sidestep') return besideFree(battle, unit).map((target) => ({ ...base, dir: hexToward(unit.pos, target), target }));
+    if (effect?.type === 'rupture') {
+      return battle.units.filter((u) => u.team !== unit.team && hexDistance(u.pos, unit.pos) <= effect.radius && u.statuses.some((s) => s.id === 'bleed')).map((f) => ({ ...base, dir: hexToward(unit.pos, f.pos), target: f.pos }));
+    }
+    if (effect?.type === 'blink') {
+      return knivesOf(battle).flatMap((k) => {
+        const target = blinkSpot(battle, unit, k);
+        return target ? [{ ...base, dir: hexToward(unit.pos, target), target }] : [];
+      });
+    }
     if (effect?.type === 'provoke') return battle.units.some((u) => u.team !== unit.team && hexDistance(u.pos, unit.pos) <= effect.radius) ? [base] : [];
     if (effect?.type === 'reversal') {
       // An enemy next to the hero; with Inner Trip, one further off too.
@@ -173,7 +183,8 @@ function choicesOf(battle: Battle, unit: Unit): Choice[] {
     if (effect?.type === 'hit') return DIRECTIONS.filter((dir) => inArena(battle, hexAdd(unit.pos, HEX_DIRECTIONS[dir]!)) && hitTiles(battle, unit.pos, action, dir).some(foeOn)).map((dir) => ({ ...base, dir }));
     if (effect?.type === 'line' && effect.seeks) {
       // A spell: any foe or keg within range, whatever is on the way.
-      return battle.tiles.filter((t) => hexDistance(unit.pos, t) <= effect.range && foeOn(t) && !hexEquals(t, unit.pos)).map((target) => ({ ...base, dir: hexToward(unit.pos, target), target }));
+      // Throwing Knife goes to a free tile too.
+      return battle.tiles.filter((t) => hexDistance(unit.pos, t) <= effect.range && (foeOn(t) || (effect.knife && isFree(battle, t))) && !hexEquals(t, unit.pos)).map((target) => ({ ...base, dir: hexToward(unit.pos, target), target }));
     }
     if (effect?.type === 'line') {
       const straight = DIRECTIONS.filter((dir) => lineTargets(battle, unit, effect, dir).length > 0).map((dir) => ({ ...base, dir }));
@@ -204,6 +215,8 @@ function choicesOf(battle: Battle, unit: Unit): Choice[] {
 
 /** The enemies next to it. */
 const besides = (battle: Battle, unit: Unit) => battle.units.filter((u) => u.team !== unit.team && hexDistance(u.pos, unit.pos) === 1);
+
+const besideFree = (battle: Battle, unit: Unit) => DIRECTIONS.map((d) => hexAdd(unit.pos, HEX_DIRECTIONS[d]!)).filter((h) => isFree(battle, h));
 
 /** The straight runs through enemies and cracked rocks: each direction, up to `range` tiles or a solid rock. */
 function runs(battle: Battle, unit: Unit, range: number): { dir: Direction; distance: number }[] {
