@@ -546,7 +546,7 @@ export function createBrawl(fight: Fight, builds: Build[], hero: { hp: number; s
     team: 'player',
     pos: hex(...fight.hero),
     hp: hero.hp,
-    stats: { ...hero.stats, healingBonus: hero.stats.healingBonus + alms.healing, maxHp: hero.stats.maxHp + gilded + alms.maxHp, defense: hero.stats.defense + (perks.defenseUp ?? 0), damageTaken: hero.stats.damageTaken + (perks.taken ?? 0) },
+    stats: { ...hero.stats, healingBonus: hero.stats.healingBonus + alms.healing, maxHp: hero.stats.maxHp + gilded + alms.maxHp + (perks.hpBack ?? 0), maxMana: hero.stats.maxMana + (perks.manaBack ?? 0), defense: hero.stats.defense + (perks.defenseUp ?? 0), damageTaken: hero.stats.damageTaken + (perks.taken ?? 0) },
     // Outside a run (practice) coins need something to spend.
     ...(hero.gold !== undefined ? { gold: hero.gold } : added.some((a) => a.id === 'coin toss') && { gold: 100 }),
     ...(perks.evadeMax && { evade: 1 }),

@@ -19,7 +19,7 @@ export interface Aim {
 }
 
 /** How many shots bring a headshot. */
-export const headEvery = (unit: Unit) => (unit.perks?.gale ? 2 : unit.perks?.lightBow ? 3 : EVERY);
+export const headEvery = (unit: Unit) => (unit.perks?.gale ? 2 : unit.perks?.lightBow ? 3 : unit.perks?.headFourth ? 4 : EVERY);
 /** Shots counted toward the next one. */
 export const shotCount = (unit: Unit) => unit.tally?.shots ?? unit.perks?.openAim ?? 0;
 

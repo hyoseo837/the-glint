@@ -106,7 +106,7 @@ export const WARRIOR_BUILDS: Build[] = [
 
   // Earthquake.
   { id: 'w-hip-toss', name: 'Hip Toss', text: 'A skill. Swift: tap an enemy next to you, then a free tile next to you: it is put there for 12 Blunt damage, and its attack moves with it. Ready every third turn.', adds: HIP_TOSS, mastery: mastery(30, 'use', 'uses of Hip Toss', 'Hip Toss deals 4 more', { skills: skill('hip toss', { powerPercent: 40 }) }, { skills: ['hip toss'] }) },
-  { id: 'w-domino', name: 'Domino', text: 'Hip Toss also hits one enemy next to where it lands.', perks: { domino: 1 } },
+  { id: 'w-domino', name: 'Domino', text: 'Hip Toss also deals 12 to one enemy next to where it lands.', perks: { domino: 1 } },
   { id: 'w-stomp', name: 'Stomp', text: 'A skill: 12 Blunt damage to an enemy next to you and every enemy connected to it. All are Staggered and Vulnerable. Ready every fourth turn.', adds: STOMP, mastery: mastery(30, 'use', 'uses of Stomp', 'Stomp deals 4 more', { skills: skill('stomp', { powerPercent: 40 }) }, { skills: ['stomp'] }) },
   { id: 'w-spreading', name: 'Spreading Crack', text: 'Stomp deals 5% more for each enemy it reaches.', perks: { spreading: 5 } },
   { id: 'w-resonance-tremor', name: 'Resonance', text: 'A Stomp that reaches 3 or more gives 1 Momentum.', perks: { resonance3: 1 } },

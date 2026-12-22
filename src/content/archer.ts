@@ -45,15 +45,15 @@ export const ARCHER_BUILDS: Build[] = [
   { id: 'a-true-zero', name: 'True Zero', text: 'Headshots deal 25% more.', perks: { headAdd: 25 } },
   { id: 'a-heavy-draw', name: 'Heavy Draw', text: 'A skill. Swift: your next shot is a headshot, deals 50% more, and doesn’t touch the count. Ready every fourth turn.', adds: HEAVY_DRAW, mastery: mastery(20, 'use', 'draws', 'it is ready a turn sooner', { skills: skill('heavy draw', { cooldown: -1 }) }, shoots('heavy draw')) },
   { id: 'a-steel-string', name: 'Steel String', text: 'Headshots have 40% more Crit Damage.', perks: { headCrit: 40 } },
-  { id: 'a-armour-piercer', name: 'Armour Piercer', text: 'A headshot goes through every enemy in the line behind the first, leaving each Vulnerable for a turn.', perks: { armourPiercer: 1 }, mastery: mastery(25, 'kill', 'ranged kills', 'pierced enemies lose 1 Defense too', { perks: { shatterHead: 10 } }) },
+  { id: 'a-armour-piercer', name: 'Armour Piercer', text: 'A headshot goes through every enemy in the line behind the first, leaving each Vulnerable for a turn.', perks: { armourPiercer: 1 }, mastery: mastery(25, 'kill', 'ranged kills', 'each enemy pierced takes 15% more than the one before', { perks: { pierceRamp: 15 } }) },
   { id: 'a-pierced-ankles', name: 'Pierced Ankles', text: 'Enemies a headshot pierces are Chilled.', perks: { ankles: 1 } },
   { id: 'a-chain-exposure', name: 'Chain Exposure', text: 'An arrow through 3 or more enemies can be shot again this turn, once a turn.', perks: { exposure: 1 } },
-  { id: 'a-terrain-breaker', name: 'Terrain Breaker', text: 'Headshots break cracked rocks in the line and keep going.', perks: { breaker: 1 } },
+  { id: 'a-terrain-breaker', name: 'Terrain Breaker', text: 'Headshots break cracked rocks and one shield in the line and keep going.', perks: { breaker: 1 } },
   { id: 'a-shatter-warhead', name: 'Shatter Warhead', text: 'Enemies a headshot pierces lose 2 Defense for the fight.', perks: { shatterHead: 20 } },
   { id: 'a-piercing-arrow', name: 'Piercing Arrow', text: 'A skill: 26 Sharp damage to every enemy in a straight line, any distance. Ready every fourth turn.', adds: PIERCING_ARROW, mastery: mastery(30, 'hit', 'enemies hit by it', 'it deals 4 more', { skills: skill('piercing arrow', { powerPercent: 40 }) }, shoots('piercing arrow')) },
   { id: 'a-long-shaft', name: 'Long Shaft', text: 'Piercing Arrow deals 20% more to the last enemy it hits.', perks: { longShaft: 20 } },
   { id: 'a-snipers-recoil', name: 'Sniper’s Recoil', text: 'Oath: after a headshot, your Momentum drops to 0 as your next turn starts.', perks: { recoil: 99 }, mastery: mastery(15, 'kill', 'ranged kills', 'it only drops by 2', { perks: { recoil: -97 } }) },
-  { id: 'a-hundred-step-strike', name: 'Hundred-Step Strike', text: 'Headshots deal 130% more and pass through Block and one shield.', perks: { headAdd: 130, through: 1 }, mastery: mastery(15, 'kill', 'ranged kills', 'headshots deal 20% more again', { perks: { headAdd: 20 } }) },
+  { id: 'a-hundred-step-strike', name: 'Hundred-Step Strike', text: 'Headshots deal 130% more and pass through Block and one shield.', perks: { headAdd: 130, through: 1 }, mastery: mastery(15, 'kill', 'ranged kills', 'every 4th shot is a headshot', { perks: { headFourth: 1 } }) },
 
   // Heavy Sniper: Ricochet.
   { id: 'a-perfect-draw', name: 'Perfect Draw', text: 'A Heavy Draw headshot that kills starts the count at 2.', perks: { perfect: 2 } },

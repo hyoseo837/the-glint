@@ -144,6 +144,11 @@ function pulseNearest(battle: Battle, hero: Unit, from: Hex, out: TickEvent[]): 
   if (beacon) pulse(battle, hero, beacon, out);
 }
 
+/** Impact Sensor's mastery: every 3rd pulse it starts gives a Scrap, once a turn. */
+function sensed(hero: Unit): void {
+  if (hero.perks?.sensorScrap && bump(hero, 'tally', 'sensed') % 3 === 0 && once(hero, 'sensed')) gainScrap(hero, 1);
+}
+
 /** An enemy's hit landed on a construct. */
 export function constructHit(battle: Battle, unit: Unit, attacker: Unit, out: TickEvent[]): void {
   const hero = heroOf(battle);
@@ -153,7 +158,10 @@ export function constructHit(battle: Battle, unit: Unit, attacker: Unit, out: Ti
     strike(battle, hero, 'strikeBack', [attacker], (v) => hitDamage(perk.shockReturn!, hero.stats, v.stats, false), [], out);
     pulseNearest(battle, hero, unit.pos, out);
   }
-  if (perk.sensor && unit.construct === 'beacon') pulse(battle, hero, unit, out);
+  if (perk.sensor && unit.construct === 'beacon') {
+    pulse(battle, hero, unit, out);
+    sensed(hero);
+  }
 }
 
 /** A construct was destroyed or torn down; it's off the board already. */
@@ -223,7 +231,10 @@ export function buildAfter(battle: Battle, hero: Unit, action: ActionDef, tiles:
   if (action.effect?.type === 'line') {
     for (const beacon of constructs(battle, 'beacon').filter((b) => tiles.some((t) => hexEquals(t, b.pos)))) {
       const module = perk.signalAmp ? hero.modules?.at(-1)?.id : undefined;
-      for (let i = 0; i < (perk.sensor ? (action.effect.hits ?? 1) : 1); i++) pulse(battle, hero, beacon, out, { module });
+      for (let i = 0; i < (perk.sensor ? (action.effect.hits ?? 1) : 1); i++) {
+        pulse(battle, hero, beacon, out, { module });
+        if (perk.sensor) sensed(hero);
+      }
       if (perk.backflowBlock) turn.backflow = 1;
       if (perk.swiftSignal && once(hero, 'signal')) turn.again = 1;
     }

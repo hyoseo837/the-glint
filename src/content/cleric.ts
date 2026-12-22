@@ -131,7 +131,7 @@ export const CLERIC_BUILDS: Build[] = [
   { id: 'c-holy-strike', name: 'Holy Strike', text: 'Smite deals 25% more.', perks: { holyStrike: 25 } },
   { id: 'c-divine-punishment', name: 'Divine Punishment', text: 'A Smite crit adds 8 Internal damage past Defense.', perks: { divine: 160 } },
   { id: 'c-faithful-flurry', name: 'Faithful Flurry', text: 'A Smite kill gives a use and 1 Mana back, once a turn.', perks: { faithful: 1 } },
-  { id: 'c-consecrated-mace', name: 'Consecrated Mace', text: '5% more Blunt damage per 15 HP healed this fight, up to 60%.', perks: { mace: 5 }, mastery: mastery(40, 'hit', 'hits', 'the cap is reached twice as fast', { perks: { mace: 5 } }) },
+  { id: 'c-consecrated-mace', name: 'Consecrated Mace', text: '5% more Blunt damage per 15 HP healed this fight, up to 60%.', perks: { mace: 5 }, mastery: mastery(40, 'hit', 'hits', 'with 200 healed this fight, melee hits add 7 past Defense', { perks: { maceBlade: 70 } }) },
   { id: 'c-holy-armour', name: 'Holy Armour', text: 'Max HP +25, Defense +1.' },
   { id: 'c-holy-shockwave', name: 'Holy Shockwave', text: 'An enemy that collides deals 10 Internal damage to the enemies beside it.', perks: { shockwave: 100 } },
   { id: 'c-healing-tremor', name: 'Healing Tremor', text: 'Pushing an enemy heals 3% of Max HP, once per enemy per turn.', perks: { tremor: 3 } },

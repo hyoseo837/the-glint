@@ -68,6 +68,7 @@ export function smiteBefore(battle: Battle, hero: Unit, victim: Unit, skill: str
     }
     flat += (hero.turn!.martyred ?? 0) * 4;
   }
+  if (melee && perk.maceBlade && (hero.tally?.healed ?? 0) >= 200) flat += Math.round((hero.stats.power * perk.maceBlade) / 100);
   return { more, crit, ignore, flat };
 }
 

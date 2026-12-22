@@ -158,7 +158,7 @@ export const MAGE_BUILDS: Build[] = [
   // The Forbidden.
   { id: 'm-forbidden-chant', name: 'Forbidden Chant', text: 'A skill, 3 Mana: 36 Internal damage to an enemy within 3 and 18 to everyone beside it, past half of Defense and Block. Ready every other turn.', adds: FORBIDDEN_CHANT, mastery: mastery(20, 'hit', 'chants that hit', 'it deals 4 more', { skills: skill('forbidden chant', { powerPercent: 40 }) }, casts('forbidden chant')) },
   { id: 'm-abyssal-mana', name: 'Abyssal Mana', text: 'Max Mana +1. 15% more spell and Internal damage.', perks: { spellUp: 15 } },
-  { id: 'm-price-of-blood', name: 'Price of Blood', text: 'Oath: 15 less Max HP.', mastery: mastery(20, 'kill', 'kills with spells', '8 Block for a Blood Spear kill', { perks: { thirst: 8 } }, casts('blood spear')) },
+  { id: 'm-price-of-blood', name: 'Price of Blood', text: 'Oath: 15 less Max HP.', mastery: mastery(20, 'kill', 'kills with spells', 'only 5 less Max HP', { perks: { hpBack: 10 } }, casts('blood spear')) },
   { id: 'm-blood-chant', name: 'Blood Chant', text: 'Short on Mana, a spell costs 8 HP instead. A spell paid in HP deals 35% more and makes its target Vulnerable just before it hits.', perks: { bloodChant: 8 }, mastery: mastery(30, 'hit', 'hits', '1 Momentum for a spell paid in HP, once a turn', { perks: { bloodMomentum: 1 } }) },
   { id: 'm-blood-shield', name: 'Blood Shield', text: '6 Block for each spell paid in HP.', perks: { bloodShield: 6 } },
   { id: 'm-pain-to-power', name: 'Pain to Power', text: 'Spells deal 8% more for each tenth of your HP you have lost.', perks: { pain: 8 } },
