@@ -15,7 +15,7 @@ import { CRACKED, KEG, ROCK } from './obstacles.ts';
 import { DECOY, FLURRY, KNIFE, ROGUE_BUILDS, SHADOW_LEAP, THROW_LOOT, BLINK, PRESSURE, RUPTURE, SIDESTEP, SNAP_BACK, STEAL, SMOKE_BOMB, WHISPER, VENOM, IGNITE, VANISH, ASSASSINATE, COIN_TOSS } from './rogue.ts';
 import { ARCHER_BUILDS, ARROW_RAIN, ARROW_SHOT, BANK_SHOT, HEAVY_DRAW, PIERCING_ARROW, SNAP_RELOAD, SPLIT_ARROW, SHORT_ARROW, PINNING_SHOT, ROPE_ARROW, FEATHER_RECALL, LEAD_SHAFT, SNARE_LEAP, OVERWATCH, BAIT, PARTING_SHOT } from './archer.ts';
 import { CHAIN_BLAST, DRAWING_WIND, FIREBALL, FROST_NOVA, FROST_SHATTER, MAGE_BUILDS, SPREADING_FLAME, TALISMAN, WATER_MIRROR, LIGHT_RAY, YIN_YANG, FLYING_SLASH, PHASE_SWAP, BANISH, FLEETING_MOMENT, ECHO, FORBIDDEN_CHANT, BLOOD_SPEAR, MANA_SURGE } from './mage.ts';
-import { BATTLE_HEAL, BITTER_LASH, BLESSING, CLERIC_BUILDS, CONSECRATE, CURSED_TOUCH, HOLY_BURST, OFFERING, PENANCE, RADIANT_BEAM } from './cleric.ts';
+import { BATTLE_HEAL, BITTER_LASH, BLESSING, CLERIC_BUILDS, CONSECRATE, CURSED_TOUCH, HOLY_BURST, HOLY_LEAP, OFFERING, PENANCE, RADIANT_BEAM, RECKLESS_VOW, SHIELD_BASH, SHIELD_WALL, SMITE } from './cleric.ts';
 import { CHARGE, FINISHER, FOLLOW_THROUGH, GRIP_STANCE, GRUDGE_BLOW, HARD_STOP, HIP_TOSS, HUMAN_SHIELD, LIFT_SLAM, PILE_DRIVER, PROVOKE, REVERSAL, SHATTER, SHOULDER_RAM, STOMP, THROW, TRAMPLE, WAR_CRY, WARRIOR_BUILDS } from './warrior.ts';
 
 export const HERO_ID = 'hero';
@@ -422,7 +422,7 @@ export const FIGHTS: Fight[] = [
 const BOARD = hexBoard(8, 5, 5);
 
 /** Skills a build can add, in the order their buttons and taps are tried. */
-const ADDED = [KNIFE, ARCANE_BOLT, SHADOW_LEAP, DECOY, DASH, KICK, UNLEASH, BRACE, GRIP_STANCE, CHARGE, SHOULDER_RAM, FOLLOW_THROUGH, TRAMPLE, HARD_STOP, WAR_CRY, PILE_DRIVER, HIP_TOSS, STOMP, SHATTER, FINISHER, HUMAN_SHIELD, THROW, PROVOKE, REVERSAL, GRUDGE_BLOW, RUPTURE, SIDESTEP, PRESSURE, BLINK, SNAP_BACK, STEAL, SMOKE_BOMB, WHISPER, VENOM, IGNITE, VANISH, ASSASSINATE, COIN_TOSS, HEAVY_DRAW, PIERCING_ARROW, BANK_SHOT, SPLIT_ARROW, SNAP_RELOAD, ARROW_RAIN, SHORT_ARROW, PINNING_SHOT, ROPE_ARROW, FEATHER_RECALL, LEAD_SHAFT, SNARE_LEAP, OVERWATCH, BAIT, PARTING_SHOT, TALISMAN, CHAIN_BLAST, DRAWING_WIND, SPREADING_FLAME, FIREBALL, FROST_SHATTER, FROST_NOVA, WATER_MIRROR, LIGHT_RAY, YIN_YANG, FLYING_SLASH, PHASE_SWAP, BANISH, FLEETING_MOMENT, ECHO, FORBIDDEN_CHANT, BLOOD_SPEAR, MANA_SURGE, BATTLE_HEAL, HOLY_BURST, OFFERING, CONSECRATE, BLESSING, PENANCE, CURSED_TOUCH, BITTER_LASH, RADIANT_BEAM].map((a) => a.id);
+const ADDED = [KNIFE, ARCANE_BOLT, SHADOW_LEAP, DECOY, DASH, KICK, UNLEASH, BRACE, GRIP_STANCE, CHARGE, SHOULDER_RAM, FOLLOW_THROUGH, TRAMPLE, HARD_STOP, WAR_CRY, PILE_DRIVER, HIP_TOSS, STOMP, SHATTER, FINISHER, HUMAN_SHIELD, THROW, PROVOKE, REVERSAL, GRUDGE_BLOW, RUPTURE, SIDESTEP, PRESSURE, BLINK, SNAP_BACK, STEAL, SMOKE_BOMB, WHISPER, VENOM, IGNITE, VANISH, ASSASSINATE, COIN_TOSS, HEAVY_DRAW, PIERCING_ARROW, BANK_SHOT, SPLIT_ARROW, SNAP_RELOAD, ARROW_RAIN, SHORT_ARROW, PINNING_SHOT, ROPE_ARROW, FEATHER_RECALL, LEAD_SHAFT, SNARE_LEAP, OVERWATCH, BAIT, PARTING_SHOT, TALISMAN, CHAIN_BLAST, DRAWING_WIND, SPREADING_FLAME, FIREBALL, FROST_SHATTER, FROST_NOVA, WATER_MIRROR, LIGHT_RAY, YIN_YANG, FLYING_SLASH, PHASE_SWAP, BANISH, FLEETING_MOMENT, ECHO, FORBIDDEN_CHANT, BLOOD_SPEAR, MANA_SURGE, BATTLE_HEAL, HOLY_BURST, OFFERING, CONSECRATE, BLESSING, PENANCE, CURSED_TOUCH, BITTER_LASH, RADIANT_BEAM, SMITE, HOLY_LEAP, SHIELD_BASH, SHIELD_WALL, RECKLESS_VOW].map((a) => a.id);
 
 /**
  * A fresh fight. Enemies haven't decided yet. In a run, the hero comes in with the run's HP and stats.
@@ -534,12 +534,15 @@ export function createBrawl(fight: Fight, builds: Build[], hero: { hp: number; s
   const perks = perksOf(builds);
   // Golden Armour: more Max HP for the gold held.
   const gilded = Math.min(30, (perks.golden ?? 0) * Math.floor((hero.gold ?? 0) / 50));
+  // Alms of Grace: Max HP and healing for the gold held.
+  const fifties = Math.floor((hero.gold ?? 0) / 50);
+  const alms = { maxHp: Math.min(20, (perks.alms ?? 0) * fifties * 2), healing: Math.min(24, (perks.alms ?? 0) * fifties * 3) };
   const you: UnitSpec = {
     id: HERO_ID,
     team: 'player',
     pos: hex(...fight.hero),
     hp: hero.hp,
-    stats: { ...hero.stats, maxHp: hero.stats.maxHp + gilded, defense: hero.stats.defense + (perks.defenseUp ?? 0), damageTaken: hero.stats.damageTaken + (perks.taken ?? 0) },
+    stats: { ...hero.stats, healingBonus: hero.stats.healingBonus + alms.healing, maxHp: hero.stats.maxHp + gilded + alms.maxHp, defense: hero.stats.defense + (perks.defenseUp ?? 0), damageTaken: hero.stats.damageTaken + (perks.taken ?? 0) },
     // Outside a run (practice) coins need something to spend.
     ...(hero.gold !== undefined ? { gold: hero.gold } : added.some((a) => a.id === 'coin toss') && { gold: 100 }),
     ...(perks.evadeMax && { evade: 1 }),

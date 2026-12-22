@@ -83,6 +83,7 @@ export function hurt(battle: Battle, hero: Unit, damage: number, out: TickEvent[
   if (hero.hp <= 0 && perk.lastDrop && !hero.tally?.saved && counted(hero) > 0) {
     bump(hero, 'tally', 'saved');
     hero.hp = 1;
+    put++; // that point wasn't lost, for the preview
     heal(battle, hero, hero, Math.floor(hero.stats.maxHp / 4), out);
   }
   bless(hero);
@@ -152,6 +153,8 @@ export function clericEffect(battle: Battle, hero: Unit, effect: Effect, target:
 
 /** After the action: Offering's Block. */
 export function clericAfter(hero: Unit, action: ActionDef, out: TickEvent[]): void {
+  // Shield Wall and Thick Plate.
+  if (action.id === 'shield wall') gainBlock(hero, 12 + (hero.perks?.thickPlate ?? 0), out);
   if (action.id === 'offering' && hero.perks?.willing) gainBlock(hero, hero.perks.willing, out);
 }
 

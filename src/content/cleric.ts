@@ -16,6 +16,12 @@ export const CURSED_TOUCH: ActionDef = { ...lineAttack('cursed touch', ['interna
 export const BITTER_LASH: ActionDef = { ...lineAttack('bitter lash', ['melee', 'blunt'], { powerPercent: 180, range: 1 }), cooldown: 1 };
 export const RADIANT_BEAM: ActionDef = { ...lineAttack('radiant beam', ['internal'], { powerPercent: 180, range: 4, pierce: true }), mana: 1, cooldown: 2 };
 
+export const SMITE: ActionDef = { ...lineAttack('smite', ['melee', 'blunt'], { powerPercent: 280, range: 1 }), mana: 1, pp: 2 };
+export const HOLY_LEAP: ActionDef = { id: 'holy leap', ...INSTANT, mana: 1, cooldown: 3, effect: { type: 'leap', range: 3 } };
+export const SHIELD_BASH: ActionDef = { ...lineAttack('shield bash', ['melee', 'blunt'], { powerPercent: 200, range: 1 }), cooldown: 1 };
+export const SHIELD_WALL: ActionDef = { id: 'shield wall', ...INSTANT, cooldown: 3, tags: ['swift'], effect: { type: 'brace' } };
+export const RECKLESS_VOW: ActionDef = { id: 'reckless vow', ...INSTANT, cooldown: 3, tags: ['swift'], effect: { type: 'vow' } };
+
 const skill = (id: string, add: Record<string, number>) => ({ [id]: { add } });
 const mastery = (goal: number, event: Trigger['on'], counts: string, gives: string, gain: Pick<Build, 'skills' | 'triggers' | 'perks'>, when: Omit<Trigger, 'do' | 'on'> = {}) => ({ goal, when: { on: event, ...when }, counts, gives, ...gain });
 const casts = (id: string) => ({ skills: [id] });
@@ -117,4 +123,53 @@ export const CLERIC_BUILDS: Build[] = [
   { id: 'c-radiant-beam', name: 'Radiant Beam', text: 'A skill, 1 Mana: 18 Internal damage to everyone in a straight line of 4. Ready every third turn.', adds: RADIANT_BEAM, mastery: mastery(20, 'hit', 'beams that hit', 'it deals 4 more', { skills: skill('radiant beam', { powerPercent: 40 }) }, casts('radiant beam')) },
   { id: 'c-bright-path', name: 'Bright Path', text: 'Radiant Beam makes the first enemy it hits Vulnerable.', perks: { brightPath: 1 } },
   { id: 'c-high-priests-mandate', name: 'High Priest’s Mandate', text: 'While Guarded your skills reach 2 further, you crit 25% harder on enemies you branded, and your first attack each turn also reaches those beside its target at 60%.', perks: { mandate: 60 }, mastery: mastery(25, 'hit', 'hits', '85%, and 1 Mana when it spreads', { perks: { mandate: 25, mandateMana: 1 } }) },
+
+  // --- Axis 3: Smite ---
+  { id: 'c-alms-of-grace', name: 'Alms of Grace', text: 'Per 50 gold held: 3% more healing (up to 24) and Max HP +2 (up to 20).', perks: { alms: 1 } },
+  { id: 'c-firm-faith', name: 'Firm Faith', text: '5 Block when your action ends if you spent Mana or healed. Your debuffs last a turn less.', perks: { firmFaith: 5 } },
+  { id: 'c-smite', name: 'Smite', text: 'A skill, 1 Mana, twice a turn: 28 Blunt damage to an enemy next to you, 40% more if you healed or gained a buff.', adds: SMITE, mastery: mastery(25, 'kill', 'kills', '32 damage, and it pushes 1', { skills: { smite: { add: { powerPercent: 40, knockback: 1 } } } }, casts('smite')) },
+  { id: 'c-holy-strike', name: 'Holy Strike', text: 'Smite deals 25% more.', perks: { holyStrike: 25 } },
+  { id: 'c-divine-punishment', name: 'Divine Punishment', text: 'A Smite crit adds 8 Internal damage past Defense.', perks: { divine: 160 } },
+  { id: 'c-faithful-flurry', name: 'Faithful Flurry', text: 'A Smite kill gives a use and 1 Mana back, once a turn.', perks: { faithful: 1 } },
+  { id: 'c-consecrated-mace', name: 'Consecrated Mace', text: '5% more Blunt damage per 15 HP healed this fight, up to 60%.', perks: { mace: 5 }, mastery: mastery(40, 'hit', 'hits', 'the cap is reached twice as fast', { perks: { mace: 5 } }) },
+  { id: 'c-holy-armour', name: 'Holy Armour', text: 'Max HP +25, Defense +1.' },
+  { id: 'c-holy-shockwave', name: 'Holy Shockwave', text: 'An enemy that collides deals 10 Internal damage to the enemies beside it.', perks: { shockwave: 100 } },
+  { id: 'c-healing-tremor', name: 'Healing Tremor', text: 'Pushing an enemy heals 3% of Max HP, once per enemy per turn.', perks: { tremor: 3 } },
+  { id: 'c-weight-of-life', name: 'Weight of Life', text: '35% more Blunt Crit Damage at 80% HP or more.', perks: { weight: 35 } },
+  { id: 'c-merciful-beating', name: 'Merciful Beating', text: 'Smite heals you for 15% of its damage and takes 3 Defense off the target for the fight.', perks: { merciful: 30 }, mastery: mastery(30, 'crit', 'crits', 'a Smite crit heals 25% and gives 1 Momentum', { perks: { mercyCrit: 1 } }) },
+  { id: 'c-harsh-lesson', name: 'Harsh Lesson', text: 'Merciful Beating takes 4 Defense.', perks: { merciful: 10 } },
+  { id: 'c-saving-hand', name: 'Saving Hand', text: 'Overheal from Merciful Beating becomes Grace.', perks: { savingHand: 1 } },
+  { id: 'c-penitent-blow', name: 'Penitent Blow', text: 'Smite on an enemy with no Defense makes it Vulnerable just before.', perks: { penitent: 1 } },
+  { id: 'c-disabling-blow', name: 'Disabling Blow', text: 'Smitten enemies deal 25% less with their next attack.', perks: { disabling: 25 } },
+  { id: 'c-holy-leap', name: 'Holy Leap', text: 'A skill, 1 Mana: jump to a free tile within 3; 12 Blunt damage to everyone beside it, pushed 1. Ready every fourth turn.', adds: HOLY_LEAP, mastery: mastery(15, 'use', 'leaps', 'it is ready a turn sooner', { skills: { 'holy leap': { cooldown: 2 } } }, casts('holy leap')) },
+  { id: 'c-heavy-fall', name: 'Heavy Fall', text: 'Holy Leap heals you for 5% of Max HP.', perks: { heavyFall: 5 } },
+  { id: 'c-saints-hammer', name: 'Saint’s Hammer', text: 'At 80% HP or more, your short Blunt melee attacks take the 3 tiles in front and push 1.', perks: { hammer: 80 }, mastery: mastery(30, 'hit', 'hits', 'from 65% HP', { perks: { hammer: -15 } }) },
+
+  // The shield.
+  { id: 'c-breaking-smite', name: 'Breaking Smite', text: 'Smite breaks Block twice as fast and ignores 3 Defense.', perks: { breaker2: 30 } },
+  { id: 'c-shield-bash', name: 'Shield Bash', text: 'A skill: 20 Blunt damage to an enemy next to you plus all your Block, which stays. With this, Block left after the enemies act stays for your turn (up to 20). Ready every other turn.', adds: SHIELD_BASH, perks: { carry: 20 }, mastery: mastery(20, 'hit', 'bashes that hit', 'it deals 4 more', { skills: skill('shield bash', { powerPercent: 40 }) }, casts('shield bash')) },
+  { id: 'c-heavy-shield', name: 'Heavy Shield', text: 'You gain 20% more Block.', perks: { blockGain: 20 } },
+  { id: 'c-shield-shove', name: 'Shield Shove', text: 'Shield Bash pushes 1 and Chills.', perks: { shove: 1 }, skills: skill('shield bash', { knockback: 1 }) },
+  { id: 'c-shield-counter', name: 'Shield Counter', text: 'Block that stops a whole melee hit strikes back for half your Block, once per enemy per turn.', perks: { counter: 50 } },
+  { id: 'c-bastion', name: 'Bastion', text: 'Carried Block grows 25% each turn, up to 30% of Max HP.', perks: { bastion: 25 }, mastery: mastery(25, 'turn', 'turns', '40% more Smite Crit Damage at 20 Block', { perks: { bastionCrit: 40 } }) },
+  { id: 'c-solid-blow', name: 'Solid Blow', text: '25% more melee damage at 20 Block.', perks: { solid: 25 } },
+  { id: 'c-hold-formation', name: 'Hold Formation', text: 'At 20 Block, nothing pushes you.', perks: { holdFast: 1 } },
+  { id: 'c-fortify', name: 'Fortify', text: '6 Block when your action ends if you didn’t Step.', perks: { fortify: 6 } },
+  { id: 'c-guard-focus', name: 'Guard Focus', text: '4 Block per Mana left when your action ends.', perks: { guardFocus: 4 } },
+  { id: 'c-shield-wall', name: 'Shield Wall', text: 'A skill. Swift: 12 Block. Ready every fourth turn.', adds: SHIELD_WALL, mastery: mastery(15, 'use', 'walls raised', 'it is ready a turn sooner', { skills: { 'shield wall': { cooldown: 2 } } }, casts('shield wall')) },
+  { id: 'c-thick-plate', name: 'Thick Plate', text: 'Shield Wall gives 4 more.', perks: { thickPlate: 4 } },
+  { id: 'c-heavy-plate', name: 'Heavy Plate', text: 'Oath: your Step is ready only every other turn.', skills: { step: { cooldown: 1 } }, mastery: mastery(25, 'use', 'Smites', 'the Step comes back', { skills: { step: { cooldown: 0 } } }, casts('smite')) },
+  { id: 'c-unbreakable-judge', name: 'Unbreakable Judge', text: 'Block can carry up to 40% of Max HP. At 15 Block, Smite is Swift and costs no Mana or use, once per enemy per turn.', perks: { judge: 1 }, mastery: mastery(25, 'use', 'Smites', 'each Smite gives 4 Block', { perks: { judgeBlock: 4 } }, casts('smite')) },
+
+  // Low HP.
+  { id: 'c-keep-the-wall', name: 'Keep the Wall', text: 'Carry 15 more Block.', perks: { carry: 15 } },
+  { id: 'c-desperate-strength', name: 'Desperate Strength', text: '12% more physical damage per tenth of HP lost; at half HP or less, Momentum gains are doubled.', perks: { desperate: 12 }, mastery: mastery(30, 'hit', 'hits', 'at half HP, melee ignores half of Defense', { perks: { desperateMastery: 1 } }) },
+  { id: 'c-berserker-rage', name: 'Berserker Rage', text: '10% more Crit Damage per tenth of HP lost.', perks: { berserk: 10 } },
+  { id: 'c-last-stand', name: 'Last Stand', text: 'At half HP or less, Block for 15% of HP lost when your action ends.', perks: { lastStand: 15 } },
+  { id: 'c-deaths-door', name: 'Death’s Door', text: 'At 30% HP or less, melee hits make their target Vulnerable just before, once per enemy per turn.', perks: { deathsDoor: 1 } },
+  { id: 'c-blood-joy', name: 'Blood Joy', text: 'A kill at half HP or less gives 2 Momentum, once a turn.', perks: { bloodJoy: 1 } },
+  { id: 'c-reckless-vow', name: 'Reckless Vow', text: 'A skill. Swift, 10% of your HP: your next melee attack this turn deals 60% more. Ready every fourth turn.', adds: RECKLESS_VOW, mastery: mastery(15, 'use', 'vows', 'it is ready a turn sooner', { skills: { 'reckless vow': { cooldown: 2 } } }, casts('reckless vow')) },
+  { id: 'c-no-regrets', name: 'No Regrets', text: 'If that attack kills, the HP comes back.', perks: { noRegrets: 1 } },
+  { id: 'c-blood-oath', name: 'Blood Oath', text: 'Oath: you can’t heal above half your Max HP.', perks: { healCap: 50 }, mastery: mastery(10, 'kill', 'kills', '65%', { perks: { healCap: 15 } }) },
+  { id: 'c-mad-martyr', name: 'Mad Martyr', text: 'Melee attacks cost 10% of your HP and add four times that past Defense. A kill heals a quarter of HP lost and makes your next one crit.', perks: { martyr: 10 }, mastery: mastery(10, 'kill', 'kills', 'the cost is 7%', { perks: { martyr: -3 } }) },
 ];

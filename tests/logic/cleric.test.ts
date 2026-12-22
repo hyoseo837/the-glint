@@ -139,3 +139,47 @@ test('Judgement of Karma: three debuffs go, as beams and as curses', () => {
   assert.ok(foe(b).hp < 500);
   assert.ok(has(b, 'burn') && has(b, 'chilled'));
 });
+
+// --- Smite -------------------------------------------------------------------------------------
+
+test('Shield Bash adds your Block, and the Block carries to your next turn', () => {
+  const b = arena([[4, 4]], ['c-shield-bash']);
+  const plain = structuredClone(b);
+  hero(b).block = 10;
+  const bash = (x: Battle) => resolveTurn(x, [legalChoices(x, hero(x)).find((c) => c.action.id === 'shield bash' && c.dir === 0)!]);
+  bash(plain);
+  bash(b);
+  assert.equal(foe(plain).hp - foe(b).hp, 10);
+  assert.equal(hero(b).block, 10);
+});
+
+test('Holy Leap jumps and pushes what it lands beside', () => {
+  const b = arena([[6, 4]], ['c-holy-leap']);
+  play(b, 'holy leap', 5);
+  assert.deepEqual(hero(b).pos, at(5, 4));
+  assert.ok(foe(b).hp < 500);
+  assert.deepEqual(foe(b).pos, at(7, 4));
+});
+
+test('Unbreakable Judge: behind the wall, Smite each enemy beside you in one turn', () => {
+  const b = arena([[4, 4], [2, 4]], ['c-smite', 'c-unbreakable-judge']);
+  hero(b).block = 20;
+  const mana = hero(b).mana;
+  const smite = (dir: number) => legalChoices(b, hero(b)).find((c) => c.action.id === 'smite' && c.dir === dir)!;
+  resolveTurn(b, [smite(0)]);
+  assert.equal(b.tick, 0);
+  resolveTurn(b, [smite(3)]);
+  assert.equal(b.tick, 0);
+  assert.ok(foe(b, 1).hp < 500);
+  assert.equal(hero(b).mana, mana);
+});
+
+test('Mad Martyr: a melee attack costs HP and hits much harder', () => {
+  const b = arena([[4, 4]], ['c-mad-martyr']);
+  const plain = arena([[4, 4]], []);
+  punch(plain);
+  const hp = hero(b).hp;
+  punch(b);
+  assert.ok(hero(b).hp < hp);
+  assert.ok(foe(b).hp < foe(plain).hp);
+});

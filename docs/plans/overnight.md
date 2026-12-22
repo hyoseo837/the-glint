@@ -79,8 +79,16 @@ Fixed on the way, an old bug: hitting an already dead unit could delete another 
 - Silent Practice, Iron Spirit and Vessel's halving cover Chill and Vulnerable; Vessel also halves your Burn.
 - Copied debuffs (Cursed Touch) last 2 turns.
 
+## Cleric axis 3, Smite (Saint's Hammer, Unbreakable Judge, Mad Martyr). The Cleric is finished.
+Built with `?dev` buttons (src/logic/smite.ts). Random fights: no crash, previews match. Bots: all three win every run (watch for too strong).
+- Block only carries over once you own Shield Bash, up to 20 (35 with Keep the Wall, 40% of Max HP with Judge).
+- Unbreakable Judge: the free Smite is offered only toward enemies beside you that haven't had one this turn; after that Smite costs as normal.
+- Mad Martyr's cost is paid once per attack, however many it hits.
+- "Gained a buff" for Smite means healed, holding Grace or Guarded.
+- Masteries of mine: Shield Bash, Holy Leap, Shield Wall, Reckless Vow, Consecrated Mace.
+
 ## Next
-Cleric axis 3 (Smite), then Engineer. Then the after-the-trees steps A to E.
+Engineer. Then the after-the-trees steps A to E.
 
 ## Calls made
 - All Warrior points come back to old characters (every price changed).

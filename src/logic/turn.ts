@@ -10,6 +10,7 @@ import { bounces } from './shot.ts';
 import { recallable } from './barb.ts';
 import { leapTiles } from './hunt.ts';
 import { isGuarded } from './karma.ts';
+import { judging } from './smite.ts';
 import { markTiles } from './talisman.ts';
 import { canPay } from './time.ts';
 import { hexKey } from './path.ts';
@@ -100,6 +101,15 @@ function choicesOf(battle: Battle, unit: Unit): Choice[] {
   const guardedStep = isGuarded(battle, unit) && (unit.turn?.moved ?? 0) < (unit.perks?.guiding ? 2 : 1);
   const quick = open || ambush || elusive || haste || holy || guardedStep || !!unit.turn?.freeStep || ((!!unit.perks?.quickStep || unit.tally?.swiftStep === battle.tick) && unit.stepped !== battle.tick);
   return unit.skills.flatMap((action): Choice[] => {
+    // Unbreakable Judge: one Smite for each enemy beside you that hasn't had it, Swift and free.
+    if (judging(unit, action)) {
+      const free = { ...action, mana: 0, pp: 99, tags: [...(action.tags ?? []), 'swift' as const] };
+      const fresh = DIRECTIONS.filter((dir) => {
+        const at = unitAt(battle, hexAdd(unit.pos, HEX_DIRECTIONS[dir]!));
+        return !!at && at.team !== unit.team && !unit.turn?.[`judged:${at.id}`];
+      });
+      if (fresh.length) return fresh.map((dir) => ({ unitId: unit.id, action: free, dir }));
+    }
     const effect = action.effect;
     const base = { unitId: unit.id, action };
     if (!canPay(unit, action) || !isReady(battle, unit, action)) return [];
@@ -113,7 +123,8 @@ function choicesOf(battle: Battle, unit: Unit): Choice[] {
     if (effect?.type === 'detonate') return battle.talismans?.length ? [base] : [];
     if (effect?.type === 'gather') return battle.tiles.filter((t) => hexDistance(unit.pos, t) <= effect.range && foes.some((f) => hexDistance(f.pos, t) <= 2 && hexDistance(f.pos, t) > 0)).map(aimAt);
     if (effect?.type === 'flame') return foes.filter((f) => hexDistance(unit.pos, f.pos) <= effect.range).map((f) => aimAt(f.pos));
-    if (effect?.type === 'mirror' || effect?.type === 'manaSurge' || effect?.type === 'consecrate' || effect?.type === 'penance') return [base];
+    if (effect?.type === 'mirror' || effect?.type === 'manaSurge' || effect?.type === 'consecrate' || effect?.type === 'penance' || effect?.type === 'vow' || effect?.type === 'brace') return [base];
+    if (effect?.type === 'leap') return battle.tiles.filter((t) => hexDistance(unit.pos, t) <= effect.range && isFree(battle, t)).map((t) => aimAt(t));
     if (effect?.type === 'blessing') {
       const reach = effect.range + (unit.perks?.mandate && isGuarded(battle, unit) ? 2 : 0);
       return [base, ...foes.filter((f) => hexDistance(unit.pos, f.pos) <= reach).map((f) => aimAt(f.pos))];
