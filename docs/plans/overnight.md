@@ -27,7 +27,10 @@ Built with `?dev` buttons (src/logic/barb.ts). Bots: Bow wins every run (watch f
 Fixed on the way: Vanish could be pressed forever while standing in smoke.
 
 ## Next
-Archer axis 3 (Hunting Ground); then, Mage, Cleric, Engineer.
+Stopped here at a finished state (my call, not a failure). Not built: Archer axis 3 (Hunting Ground: snares, Overwatch, bait), Mage, Cleric, Engineer.
+Before those: the tree layout. Rogue and Archer already spill past their 60° slices and there is no room for the next directions; each direction needs to fit its slice by growing outward.
+
+Last checks: 1,500 random fights over the 25 dev builds (no crash, no endless turn, preview matches what happens).
 
 ## Calls made
 - All Warrior points come back to old characters (every price changed).
