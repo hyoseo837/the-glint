@@ -13,7 +13,7 @@ import type { Trigger } from '../logic/triggers.ts';
 import { INSTANT, lineAttack } from './actions.ts';
 import { CRACKED, KEG, ROCK } from './obstacles.ts';
 import { DECOY, FLURRY, KNIFE, ROGUE_BUILDS, SHADOW_LEAP, THROW_LOOT } from './rogue.ts';
-import { CHARGE, FINISHER, FOLLOW_THROUGH, GRIP_STANCE, HARD_STOP, HIP_TOSS, HUMAN_SHIELD, LIFT_SLAM, PILE_DRIVER, SHATTER, SHOULDER_RAM, STOMP, THROW, TRAMPLE, WAR_CRY, WARRIOR_BUILDS } from './warrior.ts';
+import { CHARGE, FINISHER, FOLLOW_THROUGH, GRIP_STANCE, GRUDGE_BLOW, HARD_STOP, HIP_TOSS, HUMAN_SHIELD, LIFT_SLAM, PILE_DRIVER, PROVOKE, REVERSAL, SHATTER, SHOULDER_RAM, STOMP, THROW, TRAMPLE, WAR_CRY, WARRIOR_BUILDS } from './warrior.ts';
 
 export const HERO_ID = 'hero';
 
@@ -40,7 +40,7 @@ const SWORD_SLASH = lineAttack('sword slash', ['melee', 'sharp'], { powerPercent
 // The player's Bow: 2 tiles along the six straight lines; tree nodes reach further and aim anywhere (D-112).
 const ARROW_SHOT = lineAttack('arrow shot', ['projectile', 'sharp'], { powerPercent: 200, range: 2 });
 const FIRE_BLAST = lineAttack('fire blast', ['spell', 'internal'], { powerPercent: 200, range: 2, burstPercent: 100 });
-const ATTACK_IDS = [PUNCH, SWORD_SLASH, ARROW_SHOT, FIRE_BLAST, FLURRY, KNIFE, LIFT_SLAM, SHOULDER_RAM, THROW_LOOT].map((a) => a.id).concat('siege run', FOLLOW_THROUGH.id, TRAMPLE.id, HARD_STOP.id, PILE_DRIVER.id, HIP_TOSS.id, STOMP.id, SHATTER.id, FINISHER.id, THROW.id);
+const ATTACK_IDS = [PUNCH, SWORD_SLASH, ARROW_SHOT, FIRE_BLAST, FLURRY, KNIFE, LIFT_SLAM, SHOULDER_RAM, THROW_LOOT].map((a) => a.id).concat('siege run', FOLLOW_THROUGH.id, TRAMPLE.id, HARD_STOP.id, PILE_DRIVER.id, HIP_TOSS.id, STOMP.id, SHATTER.id, FINISHER.id, THROW.id, GRUDGE_BLOW.id);
 export const ATTACK_TEXT: Record<string, string> = {
   punch: '20 to an enemy next to you.',
   'sword slash': '40 to an enemy next to you.',
@@ -411,7 +411,7 @@ export const FIGHTS: Fight[] = [
 const BOARD = hexBoard(8, 5, 5);
 
 /** Skills a build can add, in the order their buttons and taps are tried. */
-const ADDED = [KNIFE, ARCANE_BOLT, SHADOW_LEAP, DECOY, DASH, KICK, UNLEASH, BRACE, GRIP_STANCE, CHARGE, SHOULDER_RAM, FOLLOW_THROUGH, TRAMPLE, HARD_STOP, WAR_CRY, PILE_DRIVER, HIP_TOSS, STOMP, SHATTER, FINISHER, HUMAN_SHIELD, THROW].map((a) => a.id);
+const ADDED = [KNIFE, ARCANE_BOLT, SHADOW_LEAP, DECOY, DASH, KICK, UNLEASH, BRACE, GRIP_STANCE, CHARGE, SHOULDER_RAM, FOLLOW_THROUGH, TRAMPLE, HARD_STOP, WAR_CRY, PILE_DRIVER, HIP_TOSS, STOMP, SHATTER, FINISHER, HUMAN_SHIELD, THROW, PROVOKE, REVERSAL, GRUDGE_BLOW].map((a) => a.id);
 
 /**
  * A fresh fight. Enemies haven't decided yet. In a run, the hero comes in with the run's HP and stats.

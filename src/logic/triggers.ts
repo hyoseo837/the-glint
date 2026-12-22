@@ -39,7 +39,7 @@ export interface Trigger {
   when?: 'pastCover' | 'back' | 'side' | 'melee' | 'sharp' | 'first' | 'last' | 'low' | 'stance' | 'wall' | 'moved'
     // The Warrior's: about the hit (the enemy was Dazed or recently pushed; Grudge or Bone Breaker went into it; a wall
     // stopped the push; Block stopped all of it), or about the unit.
-    | 'dazed' | 'pushed' | 'grudge' | 'broke' | 'solid' | 'whole' | 'planted' | 'still' | 'bloodied' | 'bulwark' | 'bulwarkMelee' | 'holding' | 'farMoved' | 'hitTwo' | 'threeSkills' | 'afterStance';
+    | 'dazed' | 'pushed' | 'grudge' | 'broke' | 'solid' | 'whole' | 'planted' | 'still' | 'bloodied' | 'bulwark' | 'holding' | 'farMoved' | 'hitTwo' | 'threeSkills';
   /** At most this many times a fight. */
   perFight?: number;
   /** Only the nth hit on that enemy this turn; only the unit's nth hit this turn; only attacks of this many hits. */
@@ -96,8 +96,6 @@ export type TriggerEffect =
   | { type: 'refund' }
   /** Pushes the other unit 1 tile away. */
   | { type: 'push' }
-  /** The hit taken, again, as damage to every foe next to the unit; double at half HP or less (Echoing Body). */
-  | { type: 'echo' }
   /** Heals this % of the HP lost this turn. */
   | { type: 'recover'; percent: number }
   /** Leaves a mine where it happened. */
@@ -212,12 +210,10 @@ function holds(battle: Battle, when: NonNullable<Trigger['when']>, unit: Unit, a
   if (when === 'still') return unit.stepped !== battle.tick;
   if (when === 'bloodied') return (unit.tally?.struckAt ?? -2) >= battle.tick - 1;
   if (when === 'bulwark') return !!unit.tally?.armed;
-  if (when === 'bulwarkMelee') return !!unit.tally?.armed && !!at.hit?.melee;
   if (when === 'holding') return beside().some((u) => u.statuses.some((s) => s.id === 'rooted' || s.id === 'grabbed'));
   if (when === 'farMoved') return (unit.turn?.moved ?? 0) >= 3;
   if (when === 'hitTwo') return Object.keys(unit.turn ?? {}).filter((k) => k.startsWith('hit:')).length >= 2;
   if (when === 'threeSkills') return Object.keys(unit.used ?? {}).filter((id) => !BASIC.includes(id)).length >= 3;
-  if (when === 'afterStance') return unit.tally?.stanceAt === battle.tick - 1;
   if (when !== 'pastCover') return !!at.hit?.[when];
   const between = hexLine(unit.pos, at.pos).slice(1, -1);
   return battle.obstacles.some((o) => o.blocksProjectiles && between.some((h) => hexEquals(h, o.pos)));
@@ -279,24 +275,6 @@ export function fire(battle: Battle, unit: Unit, on: Trigger['on'], at: Occasion
         readyAgain(unit, e.skill);
       } else if (e.type === 'push') {
         if (at.other && at.other.hp > 0 && !at.other.perks?.knockbackResist) shoveOne(battle, unit, at.other, hexToward(unit.pos, at.other.pos), out);
-      } else if (e.type === 'echo') {
-        const amount = (at.raw ?? 0) * (unit.hp * 2 <= unit.stats.maxHp ? 2 : 1);
-        const radius = 1 + (unit.perks?.echoRadius ?? 0);
-        const near = (h: Hex) => hexDistance(h, unit.pos) <= radius;
-        const foes = battle.units.filter((u) => u.team !== unit.team && near(u.pos));
-        if (amount > 0 && foes.length) {
-          const from = out.length;
-          strike(battle, unit, 'echo', foes, () => amount, battle.tiles.filter(near), out);
-          // At half HP or less it heals a share of what it dealt, once a turn.
-          const echo = out[from];
-          const dealt = echo?.type === 'strike' ? echo.hits.reduce((n, h) => n + h.damage, 0) : 0;
-          const back = Math.min(unit.stats.maxHp - unit.hp, Math.floor((dealt * perk(unit, 'echoHeal')) / 100));
-          if (unit.hp * 2 <= unit.stats.maxHp && back > 0 && !unit.turn?.echoed) {
-            bump(unit, 'turn', 'echoed');
-            unit.hp += back;
-            out.push({ type: 'heal', unitId: unit.id, pos: { ...unit.pos }, amount: back });
-          }
-        }
       } else if (e.type === 'mine') {
         if (battle.obstacles.some((o) => hexDistance(o.pos, at.pos) === 0)) continue;
         const mines = battle.obstacles.filter((o) => o.kind === 'mine');

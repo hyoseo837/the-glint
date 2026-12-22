@@ -72,17 +72,46 @@ export const NODES: TreeNode[] = [
     ['w-6', 'notable', 'w-3'],
   ]),
   // Axis 1, Hold the Line.
-  ...hub('w-stance', 'major', 'w-2', ['w-practised', 'w-steel-muscle', 'w-low-centre', 'w-glare']),
-  ...hub('w-iron-skin', 'major', 'w-stance', [['w-stone-body', [defense(20)]], 'w-unbroken', 'w-iron-jaw', ['w-heavy-armour', [maxHp(25)]]], { modifiers: [maxHp(20), defense(20)] }),
-  ...hub('w-bulwark', 'major', 'w-iron-skin', ['w-firm-line', 'w-raise-shields', 'w-focused-guard', 'w-unmoving', 'w-hold-gate']),
-  ...hub('w-oath-still', 'oath', 'w-bulwark'),
-  ...hub('w-gatekeeper', 'capstone', 'w-oath-still'),
-  ...hub('w-thorns', 'major', 'w-stance', ['w-sharp-studs', 'w-shock-absorb', 'w-draw-fire', 'w-spiked-wall'], { modifiers: [defense(20)] }),
-  ...hub('w-counter-trip', 'major', 'w-thorns', ['w-gap-kick', 'w-off-balance', 'w-ready-guard', 'w-exploit']),
-  ...hub('w-reversal', 'capstone', 'w-counter-trip'),
-  ...hub('w-grudge', 'major', 'w-thorns', ['w-boiling-blood', 'w-price-pain', 'w-overwhelming', 'w-unyielding']),
-  ...hub('w-oath-reckless', 'oath', 'w-grudge'),
-  ...hub('w-shockwave-body', 'capstone', 'w-oath-reckless'),
+  ...path('w', 't-4', [
+    ['w-stance', 'major', 'w-2'],
+    ['w-practised', 'way', 'w-stance'],
+    ['w-steel-muscle', 'notable', 'w-practised'],
+    // Gatekeeper.
+    ['w-provoke', 'major', 'w-practised'],
+    ['w-firm-line', 'way', 'w-provoke'],
+    ['w-raise-shields', 'twig', 'w-firm-line'],
+    ['w-unmoving', 'notable', 'w-raise-shields'],
+    ['w-iron-skin', 'major', 'w-firm-line', { modifiers: [maxHp(20), defense(20)] }],
+    ['w-stone-body', 'way', 'w-iron-skin', { modifiers: [defense(20)] }],
+    ['w-heavy-armour', 'twig', 'w-stone-body', { modifiers: [maxHp(25)] }],
+    ['w-iron-jaw', 'notable', 'w-heavy-armour'],
+    ['w-bulwark', 'major', 'w-stone-body'],
+    ['w-hold-gate', 'way', 'w-bulwark'],
+    ['w-oath-still', 'oath', 'w-hold-gate'],
+    ['w-gatekeeper', 'capstone', 'w-oath-still'],
+    // Inner Trip.
+    ['w-low-centre', 'way', 'w-stance'],
+    ['w-glare', 'notable', 'w-low-centre'],
+    ['w-thorns', 'major', 'w-low-centre', { modifiers: [defense(20)] }],
+    ['w-shock-absorb', 'way', 'w-thorns'],
+    ['w-counter-trip', 'major', 'w-shock-absorb'],
+    ['w-ready-guard', 'way', 'w-counter-trip'],
+    ['w-off-balance', 'twig', 'w-ready-guard'],
+    ['w-exploit', 'notable', 'w-off-balance'],
+    ['w-read', 'major', 'w-ready-guard'],
+    ['w-gap-kick', 'way', 'w-read'],
+    ['w-reversal', 'capstone', 'w-gap-kick'],
+    // Echoing Body: short and dear.
+    ['w-sharp-studs', 'way', 'w-thorns', { cost: 2 }],
+    ['w-grudge', 'major', 'w-sharp-studs'],
+    ['w-boiling-blood', 'way', 'w-grudge'],
+    ['w-price-pain', 'twig', 'w-boiling-blood'],
+    ['w-unyielding', 'notable', 'w-price-pain'],
+    ['w-grudge-blow', 'major', 'w-boiling-blood'],
+    ['w-overwhelming', 'way', 'w-grudge-blow'],
+    ['w-oath-reckless', 'oath', 'w-overwhelming'],
+    ['w-shockwave-body', 'capstone', 'w-oath-reckless'],
+  ]),
   // Axis 2, Lift and Slam.
   ...path('w', 't-4', [
     ['w-slam', 'major', 'w-5'],
@@ -249,6 +278,9 @@ export const TREE = makeTree(NODES);
 
 /** The finished builds, for the ?dev buttons: each capstone and the skills it brings. */
 export const DEV_BUILDS: { capstone: string; loadout: string[]; attack?: string }[] = [
+  { capstone: 'w-gatekeeper', loadout: ['w-stance', 'w-provoke'] },
+  { capstone: 'w-reversal', loadout: ['w-counter-trip', 'w-stance'] },
+  { capstone: 'w-shockwave-body', loadout: ['w-grudge-blow', 'w-stance'] },
   { capstone: 'w-earthquake', loadout: ['w-stomp', 'w-aftershock', 'w-hip-toss'], attack: 'w-slam' },
   { capstone: 'w-execution-slam', loadout: ['w-finisher', 'w-hip-toss'], attack: 'w-slam' },
   { capstone: 'w-heavenly', loadout: ['w-shield', 'w-throw'], attack: 'w-slam' },
@@ -290,6 +322,10 @@ export function rebuildWarrior(c: Character, costOf: (id: string) => number): vo
   // Nodes that are something else now start their mastery over.
   delete mastery['w-breaker-lines'];
   delete mastery['w-frenzied'];
+  delete mastery['w-counter-trip'];
+  delete mastery['w-reversal'];
+  delete mastery['w-grudge'];
+  delete mastery['w-shockwave-body'];
   delete mastery['w-aftershock'];
   delete mastery['w-earthquake'];
   delete mastery['w-execution-slam'];

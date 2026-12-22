@@ -77,42 +77,29 @@ test('a ?dev build takes its path and the side branches off it, and no other big
   }
 });
 
-test('Grip Stance is Swift, cuts damage and stops pushes; Outer Trip answers a hit it softened', () => {
-  const b = arena([[6, 4]], ['w-stance', 'w-counter-trip'], [club]);
-  enemiesDecide(b);
+test('Grip Stance is Swift and cuts damage', () => {
+  const b = arena([[6, 4]], ['w-stance'], [club]);
   play(b, 'grip stance');
   assert.equal(b.tick, 0);
-  wait(b);
-  assert.ok(hero(b).hp > 90);
-  assert.ok(has(b, 'vulnerable') && foe(b).pos.q === 7, 'tripped back a tile');
-});
-
-test('Inner Trip: Block that stops a whole melee hit Dazes, and the next melee hit on it crits', () => {
-  const b = arena([[6, 4]], ['w-reversal'], [club]);
-  enemiesDecide(b);
-  hero(b).block = 100;
-  wait(b);
-  assert.ok(has(b, 'dazed') && has(b, 'floored'));
-  assert.ok(play(b, 'punch', 0).some((e) => e.type === 'hit' && e.hits[0]!.crit));
-});
-
-test('Grudge is stored from what was taken and Blocked, and the next melee hit spends it', () => {
-  const b = arena([[6, 4]], ['w-grudge'], [club]);
   enemiesDecide(b);
   wait(b);
-  assert.equal(hero(b).grudge, 20);
-  const hp = foe(b).hp;
+  assert.ok(100 - hero(b).hp < 20);
+});
+
+test('Grudge is stored from what was taken, hardens melee while held, and Grudge Blow spends it', () => {
+  const b = arena([[6, 4]], ['w-grudge', 'w-grudge-blow'], [club]);
+  enemiesDecide(b);
+  wait(b);
+  const held = hero(b).grudge!;
+  assert.ok(held > 0);
   play(b, 'punch', 0);
-  assert.equal(hp - foe(b).hp, 20 + 12);
-  assert.equal(hero(b).grudge, undefined);
-});
-
-test('Bulwark arms on a turn without a Step and softens the first hit', () => {
-  const b = arena([[6, 4]], ['w-bulwark'], [club]);
-  enemiesDecide(b);
-  wait(b);
-  assert.ok(hero(b).tally?.armed);
-  assert.equal(hero(b).hp, 100 - (14 - 8));
+  assert.equal(hero(b).grudge! >= held, true, 'a punch spends none');
+  const stored = hero(b).grudge!;
+  const hp = foe(b).hp;
+  b.units[1]!.current = null;
+  play(b, 'grudge blow', 0);
+  assert.ok(hp - foe(b).hp >= 20 + stored);
+  assert.equal(hero(b).grudge ?? 0, 0);
 });
 
 test('Gatekeeper stops and roots an enemy that Steps away', () => {
@@ -124,18 +111,51 @@ test('Gatekeeper stops and roots an enemy that Steps away', () => {
   assert.ok(has(b, 'rooted') && foe(b).hp < 500);
 });
 
-test('Echoing Body sends a hit taken to the enemies next to it', () => {
-  const b = arena([[6, 4], [4, 4]], ['w-shockwave-body'], [club]);
-  enemiesDecide(b);
+test('Gatekeeper stops a ranged attack made next to the hero', () => {
+  const shot: ActionDef = { ...club, id: 'shot', tags: ['sharp'] };
+  const b = arena([[6, 4]], ['w-gatekeeper'], [shot]);
+  b.units[1]!.current = { action: shot, elapsed: 0, dir: 3, tiles: [at(5, 4)] };
   wait(b);
-  assert.ok(foe(b, 0).hp < 500 && foe(b, 1).hp < 500);
+  assert.equal(hero(b).hp, 100);
+  assert.ok(foe(b).hp < 500);
 });
 
-test('Draw Fire turns an adjacent attack toward the hero', () => {
-  const b = arena([[6, 4]], ['w-draw-fire'], [club]);
-  b.units[1]!.current = { action: club, elapsed: 0, dir: 0, tiles: [at(7, 4)] };
+test('Echoing Body: Grudge Blow gives the Grudge to everyone else next to the hero, and heals a low hero', () => {
+  const b = arena([[6, 4], [4, 4]], ['w-grudge', 'w-grudge-blow', 'w-shockwave-body']);
+  hero(b).grudge = 200;
+  hero(b).hp = 40;
+  play(b, 'grudge blow', 0);
+  assert.ok(foe(b, 1).hp <= 300);
+  assert.ok(hero(b).hp > 40);
+});
+
+test('Provoke pulls enemies in, turns their attacks, and Raise Shields gives Block for each', () => {
+  const b = arena([[7, 4], [6, 3]], ['w-provoke', 'w-raise-shields'], [club]);
+  b.units[2]!.current = { action: club, elapsed: 0, dir: 0, tiles: [at(7, 3)] };
+  play(b, 'provoke');
+  assert.deepEqual(foe(b).pos, at(6, 4));
+  assert.ok(hero(b).block! > 0);
+  assert.deepEqual(foe(b, 1).current!.tiles, [hero(b).pos]);
+});
+
+test('Reversal: the chosen attack does nothing and its owner is thrown to the other side', () => {
+  const b = arena([[6, 4]], ['w-counter-trip'], [club]);
+  const c = legalChoices(b, hero(b)).find((c) => c.action.id === 'reversal')!;
+  resolveTurn(b, [c]);
+  b.units[1]!.current = { action: club, elapsed: 0, dir: 3, tiles: [at(5, 4)] };
   wait(b);
-  assert.ok(hero(b).hp < 100);
+  assert.equal(hero(b).hp, 100);
+  assert.deepEqual(foe(b).pos, at(3, 4));
+  assert.ok(foe(b).hp < 500);
+});
+
+test('Read the Body: an unused Reversal is ready at once, with 1 Momentum', () => {
+  const b = arena([[6, 4]], ['w-counter-trip', 'w-read']);
+  const momentum = hero(b).momentum;
+  resolveTurn(b, [legalChoices(b, hero(b)).find((c) => c.action.id === 'reversal')!]);
+  wait(b);
+  assert.ok(legalChoices(b, hero(b)).some((c) => c.action.id === 'reversal'));
+  assert.equal(hero(b).momentum, momentum + 1);
 });
 
 test('Lift Slam into a unit leaves both Vulnerable; a cracked rock breaks', () => {

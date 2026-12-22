@@ -1,4 +1,5 @@
-// Gatekeeper's zone of control: an enemy next to the hero that tries to Step is struck and stops there.
+// Gatekeeper's zone of control: an enemy next to the hero that tries to Step, or to make a ranged
+// attack, is struck and stops.
 
 import { type Battle, type TickEvent, type Unit, afflict, resolveHit } from './battle.ts';
 import { hexDistance, hexToward } from './hex.ts';
@@ -7,9 +8,9 @@ import { perk } from './push.ts';
 /** True if `mover`'s Step is stopped. */
 export function zoneStops(battle: Battle, mover: Unit, out: TickEvent[]): boolean {
   const hero = battle.units.find((u) => u.team !== mover.team && perk(u, 'zone'));
-  if (!hero) return false;
-  const reach = 1 + (hero.tally?.armed ? perk(hero, 'gate') : 0);
-  if (hexDistance(hero.pos, mover.pos) > reach) return false;
+  // Once a turn for each enemy.
+  if (!hero || mover.turn?.zoned || hexDistance(hero.pos, mover.pos) > 1) return false;
+  (mover.turn ??= {}).zoned = 1;
   out.push({ type: 'move', unitId: mover.id, actionId: 'zone', from: { ...mover.pos }, to: { ...mover.pos }, moved: false });
   const dir = hexToward(hero.pos, mover.pos);
   hero.facing = dir;

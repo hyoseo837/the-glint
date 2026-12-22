@@ -704,7 +704,7 @@ function renderFight(): void {
 }
 
 /** A skill with nothing to aim at: it acts as its button is pressed. */
-const onPress = (a: ActionDef) => a.effect?.type === 'block' || a.effect?.type === 'cry' || a.effect?.type === 'swap' || (a.effect?.type === 'hit' && !!a.effect.radial);
+const onPress = (a: ActionDef) => a.effect?.type === 'block' || a.effect?.type === 'cry' || a.effect?.type === 'provoke' || a.effect?.type === 'swap' || (a.effect?.type === 'hit' && !!a.effect.radial);
 
 /** The attack a plain tap uses (Punch, or the weapon brought as the free one), by action id. It has no square. */
 function freeAttack(): string | undefined {

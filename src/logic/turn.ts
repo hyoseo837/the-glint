@@ -4,6 +4,7 @@
 import { chooseAction } from './ai.ts';
 import { type ActionDef, type Battle, type TickEvent, type Unit, battleResult, canEnter, canStep, endSwift, endTick, heldBy, hitTiles, inArena, isFree, isFreeToAct, isReady, isSwift, kegAt, lineTargets, obstacleAt, pushedByMe, pushedFoes, shotTarget, startAction, teamSteps, unitAt, isVulnerable } from './battle.ts';
 import { hasRule } from './statuses.ts';
+import { REACH } from './hold.ts';
 import { throwTiles } from './throw.ts';
 import { type Direction, HEX_DIRECTIONS, type Hex, hexAdd, hexDistance, hexEquals, hexStraight, hexToward } from './hex.ts';
 
@@ -149,6 +150,12 @@ function choicesOf(battle: Battle, unit: Unit): Choice[] {
         }
         return out;
       });
+    }
+    if (effect?.type === 'provoke') return battle.units.some((u) => u.team !== unit.team && hexDistance(u.pos, unit.pos) <= effect.radius) ? [base] : [];
+    if (effect?.type === 'reversal') {
+      // An enemy next to the hero; with Inner Trip, one further off too.
+      const reach = unit.perks?.innerTrip ? REACH : 1;
+      return battle.units.filter((u) => u.team !== unit.team && hexDistance(u.pos, unit.pos) <= reach).map((f) => ({ ...base, dir: hexToward(unit.pos, f.pos), target: f.pos }));
     }
     if (effect?.type === 'cry') return battle.units.some((u) => u.team !== unit.team && hexDistance(u.pos, unit.pos) <= effect.radius) ? [base] : [];
     if (effect?.type === 'grab' || effect?.type === 'stomp') return besides(battle, unit).map((f) => ({ ...base, dir: hexToward(unit.pos, f.pos) }));

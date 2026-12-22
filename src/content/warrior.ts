@@ -27,6 +27,9 @@ export const PILE_DRIVER: ActionDef = { id: 'pile driver', ...INSTANT, cooldown:
 export const GRIP_STANCE: ActionDef = { id: 'grip stance', ...INSTANT, cooldown: 2, tags: ['swift'], effect: { type: 'block', powerPercent: 100, pattern: [{ q: 0, r: 0 }], stance: 35 } };
 /** Cashes in on a push: the hero rushes to one enemy it pushed and hits it. PP 1, no cooldown. */
 export const FOLLOW_THROUGH: ActionDef = { id: 'follow through', ...INSTANT, keywords: ['chip'], tags: ['melee', 'blunt', 'swift'], effect: { type: 'pushed', powerPercent: 120 } };
+export const PROVOKE: ActionDef = { id: 'provoke', ...INSTANT, cooldown: 3, tags: ['swift'], effect: { type: 'provoke', radius: 2 } };
+export const REVERSAL: ActionDef = { id: 'reversal', ...INSTANT, cooldown: 2, tags: ['melee', 'blunt', 'swift'], effect: { type: 'reversal', powerPercent: 300 } };
+export const GRUDGE_BLOW: ActionDef = { id: 'grudge blow', ...INSTANT, cooldown: 1, keywords: ['chip'], tags: ['melee', 'blunt'], effect: { type: 'line', powerPercent: 200, range: 1, grudge: true } };
 export const HIP_TOSS: ActionDef = { id: 'hip toss', ...INSTANT, cooldown: 2, keywords: ['chip'], tags: ['melee', 'blunt', 'swift'], effect: { type: 'toss', powerPercent: 120 } };
 export const STOMP: ActionDef = { id: 'stomp', ...INSTANT, cooldown: 3, keywords: ['chip'], tags: ['melee', 'blunt'], effect: { type: 'stomp', powerPercent: 120 } };
 export const SHATTER: ActionDef = { id: 'shatter', ...INSTANT, cost: 1, cooldown: 3, keywords: ['chip'], tags: ['blunt'], effect: { type: 'shatter', radius: 3, powerPercent: 240 } };
@@ -55,49 +58,46 @@ export const WARRIOR_BUILDS: Build[] = [
 
   // --- Axis 1: Hold the Line ---
   { id: 'w-stance', name: 'Grip Stance', text: 'A skill. Swift: until the turn ends you take 35% less damage, gain 10 Block and nothing pushes you. Ready every third turn.', adds: GRIP_STANCE, mastery: mastery(30, 'hurt', 'hits taken in Grip Stance', 'Grip Stance takes 45% less damage', { skills: { 'grip stance': { effect: { stance: 45 } } } }, { when: 'stance' }) },
-  { id: 'w-practised', name: 'Practised Stance', text: 'Grip Stance gives 6 more Block, and its cooldown is never below 2.', skills: { 'grip stance': { minCooldown: 2, add: { powerPercent: 60 } } } },
+  { id: 'w-practised', name: 'Practised Stance', text: 'Grip Stance gives 6 more Block.', skills: { 'grip stance': { add: { powerPercent: 60 } } } },
   { id: 'w-steel-muscle', name: 'Steel Muscle', text: 'Grip Stance also gives Block equal to 6% of your Max HP, 3 times a fight.', triggers: [on('use', [block(0.06, 'maxHp')], { skills: ['grip stance'], perFight: 3 })] },
-  { id: 'w-low-centre', name: 'Low Centre', text: '1 Momentum for each hit taken in Grip Stance, once per enemy per turn.', triggers: [on('hurt', [momentum], { when: 'stance', eachEnemy: true })] },
-  { id: 'w-glare', name: 'Glare', text: 'Grip Stance: enemies next to you deal 15% less with their next attack.', triggers: [on('use', [{ type: 'around', powerPercent: 0, statuses: [WEAK(15)] }], { skills: ['grip stance'] })] },
 
+  // Gatekeeper.
+  { id: 'w-provoke', name: 'Provoke', text: 'A skill. Swift: enemies within 2 tiles are pulled 1 tile toward you, then the shown attacks of enemies next to you turn toward you. Ready every fourth turn.', adds: PROVOKE, mastery: mastery(30, 'use', 'provocations', 'it reaches 3 tiles', { skills: skill('provoke', { radius: 1 }) }, { skills: ['provoke'] }) },
+  { id: 'w-firm-line', name: 'Firm Line', text: '15% more melee damage with 2 or more enemies next to you.', perks: { firmLine: 15 } },
+  { id: 'w-raise-shields', name: 'Raise Shields', text: 'Provoke gives 3 Block for each enemy it pulls.', perks: { provokeBlock: 3 } },
+  { id: 'w-unmoving', name: 'Unmoving', text: 'Enemies that hit you in melee are Chilled, once each a turn.', triggers: [on('hurt', [status(CHILLED)], { when: 'melee', eachEnemy: true })] },
   { id: 'w-iron-skin', name: 'Iron Skin', text: '20 more Max HP and 2 more Defense. You take 3% less damage from hits for each point of Defense (up to 24%).', perks: { ironSkin: 3 }, mastery: mastery(40, 'hurt', 'hits taken', '1 more Defense', { perks: { defenseUp: 10 } }) },
-  { id: 'w-stone-body', name: 'Stone Body', text: '2 more Defense. Dazed lasts 1 turn less on you.', perks: { stoneBody: 1 } },
-  { id: 'w-unbroken', name: 'Unbroken Will', text: 'At half HP or less, gain Block equal to twice your Defense when your action ends.', triggers: [on('end', [block(2, 'defense')], { hpBelow: 50 })] },
-  { id: 'w-iron-jaw', name: 'Iron Jaw', text: 'No single hit takes more than 25% of your Max HP.', perks: { ironJaw: 25 } },
+  { id: 'w-stone-body', name: 'Stone Body', text: '2 more Defense.' },
   { id: 'w-heavy-armour', name: 'Heavy Armour', text: '25 more Max HP. A push moves you 1 tile less.', perks: { knockbackResist: 1 } },
-
+  { id: 'w-iron-jaw', name: 'Iron Jaw', text: 'No single hit takes more than 25% of your Max HP.', perks: { ironJaw: 25 } },
   { id: 'w-bulwark', name: 'Bulwark Guard', text: 'A turn without a Step arms Bulwark: 8 Block when your action ends, and the first hit on you then deals 30% less.', perks: { bulwark: 8 }, mastery: mastery(25, 'hurt', 'hits taken with Bulwark up', '2 more Defense against the enemy turn', { perks: { bulwarkDef: 20 } }, { when: 'bulwark' }) },
-  { id: 'w-firm-line', name: 'Firm Line', text: '20% more melee damage while Bulwark is armed.', perks: { firmLine: 20 } },
-  { id: 'w-raise-shields', name: 'Raise Shields', text: 'Bulwark gives 6 more Block.', perks: { bulwark: 6 } },
-  { id: 'w-focused-guard', name: 'Focused Guard', text: 'A turn you use Grip Stance arms Bulwark even if you Stepped.', perks: { focused: 1 } },
-  { id: 'w-unmoving', name: 'Unmoving', text: 'Melee attackers that hit you while Bulwark is armed are Chilled.', triggers: [on('hurt', [status(CHILLED)], { when: 'bulwarkMelee' })] },
-  { id: 'w-hold-gate', name: 'Hold the Gate', text: 'With Gatekeeper: while Bulwark is armed, your zone reaches enemies 2 tiles away.', perks: { gate: 1 } },
-
+  { id: 'w-hold-gate', name: 'Hold the Gate', text: 'Melee attacks deal 10% more, and enemies next to you deal 10% less.', perks: { meleeUp: 10, gateGuard: 10 } },
   { id: 'w-oath-still', name: 'Oath of Stillness', text: 'Oath: Step is ready every other turn, and Shadow Leap reaches 1 tile less, while Grip Stance is brought.', needs: STANCE, skills: { step: { cooldown: 1 }, 'shadow leap': { add: { range: -1 } } }, mastery: mastery(30, 'turn', 'turns ended without a Step', 'Step is ready every turn again', { skills: { step: { cooldown: 0 } } }, { when: 'still' }) },
-  { id: 'w-gatekeeper', name: 'Gatekeeper', text: 'While Grip Stance is brought: an enemy next to you that Steps takes a 20 Blunt hit and stops there, held for a turn. Nothing pushes you.', needs: STANCE, perks: { zone: 200, knockbackResist: 9 }, mastery: mastery(25, 'hit', 'zone hits', 'zone hits make their target Vulnerable', { triggers: [on('hit', [status(VULNERABLE)], { skills: ['zone'] })] }, { skills: ['zone'] }) },
+  { id: 'w-gatekeeper', name: 'Gatekeeper', text: 'An enemy next to you that Steps or makes a ranged attack first takes 20 Blunt damage, is stopped and is Rooted for a turn. Once a turn for each.', perks: { zone: 200 }, mastery: mastery(25, 'hit', 'zone hits', 'zone hits make their target Vulnerable', { triggers: [on('hit', [status(VULNERABLE)], { skills: ['zone'] })] }, { skills: ['zone'] }) },
 
-  { id: 'w-thorns', name: 'Thorns', text: '2 more Defense. Whoever hits you with a melee attack takes Blunt damage: half your Defense.', triggers: [on('hurt', [{ type: 'strikeBack', defensePercent: 50 }], { when: 'melee' })], mastery: mastery(35, 'hurt', 'Thorns hits', 'each Thorns hit gives 1 Momentum, once per enemy per turn', { triggers: [on('hurt', [momentum], { when: 'melee', eachEnemy: true })] }, { when: 'melee' }) },
-  { id: 'w-sharp-studs', name: 'Sharp Studs', text: 'Thorns deal Sharp damage, 50% more.', perks: { thornsPlus: 50 } },
+  // Inner Trip.
+  { id: 'w-low-centre', name: 'Low Centre', text: '1 Momentum the first time you are hit each turn.', triggers: [on('hurt', [momentum], { perTurn: 1 })] },
+  { id: 'w-glare', name: 'Glare', text: 'Grip Stance: enemies next to you deal 15% less with their next attack.', triggers: [on('use', [{ type: 'around', powerPercent: 0, statuses: [WEAK(15)] }], { skills: ['grip stance'] })] },
+  { id: 'w-thorns', name: 'Thorns', text: '2 more Defense. A melee attacker takes Blunt damage: one and a half times your Defense.', triggers: [on('hurt', [{ type: 'strikeBack', defensePercent: 150 }], { when: 'melee' })], mastery: mastery(35, 'hurt', 'Thorns hits', 'each Thorns hit gives 1 Momentum, once per enemy per turn', { triggers: [on('hurt', [momentum], { when: 'melee', eachEnemy: true })] }, { when: 'melee' }) },
   { id: 'w-shock-absorb', name: 'Shock Absorb', text: 'Enemies hurt by Thorns deal 15% less with their next attack.', triggers: [on('hurt', [status(WEAK(15))], { when: 'melee' })] },
-  { id: 'w-draw-fire', name: 'Draw Fire', text: "When your action ends, the shown attacks of enemies next to you turn toward you.", triggers: [on('end', [{ type: 'taunt' }])] },
-  { id: 'w-spiked-wall', name: 'Spiked Wall', text: 'Gain 4 Block for each enemy next to you when your action ends.', triggers: [on('end', [block(4, 'adjacent')])] },
+  { id: 'w-counter-trip', name: 'Reversal', text: 'A skill. Swift: tap an enemy next to you. Its next melee attack on you this turn does nothing; it takes 30 Blunt damage and is thrown to your other side, up to 2 tiles. Ready every third turn.', adds: REVERSAL, mastery: mastery(20, 'use', 'reversals', 'Reversal deals 8 more', { skills: skill('reversal', { powerPercent: 80 }) }, { skills: ['reversal'] }) },
+  { id: 'w-ready-guard', name: 'Ready Guard', text: 'On a Reversal turn, the enemies you did not choose deal 15% less to you.', perks: { readyGuard: 15 } },
+  { id: 'w-off-balance', name: 'Off Balance', text: 'A thrown enemy that hits something loses 2 Defense for the fight.', perks: { offBalance: 20 } },
+  { id: 'w-exploit', name: 'Exploit', text: '35% more Crit Damage on enemies you threw, until your next turn ends.', perks: { exploit: 35 } },
+  { id: 'w-read', name: 'Read the Body', text: 'If Reversal is not set off, it is ready at once and you gain 1 Momentum. If it is, your next attack on that enemy makes it Vulnerable just before it hits.', perks: { readBody: 1 }, mastery: mastery(30, 'crit', 'crits', '10% more Crit Damage on enemies you threw', { perks: { exploit: 10 } }) },
+  { id: 'w-gap-kick', name: 'Heavy Landing', text: 'A thrown enemy deals 10 Blunt damage to the enemies next to where it lands.', perks: { heavyLanding: 100 } },
+  { id: 'w-reversal', name: 'Inner Trip', text: 'Reversal covers two enemies, reaches 3 tiles, and also answers a ranged attack: that enemy is dragged next to you and Staggered.', perks: { innerTrip: 1 }, mastery: mastery(15, 'use', 'reversals', 'Reversal is ready every other turn', { skills: { reversal: { cooldown: 1 } } }, { skills: ['reversal'] }) },
 
-  { id: 'w-counter-trip', name: 'Outer Trip', text: 'A melee hit your Block, a shield, Grip Stance or Bulwark stops some of pushes the attacker 1 tile and makes it Vulnerable for a turn.', triggers: [on('blocked', [{ type: 'push' }, status({ id: 'vulnerable', ticks: 1 }), status({ id: 'tripped', ticks: 1 })])], mastery: mastery(20, 'blocked', 'trips', 'tripped enemies are Chilled', { triggers: [on('blocked', [status(CHILLED)])] }) },
-  { id: 'w-gap-kick', name: 'Gap Kick', text: 'A trip also deals 5 Blunt damage.', triggers: [on('blocked', [{ type: 'strikeBack', powerPercent: 50 }])] },
-  { id: 'w-off-balance', name: 'Off Balance', text: 'A tripped enemy pushed into something loses 2 Defense for the fight.', perks: { offBalance: 20 } },
-  { id: 'w-ready-guard', name: 'Ready Guard', text: 'The turn after Grip Stance, gain 6 Block when your action ends.', triggers: [on('end', [block(6)], { when: 'afterStance' })] },
-  { id: 'w-exploit', name: 'Exploit', text: '25% more Crit Damage on enemies your trips made Vulnerable.', perks: { exploit: 25 } },
-
-  { id: 'w-reversal', name: 'Inner Trip', text: 'A melee hit your Block stops whole leaves the attacker Dazed. Your first melee hit on it next turn makes it Vulnerable again, with 50% more Crit Damage.', triggers: [on('blocked', [status(DAZED), status({ id: 'floored', ticks: 1 })], { when: 'whole' })], mastery: mastery(20, 'crit', 'crits', 'a crit on a Dazed enemy gives 1 Momentum and 6 Block, once per enemy per turn', { triggers: [on('crit', [momentum, block(6)], { when: 'dazed', eachEnemy: true })] }) },
-
-  { id: 'w-grudge', name: 'Grudge', text: 'Damage you take or Block from enemies is stored as Grudge (up to half your Max HP). Your next melee hit adds 60% of it as Blunt damage and empties it.', perks: { grudge: 60 }, mastery: mastery(25, 'hit', 'Grudge releases', 'the hit adds 90% of your Grudge', { perks: { grudge: 30 } }, { when: 'grudge' }) },
+  // Echoing Body.
+  { id: 'w-sharp-studs', name: 'Sharp Studs', text: 'Thorns deal 50% more.', perks: { thornsPlus: 50 } },
+  { id: 'w-grudge', name: 'Grudge', text: 'Damage you take or Block from enemies is stored as Grudge, up to half your Max HP. While you hold any, melee attacks deal 10% more.', perks: { grudge: 10 }, mastery: mastery(30, 'hit', 'hits with Grudge held', 'melee attacks deal 15% more with Grudge', { perks: { grudge: 5 } }, { when: 'grudge' }) },
   { id: 'w-boiling-blood', name: 'Boiling Blood', text: '30% more Crit Damage with 15 or more Grudge.', perks: { boiling: 30 } },
   { id: 'w-price-pain', name: 'Price of Pain', text: 'At the end of a turn, heal 25% of the HP you lost in it.', triggers: [on('turn', [{ type: 'recover', percent: 25 }])] },
-  { id: 'w-overwhelming', name: 'Overwhelming Spirit', text: 'A hit that releases Grudge makes its target Vulnerable just before it lands.', perks: { overwhelm: 1 } },
-  { id: 'w-unyielding', name: 'Unyielding', text: 'A kill with Grudge gives Block equal to 8% of your Max HP.', triggers: [on('kill', [block(0.08, 'maxHp')], { when: 'grudge' })] },
-
-  { id: 'w-oath-reckless', name: 'Reckless Spirit', text: 'Oath: Block you gain is 40% less, while Grip Stance is brought.', needs: STANCE, perks: { blockGain: -40 }, mastery: mastery(20, 'kill', 'kills in a turn you were hit', 'only 15% less Block', { perks: { blockGain: 25 } }, { when: 'bloodied' }) },
-  { id: 'w-shockwave-body', name: 'Echoing Body', text: 'While Grip Stance is brought: when you are hit, every enemy next to you takes the whole hit as Internal damage, past Defense. At half HP or less it is doubled, and heals you 15% of it once a turn.', needs: STANCE, perks: { echoHeal: 15 }, triggers: [on('hurt', [{ type: 'echo' }])], mastery: mastery(15, 'kill', 'kills with the echo', 'the echo reaches 2 tiles', { perks: { echoRadius: 1 } }, { skills: ['echo'] }) },
+  { id: 'w-unyielding', name: 'Unyielding', text: 'A Grudge Blow kill gives Block equal to 8% of your Max HP.', triggers: [on('kill', [block(0.08, 'maxHp')], { skills: ['grudge blow'] })] },
+  { id: 'w-grudge-blow', name: 'Grudge Blow', text: 'A skill: 20 Blunt damage to an enemy next to you, plus all your Grudge, which empties it. Ready every other turn.', adds: GRUDGE_BLOW, mastery: mastery(30, 'hit', 'Grudge Blows', 'it deals 4 more', { skills: skill('grudge blow', { powerPercent: 40 }) }, { skills: ['grudge blow'] }) },
+  { id: 'w-overwhelming', name: 'Overwhelming Spirit', text: 'With 20 or more Grudge, Grudge Blow makes its target Vulnerable just before it hits.', perks: { overwhelm: 1 } },
+  { id: 'w-oath-reckless', name: 'Reckless Spirit', text: 'Oath: Block you gain is 40% less, while Grudge Blow is brought.', needs: ['w-grudge-blow'], perks: { blockGain: -40 }, mastery: mastery(20, 'kill', 'kills in a turn you were hit', 'only 15% less Block', { perks: { blockGain: 25 } }, { when: 'bloodied' }) },
+  { id: 'w-shockwave-body', name: 'Echoing Body', text: 'Grudge has no limit, and Grudge Blow also deals the Grudge to every other enemy next to you. At half HP or less it heals you 15% of what it dealt.', perks: { echoHeal: 15 }, mastery: mastery(15, 'kill', 'kills with Grudge Blow', 'it heals 25%', { perks: { echoHeal: 10 } }, { skills: ['grudge blow', 'echo'] }) },
 
   // --- Axis 2: Lift and Slam ---
   { id: 'w-slam', name: 'Lift Slam', text: '', weapon: LIFT_SLAM, mastery: mastery(20, 'slam', 'enemies Lift Slam pushed into something', 'Lift Slam deals 27', { skills: slam({ powerPercent: 70 }) }, { skills: SLAM }) },

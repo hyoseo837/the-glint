@@ -18,6 +18,7 @@ import { evade, refillEvasion, slip } from './evasion.ts';
 import { armBulwark, guarded, planted, storeGrudge } from './guard.ts';
 import { type Loot, steal } from './loot.ts';
 import { grab, letGo, shatter, stomp, toss } from './lift.ts';
+import { answer, echoGrudge, provoke, reverse, settle } from './hold.ts';
 import { might } from './might.ts';
 import { breakRock, push, shoveOne } from './push.ts';
 import { throwFoe } from './throw.ts';
@@ -89,6 +90,8 @@ export type Effect =
       bounceBack?: boolean;
       /** With a rock or the edge right behind the target: double damage and Dazed (Pile Driver). */
       pin?: boolean;
+      /** Grudge Blow: the whole Grudge goes into it. */
+      grudge?: boolean;
       /** A target left at this % of its Max HP or less dies (a boss: half of it): Finisher. */
       execute?: number;
       /** This % more on a bleeding target. */
@@ -128,6 +131,10 @@ export type Effect =
   | { type: 'charge'; range: number }
   /** Trample: runs up to `range` tiles straight through enemies and cracked rocks, hitting each and pushing it aside. */
   | { type: 'trample'; range: number; powerPercent: number }
+  /** Provoke: enemies within `radius` are pulled 1 tile, and the attacks of those next to the user turn to it. */
+  | { type: 'provoke'; radius: number }
+  /** Reversal: the chosen enemy's next melee attack on the user does nothing; it is hit and thrown to the other side. */
+  | { type: 'reversal'; powerPercent: number }
   /** War Cry: every enemy within `radius` is Vulnerable for a turn. */
   | { type: 'cry'; radius: number }
   /** Follow Through: rushes to the chosen enemy the user pushed, and hits it. */
@@ -180,6 +187,8 @@ export type Effect =
       perTile?: number;
       /** With a rock or the edge right behind the unit: double damage and Dazed. */
       pin?: boolean;
+      /** Grudge Blow: all the Grudge goes into it. */
+      grudge?: boolean;
       /** See `execute` on a line attack. */
       execute?: number;
       /** Instead of the current action's nature and tags. */
@@ -193,8 +202,8 @@ const isNature = (t: AttackTag): t is Nature => t === 'sharp' || t === 'blunt' |
 /** Rules of the hero's that change how hits are worked out, by amount. Builds add them up. */
 export type PerkId = 'burstEvery' | 'burstPenalty' | 'sawFlat' | 'sawCrit' | 'vitalPoint' | 'pressurePoint' | 'singleHitPenalty' | 'noDefense'
   // Warrior (content/warrior.ts)
-  | 'blockGain' | 'knockbackResist' | 'echoRadius' | 'meleeUp' | 'plantFeet' | 'boneBreaker' | 'guillotine' | 'rangedTaken'
-  | 'golden' | 'ironSkin' | 'defenseUp' | 'stoneBody' | 'ironJaw' | 'bulwark' | 'bulwarkDef' | 'firmLine' | 'focused' | 'gate' | 'zone' | 'thornsPlus' | 'offBalance' | 'exploit' | 'grudge' | 'boiling' | 'overwhelm' | 'echoHeal'
+  | 'blockGain' | 'knockbackResist' | 'meleeUp' | 'plantFeet' | 'boneBreaker' | 'guillotine' | 'rangedTaken'
+  | 'golden' | 'ironSkin' | 'defenseUp' | 'ironJaw' | 'bulwark' | 'bulwarkDef' | 'firmLine' | 'gateGuard' | 'provokeBlock' | 'zone' | 'thornsPlus' | 'offBalance' | 'exploit' | 'grudge' | 'boiling' | 'overwhelm' | 'echoHeal' | 'readyGuard' | 'readBody' | 'innerTrip' | 'heavyLanding'
   | 'collidePct' | 'hurlDown' | 'domino' | 'roar' | 'spreading' | 'resonance3' | 'quake' | 'collapse' | 'boneDefense' | 'armourCrush' | 'vitalBlow' | 'crushingBlow' | 'executeUp'
   | 'taken' | 'grip' | 'bearHug' | 'clinch' | 'clinchShred' | 'lever' | 'gather' | 'heavenly'
   | 'collideFlat' | 'steel' | 'shrapnel' | 'hold' | 'bankOff' | 'chasing' | 'disable' | 'breakthrough' | 'billiards'
@@ -271,6 +280,8 @@ export interface Unit {
   /** Charges left by action id (missing = full), and the tick each one's next comes back. */
   charges?: Record<string, number>;
   refills?: Record<string, number>;
+  /** Reversal this turn: the enemies chosen, those it still waits for, and whether it went off. */
+  reversal?: { chosen: string[]; waiting: string[]; sprung?: boolean };
   /** The enemy Human Shield holds, and how many attacks it still takes for the hero. */
   holding?: { id: string; hits: number };
   /** The hero who last grabbed it: Lever's next push on it goes further. */
@@ -1068,6 +1079,8 @@ function lineAttack(battle: Battle, unit: Unit, effect: Extract<Effect, { type: 
   if (main && effect.finisher && main.hp * 100 <= main.stats.maxHp * effect.finisher) expose();
   if (main && effect.vital && isBackAttack(main, dir)) expose();
   const exposed = !!main && isVulnerable(main);
+  const grudge = effect.grudge ? (unit.grudge ?? 0) : 0;
+  const hpBefore = main?.hp ?? 0;
   const { knockback, collide, wallStatuses } = effect;
   const swing = (more: Partial<HitEffect>) => out.push(...resolveHit(battle, unit, { type: 'hit', powerPercent: effect.powerPercent, pattern: [], of: hits, ...(effect.pin && { pin: true }), ...(effect.execute && { execute: effect.execute }), ...(knockback && { knockback, collide, wallStatuses }), ...(effect.bleedBonus && { bleedBonus: effect.bleedBonus }), ...thrown, ...more }, targets));
   const landed = () => out.reduce((n, e) => n + (e.type === 'hit' ? e.hits.filter((h) => !h.blocked).length : 0), 0);
@@ -1086,6 +1099,7 @@ function lineAttack(battle: Battle, unit: Unit, effect: Extract<Effect, { type: 
   }
   fire(battle, unit, 'attack', { skill: unit.current!.action.id, pos: unit.pos, count: landed() }, out);
   if (loot && main) afterThrow(battle, unit, loot, main, out);
+  if (grudge && main && unit.perks?.echoHeal) echoGrudge(battle, unit, grudge, main.pos, hpBefore - Math.max(0, main.hp), out);
   const split = !!effect.needle && !!main && needle(battle, unit, effect, main, spots[0]!, exposed, out);
   if (effect.bounce && !split && main) bounce(battle, unit, effect, main, spots[0]!, dir, out);
   for (const t of targets) explodeAt(battle, unit, t, out);
@@ -1266,6 +1280,7 @@ export function resolveHit(battle: Battle, unit: Unit, effect: HitEffect, tiles:
   const lit: Hex[] = [];
   const after: TickEvent[] = [];
   const victims: Unit[] = [];
+  const answered: TickEvent[] = [];
   for (const tile of tiles) {
     let victim = unitAt(battle, tile);
     // Human Shield: the first attack on the hero from another enemy hits the one it holds.
@@ -1275,6 +1290,8 @@ export function resolveHit(battle: Battle, unit: Unit, effect: HitEffect, tiles:
       if (!hits.some((h) => h.unitId === shield.id)) hits.push(hit(battle, unit, shield, effect, dir, after));
       continue;
     }
+    // Reversal: the chosen enemy's attack does nothing, and it pays.
+    if (victim?.reversal && victim.team !== unit.team && answer(battle, victim, unit, !!(effect.tags ?? unit.current?.action.tags)?.includes('melee'), answered)) continue;
     // ponytail: hits only the opposing team; friendly fire is a later keyword if wanted.
     // Once each: a unit pushed onto another of the hit's tiles isn't hit again.
     if (victim && victim.team !== unit.team && !hits.some((h) => h.unitId === victim.id)) {
@@ -1297,12 +1314,20 @@ export function resolveHit(battle: Battle, unit: Unit, effect: HitEffect, tiles:
     if (victim) struck(battle, unit, victim, h, melee, after);
   }
   setOffMarks(battle, unit, lit, after);
-  return [{ type: 'hit', unitId: unit.id, actionId: skill, tiles: tiles.map((t) => ({ ...t })), hits, healed }, ...after];
+  return [{ type: 'hit', unitId: unit.id, actionId: skill, tiles: tiles.map((t) => ({ ...t })), hits, healed }, ...answered, ...after];
 }
 
 function resolveEffect(battle: Battle, unit: Unit): TickEvent[] {
   const run = unit.current!;
   const effect = run.action.effect;
+  // Gatekeeper: a ranged attack started next to the hero is stopped.
+  if (unit.team === 'enemy' && effect?.type === 'hit' && !run.action.tags?.includes('melee')) {
+    const stopped: TickEvent[] = [];
+    if (zoneStops(battle, unit, stopped)) {
+      unit.current = null;
+      return stopped;
+    }
+  }
   startCooldown(battle, unit, run.action); // the action fires now
   if (run.action.charges) {
     addCharge(unit, run.action, -1);
@@ -1432,6 +1457,8 @@ function resolveEffect(battle: Battle, unit: Unit): TickEvent[] {
   if (effect?.type === 'stomp') stomp(battle, unit, effect.powerPercent, ahead(1), out);
   if (effect?.type === 'shatter') shatter(battle, unit, effect, out);
   if (effect?.type === 'grab') grab(battle, unit, ahead(1), out);
+  if (effect?.type === 'provoke') provoke(battle, unit, effect.radius, out);
+  if (effect?.type === 'reversal' && run.target) reverse(battle, unit, run.target, out);
   if (effect?.type === 'line') {
     if (unit.hp > 0) {
       const prey = effect.loot ? undefined : unitAt(battle, run.target ?? lineTargets(battle, unit, effect, run.dir)[0] ?? unit.pos);
@@ -1449,7 +1476,6 @@ function resolveEffect(battle: Battle, unit: Unit): TickEvent[] {
   if (effect?.type === 'block') {
     if (effect.stance) {
       (unit.turn ??= {}).stance = effect.stance;
-      (unit.tally ??= {}).stanceAt = battle.tick;
     }
     const amount = Math.round((unit.stats.power * effect.powerPercent) / 100);
     for (const tile of run.tiles) {
@@ -1611,6 +1637,7 @@ export function endSwift(battle: Battle): void {
 export function* endTick(battle: Battle): Generator<TickEvent, void, void> {
   clearBlock(battle, 'player'); // before the 'turn' triggers, so a new turn's Block stays
   yield* letGo(battle);
+  settle(battle);
   for (const unit of resolutionOrder(battle)) {
     if (unit.hp <= 0) continue;
     const out: TickEvent[] = [];
