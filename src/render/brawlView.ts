@@ -119,6 +119,12 @@ export function drawBrawl(root: Container, battle: Battle, width: number, height
     const c = tileCenter(o.pos);
     ground.ellipse(c.x, c.y, 0.32, 0.32 * SQUASH).fill(0x50545f).stroke({ width: 0.05, color: 0x8e93a0 }).circle(c.x, c.y, 0.07).fill(0xff5a4a);
   }
+  // Fire and ice on the floor, and talismans.
+  for (const f of battle.floor ?? []) ground.poly(tileCorners(f.pos, 0.95)).fill({ color: f.kind === 'fire' ? 0xff7a2a : 0x8fd8ff, alpha: 0.3 });
+  for (const t of battle.talismans ?? []) {
+    const c = tileCenter(t.pos);
+    ground.poly([c.x, c.y - 0.3, c.x + 0.34, c.y, c.x, c.y + 0.3, c.x - 0.34, c.y]).fill({ color: 0xffd76a, alpha: 0.25 }).stroke({ width: 0.07, color: 0xffd76a });
+  }
   // Snares (a Driving Snare has a tick the way it throws) and bait.
   for (const s of battle.snares ?? []) {
     const c = tileCenter(s.pos);

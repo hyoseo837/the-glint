@@ -1,7 +1,7 @@
 // Status effects: lasting conditions on a unit. See docs/design/keywords.md.
 // To add one: add its id to StatusId and a rule to STATUS_RULES. Hits apply them as data.
 
-export type StatusId = 'rooted' | 'dazed' | 'marked' | 'rage' | 'vulnerable' | 'brittle' | 'steadied' | 'tripped' | 'bleed' | 'chilled' | 'sealed' | 'afterimage' | 'pushed' | 'floored' | 'weakened' | 'held' | 'grabbed' | 'poison' | 'hidden' | 'impaled';
+export type StatusId = 'rooted' | 'dazed' | 'marked' | 'rage' | 'vulnerable' | 'brittle' | 'steadied' | 'tripped' | 'bleed' | 'chilled' | 'sealed' | 'afterimage' | 'pushed' | 'floored' | 'weakened' | 'held' | 'grabbed' | 'poison' | 'hidden' | 'impaled' | 'burn' | 'frozen';
 
 /** A status on a unit. */
 export interface Status {
@@ -51,6 +51,8 @@ export const STATUS_RULES: Record<StatusId, StatusRule> = {
   grabbed: { preventsActions: true, preventsMoving: true }, // Human Shield
   impaled: {}, // arrows stuck in it: each makes hits on it 8% harder (shot.ts)
   poison: {}, // stacks, ticking at turn end (smoke.ts)
+  burn: {}, // turns left, ticking at turn end (talisman.ts)
+  frozen: { preventsActions: true, preventsMoving: true },
   hidden: {}, // Vanish: no enemy starts an attack on it
   held: {}, // Collision Shrapnel: a crit doesn't use its Vulnerable up
   floored: {}, // tripped by Inner Trip: your next melee hit makes it Vulnerable again

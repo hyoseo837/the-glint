@@ -48,6 +48,8 @@ const STATUS_TEXT: Record<StatusId, string> = {
   floored: 'floored!',
   held: '',
   poison: 'poisoned',
+  burn: 'burning',
+  frozen: 'frozen!',
   hidden: 'hidden',
   impaled: 'impaled',
   grabbed: 'grabbed!',
@@ -55,7 +57,7 @@ const STATUS_TEXT: Record<StatusId, string> = {
   weakened: 'weakened!',
 };
 
-const STRIKE_TEXT: Record<StrikeKind, string> = { echo: '-# echo', tremor: '-# tremor', blast: '-# boom', mark: '-# BOOM', strikeBack: '-# thorns', slam: '-# slam!', turncoat: '-# oops!', drain: '-# blood', burst: '-# burst!', bleed: '-# bleed', overkill: '-# overkill', poison: '-# poison' };
+const STRIKE_TEXT: Record<StrikeKind, string> = { echo: '-# echo', tremor: '-# tremor', blast: '-# boom', mark: '-# BOOM', strikeBack: '-# thorns', slam: '-# slam!', turncoat: '-# oops!', drain: '-# blood', burst: '-# burst!', bleed: '-# bleed', overkill: '-# overkill', poison: '-# poison', burn: '-# burn' };
 
 /** The popups one event produces: text, where, and how it looks. */
 function popupsFor(event: TickEvent, actorPos: Hex | undefined): Popup[] {

@@ -37,11 +37,16 @@ Fixed on the way: "ranged skills reach 1 further" only reached the basic shot, n
 - Overwatch counts range by distance, not straight lines. It shoots an enemy before it acts, or after it walks into range.
 - Bait turns enemies within 3 around at once, including the step they were about to take.
 
-## Next
-Stopped here at a finished state (my call, not a failure). Not built: Archer axis 3 (Hunting Ground: snares, Overwatch, bait), Mage, Cleric, Engineer.
-Before those: the tree layout. Rogue and Archer already spill past their 60° slices and there is no room for the next directions; each direction needs to fit its slice by growing outward.
+## Mage axis 1, Talismans (Samadhi Fire, Wildfire, Endless Snowfield)
+Built with `?dev` buttons (src/logic/talisman.ts). Random fights over all 31 dev builds (scripts/stress.ts): no crash, previews match. Bots: Wildfire wins half; Samadhi Fire and Snowfield none (bots set up and detonate badly; try by hand).
+- A blast hurts enemies only, not you, your decoy or kegs.
+- Burn is 6 a turn. Freeze lasts like a Daze: this enemy turn and through your next one.
+- Ice Shatter is the Mage's "Shatter" (the Warrior has one by that name).
+- Masteries the design didn't give for the new skills (Drawing Wind, Spreading Flame, Fireball, Frost Nova, Chain Blast's) are stand-ins of mine.
+- A fire blast or Fireball on smoke ignites it, as Ignite does.
 
-Last checks: 1,500 random fights over the 25 dev builds (no crash, no endless turn, preview matches what happens).
+## Next
+Mage axis 2 (Mirrors), axis 3 (Time), then Cleric, then Engineer. Then the after-the-trees steps A to E.
 
 ## Calls made
 - All Warrior points come back to old characters (every price changed).

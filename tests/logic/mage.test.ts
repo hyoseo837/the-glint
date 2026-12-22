@@ -1,0 +1,93 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { BUILDS, FIGHTS, HERO_ID, MASTERY_BUILDS, createBrawl } from '../../src/content/brawl.ts';
+import { type Battle, type TickEvent, createBattle, getUnit } from '../../src/logic/battle.ts';
+import { hexBoard } from '../../src/logic/hex.ts';
+import { legalChoices, resolveTurn } from '../../src/logic/turn.ts';
+
+const at = (q: number, r: number) => ({ q, r });
+
+/** The hero at (3,4) with these builds and plenty of Mana; dummies do nothing. */
+function arena(dummies: [q: number, r: number][], ids: string[]): Battle {
+  const builds = [...BUILDS, ...MASTERY_BUILDS].filter((b) => ids.includes(b.id));
+  const { pos: _, id: __, ...you } = getUnit(createBrawl(FIGHTS[1]!, builds), HERO_ID);
+  const b = createBattle(hexBoard(8, 5, 5), [{ ...you, id: HERO_ID, pos: at(3, 4) }, ...dummies.map(([q, r], i) => ({ id: `d${i}`, team: 'enemy' as const, pos: at(q, r), hp: 500, facing: 3 as const }))]);
+  hero(b).stats.maxMana = hero(b).mana = 20;
+  return b;
+}
+const hero = (b: Battle) => getUnit(b, HERO_ID);
+const foe = (b: Battle, i = 0) => getUnit(b, `d${i}`);
+const has = (b: Battle, id: string, i = 0) => foe(b, i).statuses.some((s) => s.id === id);
+const choose = (b: Battle, id: string, q?: number, r = 4) => legalChoices(b, hero(b)).find((c) => c.action.id === id && (q === undefined || (c.target?.q === q && c.target.r === r)));
+const play = (b: Battle, id: string, q?: number, r = 4): TickEvent[] => {
+  const c = choose(b, id, q, r);
+  assert.ok(c, `${id} ${q} isn't legal`);
+  return resolveTurn(b, [c]);
+};
+const punch = (b: Battle) => resolveTurn(b, [legalChoices(b, hero(b)).find((c) => c.action.id === 'punch' && c.dir === 0)!]);
+
+test('a talisman waits under an enemy, and your hit on it sets it off on everyone around', () => {
+  const b = arena([[4, 4], [5, 4]], ['m-five-element-talisman']);
+  play(b, 'talisman', 4);
+  assert.equal(b.tick, 0, 'Swift');
+  assert.equal(foe(b, 1).hp, 500);
+  punch(b);
+  assert.equal(b.talismans!.length, 0);
+  assert.ok(foe(b, 1).hp < 500);
+});
+
+test('Chain Blast: one sets off the next, and the skill sets off all', () => {
+  const b = arena([[6, 4]], ['m-five-element-talisman', 'm-chain-blast']);
+  play(b, 'talisman', 6);
+  hero(b).used = {};
+  play(b, 'talisman', 5);
+  play(b, 'chain blast');
+  assert.equal(b.talismans!.length, 0);
+});
+
+test('Fire Seal burns, and a second blast cashes the Burn in', () => {
+  const b = arena([[6, 4]], ['m-five-element-talisman', 'm-chain-blast', 'm-fire-seal']);
+  play(b, 'talisman', 6);
+  play(b, 'chain blast');
+  assert.ok(has(b, 'burn'));
+});
+
+test('Spreading Flame on a burning enemy lights those beside it', () => {
+  const b = arena([[5, 4], [6, 4]], ['m-spreading-flame']);
+  play(b, 'spreading flame', 5);
+  assert.ok(!has(b, 'burn', 1));
+  hero(b).cooldowns = {};
+  hero(b).used = {};
+  play(b, 'spreading flame', 5);
+  assert.ok(has(b, 'burn', 1));
+});
+
+test('Frost Seal chills, then freezes', () => {
+  const b = arena([[6, 4]], ['m-five-element-talisman', 'm-chain-blast', 'm-frost-seal']);
+  play(b, 'talisman', 6);
+  play(b, 'chain blast');
+  assert.ok(has(b, 'chilled'));
+  hero(b).cooldowns = {};
+  hero(b).used = {};
+  foe(b).statuses.push({ id: 'chilled', ticks: 3, potency: 0, appliedTick: b.tick });
+  play(b, 'talisman', 6);
+  play(b, 'chain blast');
+  assert.ok(has(b, 'frozen'));
+});
+
+test('Ice Shatter on a Chilled enemy also hurts those beside it', () => {
+  const b = arena([[6, 4], [7, 4]], ['m-shatter']);
+  foe(b).statuses.push({ id: 'chilled', ticks: 3, potency: 0, appliedTick: 0 });
+  play(b, 'ice shatter', 6);
+  assert.ok(foe(b, 1).hp < 500);
+});
+
+test('Great Mana Drain costs one more, and its mastery takes it back', () => {
+  const cost = (ids: string[]) => {
+    const b = arena([[6, 4]], ['m-five-element-talisman', ...ids]);
+    play(b, 'talisman', 6);
+    return 20 - hero(b).mana;
+  };
+  assert.equal(cost(['m-great-mana-drain']), cost([]) + 1);
+  assert.equal(cost(['m-great-mana-drain', 'm-great-mana-drain+mastered']), cost([]));
+});

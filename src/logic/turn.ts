@@ -2,7 +2,7 @@
 // Works for any number of players: wait for a choice from each, then resolve them together.
 
 import { chooseAction } from './ai.ts';
-import { type ActionDef, type Battle, type TickEvent, type Unit, battleResult, blinkSpot, canEnter, knivesOf, canStep, endSwift, endTick, heldBy, hitTiles, inArena, isFree, isFreeToAct, isReady, isSwift, kegAt, lineTargets, obstacleAt, pushedByMe, pushedFoes, shotTarget, startAction, teamSteps, unitAt, isVulnerable, ticking, costOf } from './battle.ts';
+import { type ActionDef, type Battle, type TickEvent, type Unit, battleResult, blinkSpot, canEnter, knivesOf, canStep, endSwift, endTick, heldBy, hitTiles, inArena, isFree, isFreeToAct, isReady, isSwift, kegAt, lineTargets, obstacleAt, pushedByMe, pushedFoes, shotTarget, startAction, teamSteps, unitAt, isVulnerable, ticking, costOf, manaOf } from './battle.ts';
 import { hasRule } from './statuses.ts';
 import { REACH } from './hold.ts';
 import { SMOKE_RANGE, canAssassinate, coinPrice, coinTiles, isHidden, smokeAt, whispers } from './smoke.ts';
@@ -10,6 +10,7 @@ import { robbable } from './loot.ts';
 import { bounces } from './shot.ts';
 import { recallable } from './barb.ts';
 import { leapTiles } from './hunt.ts';
+import { markTiles } from './talisman.ts';
 import { hexKey } from './path.ts';
 import { throwTiles } from './throw.ts';
 import { type Direction, HEX_DIRECTIONS, type Hex, hexAdd, hexDistance, hexEquals, hexNeighbors, hexStraight, hexToward } from './hex.ts';
@@ -97,11 +98,19 @@ function choicesOf(battle: Battle, unit: Unit): Choice[] {
   return unit.skills.flatMap((action): Choice[] => {
     const effect = action.effect;
     const base = { unitId: unit.id, action };
-    if ((action.mana ?? 0) > (unit.mana ?? 0) || !isReady(battle, unit, action)) return [];
+    if (manaOf(unit, action) > (unit.mana ?? 0) || !isReady(battle, unit, action)) return [];
     // Throwing the one Human Shield holds costs nothing.
     const held = effect?.type === 'throw' ? heldBy(battle, unit) : undefined;
     if (costOf(battle, unit, action) > unit.momentum && !held) return [];
     if (effect?.type === 'block' || effect?.type === 'watch') return [base];
+    const aimAt = (target: Hex) => ({ ...base, dir: hexToward(unit.pos, target), target });
+    const foes = battle.units.filter((u) => u.team !== unit.team);
+    if (effect?.type === 'talisman') return markTiles(battle, unit, effect.range).map(aimAt);
+    if (effect?.type === 'detonate') return battle.talismans?.length ? [base] : [];
+    if (effect?.type === 'gather') return battle.tiles.filter((t) => hexDistance(unit.pos, t) <= effect.range && foes.some((f) => hexDistance(f.pos, t) <= 2 && hexDistance(f.pos, t) > 0)).map(aimAt);
+    if (effect?.type === 'flame') return foes.filter((f) => hexDistance(unit.pos, f.pos) <= effect.range).map((f) => aimAt(f.pos));
+    if (effect?.type === 'nova') return foes.some((f) => hexDistance(unit.pos, f.pos) === 1) ? [base] : [];
+    if (effect?.type === 'area') return battle.tiles.filter((t) => hexDistance(unit.pos, t) <= effect.range && [t, ...hexNeighbors(t)].some(foeOn)).map(aimAt);
     if (effect?.type === 'bait') return battle.tiles.filter((t) => hexDistance(unit.pos, t) <= effect.range && isFree(battle, t)).map((target) => ({ ...base, dir: hexToward(unit.pos, target), target }));
     if (effect?.type === 'snare') {
       const tiles = leapTiles(battle, unit, effect.far);

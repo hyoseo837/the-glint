@@ -15,6 +15,7 @@ import {
 import { BLEED_PERCENT, bleed, chill, setOffBleed, stacksOf } from './bleed.ts';
 import { poisonOf, assassinate, bomb, ignite, inSmoke, isHidden, poisonTick, smokeAt, smokeEnd, smokeTurn, strikeCoins, toss as flip, turnedStrike, unhide, vanish, venom, whisper } from './smoke.ts';
 import { type Snare, baited, hopBack, huntEnd, huntTurn, nearBait, nearSnare, overwatch, placeBait, snareLeap, springSnares, watch } from './hunt.ts';
+import { type Floor, type Talisman, burn, burnDamage, burnOf, burnTick, gilt, detonate, gather, icy, mark, nova, spreadFlame, talismanEnd, talismanSweep, talismanTurn } from './talisman.ts';
 import { barbEnd, barbLanded, barbsOf, burstBarbs, impale, painfulStep, recall, rope } from './barb.ts';
 import { aim, arrowLanded, bounces, shotEnd, shotTurn, spot, wallBy } from './shot.ts';
 import { hexKey } from './path.ts';
@@ -25,7 +26,7 @@ import { type Loot, steal } from './loot.ts';
 import { grab, letGo, shatter, stomp, toss } from './lift.ts';
 import { answer, echoGrudge, provoke, reverse, settle } from './hold.ts';
 import { might } from './might.ts';
-import { breakRock, push, shoveOne } from './push.ts';
+import { shred, breakRock, push, shoveOne } from './push.ts';
 import { throwFoe } from './throw.ts';
 import { zoneStops } from './zone.ts';
 import { MAX_MOMENTUM, type StrikeKind, type Struck, type Trigger, explodeAt, fire, setOffMarks, strike, takeMark } from './triggers.ts';
@@ -64,6 +65,8 @@ export type Effect =
   /** Hits the first foe in a straight line. How its modifiers combine: see `lineAttack` below. */
   | {
       type: 'line';
+      /** Shatter: what a chilled or frozen target sends to those beside it, % of Power. */
+      shards?: number;
       /** Parting Shot: the hero jumps a tile back afterwards. */
       hop?: true;
       /** Leaves this many arrows stuck in (Short Arrow, Lead Shaft). */
@@ -146,6 +149,12 @@ export type Effect =
   /** Steal: takes the weapon of an enemy next to the user. */
   | { type: 'filch' }
   | { type: 'recall'; radius: number; powerPercent: number }
+  | { type: 'talisman'; range: number }
+  | { type: 'detonate' }
+  | { type: 'gather'; range: number }
+  | { type: 'flame'; range: number }
+  | { type: 'area'; range: number; powerPercent: number }
+  | { type: 'nova' }
   | { type: 'snare'; far: number }
   | { type: 'watch' }
   | { type: 'bait'; range: number }
@@ -237,6 +246,7 @@ export type PerkId = 'chain' | 'sawFlat' | 'vitalPoint' | 'thrown' | 'burst' | '
   | 'taken' | 'drain' | 'weakness' | 'backCrit' | 'gold' | 'overbleed' | 'bleedPierce' | 'bloodTrail' | 'clot' | 'resonance' | 'doOrDie' | 'meridian' | 'backflow' | 'chainWound' | 'mist' | 'distrust' | 'contagion' | 'inciteBlood' | 'misfire' | 'incite' | 'betrayal' | 'bystander' | 'concentrate' | 'choke' | 'erosion' | 'aftermath' | 'embers' | 'choking' | 'footprints' | 'smokeRest' | 'veil' | 'ambushStep' | 'patience' | 'quiet' | 'markPrey' | 'fangs' | 'exposed' | 'unseen' | 'lucky' | 'openingSmoke' | 'goldShield' | 'bribe' | 'highRoller' | 'ricochet' | 'called' | 'trickster'
   | 'bluntHead' | 'impact' | 'counterweight' | 'splinters' | 'shotChill' | 'crush' | 'tactical' | 'nailed' | 'wallBreaker' | 'armourBow' | 'shoveAim' | 'barrel' | 'quickExit' | 'ambush' | 'barbed' | 'barbCap' | 'barbPierce' | 'sharpExtract' | 'lingeringBarb' | 'recallLeap' | 'bloodShield' | 'quiver' | 'quiverBlock' | 'painful' | 'bleedBarbs' | 'expose' | 'heavySteps' | 'heavyBarbs' | 'spread' | 'overload' | 'cushion'
   | 'weakCrit' | 'windReader' | 'leapShot' | 'moreSnares' | 'windFirst' | 'blessing' | 'net' | 'netMomentum' | 'toughNet' | 'entangle' | 'prey' | 'reuseSnare' | 'driving' | 'snarePush' | 'funnel' | 'rusty' | 'chainSnares' | 'killZone' | 'freshBait' | 'watchPower' | 'watchful' | 'weakWatch' | 'stopping' | 'lurk' | 'watchAmbush' | 'watchChill' | 'camouflage' | 'opening' | 'blindSpot' | 'shadowAmbush' | 'emergency' | 'galeSteps' | 'lightLanding' | 'windStep' | 'circling' | 'pursuit' | 'lightArmour' | 'elusive' | 'elusiveSteps'
+  | 'spellUp' | 'lasting' | 'manaFlow' | 'catalyst' | 'carve' | 'quickScript' | 'drawingSeal' | 'fireSeal' | 'flash' | 'fierce' | 'backfire' | 'heatWall' | 'chainSeal' | 'residual' | 'blastPressure' | 'remote' | 'armourMelt' | 'gust' | 'sealCost' | 'samadhi' | 'chainMana' | 'emberKeep' | 'fanned' | 'scorched' | 'flare' | 'painfulFire' | 'wildfire' | 'seals' | 'frostSeal' | 'deepFreeze' | 'permafrost' | 'frostbite' | 'frostArmour' | 'coldSpread' | 'iceSplash' | 'coldReturn' | 'brittleHit' | 'frozenShards' | 'coldAir' | 'snowfield' | 'snowMomentum' | 'dryTinder'
   | 'headshot' | 'headAdd' | 'headCrit' | 'armourPiercer' | 'ankles' | 'exposure' | 'breaker' | 'shatterHead' | 'longShaft' | 'recoil' | 'through' | 'perfect' | 'stillSniper' | 'shockHead' | 'bounceAdd' | 'hiddenLine' | 'cornered' | 'angleRead' | 'thirdHead' | 'trick' | 'openAim' | 'focused' | 'spotVital' | 'lightBow' | 'quickPulls' | 'weakFlurry' | 'lightSteps' | 'volleyGuard' | 'gapShot' | 'retrieve2' | 'lethal' | 'building' | 'heavyRain' | 'gale' | 'impale' | 'lightQuiver' | 'broadheads'
   | 'sprint' | 'sprintDaze' | 'marks' | 'endless' | 'tauntDecoy' | 'fingers' | 'thrust' | 'deadlyExit' | 'quickStep' | 'rock' | 'lootMax' | 'fence' | 'heavyLoot' | 'thief' | 'evadeMax' | 'evadeAt' | 'doubleImage' | 'decoyBurst' | 'decoyBack';
 export type Perks = Partial<Record<PerkId, number>>;
@@ -421,6 +431,9 @@ export interface Battle {
   tiles: Hex[];
   obstacles: Obstacle[];
   /** Tiles of smoke and the last turn (tick) each stays. */
+  /** The Mage's talismans and what blasts leave on the floor (talisman.ts). */
+  talismans?: Talisman[];
+  floor?: Floor[];
   /** The Archer's snares and bait (hunt.ts). */
   snares?: Snare[];
   bait?: { pos: Hex; expires: number };
@@ -665,6 +678,9 @@ export function heldBy(battle: Battle, hero: Unit): Unit | undefined {
 
 /** A Swift action doesn't end the turn: the player acts again before time moves on. */
 export const isSwift = (action: ActionDef) => !!action.tags?.includes('swift');
+/** Mana it takes. The talisman: dearer under Great Mana Drain, cheaper the first time each turn with Quick Script. */
+export const manaOf = (unit: Unit, action: ActionDef) =>
+  action.id === 'talisman' ? Math.max(0, (action.mana ?? 0) + (unit.perks?.sealCost ?? 0) - (unit.turn?.sealed ? 0 : (unit.perks?.quickScript ?? 0))) : (action.mana ?? 0);
 /** Momentum it takes. Pursuit Shot: a ranged skill right after a Step costs 1 less, once a turn. */
 export const costOf = (battle: Battle, unit: Unit, action: ActionDef) =>
   Math.max(0, (action.cost ?? 0) - (unit.perks?.pursuit && action.tags?.includes('projectile') && unit.stepped === battle.tick && !unit.turn?.pursued ? 1 : 0));
@@ -730,7 +746,7 @@ export function startAction(battle: Battle, unitId: string, action: ActionDef, d
   if (!isReady(battle, unit, action)) throw new Error(`${action.id} is on cooldown or out of PP`);
   if (isSwift(action) && (action.windup > 0 || action.recovery > 0)) throw new Error(`A Swift action fires at once: ${action.id}`);
   if (costOf(battle, unit, action) > unit.momentum) throw new Error(`Not enough Momentum for ${action.id}`);
-  if ((action.mana ?? 0) > (unit.mana ?? 0)) throw new Error(`Not enough Mana for ${action.id}`);
+  if (manaOf(unit, action) > (unit.mana ?? 0)) throw new Error(`Not enough Mana for ${action.id}`);
   const facing = dir ?? unit.facing;
   const effect = action.effect;
   // A Siege run may start into an enemy: it runs it over.
@@ -902,6 +918,22 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
     afflict(battle, victim, [VULNERABLE]);
   }
   if (hunter && nearBait(battle, victim.pos)) up(perk('freshBait'));
+  const spell = tags.includes('spell');
+  if (hunter && (spell || nature === 'internal')) up(perk('spellUp'));
+  if (hunter && burnOf(victim)) {
+    if (nature === 'internal') up(perk('painfulFire'));
+    if (skill === 'fireball') up(40);
+    if (perk('flare') && burnOf(victim) >= 2 && !attacker.turn?.[`flare:${victim.id}`]) {
+      (attacker.turn ??= {})[`flare:${victim.id}`] = 1;
+      afflict(battle, victim, [VULNERABLE]);
+    }
+  }
+  if (!hunter && burnOf(attacker)) up(-(victim.perks?.scorched ?? 0));
+  if (!hunter && icy(attacker)) up(-(victim.perks?.frostbite ?? 0));
+  const frozen = victim.statuses.some((s) => s.id === 'frozen');
+  if (skill === 'ice shatter' && icy(victim)) (attacker.turn ??= {}).coldMark = 1;
+  const brittle = hunter && frozen && !!perk('brittleHit') && !attacker.turn?.[`brittle:${victim.id}`];
+  if (brittle) (attacker.turn ??= {})[`brittle:${victim.id}`] = 1;
   if (ranged && perk('windReader')) up(10);
   if (ranged && perk('windStep') && attacker.turn?.snared && !attacker.turn.windShot) up(perk('windStep') + (back ? 25 : 0));
   if (!hunter && melee) up(victim.perks?.lightArmour ?? 0);
@@ -947,7 +979,7 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
   // Saw Blade: each hit already landed on it this turn makes the next one bigger.
   const sawn = attacker.turn?.[`hit:${victim.id}`] ?? 0;
   const tripped = victim.statuses.some((s) => s.id === 'tripped');
-  const critUp = war.critDamage + (breaks ? perk('boneBreaker') : 0) + (back ? perk('backCrit') : 0);
+  const critUp = (frozen ? perk('snowfield') : 0) + war.critDamage + (breaks ? perk('boneBreaker') : 0) + (back ? perk('backCrit') : 0);
   const by = critUp ? { ...attacker.stats, critDamage: attacker.stats.critDamage + critUp } : attacker.stats;
   let defense = Math.max(0, victim.stats.defense - war.ignore);
   if (stacksOf(victim) >= 3) defense = Math.max(0, defense - perk('bleedPierce'));
@@ -980,8 +1012,13 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
   const blocking = victim.block ?? 0;
   // Armour Crush: Bone Breaker takes the Block off twice as fast.
   if (breaks && perk('armourCrush') && victim.block) victim.block = Math.max(0, victim.block - Math.min(victim.block, full));
-  let { damage, ...soaked } = absorb(victim, full, pierce || !!effect.through);
+  let { damage, ...soaked } = absorb(victim, full, pierce || brittle || !!effect.through);
   if (ranged && perk('windStep') && attacker.turn?.snared) attacker.turn.windShot = 1;
+  // Wildfire: a hit keeps it burning.
+  if (hunter && perk('wildfire') && burnOf(victim) && !attacker.turn?.[`stoke:${victim.id}`]) {
+    (attacker.turn ??= {})[`stoke:${victim.id}`] = 1;
+    burn(attacker, victim, burnOf(victim) + 1 - (perk('lasting') ?? 0));
+  }
   if (ranged && back && perk('circling') && victim.hp > 0) impale(battle, attacker, victim, perk('circling') - (perk('barbed') ? 1 : 0));
   if (((zone) || (perk('elusive') && (crit || effect.head))) && !attacker.turn?.[`zone:${victim.id}`]) {
     (attacker.turn ??= {})[`zone:${victim.id}`] = 1;
@@ -1254,6 +1291,8 @@ function lineAttack(battle: Battle, unit: Unit, effect: Extract<Effect, { type: 
   fire(battle, unit, 'attack', { skill: unit.current!.action.id, pos: unit.pos, count: landed() }, out);
   if (loot && main) afterThrow(battle, unit, loot, main, out);
   if (shot) arrowLanded(battle, unit, shot, out.flatMap((e) => (e.type === 'hit' && e.unitId === unit.id ? e.hits : [])), unit.current!.action.id, out);
+  // Shatter: a chilled or frozen one breaks over those beside it.
+  if (effect.shards) shardsOf(battle, unit, effect.shards, out);
   if (effect.hop && struck[0]) hopBack(battle, unit, struck[0].pos, out);
   if (arrow) {
     if (effect.impale) for (const u of struck) impale(battle, unit, u, effect.impale);
@@ -1331,10 +1370,10 @@ function rupture(battle: Battle, unit: Unit, at: Hex, out: TickEvent[]): void {
   const bled = foe.statuses.find((s) => s.id === 'bleed');
   const [stacks, ticks] = [bled?.potency ?? 0, bled?.ticks ?? 0];
   // Other things that tick count at half: Poison as if it wore off from here, an arrow as a stack of Bleed.
-  const [poisoned, arrows] = [poisonOf(foe), barbsOf(foe)];
-  foe.statuses = foe.statuses.filter((s) => s.id !== 'bleed' && s.id !== 'poison' && s.id !== 'impaled');
+  const [poisoned, arrows, burning] = [poisonOf(foe), barbsOf(foe), burnOf(foe)];
+  foe.statuses = foe.statuses.filter((s) => s.id !== 'bleed' && s.id !== 'poison' && s.id !== 'impaled' && s.id !== 'burn');
   const from = out.length;
-  const other = Math.round((poisoned * (poisoned + 1)) / 4);
+  const other = Math.round((poisoned * (poisoned + 1)) / 4 + (burnDamage(unit, foe) * burning) / 2);
   strike(battle, unit, 'bleed', [foe], (v) => other + hitDamage(BLEED_PERCENT * (stacks * ticks + arrows / 2), unit.stats, v.stats, false), [], out, undefined, true);
   bump(unit, 'turn', 'rupture', Math.floor(stacks / 2));
   const killed = out.slice(from).some((e) => e.type === 'strike' && e.hits.some((h) => h.killed));
@@ -1345,8 +1384,31 @@ function rupture(battle: Battle, unit: Unit, at: Hex, out: TickEvent[]): void {
   if (unit.perks?.storm && next && stacks) bleed(battle, unit, next, stacks, out);
 }
 
+/** Shatter's splash, and what else it does: from what its hit found chilled or frozen. */
+function shardsOf(battle: Battle, unit: Unit, powerPercent: number, out: TickEvent[]): void {
+  const perk = unit.perks ?? {};
+  const hit = out.flatMap((e) => (e.type === 'hit' && e.unitId === unit.id && e.actionId === 'ice shatter' ? e.hits : []))[0];
+  if (!hit) return;
+  const target = battle.units.find((u) => u.id === hit.unitId);
+  if (hit.killed && perk.coldReturn && !unit.turn?.coldReturn) {
+    (unit.turn ??= {}).coldReturn = 1;
+    unit.mana = Math.min(unit.stats.maxMana, unit.mana + 1);
+  }
+  if (target && perk.frozenShards) shred(target, perk.frozenShards);
+  if (!unit.turn?.coldMark) return;
+  delete unit.turn.coldMark;
+  const near = battle.units.filter((u) => u.team !== unit.team && hexDistance(u.pos, hit.pos) === 1);
+  if (near.length) strike(battle, unit, 'blast', near, (v) => hitDamage(powerPercent + (perk.iceSplash ?? 0), unit.stats, v.stats, false) + gilt(unit), [], out, hit.pos);
+}
+
+/** Backfire: a burning enemy that attacks takes a turn of its Burn there and then. */
+function backfire(battle: Battle, unit: Unit, out: TickEvent[]): void {
+  const hero = battle.units.find((u) => u.team !== unit.team && u.perks?.backfire);
+  if (hero) burnTick(battle, unit, out);
+}
+
 /** Has anything Rupture can cash in. */
-export const ticking = (unit: Unit) => unit.statuses.some((s) => s.id === 'bleed' || s.id === 'poison' || s.id === 'impaled');
+export const ticking = (unit: Unit) => unit.statuses.some((s) => s.id === 'bleed' || s.id === 'poison' || s.id === 'impaled' || s.id === 'burn');
 
 const nearestFoe = (battle: Battle, unit: Unit, to: Hex) =>
   battle.units.filter((u) => u.team !== unit.team).sort((a, b) => hexDistance(a.pos, to) - hexDistance(b.pos, to))[0];
@@ -1562,7 +1624,12 @@ function resolveEffect(battle: Battle, unit: Unit): TickEvent[] {
     delete unit.turn.freeUse;
     bump(unit, 'turn', `pp:${run.action.id}`);
   }
-  if (run.action.mana) unit.mana -= run.action.mana;
+  const mana = manaOf(unit, run.action);
+  if (mana) {
+    unit.mana -= mana;
+    bump(unit, 'turn', 'manaSpent', mana);
+  }
+  if (run.action.id === 'talisman') (unit.turn ??= {}).sealed = 1;
   if (run.action.combo) unit.combo = (run.action.combo[0] + 1) % run.action.combo[1];
   const ahead = (n: number) => ({ q: unit.pos.q + HEX_DIRECTIONS[run.dir]!.q * n, r: unit.pos.r + HEX_DIRECTIONS[run.dir]!.r * n });
   const out: TickEvent[] = [];
@@ -1570,6 +1637,18 @@ function resolveEffect(battle: Battle, unit: Unit): TickEvent[] {
   out.unshift(...watched);
   if (effect?.type === 'snare' && run.target) snareLeap(battle, unit, run.from ?? run.target, run.from ? run.target : undefined, out);
   if (effect?.type === 'watch') watch(unit);
+  if (effect?.type === 'talisman' && run.target) mark(battle, unit, run.target, out);
+  if (effect?.type === 'detonate') detonate(battle, unit, (battle.talismans ?? []).map((t) => t.pos), out);
+  if (effect?.type === 'gather' && run.target) gather(battle, unit, run.target, unit.perks?.gust ?? 0, out);
+  if (effect?.type === 'flame' && run.target) spreadFlame(battle, unit, run.target);
+  if (effect?.type === 'nova') nova(battle, unit, out);
+  if (effect?.type === 'area' && run.target) {
+    const tiles = [run.target, ...hexNeighbors(run.target)].filter((h) => inArena(battle, h));
+    out.push(...resolveHit(battle, unit, { type: 'hit', powerPercent: effect.powerPercent, pattern: [], of: 0, nature: 'internal', tags: ['spell', 'internal'] }, tiles));
+    const middle = unitAt(battle, run.target);
+    if (middle && middle.team !== unit.team && unit.perks?.dryTinder) burn(unit, middle, unit.perks.dryTinder);
+    if (tiles.some((t) => smokeAt(battle, t))) ignite(battle, unit, 120, out);
+  }
   if (effect?.type === 'bait' && run.target) placeBait(battle, unit, run.target);
   // Ending the turn having done nothing: Swift uses this turn are doing something.
   if (!effect && Object.keys(unit.used).length === 1) fire(battle, unit, 'pass', { pos: unit.pos }, out);
@@ -1811,6 +1890,8 @@ function resolveEffect(battle: Battle, unit: Unit): TickEvent[] {
     if (!shot && unit.hp > 0) overwatch(battle, unit, out);
   }
   if (battle.snares?.length) springSnares(battle, out);
+  if (unit.team === 'enemy' && effect?.type === 'hit' && unit.hp > 0 && burnOf(unit)) backfire(battle, unit, out);
+  talismanSweep(battle, [...out], out);
   if (unit.team === 'player') {
     burstBarbs(battle, unit, out);
     const landed = out.flatMap((e) => (e.type === 'hit' && e.unitId === unit.id && e.actionId !== 'coin' ? e.hits : []));
@@ -1860,6 +1941,7 @@ export function* teamSteps(battle: Battle, team: Team): Generator<TickEvent[], v
       shotEnd(battle, u, out);
       barbEnd(u, out);
       huntEnd(battle, u, out);
+      talismanEnd(battle, u, out);
       fire(battle, u, 'end', { pos: u.pos }, out);
     }
     if (out.length) yield out;
@@ -1896,6 +1978,7 @@ export function* endTick(battle: Battle): Generator<TickEvent, void, void> {
     if (unit.hp <= 0) continue;
     const out: TickEvent[] = [];
     poisonTick(battle, unit, out);
+    if (unit.hp > 0) burnTick(battle, unit, out);
     // Bleed ticks at the end of the enemies' turn.
     if (stacksOf(unit)) setOffBleed(battle, unit, out, stacksOf(unit));
     if (unit.hp <= 0) {
@@ -1926,6 +2009,7 @@ export function* endTick(battle: Battle): Generator<TickEvent, void, void> {
   smokeTurn(battle);
   battle.tick++;
   huntTurn(battle);
+  talismanTurn(battle);
   for (const unit of battle.units) {
     refill(battle, unit);
     if (unit.team === 'player') shotTurn(unit);

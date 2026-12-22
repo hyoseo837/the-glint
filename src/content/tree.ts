@@ -30,7 +30,7 @@ const stats = (maxHp: number, power = 0): Modifier[] => [...(power ? [{ stat: 'p
  */
 const STEPS = { free: ['minor', 0], way: ['minor', 1], twig: ['minor', 2], notable: ['notable', 4], major: ['major', 4], oath: ['oath', 0], capstone: ['capstone', 10] } as const;
 type Row = [id: string, step: keyof typeof STEPS, parent: string, extra?: Partial<TreeNode>];
-const DIRECTION_OF = { w: 'Warrior', r: 'Rogue', a: 'Archer' } as const;
+const DIRECTION_OF = { w: 'Warrior', r: 'Rogue', a: 'Archer', m: 'Mage' } as const;
 /** A direction's nodes, one line each. A node's build has its id (the first node is only stats). */
 const path = (letter: keyof typeof DIRECTION_OF, entry: string, rows: Row[]): TreeNode[] =>
   rows.map(([id, step, parent, extra]) => {
@@ -326,6 +326,53 @@ export const NODES: TreeNode[] = [
     ['a-light-armour', 'oath', 'a-light-landing'],
     ['a-elusive-hunter', 'capstone', 'a-light-armour'],
   ]),
+  // --- Mage (docs/plans/mage-tree.md) ---
+  ...path('m', 't-4', [
+    ['m-1', 'free', 't-4', { modifiers: [{ stat: 'maxMana', add: 2 }], build: 'm-1' }],
+    ['m-elemental-affinity', 'way', 'm-1'],
+    ['m-mana-flow', 'notable', 'm-elemental-affinity'],
+    ['m-gilded-catalyst', 'way', 'm-1'],
+    ['m-five-element-talisman', 'major', 'm-elemental-affinity'],
+    ['m-double-carve', 'way', 'm-five-element-talisman'],
+    ['m-quick-script', 'twig', 'm-double-carve'],
+    ['m-drawing-seal', 'notable', 'm-quick-script'],
+    ['m-fire-seal', 'major', 'm-double-carve'],
+    ['m-fierce-flame', 'way', 'm-fire-seal'],
+    ['m-backfire', 'twig', 'm-fierce-flame'],
+    ['m-heat-wall', 'notable', 'm-backfire'],
+    ['m-chain-blast', 'major', 'm-fierce-flame'],
+    ['m-residual-mana', 'way', 'm-chain-blast'],
+    ['m-blast-pressure', 'twig', 'm-residual-mana'],
+    ['m-remote-trigger', 'notable', 'm-blast-pressure'],
+    ['m-armour-melt', 'way', 'm-residual-mana'],
+    ['m-drawing-wind', 'major', 'm-armour-melt'],
+    ['m-gust', 'way', 'm-drawing-wind'],
+    ['m-great-mana-drain', 'oath', 'm-gust'],
+    ['m-samadhi-fire', 'capstone', 'm-great-mana-drain'],
+    ['m-ember-keep', 'way', 'm-fire-seal'],
+    ['m-spreading-flame', 'major', 'm-ember-keep'],
+    ['m-fanned-flames', 'way', 'm-spreading-flame'],
+    ['m-scorched-armour', 'twig', 'm-fanned-flames'],
+    ['m-flare', 'notable', 'm-scorched-armour'],
+    ['m-painful-fire', 'way', 'm-fanned-flames'],
+    ['m-fireball', 'major', 'm-painful-fire'],
+    ['m-dry-tinder', 'way', 'm-fireball'],
+    ['m-wildfire', 'capstone', 'm-dry-tinder'],
+    ['m-lasting-seal', 'way', 'm-five-element-talisman'],
+    ['m-frost-seal', 'major', 'm-lasting-seal'],
+    ['m-permafrost', 'way', 'm-frost-seal'],
+    ['m-frostbite', 'twig', 'm-permafrost'],
+    ['m-frost-armour', 'notable', 'm-frostbite'],
+    ['m-cold-spread', 'way', 'm-permafrost'],
+    ['m-shatter', 'major', 'm-cold-spread'],
+    ['m-ice-spike', 'way', 'm-shatter'],
+    ['m-cold-return', 'twig', 'm-ice-spike'],
+    ['m-brittle', 'notable', 'm-cold-return'],
+    ['m-frozen-shards', 'way', 'm-ice-spike'],
+    ['m-frost-nova', 'major', 'm-frozen-shards'],
+    ['m-cold-air', 'way', 'm-frost-nova'],
+    ['m-endless-snowfield', 'capstone', 'm-cold-air'],
+  ]),
   // Rogue. Entry: Light Feet, the side minors, and the two axes built (Smoke comes in the second rework).
   ...path('r', 't-4', [
     ['r-1', 'free', 't-4', { name: 'Light Feet', build: 'r-1', modifiers: [{ stat: 'backAttack', add: 15 }, { stat: 'critDamage', add: 15 }] }],
@@ -480,6 +527,9 @@ export const DEV_BUILDS: { capstone: string; loadout: string[]; attack?: string;
   { capstone: 'a-shadow-ambush', attack: 'a-bow', loadout: ['a-snare-leap', 'a-overwatch'] },
   { capstone: 'a-kill-zone', attack: 'a-bow', loadout: ['a-snare-leap', 'a-bait'] },
   { capstone: 'a-elusive-hunter', attack: 'a-bow', loadout: ['a-snare-leap', 'a-parting-shot'] },
+  { capstone: 'm-samadhi-fire', loadout: ['m-five-element-talisman', 'm-chain-blast', 'm-drawing-wind'] },
+  { capstone: 'm-wildfire', loadout: ['m-five-element-talisman', 'm-spreading-flame', 'm-fireball'] },
+  { capstone: 'm-endless-snowfield', loadout: ['m-five-element-talisman', 'm-shatter', 'm-frost-nova'] },
   { capstone: 'r-betrayal', loadout: ['r-smoke', 'r-whisper'] },
   { capstone: 'r-choking', loadout: ['r-smoke', 'r-venom', 'r-ignite'] },
   { capstone: 'r-unseen', loadout: ['r-smoke', 'r-vanish', 'r-assassinate'] },
