@@ -1,0 +1,81 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { BUILDS, FIGHTS, HERO_ID, MASTERY_BUILDS, createBrawl } from '../../src/content/brawl.ts';
+import { type Battle, type TickEvent, createBattle, getUnit } from '../../src/logic/battle.ts';
+import { hexBoard } from '../../src/logic/hex.ts';
+import { endTurn, enemiesDecide, legalChoices, resolveTurn } from '../../src/logic/turn.ts';
+
+const at = (q: number, r: number) => ({ q, r });
+
+/** The hero at (3,4) with these builds and plenty of Mana; dummies do nothing. */
+function arena(dummies: [q: number, r: number][], ids: string[]): Battle {
+  const builds = [...BUILDS, ...MASTERY_BUILDS].filter((b) => ids.includes(b.id));
+  const { pos: _, id: __, ...you } = getUnit(createBrawl(FIGHTS[1]!, builds), HERO_ID);
+  const b = createBattle(hexBoard(8, 5, 5), [{ ...you, id: HERO_ID, pos: at(3, 4) }, ...dummies.map(([q, r], i) => ({ id: `d${i}`, team: 'enemy' as const, pos: at(q, r), hp: 500, facing: 3 as const }))]);
+  hero(b).stats.maxMana = hero(b).mana = 20;
+  return b;
+}
+const hero = (b: Battle) => getUnit(b, HERO_ID);
+const foe = (b: Battle, i = 0) => getUnit(b, `d${i}`);
+const has = (b: Battle, id: string, i = 0) => foe(b, i).statuses.some((s) => s.id === id);
+const choose = (b: Battle, id: string, q?: number, r = 4) => legalChoices(b, hero(b)).find((c) => c.action.id === id && (q === undefined || (c.target?.q === q && c.target.r === r)));
+const play = (b: Battle, id: string, q?: number, r = 4): TickEvent[] => {
+  const c = choose(b, id, q, r);
+  assert.ok(c, `${id} ${q} isn't legal`);
+  return resolveTurn(b, [c]);
+};
+const punch = (b: Battle) => resolveTurn(b, [legalChoices(b, hero(b)).find((c) => c.action.id === 'punch' && c.dir === 0)!]);
+
+test('a talisman waits under an enemy, and your hit on it sets it off on everyone around', () => {
+  const b = arena([[4, 4], [5, 4]], ['m-five-element-talisman']);
+  play(b, 'talisman', 4);
+  assert.equal(b.tick, 0, 'Swift');
+  assert.equal(foe(b, 1).hp, 500);
+  punch(b);
+  assert.equal(b.talismans!.length, 0);
+  assert.ok(foe(b, 1).hp < 500);
+});
+
+test('a fight starts with Scrap, and a module costs one: the Saw turns Punch Sharp', () => {
+  const b = arena([[4, 4]], ['e-1', 'e-field-tempering']);
+  assert.equal(hero(b).scrap, 2);
+  play(b, 'saw module');
+  assert.equal(b.tick, 0, 'Swift');
+  assert.equal(hero(b).scrap, 1);
+  const hit = punch(b).flatMap((e) => (e.type === 'hit' && e.unitId === HERO_ID ? e.hits : []))[0]!;
+  assert.equal(hit.nature, 'sharp');
+});
+
+test('Vibration pushes', () => {
+  const b = arena([[4, 4]], ['e-1', 'e-field-tempering']);
+  play(b, 'vibration module');
+  punch(b);
+  assert.deepEqual(foe(b).pos, at(5, 4));
+});
+
+test('the nail gun hits three times at range 2 and pins what has something behind it', () => {
+  const b = arena([[5, 4], [6, 4]], ['e-1', 'e-nail-driver']);
+  play(b, 'nail gun');
+  punch(b);
+  assert.ok(foe(b).hp < 500);
+  assert.ok(has(b, 'rooted'));
+});
+
+test('Vent spends all the Heat down a line', () => {
+  const b = arena([[6, 4]], ['e-preheat', 'e-furnace-smith']);
+  assert.ok(!choose(b, 'vent'));
+  hero(b).tally = { heat: 3 };
+  resolveTurn(b, [legalChoices(b, hero(b)).find((c) => c.action.id === 'vent' && c.dir === 0)!]);
+  assert.ok(foe(b).hp < 500);
+  assert.ok(!hero(b).tally?.heat);
+});
+
+test('Electromagnet: full Charge pulls the armoured in', () => {
+  const b = arena([[6, 4]], ['e-magnetic-core', 'e-electromagnet']);
+  foe(b).shield = 1;
+  assert.ok(!choose(b, 'electromagnet'));
+  hero(b).charge = 5;
+  play(b, 'electromagnet');
+  assert.deepEqual(foe(b).pos, at(4, 4));
+  assert.equal(hero(b).charge, 0);
+});

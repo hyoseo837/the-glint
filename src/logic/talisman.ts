@@ -33,7 +33,7 @@ const doused = (unit: Unit) => (unit.statuses = unit.statuses.filter((s) => s.id
 export const gilt = (hero: Unit) => (hero.perks?.catalyst ?? 0) * Math.min(12, Math.floor((hero.gold ?? 0) / 50));
 
 /** One turn of this hero's Burn on that unit. */
-export const burnDamage = (hero: Unit, victim: Unit) => hitDamage((BURN * (100 + (hero.perks?.fierce ?? 0))) / (victim.perks?.vessel ? 200 : 100), hero.stats, { ...victim.stats, defense: 0 }, false);
+export const burnDamage = (hero: Unit, victim: Unit) => hitDamage((BURN * (100 + (hero.perks?.fierce ?? 0))) / (victim.perks?.vessel ? 200 : victim.perks?.heatCoat ? 400 : 100), hero.stats, { ...victim.stats, defense: 0 }, false);
 
 export function burn(hero: Unit, victim: Unit, turns: number): void {
   if (victim.hp <= 0) return;

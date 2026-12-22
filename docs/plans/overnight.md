@@ -87,8 +87,17 @@ Built with `?dev` buttons (src/logic/smite.ts). Random fights: no crash, preview
 - "Gained a buff" for Smite means healed, holding Grace or Guarded.
 - Masteries of mine: Shield Bash, Holy Leap, Shield Wall, Reckless Vow, Consecrated Mace.
 
+## Engineer axis 1, Field Forging (Module Juggler, Rivet Storm, Furnace Smith, Electromagnet)
+Built with `?dev` buttons (src/logic/forge.ts, src/content/engineer.ts). Random fights: no crash, previews match. Bots lose nearly every run: these builds lean on the free attack and on setting up, which bots can't do; a player should judge.
+- Fitting a module is one button per module (Saw, Vibration, Heat, and the Nail gun from Nail Driver), sharing Field Tempering's slot. Magnetic Core is likewise two buttons, pull and push.
+- Heat fades after a turn in which you made none (the design says it vanishes; otherwise Overheat could never be reached without Heat Keep).
+- Nail Wall: a pinned enemy can't be pushed (it already blocks like a rock).
+- Ready Rack always fits the Saw.
+- **Parked:** Scrap Magnet (no Scrap lies on the board yet); Electromagnet doesn't pull Scrap either; nails don't carry on past a pinned target (Rivet Storm); Saw-Vibration Resonance is already true of every push into a wall.
+- Masteries of mine: Overdrive, Rip Out, Stoke, Magnetic Core, Repulse.
+
 ## Next
-Engineer. Then the after-the-trees steps A to E.
+Engineer axis 2 (turrets) and 3 (barricades). Then the after-the-trees steps A to E.
 
 ## Calls made
 - All Warrior points come back to old characters (every price changed).

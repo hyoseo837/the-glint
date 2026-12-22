@@ -603,7 +603,7 @@ function render(): void {
   el('hp').style.visibility = treeOpen ? 'hidden' : '';
   // Momentum only if something spends it. Hidden, not removed, so the board keeps its size.
   el('momentum').style.visibility = fight && (fight.hero.perks?.chain || fight.hero.perks?.headshot || fight.hero.skills.some((a) => a.cost)) ? '' : 'hidden';
-  el('mana').style.display = fight && fight.hero.skills.some((a) => a.mana) ? '' : 'none';
+  el('mana').style.display = fight && fight.hero.skills.some((a) => a.mana || a.scrap) ? '' : 'none';
   el('xp').style.display = !treeOpen && !session && run?.state === 'map' ? '' : 'none';
   el('side').hidden = treeOpen || !(fight || (run?.state === 'map' && !session));
   el('skills').hidden = !fight;
@@ -679,7 +679,7 @@ function renderFight(): void {
   meter(staged?.hp.get(HERO_ID) ?? hero.hp, hero.stats.maxHp);
   // One icon and a number each, never a row of pips (D-133).
   el('momentum').innerHTML = `<i class="${hero.momentum >= MAX_MOMENTUM ? 'on' : ''}"></i><b>${hero.momentum}/${MAX_MOMENTUM}</b>${hero.perks?.chain ? `<span>Chain ${chainOf(hero)}</span>` : ''}${hero.perks?.headshot ? `<span>${hero.tally?.heavy ? 'Drawn' : `Shot ${Math.min(shotCount(hero), headEvery(hero) - 1)}/${headEvery(hero)}`}</span>` : ''}`;
-  el('mana').innerHTML = `<i></i><b>${hero.mana}/${hero.stats.maxMana}</b>${hero.grace ? `<span>Grace ${hero.grace}</span>` : ''}${hero.deferred ? `<span>${hero.deferred.reduce((a, b) => a + b, 0)} delayed</span>` : ''}`;
+  el('mana').innerHTML = `<i></i><b>${hero.mana}/${hero.stats.maxMana}</b>${hero.grace ? `<span>Grace ${hero.grace}</span>` : ''}${hero.scrap !== undefined ? `<span>Scrap ${hero.scrap}</span>` : ''}${hero.tally?.heat ? `<span>Heat ${hero.tally.heat}</span>` : ''}${hero.charge ? `<span>Charge ${hero.charge}</span>` : ''}${hero.modules?.length ? `<span>${hero.modules.map((m) => m.id).join(' + ')}</span>` : ''}${hero.deferred ? `<span>${hero.deferred.reduce((a, b) => a + b, 0)} delayed</span>` : ''}`;
   el('info').textContent = hint();
   const lesson = session!.lessons && currentLesson(session!.lessons, hero.skills.map((a) => a.id));
   el('coach').hidden = !lesson;
@@ -698,7 +698,7 @@ function renderFight(): void {
     const down = cooldownLeft(battle, hero, a);
     // What Throw Loot would throw next.
     const held = a.effect?.type === 'line' && a.effect.loot ? (hero.loot ?? []).map((l) => titleCase(l.nature)).join(', ') : '';
-    const notes = [held, isSwift(a) && 'Swift', a.cost && `${a.cost} Momentum`, a.mana && `${a.mana} Mana`, pp(a), !isReady(battle, hero, a) && down && !a.charges && `ready in ${down}`];
+    const notes = [held, isSwift(a) && 'Swift', a.cost && `${a.cost} Momentum`, a.mana && `${a.mana} Mana`, a.scrap && `${a.scrap} Scrap`, pp(a), !isReady(battle, hero, a) && down && !a.charges && `ready in ${down}`];
     b.innerHTML = `<kbd>${b.dataset.key}</kbd><span>${actionName(a.id)}</span>${notes.filter(Boolean).map((n) => `<small>${n}</small>`).join('')}`;
   }
 
