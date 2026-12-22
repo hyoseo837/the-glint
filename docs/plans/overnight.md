@@ -132,8 +132,14 @@ Five pairs to try, each a `?dev` button ("Pair: ..."):
 5. **Knives in the walls** (Shadow Needle + Crushing Walls): park a knife in a barricade, slide it, Blink there.
 - Phantom Counter can't Guard its Decoy with Blessing and Brand (Guard is on you); Vow of Protection covers a Decoy beside you.
 
+## Step C, tidy (done)
+- The retired prototype powers moved out of the game into tests/logic/retired.ts (no save that still loads carries them).
+- Removed dead helpers, unused imports and four unused perk names. Tree and build data are identical to before.
+- Smoothness in a headless browser: tree screen opens in under half a second and pans at 60 frames a second; in the biggest mixed fights a preview takes under 9 ms. Worth a feel check on your machine.
+- Kept: the `?dev` thousand-node tree, and save migrations for old characters.
+
 ## Next
-Steps C to E.
+Steps D and E.
 
 ## Calls made
 - All Warrior points come back to old characters (every price changed).
