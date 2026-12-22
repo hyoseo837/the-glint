@@ -19,7 +19,7 @@ export const LIFT_SLAM: ActionDef = { id: 'lift slam', ...INSTANT, keywords: ['c
 export const SHOULDER_RAM: ActionDef = { id: 'shoulder ram', ...INSTANT, charges: 2, recharge: 3, keywords: ['chip'], tags: ['melee', 'blunt'], effect: { type: 'line', powerPercent: 200, range: 1, wide: true, knockback: 2, collide: 100 } };
 /** Swift: less damage, a little Block and no pushes until the turn ends. */
 export const GRIP_STANCE: ActionDef = { id: 'grip stance', ...INSTANT, cooldown: 2, tags: ['swift'], effect: { type: 'block', powerPercent: 100, pattern: [{ q: 0, r: 0 }], stance: 35 } };
-/** Cashes in on pushes: hits every recently pushed enemy. */
+/** Cashes in on pushes: the hero rushes past every enemy it pushed, hitting each. */
 export const FOLLOW_THROUGH: ActionDef = { id: 'follow through', ...INSTANT, cooldown: 3, keywords: ['chip'], tags: ['melee', 'blunt', 'swift'], effect: { type: 'pushed', powerPercent: 200 } };
 export const HEAVENLY_THROW: ActionDef = { id: 'heavenly throw', ...INSTANT, cost: 2, cooldown: 2, keywords: ['chip'], tags: ['melee', 'blunt'], effect: { type: 'throw', range: 3, powerPercent: 400 } };
 
