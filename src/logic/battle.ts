@@ -13,7 +13,7 @@ import {
   hasRule,
 } from './statuses.ts';
 import { BLEED_PERCENT, bleed, chill, setOffBleed, stacksOf } from './bleed.ts';
-import { assassinate, bomb, ignite, inSmoke, isHidden, poisonTick, smokeAt, smokeEnd, smokeTurn, strikeCoins, toss as flip, turnedStrike, unhide, vanish, venom, whisper } from './smoke.ts';
+import { poisonOf, assassinate, bomb, ignite, inSmoke, isHidden, poisonTick, smokeAt, smokeEnd, smokeTurn, strikeCoins, toss as flip, turnedStrike, unhide, vanish, venom, whisper } from './smoke.ts';
 import { barbEnd, barbLanded, barbsOf, burstBarbs, impale, painfulStep, recall, rope } from './barb.ts';
 import { aim, arrowLanded, bounces, shotEnd, shotTurn, spot, wallBy } from './shot.ts';
 import { hexKey } from './path.ts';
@@ -1284,20 +1284,26 @@ function pickUp(battle: Battle, unit: Unit): void {
 /** Rupture: all the Bleed left on it at once. Flurry hits once more for every 2 stacks. */
 function rupture(battle: Battle, unit: Unit, at: Hex, out: TickEvent[]): void {
   const foe = unitAt(battle, at);
-  const bled = foe?.statuses.find((s) => s.id === 'bleed');
-  if (!foe || !bled) return;
-  const { potency: stacks, ticks } = bled;
-  foe.statuses = foe.statuses.filter((s) => s !== bled);
+  if (!foe || !ticking(foe)) return;
+  const bled = foe.statuses.find((s) => s.id === 'bleed');
+  const [stacks, ticks] = [bled?.potency ?? 0, bled?.ticks ?? 0];
+  // Other things that tick count at half: Poison as if it wore off from here, an arrow as a stack of Bleed.
+  const [poisoned, arrows] = [poisonOf(foe), barbsOf(foe)];
+  foe.statuses = foe.statuses.filter((s) => s.id !== 'bleed' && s.id !== 'poison' && s.id !== 'impaled');
   const from = out.length;
-  strike(battle, unit, 'bleed', [foe], (v) => hitDamage(BLEED_PERCENT * stacks * ticks, unit.stats, v.stats, false), [], out, undefined, true);
+  const other = Math.round((poisoned * (poisoned + 1)) / 4);
+  strike(battle, unit, 'bleed', [foe], (v) => other + hitDamage(BLEED_PERCENT * (stacks * ticks + arrows / 2), unit.stats, v.stats, false), [], out, undefined, true);
   bump(unit, 'turn', 'rupture', Math.floor(stacks / 2));
   const killed = out.slice(from).some((e) => e.type === 'strike' && e.hits.some((h) => h.killed));
   if (!killed) return;
   fire(battle, unit, 'kill', { skill: 'rupture', pos: at }, out);
   // Blood Storm: what it removed goes to the nearest.
   const next = nearestFoe(battle, unit, at);
-  if (unit.perks?.storm && next) bleed(battle, unit, next, stacks, out);
+  if (unit.perks?.storm && next && stacks) bleed(battle, unit, next, stacks, out);
 }
+
+/** Has anything Rupture can cash in. */
+export const ticking = (unit: Unit) => unit.statuses.some((s) => s.id === 'bleed' || s.id === 'poison' || s.id === 'impaled');
 
 const nearestFoe = (battle: Battle, unit: Unit, to: Hex) =>
   battle.units.filter((u) => u.team !== unit.team).sort((a, b) => hexDistance(a.pos, to) - hexDistance(b.pos, to))[0];

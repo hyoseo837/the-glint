@@ -467,3 +467,13 @@ test('Coin Toss: an attack beside the coin sends it to another enemy', () => {
   assert.ok(foe(b, 1).hp < 500);
   assert.ok(!b.obstacles.some((o) => o.kind === 'coin'));
 });
+
+test('Rupture also cashes in Poison and Impaled, at half value', () => {
+  const b = arena([[6, 4]], ['r-rupture']);
+  assert.ok(!choose(b, 'rupture'));
+  foe(b).statuses.push({ id: 'poison', ticks: 999, potency: 4, appliedTick: 0 });
+  const hp = foe(b).hp;
+  play(b, 'rupture');
+  assert.ok(foe(b).hp < hp);
+  assert.ok(!foe(b).statuses.some((s) => s.id === 'poison'));
+});
