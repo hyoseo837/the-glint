@@ -2,6 +2,7 @@
 
 import { createRng, pick } from '../../../src/logic/random.ts';
 import { type Action, act, legal, preview } from '../../../src/logic/ground/turn.ts';
+import { onBoard } from '../../../src/logic/ground/board.ts';
 import type { State } from '../../../src/logic/ground/state.ts';
 import assert from 'node:assert/strict';
 import { hexDistance } from '../../../src/logic/hex.ts';
@@ -53,6 +54,6 @@ function check(s: State): void {
     const at = `${who.pos.q},${who.pos.r}`;
     assert.ok(!taken.has(at), `two things on ${at}`);
     taken.add(at);
-    assert.ok(who.pos.q >= 0 && who.pos.q <= 16 && who.pos.r >= 0 && who.pos.r <= 12 && who.pos.q + who.pos.r >= 6 && who.pos.q + who.pos.r <= 22, `off the board: ${at}`);
+    assert.ok(onBoard(who.pos), `off the board: ${at}`);
   }
 }

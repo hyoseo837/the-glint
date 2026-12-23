@@ -5,8 +5,11 @@ import type { FoeKind } from './foes.ts';
 export interface GroundFight {
   id: string;
   name: string;
-  floors: '1-3' | '3-6' | '6-9' | 'elite' | 'boss';
+  /** `fast`: only the Fast tempo lists it. */
+  floors: '1-3' | '3-6' | '6-9' | 'elite' | 'boss' | 'fast';
   foes: FoeKind[];
+  /** Each one's HP, instead of its own; the fight then ignores enemy strength. */
+  hp?: number;
 }
 
 const fight = (floors: GroundFight['floors'], id: string, name: string, ...foes: FoeKind[]): GroundFight => ({ id, name, floors, foes });
@@ -32,4 +35,7 @@ export const GROUND_FIGHTS: GroundFight[] = [
   fight('boss', 'dokgakgwi', 'Dokgakgwi', 'dokgakgwi'),
   /** Step 1's third fight. */
   fight('3-6', 'lids', 'Two Pot-lids, two Slings and a Club', 'potLid', 'potLid', 'sling', 'sling', 'club'),
+  { ...fight('fast', 'ten', 'Ten Clubs', ...Array<FoeKind>(10).fill('club')), hp: 18 },
 ];
+
+export const FAST_FIGHTS = ['clubs', 'sling', 'lids', 'crowd', 'ten'].map((id) => GROUND_FIGHTS.find((f) => f.id === id)!);

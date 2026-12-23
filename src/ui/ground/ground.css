@@ -81,3 +81,9 @@
   background: #262633f2;
   font-size: 14px;
 }
+
+#ground .momentum {
+  color: #ffc94a;
+  font-weight: bold;
+  white-space: nowrap;
+}

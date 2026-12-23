@@ -4,7 +4,7 @@
 import { Container, Graphics, type Ticker, Text } from 'pixi.js';
 import { FOES, type FoeKind } from '../../content/ground/foes.ts';
 import { type Hex, HEX_DIRECTIONS, hexDistance } from '../../logic/hex.ts';
-import { TILES, onBoard } from '../../logic/ground/board.ts';
+import { TILES, onBoard, useBoard } from '../../logic/ground/board.ts';
 import { dangers } from '../../logic/ground/danger.ts';
 import { type Foe, type GroundEvent, type State, has, isHidden, knivesIn } from '../../logic/ground/state.ts';
 import { moonTiles } from '../../logic/ground/moon.ts';
@@ -19,6 +19,7 @@ const TARGET = 0xffa040;
 const BREATH = 0x8fd8ff;
 /** Time a slide takes per tile. */
 const STEP_MS = 70;
+const FAST_STEP_MS = 40;
 
 const LOOK: Record<FoeKind | 'hero', { color: number; radius: number; mark: string }> = {
   hero: { color: 0x4f8cff, radius: 0.5, mark: '' },
@@ -46,8 +47,8 @@ export interface Highlight {
 
 /** What a hovered tap would do. */
 export interface Hovered {
-  /** Each one that moves: its whole way. */
-  paths: Hex[][];
+  /** Each one that moves: its whole way. `mine`: the hero's. */
+  paths: { path: Hex[]; mine: boolean }[];
   /** Damage by enemy id, and where each is after. */
   damage: { at: Hex; amount: number; dies: boolean }[];
   /** Tiles it would newly cover, outlined. */
@@ -70,6 +71,8 @@ export function createView(stage: Container, ticker: Ticker) {
   stage.addChild(root, popups);
   let size = 1;
   const sprites = new Map<number, { box: Container; tween: Tween }>();
+  /** Bumped by every full draw: a slide still queued from before it is dropped. */
+  let drawn = 0;
   const rocks = new Container();
   rocks.eventMode = 'none';
   root.addChildAt(rocks, 2);
@@ -164,6 +167,8 @@ export function createView(stage: Container, ticker: Ticker) {
 
   /** The board as it stands: tiles, rocks, what's shown, units. `quiet`: while a turn plays, show nothing coming. */
   function draw(s: State, width: number, height: number, quiet = false): void {
+    useBoard(s.fast);
+    drawn++;
     const f = fit(TILES, width, height);
     // As large as fits: the shared fit leaves a wider margin than this board needs.
     size = f.size * 1.07;
@@ -252,14 +257,15 @@ export function createView(stage: Container, ticker: Ticker) {
     over.clear();
     texts.removeChildren().forEach((c) => c.destroy());
     if (!h) return;
-    for (const path of h.paths) {
+    for (const { path, mine } of h.paths) {
+      const color = mine ? WALK : 0xffffff;
       const points = path.map((t) => tileCenter(t));
       over.moveTo(points[0]!.x, points[0]!.y - 0.2);
       for (const p of points.slice(1)) over.lineTo(p.x, p.y - 0.2);
-      over.stroke({ width: 0.12, color: 0xffffff, alpha: 0.8 });
+      over.stroke({ width: mine ? 0.16 : 0.12, color, alpha: 0.85 });
       const end = points.at(-1)!;
-      over.circle(end.x, end.y - UNIT_LIFT, 0.42).stroke({ width: 0.07, color: 0xffffff, alpha: 0.9 });
-      over.poly(tileCorners(path.at(-1)!, 0.8)).stroke({ width: 0.06, color: 0xffffff, alpha: 0.8 });
+      over.circle(end.x, end.y - UNIT_LIFT, 0.42).stroke({ width: 0.07, color, alpha: 0.9 });
+      over.poly(tileCorners(path.at(-1)!, 0.8)).stroke({ width: mine ? 0.1 : 0.06, color, alpha: 0.85 });
     }
     for (const d of h.damage) {
       const c = tileCenter(d.at);
@@ -272,13 +278,15 @@ export function createView(stage: Container, ticker: Ticker) {
     if (e.t === 'move') {
       const sprite = sprites.get(e.id);
       if (!sprite) return 0;
+      const [ms, now] = [s.fast ? FAST_STEP_MS : STEP_MS, drawn];
       e.path.slice(1).forEach((tile, i) => {
         setTimeout(() => {
+          if (now !== drawn) return;
           const c = tileCenter(tile);
-          retarget(sprite.tween, [c.x, c.y], STEP_MS, true);
-        }, i * STEP_MS);
+          retarget(sprite.tween, [c.x, c.y], ms, true);
+        }, i * ms);
       });
-      return (e.path.length - 1) * STEP_MS + 30;
+      return (e.path.length - 1) * ms + 30;
     }
     if (e.t === 'hurt') {
       spawnText(popups, ticker, `-${e.amount}`, e.at, 'damage');

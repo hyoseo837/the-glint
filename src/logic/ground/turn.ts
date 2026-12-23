@@ -4,11 +4,11 @@ import { type Hex, hexDistance, hexEquals, hexNeighbors } from '../hex.ts';
 import { createRng, shuffled, randInt } from '../random.ts';
 import { FOES } from '../../content/ground/foes.ts';
 import type { GroundFight } from '../../content/ground/fights.ts';
-import { TILES, flood, onBoard } from './board.ts';
+import { TILES, flood, onBoard, useBoard } from './board.ts';
 import { enemyTurn, show } from './enemies.ts';
-import { chain } from './push.ts';
+import { type Chain, chain } from './push.ts';
 import { type SkillUse, type Slot, SLOTS, skillIn } from './skills.ts';
-import { type Foe, type State, type Walked, anyHidden, foeAt, foeById, has, isHidden, knivesIn, rockAt } from './state.ts';
+import { type Foe, type State, type Walked, MAX_MOMENTUM, anyHidden, gainMomentum, foeAt, foeById, has, isHidden, knivesIn, rockAt } from './state.ts';
 import { settleBet } from './bet.ts';
 import { gather, maxKnives, nearest, pulled, weaponHit } from './knives.ts';
 import { comeBack } from './moon.ts';
@@ -19,28 +19,35 @@ export type Action = { k: 'walk'; path: Hex[] } | { k: 'attack'; foe?: number; a
 
 export const BASIC = 14;
 const START: Hex = { q: 4, r: 6 };
+const FAST_START: Hex = { q: 2, r: 4 };
 const STOOD: Walked = { walked: false, straight: false, full: false };
 
-export function newFight(fight: GroundFight, nodes: string[], strength: number, seed: number, main = 'push'): State {
+export function newFight(fight: GroundFight, nodes: string[], strength: number, seed: number, main = 'push', fast = false): State {
+  useBoard(fast);
+  // A fight with its own HP keeps its own numbers at any strength.
+  if (fight.hp) strength = 1;
+  const start = fast ? FAST_START : START;
   const rng = createRng(seed);
   const spots = shuffled(rng, TILES);
-  const foeTiles = spots.filter((t) => hexDistance(t, START) >= 6 && hexDistance(t, START) <= 9).slice(0, fight.foes.length);
-  const open = (t: Hex) => hexDistance(t, START) > 1 && !foeTiles.some((f) => hexEquals(f, t));
+  const foeTiles = spots.filter((t) => hexDistance(t, start) >= (fast ? 4 : 6) && hexDistance(t, start) <= 9).slice(0, fight.foes.length);
+  const open = (t: Hex) => hexDistance(t, start) > 1 && !foeTiles.some((f) => hexEquals(f, t));
   let rocks: Hex[] = [];
-  const count = 4 + randInt(rng, 3);
+  const count = fast ? 3 + randInt(rng, 2) : 4 + randInt(rng, 3);
   for (const t of shuffled(rng, TILES).filter(open)) {
     if (rocks.length === count) break;
     // Never wall anything in: every other tile stays reachable from the start.
     const tried = [...rocks, t];
-    if (flood([START], (h) => !tried.some((r) => hexEquals(r, h))).size === TILES.length - tried.length) rocks = tried;
+    if (flood([start], (h) => !tried.some((r) => hexEquals(r, h))).size === TILES.length - tried.length) rocks = tried;
   }
   const s: State = {
     turn: 1,
+    fast,
+    momentum: 4,
     strength,
     rocks,
-    hero: { main, pos: START, hp: 100, maxHp: 100, block: 0, nodes },
+    hero: { main, pos: start, hp: 100, maxHp: 100, block: 0, nodes },
     foes: fight.foes.map((kind, i) => {
-      const hp = Math.round(FOES[kind].hp * strength);
+      const hp = Math.round((fight.hp ?? FOES[kind].hp) * strength);
       return { id: i + 1, kind, pos: foeTiles[i]!, hp, maxHp: hp, facing: 3, beat: 0, intent: { t: 'none' }, vulnerable: false, weak: false, slow: null, pushedTurn: -9, rammed: false, dazed: false };
     }),
     stones: [],
@@ -65,21 +72,23 @@ export function newFight(fight: GroundFight, nodes: string[], strength: number, 
     log: [],
   };
   // Bulgasari's seven pieces of iron.
-  if (fight.foes.includes('bulgasari')) s.iron = shuffled(rng, TILES).filter((t) => hexDistance(t, START) > 1 && !rockAt(s, t) && !foeAt(s, t)).slice(0, 7);
+  if (fight.foes.includes('bulgasari')) s.iron = shuffled(rng, TILES).filter((t) => hexDistance(t, start) > 1 && !rockAt(s, t) && !foeAt(s, t)).slice(0, 7);
   // Only what can already reach shows anything.
-  for (const f of s.foes) if ((f.kind === 'sling' && hexDistance(f.pos, START) <= 7) || f.kind === 'drummer') show(s, f);
+  for (const f of s.foes) if ((f.kind === 'sling' && hexDistance(f.pos, start) <= 7) || f.kind === 'drummer') show(s, f);
   // Prepared: a knife already in the nearest one.
-  if (has(s, 'prepared') && maxKnives(s) > 0) s.knives.push({ in: nearest(s, START)!.id });
+  if (has(s, 'prepared') && maxKnives(s) > 0) s.knives.push({ in: nearest(s, start)!.id });
   return s;
 }
 
 /** How far the hero may walk now; 0: not at all. */
-const reach = (s: State) => (s.extra ? (s.extra.walk ?? 0) : MOBILITY);
+const reach = (s: State) => (s.extra ? (s.extra.walk ?? 0) : s.fast ? 1 : MOBILITY);
 
 /** Why a slot can't be used now, or null. */
 export function blocked(s: State, slot: Slot): string | null {
+  useBoard(s.fast);
   const skill = skillIn(s, slot);
   if (!skill) return 'not learnt';
+  if (s.fast && s.momentum < (skill.cost ?? 0)) return `needs ${skill.cost} Momentum`;
   // After the turn's own action only Swift skills are left.
   if (s.extra && !skill.swift) return 'used your turn';
   if (slot !== 'extra' && (s.wait[slot] ?? 0) > 0) return `ready in ${s.wait[slot]}`;
@@ -95,6 +104,7 @@ function walked(s: State, path: Hex[]): State | null {
 
 /** Everything that can be done now. Ending the turn always can, until the fight is over. */
 export function legal(s: State): Action[] {
+  useBoard(s.fast);
   if (s.over) return [];
   const out: Action[] = [{ k: 'end' }];
   // Walking through shoves things about, so each such way is tried out.
@@ -112,7 +122,10 @@ export function legal(s: State): Action[] {
 }
 
 /** Whether this is a way of walking the hero could take (the screen lets you draw your own). */
-export const canWalk = (s: State, path: Hex[]) => !s.over && reach(s) > 0 && walked(s, path) !== null;
+export const canWalk = (s: State, path: Hex[]) => {
+  useBoard(s.fast);
+  return !s.over && reach(s) > 0 && walked(s, path) !== null;
+};
 
 /** Whether the turn surely goes on after it. */
 export const isSwift = (s: State, a: Action) => a.k === 'bet' || (a.k === 'skill' && skillIn(s, a.slot)!.swift);
@@ -178,6 +191,8 @@ function walkOn(s: State, path: Hex[]): void {
 
 /** The state after `a`; `log` says what happened on the way. `a` must be legal. */
 export function act(before: State, a: Action): State {
+  useBoard(before.fast);
+  const c = chainFor(before);
   const s: State = structuredClone({ ...before, log: [] as State['log'] });
   let ends = !isSwift(before, a);
   if (a.k === 'walk') {
@@ -186,7 +201,7 @@ export function act(before: State, a: Action): State {
   } else if (a.k === 'attack') {
     s.extra = null;
     const f = a.foe === undefined ? foeAt(s, a.at!) : foeById(s, a.foe);
-    if (f) basic(s, f);
+    if (f) basic(s, c, f);
     else s.log.push({ t: 'text', at: a.at!, text: 'nothing' });
   } else if (a.k === 'bet') {
     s.bet!.taken = true;
@@ -196,25 +211,37 @@ export function act(before: State, a: Action): State {
     if (wait) s.wait[a.slot] = wait;
     if (skill.swift) s.used[a.slot] = (s.used[a.slot] ?? 0) + 1;
     s.now.attacked ||= a.slot === 'bough' || a.slot === 'second';
-    skill.run(s, a, chainFor(s));
+    s.momentum -= before.fast ? (skill.cost ?? 0) : 0;
+    skill.run(s, a, c);
     // Follow the Dust: a free step is left.
     if (!skill.swift) ends = !s.extra;
   }
   gather(s);
+  if (s.fast) {
+    gainMomentum(s, Math.min(MAX_MOMENTUM, c.hit.size + c.crashed.size));
+    const kills = before.foes.length - s.foes.length;
+    const healed = s.hero.hp > 0 ? Math.min(3 * kills, s.hero.maxHp - s.hero.hp) : 0;
+    s.hero.hp += healed;
+    if (healed) s.log.push({ t: 'text', at: s.hero.pos, text: `+${healed} HP` });
+    // Chain: a kill keeps the turn.
+    if (kills > 0 && has(s, 'fastChain')) ends = false;
+  }
   finish(s);
   if (!s.over && ends) endTurn(s);
   return s;
 }
 
 /** The basic attack. It yanks a knife back out of whoever has one in it. */
-function basic(s: State, f: Foe): void {
+function basic(s: State, c: Chain, f: Foe): void {
   const at = s.knives.findIndex((k) => k.in === f.id);
   const amount = BASIC + (has(s, 'twist') ? 2 * knivesIn(s, f) : 0);
   if (at >= 0) {
     s.knives.splice(at, 1);
     pulled(s, f);
   }
+  const hp = f.hp;
   weaponHit(s, f, amount, s.hero.pos);
+  if (f.hp < hp) c.hit.add(f.id);
 }
 
 /**
@@ -223,6 +250,8 @@ function basic(s: State, f: Foe): void {
  */
 export function preview(s: State, a: Action): { after: State; lost: number } {
   const after = act(s, a);
-  const end = after.turn === s.turn && !after.over ? act(after, { k: 'end' }) : after;
-  return { after, lost: s.hero.hp - end.hero.hp };
+  const end = after.turn === s.turn && !after.over ? act(after, { k: 'end' }) : null;
+  // Counted from the blows, so a kill's healing doesn't hide them.
+  const lost = [...after.log, ...(end?.log ?? [])].reduce((n, e) => n + (e.t === 'hurt' && e.id === 0 ? e.amount : 0), 0);
+  return { after, lost };
 }

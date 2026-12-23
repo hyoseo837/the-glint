@@ -120,6 +120,10 @@ export type GroundEvent =
 
 export interface State {
   turn: number;
+  /** The Fast tempo: the small board, a 1-tile walk, Momentum instead of waits. */
+  fast: boolean;
+  /** Fast only: what skills cost. 0 to MAX_MOMENTUM. */
+  momentum: number;
   /** Enemy strength: HP times this, damage times 1 + 0.6 × (this − 1). */
   strength: number;
   rocks: Hex[];
@@ -156,6 +160,11 @@ export interface State {
   /** What the last action did, in order. */
   log: GroundEvent[];
 }
+
+export const MAX_MOMENTUM = 6;
+export const gainMomentum = (s: State, n: number) => {
+  if (s.fast) s.momentum = Math.min(MAX_MOMENTUM, s.momentum + n);
+};
 
 export const has = (s: State, node: string) => s.hero.nodes.includes(node);
 export const rockAt = (s: State, h: Hex) => s.rocks.some((r) => hexEquals(r, h));
@@ -221,6 +230,7 @@ export function burst(s: State, at: Hex): void {
 }
 
 export function hurtHero(s: State, amount: number): void {
+  if (amount > 0) gainMomentum(s, 1);
   const soaked = Math.min(s.hero.block, amount);
   s.hero.block -= soaked;
   const lost = Math.min(s.hero.hp, amount - soaked);

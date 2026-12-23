@@ -2,12 +2,12 @@
 
 import './ground.css';
 import { Application } from 'pixi.js';
-import { GROUND_FIGHTS } from '../../content/ground/fights.ts';
+import { FAST_FIGHTS, GROUND_FIGHTS } from '../../content/ground/fights.ts';
 import { FOES } from '../../content/ground/foes.ts';
 import { BOUGHS, KNOT, PRESETS, type Spec, type Stage, forksOf, knotted, nodeData, nodesFor } from '../../content/ground/kits.ts';
 import { type Hex, hexEquals } from '../../logic/hex.ts';
 import { SLOTS, type Slot, skillIn } from '../../logic/ground/skills.ts';
-import { type GroundEvent, type State, has, isHidden } from '../../logic/ground/state.ts';
+import { type GroundEvent, type State, MAX_MOMENTUM, has, isHidden } from '../../logic/ground/state.ts';
 import { BET_TEXT } from '../../logic/ground/bet.ts';
 import { goldCap } from '../../logic/ground/coin.ts';
 import { inHand, maxKnives } from '../../logic/ground/knives.ts';
@@ -21,6 +21,7 @@ const CHOICE_KEY = 'glint-ground';
 const STRENGTHS = [0.7, 1, 1.5, 2.5];
 
 interface Choice {
+  tempo: 'fast' | 'slow';
   /** A preset's index, or null: built from `spec`. */
   preset: number | null;
   spec: Spec;
@@ -37,7 +38,7 @@ function button(text: string, onClick: () => void, pressed?: boolean): HTMLButto
 }
 
 function recallChoice(): Choice {
-  const fallback: Choice = { preset: 0, spec: { bough: 'push', line: null, stage: 1, swapped: [] }, fight: 0, strength: PRESETS[0]!.strength };
+  const fallback: Choice = { tempo: 'fast', preset: 0, spec: { bough: 'push', line: null, stage: 1, swapped: [] }, fight: 0, strength: PRESETS[0]!.strength };
   try {
     return { ...fallback, ...JSON.parse(localStorage.getItem(CHOICE_KEY) ?? '{}') };
   } catch {
@@ -61,9 +62,10 @@ async function build(): Promise<() => void> {
   const hpFill = make('div');
   const hpText = make('span');
   hpBox.append(hpFill, hpText);
+  const pips = make('div', 'momentum');
   const info = make('div', 'info');
   info.setAttribute('aria-live', 'polite');
-  top.append(hpBox, info);
+  top.append(hpBox, pips, info);
   const stage = make('div', 'stage');
   const setup = make('div', 'setup');
   const over = make('div', 'over');
@@ -92,6 +94,8 @@ async function build(): Promise<() => void> {
   let gold = false;
   let playing = false;
   let hurry = false;
+  /** Ends the wait that is running. */
+  let wake = () => {};
   let seed = Date.now() >>> 0;
   /** What the info line says when nothing is hovered. */
   let standing = '';
@@ -167,15 +171,18 @@ async function build(): Promise<() => void> {
     }
     // The number sits where the enemy ends up.
     for (const [id, d] of damage) d.at = paths.get(id)?.at(-1) ?? d.at;
-    view.preview({ paths: [...paths.values()], damage: [...damage.values()], lost });
+    view.preview({ paths: [...paths].map(([id, path]) => ({ path, mine: id === 0 })), damage: [...damage.values()], lost });
     const what = a.k === 'walk' ? (through(state) ? 'Walk this way (tap to set it, tap again to go)' : 'Walk') : a.k === 'attack' ? 'Attack' : nameOf((a as { slot: Slot }).slot);
-    say(`${what}: you would lose ${lost} HP this turn.${describe(tile) ? ` ${describe(tile)}` : ''}`);
+    const then = state.fast && !after.over ? ` ${after.turn === state.turn ? 'Your turn goes on' : 'Ends your turn'}. Momentum ${after.momentum} after.` : '';
+    const kills = state.foes.length - after.foes.length;
+    say(`${what}:${kills > 0 && state.fast ? ` kills ${kills}.` : ''}${then} You would lose ${lost} HP this turn.${describe(tile) ? ` ${describe(tile)}` : ''}`);
   }
 
   function tap(tile: Hex): void {
     if (!state) return;
     if (playing) {
       hurry = true;
+      wake();
       return;
     }
     if (drawing(tile)) {
@@ -212,6 +219,11 @@ async function build(): Promise<() => void> {
 
   const textOf = (slot: Slot) => nodeData(skillIn(state!, slot)!.id).text;
 
+  function momentum(s: State | null): void {
+    pips.hidden = !s?.fast;
+    if (s?.fast) pips.textContent = `Momentum ${'●'.repeat(s.momentum)}${'○'.repeat(MAX_MOMENTUM - s.momentum)}`;
+  }
+
   function meter(hp: number, max: number): void {
     hpFill.style.width = `${(100 * hp) / max}%`;
     hpText.textContent = `${hp} / ${max}`;
@@ -222,6 +234,7 @@ async function build(): Promise<() => void> {
     view.draw(state, stage.clientWidth, stage.clientHeight, playing);
     if (route.length && !playing) view.route([state.hero.pos, ...route]);
     meter(state.hero.hp, state.hero.maxHp);
+    momentum(state);
     const lit = new Map<string, Highlight>();
     if (!playing && !state.over) {
       const marked = (t: Hex) => state!.foes.some((f) => hexEquals(f.pos, t) && !isHidden(state!, f)) || state!.coins.some((c) => hexEquals(c.at, t));
@@ -240,7 +253,7 @@ async function build(): Promise<() => void> {
         const why = blocked(state!, slot);
         const skill = skillIn(state!, slot)!;
         const b = button(`${i + 1}. ${skill.name}`, () => arm(slot), armed === slot);
-        b.append(make('small', '', why ?? (skill.swift ? 'Swift' : 'ready')));
+        b.append(make('small', '', why ?? (state!.fast ? (skill.cost ? `${skill.cost} Momentum` : 'free') : skill.swift ? 'Swift' : 'ready')));
         b.setAttribute('aria-disabled', String(why !== null));
         b.onpointerenter = () => say(`${skill.name}: ${textOf(slot)}`);
         b.onpointerleave = () => say(standing);
@@ -295,11 +308,33 @@ async function build(): Promise<() => void> {
       state.foes.some((f) => f.kind === 'pickpocket') || goldCap(state) ? ` Gold: ${state.gold}.` : '',
       state.bet ? ` King: “${BET_TEXT[state.bet.kind]}”${state.bet.taken ? ' (taken)' : ' Win: he takes 30. Lose: he heals 30.'}` : '',
     ].join('');
-    standing = state ? `${shortAct ? `Fight ${shortAct.index + 1} of ${shortAct.fights.length}: ${shortAct.fights[shortAct.index]!.name}. ` : ''}Turn ${state.turn}. Walk or act. If you end the turn now: ${state.over ? 0 : preview(state, { k: 'end' }).lost} HP lost.${extras}` : '';
+    standing = state ? `${shortAct ? `Fight ${shortAct.index + 1} of ${shortAct.fights.length}: ${shortAct.fights[shortAct.index]!.name}. ` : ''}Turn ${state.turn}. ${state.fast ? 'Step 1 tile or act' : 'Walk or act'}. If you end the turn now: ${state.over ? 0 : preview(state, { k: 'end' }).lost} HP lost.${extras}` : '';
     say(standing);
   };
 
-  const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
+  const sleep = (ms: number) =>
+    new Promise<void>((done) => {
+      wake = done;
+      setTimeout(done, ms);
+    });
+
+  /**
+   * The Fast tempo's own part as one movement: the rush, then the hit and every slide together.
+   * Returns the steps, each with how long to watch it.
+   */
+  function together(events: GroundEvent[], play: (e: GroundEvent) => number): (() => number)[] {
+    const rush = events[0]?.t === 'move' && events[0].id === 0 ? events[0] : null;
+    const rest = events.slice(rush ? 1 : 0);
+    // One slide each: a bounce's legs joined.
+    const slides = new Map<number, Hex[]>();
+    for (const e of rest) if (e.t === 'move') slides.set(e.id, [...(slides.get(e.id) ?? []), ...e.path.slice(slides.has(e.id) ? 1 : 0)]);
+    const all = (list: GroundEvent[]) => Math.max(0, ...list.map(play));
+    return [
+      ...(rush ? [() => play(rush)] : []),
+      () => all([...rest.filter((e) => e.t !== 'move' && e.t !== 'die'), ...[...slides].map(([id, path]): GroundEvent => ({ t: 'move', id, path }))]),
+      () => all(rest.filter((e) => e.t === 'die')),
+    ];
+  }
 
   async function run(a: Action): Promise<void> {
     const before = state!;
@@ -310,9 +345,17 @@ async function build(): Promise<() => void> {
     view.clearPopups();
     say(after.log.some((e) => e.t === 'enemies') ? 'Enemies…' : '');
     const hp = new Map([[0, before.hero.hp], ...before.foes.map((f) => [f.id, f.hp] as [number, number])]);
-    for (const e of after.log as GroundEvent[]) {
+    const log = after.log as GroundEvent[];
+    const play = (e: GroundEvent) => {
       const ms = view.event(e, hp, before, after);
       if (e.t === 'hurt' && e.id === 0) meter(hp.get(0)!, before.hero.maxHp);
+      return ms;
+    };
+    const cut = log.findIndex((e) => e.t === 'enemies');
+    const mine = before.fast ? together(cut < 0 ? log : log.slice(0, cut), play) : [];
+    const theirs = before.fast ? (cut < 0 ? [] : log.slice(cut)) : log;
+    for (const next of [...mine, ...theirs.map((e) => () => play(e))]) {
+      const ms = next();
       if (!hurry && ms) await sleep(ms);
       if (state !== before) return; // left while it played
     }
@@ -322,10 +365,22 @@ async function build(): Promise<() => void> {
     idle();
   }
 
+  const isFast = () => choice.tempo === 'fast';
+  /** Fast only has the presets and its own fights; what Slow had picked stays remembered. */
+  const preset = () => (isFast() ? (choice.preset ?? 0) : choice.preset);
+  const fight = () => {
+    const picked = GROUND_FIGHTS[choice.fight];
+    if (isFast()) return picked && FAST_FIGHTS.includes(picked) ? picked : FAST_FIGHTS[0]!;
+    return picked && picked.floors !== 'fast' ? picked : GROUND_FIGHTS[0]!;
+  };
+  const kit = () => {
+    const p = preset();
+    return p === null ? nodesFor(choice.spec) : PRESETS[p]![isFast() ? 'fast' : 'nodes'];
+  };
+
   function start(): void {
-    const nodes = choice.preset === null ? nodesFor(choice.spec) : PRESETS[choice.preset]!.nodes;
-    const main = choice.preset === null ? choice.spec.bough : 'push';
-    state = shortAct ? actFight(shortAct, nodes, choice.strength, main) : newFight(GROUND_FIGHTS[choice.fight] ?? GROUND_FIGHTS[0]!, nodes, choice.strength, seed++, main);
+    const main = preset() === null ? choice.spec.bough : 'push';
+    state = shortAct ? actFight(shortAct, kit(), choice.strength, main) : newFight(fight(), kit(), choice.strength, seed++, main, isFast());
     [armed, picked, route, playing] = [null, [], [], false];
     sheet.hidden = true;
     setup.hidden = true;
@@ -344,6 +399,7 @@ async function build(): Promise<() => void> {
     over.hidden = true;
     bottom.hidden = true;
     say('The ground: walk or act, and enemies with a rhythm.');
+    momentum(null);
     hpBox.style.visibility = 'hidden';
     drawSetup();
   }
@@ -365,11 +421,12 @@ async function build(): Promise<() => void> {
       row.append(...buttons);
       page.append(make('p', '', title), row);
     };
+    group('Tempo', (['fast', 'slow'] as const).map((t) => button(t === 'fast' ? 'Fast' : 'Slow', () => pickChoice({ tempo: t }), choice.tempo === t)));
     group('Character', [
-      ...PRESETS.map((p, i) => button(`${p.name} · strength ${p.strength}`, () => pickChoice({ preset: i, strength: p.strength }), choice.preset === i)),
-      button('Build your own', () => pickChoice({ preset: null }), choice.preset === null),
+      ...PRESETS.map((p, i) => button(`${p.name} · strength ${p.strength}`, () => pickChoice({ preset: i, strength: p.strength }), preset() === i)),
+      ...(isFast() ? [] : [button('Build your own', () => pickChoice({ preset: null }), choice.preset === null)]),
     ]);
-    if (choice.preset === null) {
+    if (preset() === null) {
       const spec = choice.spec;
       const build = (patch: Partial<Spec>) => pickChoice({ spec: { ...spec, ...patch } });
       const bough = BOUGHS.find((b) => b.id === spec.bough)!;
@@ -394,17 +451,18 @@ async function build(): Promise<() => void> {
         ]);
       }
     } else page.append(make('p', '', ''));
-    for (const [floors, title] of [['1-3', 'Floors 1-3'], ['3-6', 'Floors 3-6'], ['6-9', 'Floors 6-9'], ['elite', 'Elites'], ['boss', 'Bosses']] as const)
-      group(title, GROUND_FIGHTS.flatMap((f, i) => (f.floors === floors ? [button(f.name, () => pickChoice({ fight: i }), choice.fight === i)] : [])));
+    const pickFight = (f: (typeof GROUND_FIGHTS)[number]) => button(f.name, () => pickChoice({ fight: GROUND_FIGHTS.indexOf(f) }), fight() === f);
+    if (isFast()) group('Fights', FAST_FIGHTS.map(pickFight));
+    else for (const [floors, title] of [['1-3', 'Floors 1-3'], ['3-6', 'Floors 3-6'], ['6-9', 'Floors 6-9'], ['elite', 'Elites'], ['boss', 'Bosses']] as const)
+      group(title, GROUND_FIGHTS.filter((f) => f.floors === floors).map(pickFight));
     group('Enemy strength', STRENGTHS.map((n) => button(String(n), () => pickChoice({ strength: n }), choice.strength === n)));
     const go = (a: Act | null) => {
       shortAct = a;
       hpBox.style.visibility = '';
       start();
     };
-    group('', [button('Start', () => go(null)), button('Short act: six fights', () => go(newAct(seed++))), button('Close', () => (root.hidden = true))]);
-    const nodes = choice.preset === null ? nodesFor(choice.spec) : PRESETS[choice.preset]!.nodes;
-    page.append(...nodes.map((n) => make('p', 'node', `${nodeData(n).name}: ${nodeData(n).text}`)));
+    group('', [button('Start', () => go(null)), ...(isFast() ? [] : [button('Short act: six fights', () => go(newAct(seed++)))]), button('Close', () => (root.hidden = true))]);
+    page.append(...kit().map((n) => make('p', 'node', `${nodeData(n).name}: ${nodeData(n).text}`)));
     setup.replaceChildren(page);
   }
 

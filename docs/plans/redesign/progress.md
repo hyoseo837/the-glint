@@ -121,3 +121,40 @@
 - Not in any text: a bounce costs 1 tile; how far Moon Blade flies; 3 knives fit in one enemy; how a knife comes back out of an enemy.
 
 **Next:** the director's verdict on whether walk or act, the finer board and the rhythms beat today's fights. Before more builds: something that makes waiting cost.
+
+## Second prove round: Tempo Fast / Slow
+
+**Question:** does another build feel as good at the released Rogue's tempo? Tested with Push.
+
+**Play it:** The ground → Tempo: Fast (the default) → New hero or Grown hero → one of five fights. Slow is unchanged.
+
+**Calls made**
+- A "hit" is damage from your own attack (basic, Ram, Break Shot). Follow Through does none, so only its crashes pay.
+- A crash into an enemy pays 2 (both crashed). Each enemy counts once per action as hit and once as crashed, as v0.3.0 counted per attack.
+- A rush needs a clear line: an enemy behind a rock or another enemy can't be aimed at.
+- The hit lands first, then the push. A Pot-lid's shield stops the 6 damage but not the push.
+- "An action that kills doesn't end your turn" is the Grown hero's only; a kill by any action counts, the basic attack included.
+- Grown hero has Follow Through (push 3), so no Cue Ball and no choosing its direction in Fast.
+- Ten Clubs keeps 18 HP and normal damage whatever the enemy strength is set to.
+
+**Answered:** the Dokkaebi King's "he takes 30" is damage to him when you win the bet.
+
+**Careful bot** (plans each whole turn; 12 boards per cell, 40 turns at most; turns = median of won fights; "hurting" = share of turns in which you damaged an enemy)
+
+| Hero | Fight | Turns F / S | Hurting F / S | HP lost F / S | Won F / S |
+|---|---|---|---|---|---|
+| New | Three Clubs | 11 / 14 | 69% / 42% | 13 / 8 | 12 / 12 |
+| New | Clubs and Sling | 13 / 17 | 53% / 37% | 49 / 15 | 12 / 12 |
+| New | Pot-lids and Slings | 19 / 39 | 53% / 14% | 100 / 54 | 4 / 2 |
+| New | Five Clubs, Wisp | 14 / 23 | 74% / 44% | 37 / 25 | 12 / 12 |
+| New | Ten Clubs | 22 / - | 82% / 53% | 113 / 100 | 2 / 0 |
+| Grown | Three Clubs | 5 / 11 | 76% / 66% | 6 / 2 | 12 / 12 |
+| Grown | Clubs and Sling | 6 / 16 | 72% / 44% | 21 / 5 | 12 / 12 |
+| Grown | Pot-lids and Slings | 8 / 17 | 69% / 31% | 43 / 20 | 12 / 8 |
+| Grown | Five Clubs, Wisp | 5 / 14 | 74% / 63% | 6 / 15 | 12 / 12 |
+| Grown | Ten Clubs | 4 / 11 | 73% / 74% | 1 / 48 | 12 / 11 |
+
+Ten Clubs, Grown hero: longest chain 10 actions in one turn, most kills in one turn 9 (Slow: 2 and 3). New hero: 1 and 2.
+(HP lost can pass 100 because kills heal.)
+
+**What happens, not tuned:** the Grown hero can empty Ten Clubs in a few turns and loses almost nothing doing it: kills keep the turn, and crashes pay back more Momentum than Break Shot costs.

@@ -5,7 +5,7 @@ When one is answered, update the relevant design doc, record it in the decision 
 ## Next topics
 
 **Where things stand (2026-12-23):**
-- **Redesign filed** (D-211, `plans/redesign/`): it replaces the six directions, their trees and the placeholder enemies. A plan, not played yet. Its first prove milestone is built on `prove/ground` and awaits the director's verdict: `?dev` → Menu → Test tools → The ground (the new board, walk or act, Push, Throw, mixing, act 1's enemies, a six-fight act). Notes: `plans/redesign/progress.md`. The entries below describe the game as built.
+- **Redesign filed** (D-211, `plans/redesign/`): it replaces the six directions, their trees and the placeholder enemies. A plan, not played yet. Its first prove milestone is built on `prove/ground` and awaits the director's verdict: `?dev` → Menu → Test tools → The ground (the new board, walk or act, Push, Throw, mixing, act 1's enemies, a six-fight act; a second round adds Tempo: Fast, Push at the released Rogue's pace). Notes: `plans/redesign/progress.md`. The entries below describe the game as built.
 - **Light Warrior axis 3** (D-208, D-209), now on `main`: Billiards is kept (the director's verdict, `plans/overnight-task.md`). Siege Juggernaut and Bull Charge were rebuilt in the new tree and are judged there, on `main`.
 - **Warrior rework built** on `feature/warrior-rework` (from `feature/rogue-rework-a`, D-206, D-207): all three axes as designed, replacing the built Warrior. Awaiting playtest.
 - **Rogue rework A built** on `feature/rogue-rework-a` (from `feature/warrior`, D-203–D-205): the Shadow Leap and Flurry axes as designed, replacing the built Rogue. Awaiting playtest.

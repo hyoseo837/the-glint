@@ -1,11 +1,22 @@
-// The ground's board: 179 tiles, and what a tile is to someone standing or flying there.
+// The ground's board (179 tiles; 88 at the Fast tempo), and what a tile is to someone standing or flying there.
 
 import { type Direction, HEX_DIRECTIONS, type Hex, hexAdd, hexBoard, hexDistance, hexNeighbors } from '../hex.ts';
 
 export const key = (h: Hex) => `${h.q},${h.r}`;
-export const TILES: Hex[] = hexBoard(11, 7, 7);
-const ON = new Set(TILES.map(key));
-export const onBoard = (h: Hex) => ON.has(key(h));
+const board = (a: number, b: number, c: number) => {
+  const tiles = hexBoard(a, b, c);
+  return { tiles, on: new Set(tiles.map(key)), q: a + c - 2, r: b + c - 2, low: c - 1, high: a + b + c - 3 };
+};
+const SLOW = board(11, 7, 7);
+const FAST = board(8, 5, 5);
+let current = SLOW;
+export let TILES: Hex[] = SLOW.tiles;
+/** Which board the questions below are about. Every way into a fight's rules says so first. */
+export function useBoard(fast: boolean): void {
+  current = fast ? FAST : SLOW;
+  TILES = current.tiles;
+}
+export const onBoard = (h: Hex) => current.on.has(key(h));
 export const step = (h: Hex, d: Direction, n = 1): Hex => ({ q: h.q + HEX_DIRECTIONS[d]!.q * n, r: h.r + HEX_DIRECTIONS[d]!.r * n });
 export const turned = (d: Direction, by: number) => ((((d + by) % 6) + 6) % 6) as Direction;
 export const DIRECTIONS: readonly Direction[] = [0, 1, 2, 3, 4, 5];
@@ -16,9 +27,9 @@ export const DIRECTIONS: readonly Direction[] = [0, 1, 2, 3, 4, 5];
  */
 export function reflect(out: Hex, d: Direction): Direction {
   const walls = [
-    [out.q < 0 || out.q > 16, 2],
-    [out.r < 0 || out.r > 12, 0],
-    [out.q + out.r < 6 || out.q + out.r > 22, 1],
+    [out.q < 0 || out.q > current.q, 2],
+    [out.r < 0 || out.r > current.r, 0],
+    [out.q + out.r < current.low || out.q + out.r > current.high, 1],
   ].filter(([hit]) => hit);
   return walls.length === 1 ? turned(0, 2 * (walls[0]![1] as number) - d) : turned(d, 3);
 }

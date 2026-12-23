@@ -12,9 +12,12 @@ export interface Chain {
   next: number;
   /** Damage every crash of this action gets (Planted). */
   extra: number;
+  /** Who this action hit, and who crashed: each is 1 Momentum at the Fast tempo. */
+  hit: Set<number>;
+  crashed: Set<number>;
 }
 
-export const chain = (extra = 0): Chain => ({ crashes: 0, next: 0, extra });
+export const chain = (extra = 0): Chain => ({ crashes: 0, next: 0, extra, hit: new Set(), crashed: new Set() });
 
 /** A chain can't go on for ever (two enemies and a wall with free bounces). */
 const MAX_CRASHES = 30;
@@ -30,6 +33,7 @@ export function crash(s: State, c: Chain, a: Foe, b: Foe | null, edge = false): 
   c.crashes++;
   c.next = 0;
   const both = b ? [a, b] : [a];
+  for (const f of both) c.crashed.add(f.id);
   if (has(s, 'looseBlades')) jump(s, both);
   s.log.push({ t: 'text', at: a.pos, text: 'crash!' });
   for (const f of both) {

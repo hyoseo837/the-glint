@@ -11,7 +11,7 @@ import { blink, landings } from './needle.ts';
 import { type Chain, push } from './push.ts';
 import { rip } from './rip.ts';
 import { stomp } from './quake.ts';
-import { type Foe, type State, anyHidden, foeAt, foeById, has, isFree, isHeavy, isHidden, rockAt } from './state.ts';
+import { type Foe, type State, anyHidden, foeAt, foeById, has, hurtFoe, isFree, isHeavy, isHidden, rockAt } from './state.ts';
 
 /** `extra`: a free use that isn't a skill of its own (the ball pushed again, the blade caught). */
 export type Slot = 'bough' | 'second' | 'line' | 'extra';
@@ -35,6 +35,8 @@ export interface Skill {
   /** The node it is: its text is the skill's. */
   id: string;
   swift: boolean;
+  /** Momentum it costs (Fast). */
+  cost?: number;
   /** Ready again every this many turns (0: once a turn if swift). */
   wait: number | ((s: State) => number);
   /** Uses a turn, if Swift (1 if not said). */
@@ -121,6 +123,46 @@ const ram = (name: string, id: string, distance: number, bounces: boolean): Skil
 const RAM = ram('Shoulder Ram', 'ram', 4, false);
 const BREAK_SHOT = ram('Break Shot', 'breakShot', 7, true);
 
+/** Straight along `dir`: the first enemy within `range`, and the tile to stop on in front of it. */
+function inReach(s: State, dir: Direction, range: number): { f: Foe; stop: Hex } | null {
+  let stop = s.hero.pos;
+  for (let i = 0; i < range; i++) {
+    const next = step(stop, dir);
+    const f = foeAt(s, next);
+    if (f) return { f, stop };
+    if (!isFree(s, next)) return null;
+    stop = next;
+  }
+  return null;
+}
+
+/** The Fast tempo's Ram and Break Shot: rush at an enemy, hit, push, take its tile. `wide`: the 3 in front. */
+const charge = (name: string, id: string, range: number, distance: number, wide: boolean): Skill => ({
+  name,
+  id,
+  swift: false,
+  wait: 0,
+  cost: 2,
+  options: (s) => DIRECTIONS.filter((d) => inReach(s, d, range)).map((dir) => ({ k: 'skill', slot: 'bough', dir })),
+  taps: (s, use) => [inReach(s, use.dir!, range)!.f.pos],
+  run: (s, use, c) => {
+    const { f: first, stop } = inReach(s, use.dir!, range)!;
+    const tile = first.pos;
+    const run = (to: Hex) => {
+      if (hexEquals(to, s.hero.pos)) return;
+      s.log.push({ t: 'move', id: 0, path: [s.hero.pos, to] });
+      s.hero.pos = to;
+    };
+    run(stop);
+    const targets = wide ? inFront(s, use.dir!) : [{ f: first, d: use.dir! }];
+    for (const { f } of targets) if (hurtFoe(s, f, 6, stop)) c.hit.add(f.id);
+    for (const { f, d } of targets) push(s, c, f, d, distance, wide);
+    if (isFree(s, tile)) run(tile);
+  },
+});
+const FAST_RAM = charge('Ram', 'fastRam', 2, 2, false);
+const FAST_BREAK = charge('Break Shot', 'fastBreakShot', 3, 4, true);
+
 /** Enemies pushed this turn or last, 2 or more tiles away. */
 const followable = (s: State) => s.foes.filter((f) => !isHidden(s, f) && f.pushedTurn >= s.turn - 1 && hexDistance(s.hero.pos, f.pos) >= 2);
 
@@ -156,6 +198,7 @@ const followThrough = (name: string, id: string, distance: number, aimed: boolea
 const FOLLOW = followThrough('Follow Through', 'followThrough', 2, false);
 const CUE_BALL = followThrough('Cue Ball', 'cueBall', 4, true);
 const RUN_TABLE = followThrough('Run the Table', 'runTheTable', 4, true);
+const FAST_FOLLOW = followThrough('Follow Through', 'fastFollow', 3, false);
 
 const ROLL_DISTANCE = 5;
 const rolling = (name: string, id: string): Skill => ({
@@ -326,8 +369,8 @@ const CATCH: Skill = {
 };
 
 /** Latest stage first. */
-const BOUGH_SKILLS: Record<string, Skill[]> = { push: [BREAK_SHOT, RAM, SHOVE], throw: [FAN, TWIN, KNIFE] };
-const LINE_SKILLS = [RUN_TABLE, CUE_BALL, FOLLOW, LANDSLIDE, SNOWBALL, ROLL, EPICENTRE, FAULT_LINE, STOMP, THERE_AND_BACK, HOMECOMING, BLINK, RED_RAIN, RIP, ALL_IN, DOUBLE, COIN, MOON];
+const BOUGH_SKILLS: Record<string, Skill[]> = { push: [BREAK_SHOT, RAM, SHOVE, FAST_BREAK, FAST_RAM], throw: [FAN, TWIN, KNIFE] };
+const LINE_SKILLS = [FAST_FOLLOW, RUN_TABLE, CUE_BALL, FOLLOW, LANDSLIDE, SNOWBALL, ROLL, EPICENTRE, FAULT_LINE, STOMP, THERE_AND_BACK, HOMECOMING, BLINK, RED_RAIN, RIP, ALL_IN, DOUBLE, COIN, MOON];
 
 function find(s: State, slot: Slot): Skill | null {
   if (slot === 'extra') return ballOf(s).length ? BALL_PUSH : has(s, 'catch') && canCatch(s) ? CATCH : null;

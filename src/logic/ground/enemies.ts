@@ -1,6 +1,6 @@
 // The enemies' turn: what they showed happens, then each walks and shows what's next.
 
-import { type Direction, type Hex, hexDistance, hexEquals, hexNeighbors, hexStraight, hexToward } from '../hex.ts';
+import { type Direction, type Hex, hexBoard, hexDistance, hexEquals, hexNeighbors, hexStraight, hexToward } from '../hex.ts';
 import { FOES } from '../../content/ground/foes.ts';
 import { TILES, flood, hexAdd, inArc, key, onBoard, pathTo, step, turned } from './board.ts';
 import { attackTiles, ringTiles } from './danger.ts';
@@ -179,7 +179,7 @@ function walk(s: State, f: Foe): void {
 
 /** Relative tiles by direction offsets from the way `f` faces. */
 const ahead = (f: Foe, ...by: number[]) => by.map((d) => NEIGHBOR[turned(f.facing, d)]!);
-const around = (n: number) => TILES.map((t) => ({ q: t.q - 8, r: t.r - 6 })).filter((t) => hexDistance(t, ZERO) <= n);
+const around = (n: number) => hexBoard(n + 1, n + 1, n + 1).map((t) => ({ q: t.q - n, r: t.r - n }));
 /** A straight line of `n` tiles the way `f` faces. */
 const line = (f: Foe, n: number) => Array.from({ length: n }, (_, i) => step(ZERO, f.facing, i + 1));
 
