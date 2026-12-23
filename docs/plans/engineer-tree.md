@@ -8,7 +8,7 @@ This is the earlier design with its builds and nodes, moved into the new tree sh
 
 - A skill node gives one skill for the loadout. A major gives a passive.
 - Where a text gives a mastery, use it. New and changed nodes get the nearest simple one.
-- Where an older text says Dazed for a collision between two units, the push rule wins: Staggered and Vulnerable.
+- Where an older text says Dazed for a collision between two units, the push rule wins (`warrior-tree.md`, rule 6).
 - Cross-Hooks and hidden nodes are not part of this; leave them for later.
 
 ## Builds and the skills on their path
@@ -53,7 +53,7 @@ This is the earlier design with its builds and nodes, moved into the new tree sh
 | `e-overdrive` | **Major, skill** | `e-rhythm` | Overdrive | new | Swift, cooldown 3. Your next attack has the traits of every module you hold, and deals 30% more. |
 | `e-fast-hands` | Minor, on the way | `e-overdrive` | Fast Hands | new | Overdrive also gives 1 Momentum. |
 | `e-module-juggler` | **★ Capstone** | `e-fast-hands` | Module Juggler | kept | You can hold all three modules; each swap in a turn adds +20% to your next hit (stacking until you hit), and a hit right after swapping makes its target Vulnerable just before it lands (once per enemy per turn). Module pairs held together unlock their resonance (the minors below) for free. *Mastery (30):* swaps are Swift and cost nothing twice a turn. |
-| `e-saw-vibration-resonance` | Minor, on the way | `e-module-rack` | Saw-Vibration Resonance | kept | A back-attack push into a wall Dazes. |
+| `e-saw-vibration-resonance` | Minor, on the way | `e-module-rack` | Saw-Vibration Resonance | kept | With both fitted, enemies you push get 2 Bleed. |
 | `e-vibration-heat-resonance` | Minor, twig | `e-saw-vibration-resonance` | Vibration-Heat Resonance | kept | Pushed enemies release 50% Internal around them. |
 | `e-heat-saw-resonance` | **Notable**, twig end | `e-vibration-heat-resonance` | Heat-Saw Resonance | kept | +40% Crit Damage on Bleeding or Burning enemies. |
 | `e-nail-driver` | **Major, skill** | `e-saw-vibration-resonance` | Nail Driver | kept | +1 Scrap when tempering turns the free attack into a nail gun: 3 nails of 35% at range 2 in a straight line. A target with a wall, obstacle or unit behind it is **pinned** (rooted 1 turn). *Mastery (35):* +3 per nail. |
@@ -61,10 +61,10 @@ This is the earlier design with its builds and nodes, moved into the new tree sh
 | `e-last-nail` | Minor, twig | `e-long-barrel` | Last Nail | kept | The last nail ignores Defense. |
 | `e-nail-wall` | **Notable**, twig end | `e-last-nail` | Nail Wall | kept | Pinned enemies block movement and shots like a rock for 1 turn. |
 | `e-armour-nails` | Minor, on the way | `e-long-barrel` | Armour Nails | kept | Nails break Block at 1.5×. |
-| `e-rip-out` | **Major, skill** | `e-armour-nails` | Rip Out | new | Cooldown 2. Every Rooted or pinned enemy within 4 takes 100% Sharp and is pulled 1 tile toward you. |
+| `e-rip-out` | **Major, skill** | `e-armour-nails` | Rip Out | new | Cooldown 3. Every Rooted or pinned enemy within 4 takes 100% Sharp and is pulled 1 tile toward you. |
 | `e-barbs` | Minor, on the way | `e-rip-out` | Barbs | new | Rip Out adds 1 Bleed. |
 | `e-heavy-magazine` | Oath | `e-barbs` | Heavy Magazine | kept | Nails deal -15% each. *Mastery (20 pins that kill):* -5%. |
-| `e-rivet-storm` | **★ Capstone** | `e-heavy-magazine` | Rivet Storm | kept | The nail gun fires 4 nails; all 4 on one pinned target Daze it (so Vulnerable) and fix it in place (can't be pushed, can't move) for 1 turn; nails passing a pinned target continue to the next one in line. *Mastery (20):* +5 per nail. |
+| `e-rivet-storm` | **★ Capstone** | `e-heavy-magazine` | Rivet Storm | kept | The nail gun fires 4 nails; all 4 on one pinned target make it Vulnerable and fix it in place (can't be pushed, can't move) for 1 turn; nails passing a pinned target continue to the next one in line. *Mastery (20):* +5 per nail. |
 | `e-keen-saw` | Minor, on the way | `e-field-tempering` | Keen Saw | kept | Saw: +35% Crit Damage, crits add 1 Bleed. |
 | `e-practised-tempering` | Minor, twig | `e-keen-saw` | Practised Tempering | kept | Each swap gives Block 6 when your action ends. |
 | `e-high-output-vibration` | **Notable**, twig end | `e-practised-tempering` | High-Output Vibration | kept | Vibration pushes 1 further and Chills next turn. |
@@ -82,12 +82,12 @@ This is the earlier design with its builds and nodes, moved into the new tree sh
 | `e-critical-warning` | Oath | `e-bellows` | Critical Warning | kept | Staying Overheated for more than 2 turns without venting deals 12% of Max HP as Burn at turn end and blocks tempering next turn. *Mastery (20 vent kills):* 6%. |
 | `e-furnace-smith` | **★ Capstone** | `e-critical-warning` | Furnace Smith | kept | While Overheated, Field Tempering becomes **Vent** (Swift, no Scrap): spend all Heat to blast 3 tiles in a straight line for 260% Internal ignoring defence, melting obstacles and enemy Block. *Mastery (20):* 340%, and it Burns for 2 turns. |
 | `e-reactive-armour` | Minor, on the way | `e-hit-tempering` | Reactive Armour | kept | Hits on you take 30% Internal back per Heat. |
-| `e-magnetic-core` | **Major, skill** | `e-reactive-armour` | Magnetic Core | changed | Swift, cooldown 2. Pull an enemy within 3 up to 2 tiles toward you, or push it 2 away. Being hit while you hold a module, and breaking obstacles or Block, give 1 Charge (max 5). |
+| `e-magnetic-core` | **Major, skill** | `e-reactive-armour` | Magnetic Core | changed | Swift, cooldown 3. Pull an enemy within 3 up to 2 tiles toward you, or push it 2 away. Being hit while you hold a module, and breaking obstacles or Block, give 1 Charge (max 5). |
 | `e-lodestone` | Minor, on the way | `e-magnetic-core` | Lodestone | kept | Pulled enemies are Chilled next turn. |
 | `e-scrap-magnet` | Minor, twig | `e-lodestone` | Scrap Magnet | kept | Scrap within 2 comes to you at your turn start. |
 | `e-attract-and-strike` | **Notable**, twig end | `e-scrap-magnet` | Attract and Strike | kept | +30% on your next hit against an enemy you pulled this turn. |
 | `e-polarity` | Minor, on the way | `e-lodestone` | Polarity | kept | +1 Charge when an enemy collides with you. |
-| `e-repulse` | **Major, skill** | `e-polarity` | Repulse | new | Swift, cooldown 3. Push everything next to you 2 tiles away. |
+| `e-repulse` | **Major, skill** | `e-polarity` | Repulse | new | Swift, cooldown 4. Push everything next to you 2 tiles away. |
 | `e-strong-field` | Minor, on the way | `e-repulse` | Strong Field | new | Repulse deals 40% Blunt. |
 | `e-electromagnet` | **★ Capstone** | `e-strong-field` | Electromagnet | kept | At 5 Charge, once per turn you can spend it (Swift) to pull every enemy that has Block or a shield, and every Scrap on the board, 2 tiles toward you; pulled enemies that collide with each other or you take collision damage and lose their Block. *Mastery (20):* every enemy within 3 is pulled, not only armoured ones. |
 
@@ -115,7 +115,7 @@ This is the earlier design with its builds and nodes, moved into the new tree sh
 | `e-shock-return` | Minor, twig | `e-hypersensitive` | Shock Return | kept | An enemy hitting your construct takes 70% Blunt back and the nearest beacon pulses. |
 | `e-combo-sync` | **Notable**, twig end | `e-shock-return` | Combo Sync | kept | Landing 3+ hits on one enemy makes the nearest beacon pulse once more, once per turn. |
 | `e-cooling` | Minor, on the way | `e-hypersensitive` | Cooling | kept | A turret firing 3+ times in a turn gives it and you Block 7 when your action ends. |
-| `e-focus-fire` | **Major, skill** | `e-cooling` | Focus Fire | new | Swift, cooldown 2. Choose an enemy: your turrets shoot at it this turn if they can, each once more. |
+| `e-focus-fire` | **Major, skill** | `e-cooling` | Focus Fire | new | Swift, cooldown 3. Choose an enemy: your turrets shoot at it this turn if they can, each once more. |
 | `e-tracer` | Minor, on the way | `e-focus-fire` | Tracer | new | The chosen enemy is Vulnerable to your turrets. |
 | `e-light-beacons` | Oath | `e-tracer` | Light Beacons | kept | Beacons have 8 HP. *Mastery (20 triple volleys):* 12. |
 | `e-resonant-gatling` | **★ Capstone** | `e-light-beacons` | Resonant Gatling | kept | A turret firing 2+ times in one turn deals +25% per shot, compounding; its hits make targets Vulnerable just before they land (once per enemy per turn). *Mastery (20):* turret shots pierce 30% of Defense and get +35% Crit Damage. |
@@ -142,7 +142,7 @@ This is the earlier design with its builds and nodes, moved into the new tree sh
 | `e-tactical-retreat` | Minor, twig | `e-shrapnel-spray` | Tactical Retreat | kept | A free Swift Step backward after a teardown, once per turn. |
 | `e-unstable-core` | **Notable**, twig end | `e-tactical-retreat` | Unstable Core | kept | Constructs at half HP or less when your action ends deal double damage when destroyed. |
 | `e-salvage` | Minor, on the way | `e-shrapnel-spray` | Salvage | kept | +1 extra Scrap per teardown, once per turn. |
-| `e-scrap-shot` | **Major, skill** | `e-salvage` | Scrap Shot | new | Cooldown 1. Spend 1 Scrap: 120% Blunt to an enemy within 3. A kill gives the Scrap back. |
+| `e-scrap-shot` | **Major, skill** | `e-salvage` | Scrap Shot | new | Cooldown 2. Spend 1 Scrap: 120% Blunt to an enemy within 3. A kill gives the Scrap back. |
 | `e-sharp-edges` | Minor, on the way | `e-scrap-shot` | Sharp Edges | new | Scrap Shot adds 1 Bleed. |
 | `e-demolition-expert` | **★ Capstone** | `e-sharp-edges` | Demolition Expert | kept | A construct destroyed or torn down explodes in radius 2 for 180% Internal ignoring defence and makes enemies Vulnerable for 1 turn; its Scrap is collected and your next Deploy is free. *Mastery (25):* radius 3, and Burn 2 turns. |
 
@@ -159,7 +159,7 @@ This is the earlier design with its builds and nodes, moved into the new tree sh
 | `e-taunt-post` | Minor, twig | `e-fast-mortar` | Taunt Post | kept | Enemies adjacent to a barricade attack it if they can't reach you. |
 | `e-overlapping-plates` | **Notable**, twig end | `e-taunt-post` | Overlapping Plates | kept | Barricades side by side give you Block 3 each when your action ends. |
 | `e-rebar` | Minor, on the way | `e-fast-mortar` | Rebar | kept | Barricades can't be pushed. |
-| `e-spiked-walls` | **Major** | `e-rebar` | Spiked Walls | kept | An enemy that collides with your barricade takes double collision damage and is Dazed (so Vulnerable); the barricade loses 4 HP. *Mastery (30):* +1 Scrap per such collision (once per turn). |
+| `e-spiked-walls` | **Major** | `e-rebar` | Spiked Walls | kept | An enemy that collides with your barricade takes double collision damage and is Vulnerable; the barricade loses 4 HP. *Mastery (30):* +1 Scrap per such collision (once per turn). |
 | `e-impact-plates` | Minor, on the way | `e-spiked-walls` | Impact Plates | kept | +50% collision damage into your barricades. |
 | `e-ricochet-wall` | Minor, twig | `e-impact-plates` | Ricochet Wall | kept | A unit that collides with your barricade bounces 1 tile back. |
 | `e-barbs-2` | **Notable**, twig end | `e-ricochet-wall` | Barbs | kept | Enemies attacking a barricade take 30% Sharp back and 1 Bleed. |
@@ -170,7 +170,7 @@ This is the earlier design with its builds and nodes, moved into the new tree sh
 | `e-quick-build` | Minor, on the way | `e-barricade` | Quick Build | kept | The first Barricade each fight is free. |
 | `e-cover` | Minor, twig | `e-quick-build` | Cover | kept | Standing next to your barricade: -25% damage from ranged hits. |
 | `e-scrap-wall` | **Notable**, twig end | `e-cover` | Scrap Wall | kept | Breaking your own barricade gives Block 6 when your action ends. |
-| `e-mine-layer` | **Major, skill** | `e-quick-build` | Mine Layer | changed | Swift, 1 Scrap, cooldown 1. Place a mine on a free tile within 2, up to 3 at once. An enemy that steps or is pushed onto it takes 100% Blunt, and every unit next to it is pushed 1 outward. |
+| `e-mine-layer` | **Major, skill** | `e-quick-build` | Mine Layer | changed | Swift, 1 Scrap, cooldown 2. Place a mine on a free tile within 2, up to 3 at once. An enemy that steps or is pushed onto it takes 100% Blunt, and every unit next to it is pushed 1 outward. |
 | `e-blast-radius` | Minor, on the way | `e-mine-layer` | Blast Radius | kept | +1 radius push, damage unchanged. |
 | `e-shaped-charges` | **Major** | `e-blast-radius` | Shaped Charges | kept | You pick a mine's blast direction when placing it: it pushes along that line 2 tiles instead of outward. Units pushed onto another mine set it off at once. *Mastery (25 chains):* +25% per mine in a chain. |
 | `e-long-shove` | Minor, on the way | `e-shaped-charges` | Long Shove | kept | Pushes 3. |
@@ -189,7 +189,7 @@ This is the earlier design with its builds and nodes, moved into the new tree sh
 | `e-quick-stick` | Minor, twig | `e-heavy-charge` | Quick Stick | kept | Satchel is Swift once per turn. |
 | `e-marked-carrier` | **Notable**, twig end | `e-quick-stick` | Marked Carrier | kept | The carrier is Vulnerable until it blows. |
 | `e-wide-blast` | Minor, on the way | `e-heavy-charge` | Wide Blast | kept | Radius 2, -25% damage. |
-| `e-launcher` | **Major, skill** | `e-wide-blast` | Launcher | new | Cooldown 2. 80% Blunt to an enemy next to you, pushed 3; a charge on it deals 50% more. |
+| `e-launcher` | **Major, skill** | `e-wide-blast` | Launcher | new | Cooldown 3. 80% Blunt to an enemy next to you, pushed 3; a charge on it deals 50% more. |
 | `e-spring-load` | Minor, on the way | `e-launcher` | Spring Load | new | Launcher pushes 4. |
 | `e-short-fuse` | Oath | `e-spring-load` | Short Fuse | kept | If a charge goes off next to you, you take its full damage. *Mastery (20 multi-kills):* half. |
-| `e-sticky-bomb` | **★ Capstone** | `e-short-fuse` | Sticky Bomb | kept | Charges stack on one enemy (each adds +100% to the blast); a carrier killed early drops its charges on its tile to go off on time; you can hold up to 3 charges at once. *Mastery (20):* charges also Daze (so Vulnerable) everything they hit. |
+| `e-sticky-bomb` | **★ Capstone** | `e-short-fuse` | Sticky Bomb | kept | Charges stack on one enemy (each adds +100% to the blast); a carrier killed early drops its charges on its tile to go off on time; you can hold up to 3 charges at once. *Mastery (20):* 3 or more charges going off on one enemy Daze it. |

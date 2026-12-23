@@ -65,7 +65,7 @@ export function might(battle: Battle, attacker: Unit, victim: Unit, skill: strin
     delete attacker.grudge;
   }
   if (is('tripped')) m.critDamage += perk(attacker, 'exploit');
-  if (is('dazed')) m.critDamage += perk(attacker, 'vitalBlow');
+  m.critDamage += perk(attacker, 'vitalBlow');
   if (is('rooted')) m.ignore += perk(attacker, 'clinchShred');
   m.flat += perk(attacker, 'boneDefense') * Math.floor(victim.stats.defense / 10);
   return m;

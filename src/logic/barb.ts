@@ -66,8 +66,8 @@ export function barbLanded(battle: Battle, hero: Unit, skill: string, events: Ti
     if (other && other.team !== hero.team) {
       // Splinters: one shot into another.
       if (perk.splinters) strike(battle, hero, 'blast', [other, ...(u && u !== other ? [u] : [])], (v) => hitDamage(perk.splinters!, hero.stats, v.stats, false), [], out);
-    } else if (u && (!inArena(battle, e.bump) || obstacleAt(battle, e.bump))) {
-      // A pin: it was Dazed by what it hit.
+    } else if (u && (!inArena(battle, e.bump) || obstacleAt(battle, e.bump) || other?.construct === 'barricade')) {
+      // A pin: it ran into something solid, Dazed or not.
       if (skill === 'pinning shot') impale(battle, hero, u, 2 - (perk.barbed ?? 0));
       if (perk.tactical) (hero.turn ??= {}).pinned = 1;
       if (perk.nailed) afflict(battle, u, [{ id: 'chilled', ticks: 2 }]);

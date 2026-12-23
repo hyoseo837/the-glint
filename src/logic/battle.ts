@@ -303,7 +303,7 @@ export type PerkId = 'chain' | 'sawFlat' | 'vitalPoint' | 'thrown' | 'burst' | '
   | 'moreBuilds' | 'upgrade' | 'fortress' | 'remoteMod' | 'lightBeacons' | 'nailedShut' | 'shieldGen' | 'upgradeBlock' | 'turretUp' | 'amplified' | 'gatling' | 'tracer' | 'longAim' | 'pierceShot' | 'heavyTurret' | 'pulseUp' | 'efficient' | 'hyper' | 'sensor' | 'grid' | 'interference' | 'synced' | 'fieldLines' | 'relay' | 'shockReturn' | 'levelScrap' | 'demolish' | 'demolishBurn' | 'salvage' | 'shrapnelSpray' | 'teardownBlock' | 'retreat' | 'cleanSignal' | 'wellOiled' | 'signalAmp' | 'backflowBlock' | 'swiftSignal' | 'comboSync' | 'beltMomentum' | 'relayBlock' | 'dugIn' | 'beltBlock' | 'maintenance' | 'cooling' | 'overcharge' | 'repair' | 'unstable' | 'proximity' | 'freeDeploy' | 'multitask' | 'gear' | 'slots'
   | 'sharpEdges' | 'deployer' | 'moreWalls' | 'moreMines' | 'scrapWall' | 'splinters' | 'crushing' | 'reinforced' | 'wallBarbs' | 'spiked' | 'spikeScrap' | 'ricochet' | 'chainBoom' | 'primer' | 'directed' | 'unstablePayload' | 'blastRadius' | 'longShove' | 'domino2' | 'wideBomb' | 'heavyCharge' | 'dazeBomb' | 'shortFuse' | 'sticky' | 'markedCarrier' | 'longSlide' | 'recovery' | 'overlap' | 'wallMend' | 'sturdy' | 'impactPlates' | 'cover' | 'rebar' | 'quickBuild' | 'mortar' | 'longMine' | 'shaped'
   | 'headshot' | 'headAdd' | 'headCrit' | 'armourPiercer' | 'ankles' | 'exposure' | 'breaker' | 'shatterHead' | 'longShaft' | 'pierceRamp' | 'headFourth' | 'hpBack' | 'manaBack' | 'maceBlade' | 'sensorScrap' | 'recoil' | 'through' | 'perfect' | 'stillSniper' | 'shockHead' | 'bounceAdd' | 'hiddenLine' | 'cornered' | 'angleRead' | 'thirdHead' | 'trick' | 'openAim' | 'focused' | 'spotVital' | 'lightBow' | 'quickPulls' | 'weakFlurry' | 'lightSteps' | 'volleyGuard' | 'gapShot' | 'retrieve2' | 'lethal' | 'building' | 'heavyRain' | 'gale' | 'impale' | 'lightQuiver' | 'broadheads'
-  | 'sprint' | 'sprintDaze' | 'marks' | 'endless' | 'tauntDecoy' | 'fingers' | 'thrust' | 'deadlyExit' | 'quickStep' | 'rock' | 'lootMax' | 'fence' | 'heavyLoot' | 'thief' | 'evadeMax' | 'evadeAt' | 'doubleImage' | 'decoyBurst' | 'decoyBack';
+  | 'sprint' | 'sprintFar' | 'sawVibe' | 'marks' | 'endless' | 'tauntDecoy' | 'fingers' | 'thrust' | 'deadlyExit' | 'quickStep' | 'rock' | 'lootMax' | 'fence' | 'heavyLoot' | 'thief' | 'evadeMax' | 'evadeAt' | 'doubleImage' | 'decoyBurst' | 'decoyBack';
 export type Perks = Partial<Record<PerkId, number>>;
 /** An action: timing in ticks, effect, keywords. Content data. */
 export type AttackTag = 'melee' | 'projectile' | 'spell' | 'swift' | Nature;
@@ -319,6 +319,8 @@ export interface ActionDef {
   keywords?: Keyword[];
   /** What kind of attack it is, its nature included. Nodes go by these. */
   tags?: AttackTag[];
+  /** Its push Dazes what it runs into something solid. */
+  dazes?: boolean;
   /** Ticks after it fires before it can be started again (0 = none). Shortened by Cooldown Reduction. */
   cooldown?: number;
   /** Times it can be used in one turn (1 if missing). Only a Swift skill can use more than one. */
@@ -1307,8 +1309,8 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
   const result: HitResult = { ...base, damage, killed: victim.hp === 0, ...soaked };
   // Nothing pushes Grip Stance.
   const anchored = !!victim.turn?.stance;
-  const reach = anchored || pinned ? 0 : Math.max(0, (effect.knockback ?? 0) + (last ? forgeKnockback(attacker, attacker.current?.action) : 0) + (sprinting && last ? 1 : 0) - (victim.perks?.knockbackResist ?? 0) - (victim.perks?.fortress && battle.units.some((u) => u.construct && hexDistance(u.pos, victim.pos) === 1) ? 9 : 0) - (victim.perks?.holdFast && (victim.block ?? 0) >= 20 ? 9 : 0) - (attacker.perks?.nailWall && victim.statuses.some((s) => s.id === 'rooted') ? 9 : 0));
-  const how = { collide: effect.collide, wallStatuses: effect.wallStatuses, skill: attacker.current?.action.id, stuns: !!attacker.current?.action.cooldown, daze: sprinting && !!perk('sprintDaze') };
+  const reach = anchored || pinned ? 0 : Math.max(0, (effect.knockback ?? 0) + (last ? forgeKnockback(attacker, attacker.current?.action) : 0) + (sprinting && last ? 1 + perk('sprintFar') : 0) - (victim.perks?.knockbackResist ?? 0) - (victim.perks?.fortress && battle.units.some((u) => u.construct && hexDistance(u.pos, victim.pos) === 1) ? 9 : 0) - (victim.perks?.holdFast && (victim.block ?? 0) >= 20 ? 9 : 0) - (attacker.perks?.nailWall && victim.statuses.some((s) => s.id === 'rooted') ? 9 : 0));
+  const how = { collide: effect.collide, wallStatuses: effect.wallStatuses, skill: attacker.current?.action.id, dazes: !!attacker.current?.action.dazes };
   if (result.killed) {
     if (victim.decoy) decoyGone(battle, victim, out);
     else removeUnit(battle, victim);
@@ -2085,7 +2087,7 @@ function resolveEffect(battle: Battle, unit: Unit): TickEvent[] {
       const from = foe.pos;
       const reach = Math.max(0, left - (foe.perks?.knockbackResist ?? 0));
       if (foe.combo && reach) foe.combo = 0;
-      if (reach) push(battle, unit, foe, run.dir, reach, { collide: 100, stuns: !!run.action.cooldown, skill: run.action.id }, out);
+      if (reach) push(battle, unit, foe, run.dir, reach, { collide: 100, dazes: !!run.action.dazes, skill: run.action.id }, out);
       // It follows as far as the enemy went.
       for (let i = hexDistance(from, foe.pos); i > 0 && left > 0 && unit.hp > 0 && !unitAt(battle, ahead(1)); i--, left--) if (!advance(ahead(1))) break;
     }

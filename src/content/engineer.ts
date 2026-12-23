@@ -12,27 +12,27 @@ export const VIBRATION = swift('vibration module', { type: 'temper', module: 'vi
 export const HEAT = swift('heat module', { type: 'temper', module: 'heat' }, { scrap: 1, pp: 3 });
 export const NAILS = swift('nail gun', { type: 'temper', module: 'nails' }, { scrap: 2, pp: 3 });
 export const OVERDRIVE = swift('overdrive', { type: 'overdrive' }, { cooldown: 3 });
-export const RIP_OUT: ActionDef = { id: 'rip out', ...INSTANT, cooldown: 2, tags: ['sharp'], effect: { type: 'ripOut' } };
+export const RIP_OUT: ActionDef = { id: 'rip out', ...INSTANT, cooldown: 3, tags: ['sharp'], effect: { type: 'ripOut' } };
 export const STOKE = swift('stoke', { type: 'stoke' }, { cooldown: 2 });
-export const VENT = swift('vent', { type: 'vent' }, { extra: true });
-export const MAGNET_PULL = swift('magnet pull', { type: 'magnet', pull: true }, { cooldown: 2 });
-export const MAGNET_PUSH = swift('magnet push', { type: 'magnet', pull: false }, { cooldown: 2 });
-export const REPULSE = swift('repulse', { type: 'repulse' }, { cooldown: 3 });
-export const ELECTROMAGNET = swift('electromagnet', { type: 'electromagnet' }, { pp: 1, extra: true });
+export const VENT = swift('vent', { type: 'vent' }, { dazes: true, extra: true });
+export const MAGNET_PULL = swift('magnet pull', { type: 'magnet', pull: true }, { cooldown: 3 });
+export const MAGNET_PUSH = swift('magnet push', { type: 'magnet', pull: false }, { cooldown: 3 });
+export const REPULSE = swift('repulse', { type: 'repulse' }, { dazes: true, cooldown: 4 });
+export const ELECTROMAGNET = swift('electromagnet', { type: 'electromagnet' }, { dazes: true, pp: 1, extra: true });
 export const TURRET = swift('deploy turret', { type: 'deploy', kind: 'turret' }, { scrap: 1, pp: 3 });
 export const BEACON = swift('deploy beacon', { type: 'deploy', kind: 'beacon' }, { scrap: 1, pp: 3 });
 export const REMOTE_PULSE = swift('remote pulse', { type: 'remotePulse' }, { cooldown: 2 });
-export const FOCUS_FIRE = swift('focus fire', { type: 'focusFire' }, { cooldown: 2 });
+export const FOCUS_FIRE = swift('focus fire', { type: 'focusFire' }, { cooldown: 3 });
 export const RELOCATE = swift('relocate', { type: 'relocate' }, { cooldown: 1 });
 export const TEARDOWN = swift('teardown', { type: 'teardown' }, { extra: true, pp: 3 });
 export const BARRICADE = swift('barricade', { type: 'deploy', kind: 'barricade' }, { scrap: 1, pp: 3 });
 export const SLIDE = swift('slide', { type: 'slide', range: 2 }, { cooldown: 2 });
-export const MINE = swift('mine layer', { type: 'mine', range: 2 }, { scrap: 1, cooldown: 1 });
+export const MINE = swift('mine layer', { type: 'mine', range: 2 }, { scrap: 1, cooldown: 2 });
 export const CRATE = swift('crate', { type: 'deploy', kind: 'crate' }, { scrap: 1, cooldown: 3 });
 export const DETONATE = swift('detonate mines', { type: 'detonateMines' }, { extra: true });
 export const SATCHEL = swift('satchel charge', { type: 'satchel' }, { scrap: 1, cooldown: 2 });
-export const LAUNCHER: ActionDef = { ...lineAttack('launcher', ['melee', 'blunt'], { powerPercent: 160, range: 1, knockback: 3, collide: 100 }), cooldown: 2 };
-export const SCRAP_SHOT: ActionDef = { ...lineAttack('scrap shot', ['projectile', 'blunt'], { powerPercent: 240, range: 3, seeks: true }), cooldown: 1, scrap: 1 };
+export const LAUNCHER: ActionDef = { ...lineAttack('launcher', ['melee', 'blunt'], { powerPercent: 160, range: 1, knockback: 3, collide: 100 }), dazes: true, cooldown: 3 };
+export const SCRAP_SHOT: ActionDef = { ...lineAttack('scrap shot', ['projectile', 'blunt'], { powerPercent: 240, range: 3, seeks: true }), cooldown: 2, scrap: 1 };
 
 const mastery = (goal: number, event: Trigger['on'], counts: string, gives: string, gain: Pick<Build, 'skills' | 'triggers' | 'perks'>, when: Omit<Trigger, 'do' | 'on'> = {}) => ({ goal, when: { on: event, ...when }, counts, gives, ...gain });
 const casts = (...ids: string[]) => ({ skills: ids });
@@ -58,7 +58,7 @@ export const ENGINEER_BUILDS: Build[] = [
   { id: 'e-overdrive', name: 'Overdrive', text: 'A skill. Swift: your next attack deals 30% more. Ready every fourth turn.', adds: OVERDRIVE, mastery: mastery(15, 'use', 'overdrives', 'it is ready a turn sooner', { skills: { overdrive: { cooldown: 2 } } }, casts('overdrive')) },
   { id: 'e-fast-hands', name: 'Fast Hands', text: 'Overdrive also gives 1 Momentum.', perks: { fastHands: 1 } },
   { id: 'e-module-juggler', name: 'Module Juggler', text: 'Hold all three modules; each swap in a turn adds 20% to your next hit, which makes its target Vulnerable just before. Module pairs resonate for free.', perks: { rack: 1, juggle: 20 }, mastery: mastery(30, 'use', 'modules fitted', 'two free swaps a turn', { perks: { freeSwaps: 1 } }, casts('saw module', 'vibration module', 'heat module')) },
-  { id: 'e-saw-vibration-resonance', name: 'Saw-Vibration Resonance', text: 'Does nothing for now: only pushes from a skill with a cooldown Daze into a wall.' },
+  { id: 'e-saw-vibration-resonance', name: 'Saw-Vibration Resonance', text: 'With both fitted, enemies you push get 2 Bleed.', perks: { sawVibe: 2 } },
   { id: 'e-vibration-heat-resonance', name: 'Vibration-Heat Resonance', text: 'With both fitted, pushed enemies deal 10 Internal around them.', perks: { vibeHeat: 1 } },
   { id: 'e-heat-saw-resonance', name: 'Heat-Saw Resonance', text: 'With both fitted, 40% more Crit Damage on Bleeding or Burning enemies.', perks: { heatSaw: 1 } },
 
@@ -68,10 +68,10 @@ export const ENGINEER_BUILDS: Build[] = [
   { id: 'e-last-nail', name: 'Last Nail', text: 'The last nail ignores Defense.', perks: { lastNail: 1 } },
   { id: 'e-nail-wall', name: 'Nail Wall', text: 'Pinned enemies stay a wall: they can’t be pushed.', perks: { nailWall: 1 } },
   { id: 'e-armour-nails', name: 'Armour Nails', text: 'Nails break Block half again as fast.', perks: { sacredNail: 1 } },
-  { id: 'e-rip-out', name: 'Rip Out', text: 'A skill: every Rooted enemy within 4 takes 20 Sharp and is pulled 1. Ready every third turn.', adds: RIP_OUT, mastery: mastery(15, 'use', 'pulls', 'it is ready every other turn', { skills: { 'rip out': { cooldown: 1 } } }, casts('rip out')) },
+  { id: 'e-rip-out', name: 'Rip Out', text: 'A skill: every Rooted enemy within 4 takes 20 Sharp and is pulled 1. Ready every fourth turn.', adds: RIP_OUT, mastery: mastery(15, 'use', 'pulls', 'it is ready every third turn', { skills: { 'rip out': { cooldown: 2 } } }, casts('rip out')) },
   { id: 'e-barbs', name: 'Barbs', text: 'Rip Out adds 1 Bleed.', perks: { ripBleed: 1 } },
   { id: 'e-heavy-magazine', name: 'Heavy Magazine', text: 'Oath: nails deal 15% less each.', perks: { lightNails: 15 }, mastery: mastery(20, 'kill', 'kills', 'only 5% less', { perks: { lightNails: -10 } }) },
-  { id: 'e-rivet-storm', name: 'Rivet Storm', text: 'The nail gun fires 4 nails; all 4 into a pinned target Daze it.', perks: { storm4: 1 }, mastery: mastery(20, 'hit', 'hits', '5 more per nail', { perks: { nailUp: 50 } }) },
+  { id: 'e-rivet-storm', name: 'Rivet Storm', text: 'The nail gun fires 4 nails; all 4 into a pinned target make it Vulnerable.', perks: { storm4: 1 }, mastery: mastery(20, 'hit', 'hits', '5 more per nail', { perks: { nailUp: 50 } }) },
 
   // Battle forging.
   { id: 'e-keen-saw', name: 'Keen Saw', text: 'Saw: 35% more Crit Damage, and crits add 1 Bleed.', perks: { keenSaw: 35 } },
@@ -93,14 +93,14 @@ export const ENGINEER_BUILDS: Build[] = [
 
   // Magnet.
   { id: 'e-reactive-armour', name: 'Reactive Armour', text: 'Hits on you are answered with 6 Internal per Heat.', perks: { reactive: 60 } },
-  { id: 'e-magnetic-core', name: 'Magnetic Core', text: 'A skill. Swift: pull an enemy within 3 two tiles, or push it two. Hits on you with a module, and what you break, give Charge (up to 5). Ready every third turn.', adds: MAGNET_PULL, grants: [MAGNET_PUSH], perks: { magnetic: 1 }, mastery: mastery(15, 'use', 'pulls', 'ready every other turn', { skills: { 'magnet pull': { cooldown: 1 }, 'magnet push': { cooldown: 1 } } }, casts('magnet pull', 'magnet push')) },
+  { id: 'e-magnetic-core', name: 'Magnetic Core', text: 'A skill. Swift: pull an enemy within 3 two tiles, or push it two. Hits on you with a module, and what you break, give Charge (up to 5). Ready every fourth turn.', adds: MAGNET_PULL, grants: [MAGNET_PUSH], perks: { magnetic: 1 }, mastery: mastery(15, 'use', 'pulls', 'ready every third turn', { skills: { 'magnet pull': { cooldown: 2 }, 'magnet push': { cooldown: 2 } } }, casts('magnet pull', 'magnet push')) },
   { id: 'e-lodestone', name: 'Lodestone', text: 'Pulled enemies are Chilled.', perks: { lodestone: 1 } },
   { id: 'e-scrap-magnet', name: 'Scrap Magnet', text: 'Scrap lies nowhere yet: nothing to draw in.' },
   { id: 'e-attract-and-strike', name: 'Attract and Strike', text: '30% more on an enemy you pulled this turn.', perks: { attractStrike: 30 } },
   { id: 'e-polarity', name: 'Polarity', text: '1 Charge when you pull an enemy up to you.', perks: { polarity: 1 } },
-  { id: 'e-repulse', name: 'Repulse', text: 'A skill. Swift: push everything next to you 2 tiles away. Ready every fourth turn.', adds: REPULSE, mastery: mastery(15, 'use', 'repulses', 'it is ready a turn sooner', { skills: { repulse: { cooldown: 2 } } }, casts('repulse')) },
+  { id: 'e-repulse', name: 'Repulse', text: 'A skill. Swift: push everything next to you 2 tiles away. Ready every fifth turn. Into something solid, its push Dazes.', adds: REPULSE, mastery: mastery(15, 'use', 'repulses', 'it is ready a turn sooner', { skills: { repulse: { cooldown: 3 } } }, casts('repulse')) },
   { id: 'e-strong-field', name: 'Strong Field', text: 'Repulse deals 8 Blunt.', perks: { strongField: 80 } },
-  { id: 'e-electromagnet', name: 'Electromagnet', text: 'At 5 Charge, once a turn, spend it (Swift): pull every enemy with Block or a shield 2 tiles toward you; what collides takes damage.', grants: [ELECTROMAGNET], mastery: mastery(20, 'use', 'uses', 'every enemy within 3 is pulled', { perks: { widePull: 1 } }, casts('electromagnet')) },
+  { id: 'e-electromagnet', name: 'Electromagnet', text: 'At 5 Charge, once a turn, spend it (Swift): pull every enemy with Block or a shield 2 tiles toward you; what collides takes damage. Into something solid, its push Dazes.', grants: [ELECTROMAGNET], mastery: mastery(20, 'use', 'uses', 'every enemy within 3 is pulled', { perks: { widePull: 1 } }, casts('electromagnet')) },
 
   // --- Axis 2: Turrets and Beacons ---
   { id: 'e-deploy', name: 'Deploy', text: 'Swift, 1 Scrap: place a turret or a beacon within 2, up to 2 of each. Hit a beacon and every turret within 3 of it fires 17 at the nearest enemy within 4.', adds: TURRET, grants: [BEACON], perks: { deployer: 1 }, mastery: mastery(50, 'use', 'constructs built', 'turrets deal 4 more', { perks: { turretUp: 40 } }, casts('deploy turret', 'deploy beacon')) },
@@ -123,7 +123,7 @@ export const ENGINEER_BUILDS: Build[] = [
   { id: 'e-shock-return', name: 'Shock Return', text: 'An enemy hitting your construct takes 14 back, and the nearest beacon pulses.', perks: { shockReturn: 140 } },
   { id: 'e-combo-sync', name: 'Combo Sync', text: '3 hits on one enemy: the nearest beacon pulses, once a turn.', perks: { comboSync: 1 } },
   { id: 'e-cooling', name: 'Cooling', text: 'A turret that fires 3 times in a turn: 7 Block for it and you.', perks: { cooling: 7 } },
-  { id: 'e-focus-fire', name: 'Focus Fire', text: 'A skill. Swift: every turret that can reach it shoots an enemy you choose. Ready every third turn.', adds: FOCUS_FIRE, mastery: mastery(15, 'use', 'volleys', 'it is ready every other turn', { skills: { 'focus fire': { cooldown: 1 } } }, casts('focus fire')) },
+  { id: 'e-focus-fire', name: 'Focus Fire', text: 'A skill. Swift: every turret that can reach it shoots an enemy you choose. Ready every fourth turn.', adds: FOCUS_FIRE, mastery: mastery(15, 'use', 'volleys', 'it is ready every third turn', { skills: { 'focus fire': { cooldown: 2 } } }, casts('focus fire')) },
   { id: 'e-tracer', name: 'Tracer', text: 'The enemy you Focus Fire on is Vulnerable first.', perks: { tracer: 1 } },
   { id: 'e-light-beacons', name: 'Light Beacons', text: 'Oath: beacons have 8 HP.', perks: { lightBeacons: 8 }, mastery: mastery(20, 'use', 'volleys', '12 HP', { perks: { lightBeacons: 4 } }, casts('focus fire')) },
   { id: 'e-resonant-gatling', name: 'Resonant Gatling', text: 'A turret’s shots in one turn grow 25% each; they make targets Vulnerable just before, once per enemy per turn.', perks: { gatling: 1 }, mastery: mastery(20, 'use', 'volleys', 'shots pierce 30% of Defense and crit 35% harder', { perks: { pierceShot: 1 } }, casts('focus fire')) },
@@ -152,7 +152,7 @@ export const ENGINEER_BUILDS: Build[] = [
   { id: 'e-tactical-retreat', name: 'Tactical Retreat', text: 'A Swift Step after a teardown, once a turn.', perks: { retreat: 1 } },
   { id: 'e-unstable-core', name: 'Unstable Core', text: 'Constructs at half HP when your action ends explode twice as hard.', perks: { unstable: 1 } },
   { id: 'e-salvage', name: 'Salvage', text: '1 extra Scrap per teardown, once a turn.', perks: { salvage: 1 } },
-  { id: 'e-scrap-shot', name: 'Scrap Shot', text: 'A skill, 1 Scrap: 24 Blunt damage to an enemy within 3. A kill gives the Scrap back. Ready every other turn.', adds: SCRAP_SHOT, mastery: mastery(20, 'hit', 'shots that hit', 'it deals 4 more', { skills: { 'scrap shot': { add: { powerPercent: 40 } } } }, casts('scrap shot')) },
+  { id: 'e-scrap-shot', name: 'Scrap Shot', text: 'A skill, 1 Scrap: 24 Blunt damage to an enemy within 3. A kill gives the Scrap back. Ready every third turn.', adds: SCRAP_SHOT, mastery: mastery(20, 'hit', 'shots that hit', 'it deals 4 more', { skills: { 'scrap shot': { add: { powerPercent: 40 } } } }, casts('scrap shot')) },
   { id: 'e-sharp-edges', name: 'Sharp Edges', text: 'Scrap Shot adds 1 Bleed.', perks: { sharpEdges: 1 } },
   { id: 'e-demolition-expert', name: 'Demolition Expert', text: 'A construct destroyed or torn down explodes: 36 past Defense within 2, Vulnerable; you get 1 Scrap and a free Deploy.', perks: { demolish: 2 }, mastery: mastery(25, 'use', 'teardowns', 'radius 3, and they Burn', { perks: { demolish: 1, demolishBurn: 1 } }, casts('teardown')) },
 
@@ -179,7 +179,7 @@ export const ENGINEER_BUILDS: Build[] = [
   { id: 'e-quick-build', name: 'Quick Build', text: 'The first Barricade each fight is free.', perks: { quickBuild: 1 } },
   { id: 'e-cover', name: 'Cover', text: 'Beside your barricade, ranged hits deal 25% less.', perks: { cover: 25 } },
   { id: 'e-scrap-wall', name: 'Scrap Wall', text: 'Breaking your own barricade: 6 Block when your action ends.', perks: { scrapWall: 6 } },
-  { id: 'e-mine-layer', name: 'Mine Layer', text: 'A skill. Swift, 1 Scrap: a mine within 2, up to 3. An enemy stepping or pushed onto it takes 20 Blunt, and those beside it are pushed 1.', adds: MINE, mastery: mastery(30, 'use', 'mines laid', 'it is ready every turn', { skills: { 'mine layer': { cooldown: 0 } } }, casts('mine layer')) },
+  { id: 'e-mine-layer', name: 'Mine Layer', text: 'A skill. Swift, 1 Scrap: a mine within 2, up to 3. An enemy stepping or pushed onto it takes 20 Blunt, and those beside it are pushed 1. Ready every third turn.', adds: MINE, mastery: mastery(30, 'use', 'mines laid', 'it is ready every other turn', { skills: { 'mine layer': { cooldown: 1 } } }, casts('mine layer')) },
   { id: 'e-blast-radius', name: 'Blast Radius', text: 'Mines push 1 further.', perks: { blastRadius: 1 } },
   { id: 'e-shaped-charges', name: 'Shaped Charges', text: 'Pick the way each mine blows: it pushes 2 along that line.', perks: { shaped: 1 }, mastery: mastery(25, 'use', 'mines laid', '25% more per mine in a chain', { perks: { chainBoom: 25 } }, casts('mine layer')) },
   { id: 'e-long-shove', name: 'Long Shove', text: 'Shaped mines push 3.', perks: { longShove: 1 } },
@@ -200,8 +200,8 @@ export const ENGINEER_BUILDS: Build[] = [
   { id: 'e-quick-stick', name: 'Quick Stick', text: 'Satchel Charge is ready a turn sooner.', skills: { 'satchel charge': { cooldown: 1 } } },
   { id: 'e-marked-carrier', name: 'Marked Carrier', text: 'The carrier is Vulnerable.', perks: { markedCarrier: 1 } },
   { id: 'e-wide-blast', name: 'Wide Blast', text: 'Charges reach 2 tiles, for 25% less.', perks: { wideBomb: 1 } },
-  { id: 'e-launcher', name: 'Launcher', text: 'A skill: 16 Blunt damage to an enemy next to you, pushed 3; a charge on it hits 50% harder. Ready every third turn.', adds: LAUNCHER, mastery: mastery(20, 'hit', 'launches that hit', 'it deals 4 more', { skills: { launcher: { add: { powerPercent: 40 } } } }, casts('launcher')) },
+  { id: 'e-launcher', name: 'Launcher', text: 'A skill: 16 Blunt damage to an enemy next to you, pushed 3; a charge on it hits 50% harder. Ready every fourth turn. Into something solid, its push Dazes.', adds: LAUNCHER, mastery: mastery(20, 'hit', 'launches that hit', 'it deals 4 more', { skills: { launcher: { add: { powerPercent: 40 } } } }, casts('launcher')) },
   { id: 'e-spring-load', name: 'Spring Load', text: 'Launcher pushes 4.', skills: { launcher: { add: { knockback: 1 } } } },
   { id: 'e-short-fuse', name: 'Short Fuse', text: 'Oath: a charge going off next to you hurts you in full.', perks: { shortFuse: 100 }, mastery: mastery(20, 'kill', 'kills', 'only half', { perks: { shortFuse: -50 } }) },
-  { id: 'e-sticky-bomb', name: 'Sticky Bomb', text: 'Charges stack on one enemy (each adds 100%), drop where it dies, and you can have 3 out. Satchel Charge 3 times a turn.', perks: { sticky: 1 }, skills: { 'satchel charge': { pp: 3, cooldown: 0 } }, mastery: mastery(20, 'use', 'charges', 'they Daze what they hit', { perks: { dazeBomb: 1 } }, casts('satchel charge')) },
+  { id: 'e-sticky-bomb', name: 'Sticky Bomb', text: 'Charges stack on one enemy (each adds 100%), drop where it dies, and you can have 3 out. Satchel Charge 3 times a turn.', perks: { sticky: 1 }, skills: { 'satchel charge': { pp: 3, cooldown: 0 } }, mastery: mastery(20, 'use', 'charges', '3 or more charges going off on one enemy Daze it', { perks: { dazeBomb: 1 } }, casts('satchel charge')) },
 ];

@@ -8,7 +8,7 @@ This is the earlier design with its builds and nodes, moved into the new tree sh
 
 - A skill node gives one skill for the loadout. A major gives a passive.
 - Where a text gives a mastery, use it. New and changed nodes get the nearest simple one.
-- Where an older text says Dazed for a collision between two units, the push rule wins: Staggered and Vulnerable.
+- Where an older text says Dazed for a collision between two units, the push rule wins (`warrior-tree.md`, rule 6).
 - Cross-Hooks and hidden nodes are not part of this; leave them for later.
 
 ## Builds and the skills on their path
@@ -48,19 +48,19 @@ This is the earlier design with its builds and nodes, moved into the new tree sh
 | `a-chain-exposure` | Minor, twig | `a-pierced-ankles` | Chain Exposure | kept | Piercing 2+ gives 1 PP back to your next ranged skill, once per turn. |
 | `a-terrain-breaker` | **Notable**, twig end | `a-chain-exposure` | Terrain Breaker | kept | Headshots break breakable obstacles and one shield in the line and keep going. |
 | `a-shatter-warhead` | Minor, on the way | `a-pierced-ankles` | Shatter Warhead | kept | Pierced enemies lose 2 Defense for the fight. |
-| `a-piercing-arrow` | **Major, skill** | `a-shatter-warhead` | Piercing Arrow | new | Cooldown 3. 130% Sharp to every enemy in a straight line, any distance. |
+| `a-piercing-arrow` | **Major, skill** | `a-shatter-warhead` | Piercing Arrow | new | Cooldown 4. 130% Sharp to every enemy in a straight line, any distance. |
 | `a-long-shaft` | Minor, on the way | `a-piercing-arrow` | Long Shaft | new | Piercing Arrow deals 20% more to the last enemy it hits. |
 | `a-snipers-recoil` | Oath | `a-long-shaft` | Sniper's Recoil | kept | After a headshot, your Momentum drops to 0 at your next turn start. *Mastery (15 double kills):* it drops by 2 instead. |
 | `a-hundred-step-strike` | **★ Capstone** | `a-snipers-recoil` | Hundred-Step Strike | changed | Headshots deal 130% more and pass through Block and one shield. *Mastery (15 double kills):* every 4th shot is a headshot. |
 | `a-perfect-draw` | Minor, on the way | `a-heavy-draw` | Perfect Draw | kept | A Heavy Draw headshot kill starts the counter at 2. |
 | `a-still-sniper` | Minor, twig | `a-perfect-draw` | Still Sniper | kept | +35% Heavy Draw headshots if you didn't Step last turn. |
 | `a-shock-warhead` | **Notable**, twig end | `a-still-sniper` | Shock Warhead | kept | Headshots deal 45% Blunt to enemies adjacent to the target. |
-| `a-bank-shot` | **Major, skill** | `a-perfect-draw` | Bank Shot | changed | Cooldown 1. Shoot an enemy you can't hit in a straight line: the arrow bounces once off a rock or the board's edge. The game finds the way and shows it. Arrow Shot's damage +30%, and it counts as a back attack. |
+| `a-bank-shot` | **Major, skill** | `a-perfect-draw` | Bank Shot | changed | Cooldown 2. Shoot an enemy you can't hit in a straight line: the arrow bounces once off a rock or the board's edge. The game finds the way and shows it. Arrow Shot's damage +30%, and it counts as a back attack. |
 | `a-ricochet-spin` | Minor, on the way | `a-bank-shot` | Ricochet Spin | kept | +20% per bounce. |
 | `a-hidden-line` | Minor, twig | `a-ricochet-spin` | Hidden Line | kept | Bounced shots ignore the first unit in their path. |
 | `a-cornered` | **Notable**, twig end | `a-hidden-line` | Cornered | kept | A bounced shot at an enemy next to a wall pushes it into the wall: collision. |
 | `a-angle-read` | Minor, on the way | `a-ricochet-spin` | Angle Read | kept | +1 range after a bounce. |
-| `a-split-arrow` | **Major, skill** | `a-angle-read` | Split Arrow | new | Cooldown 2. Arrow Shot's damage to an enemy, and 60% to up to 2 enemies next to it. |
+| `a-split-arrow` | **Major, skill** | `a-angle-read` | Split Arrow | new | Cooldown 3. Arrow Shot's damage to an enemy, and 60% to up to 2 enemies next to it. |
 | `a-third-head` | Minor, on the way | `a-split-arrow` | Third Head | new | Split Arrow reaches 3 enemies. |
 | `a-trick-shot-master` | **★ Capstone** | `a-third-head` | Trick Shot Master | changed | All your shots may bounce once, found by the game in the same way, and Bank Shot twice. Each bounce adds 30% damage. |
 | `a-opening-aim` | Minor, on the way | `a-aim-for-the-vitals` | Opening Aim | kept | The counter starts each fight at 2. |
@@ -85,19 +85,19 @@ This is the earlier design with its builds and nodes, moved into the new tree sh
 
 | Id | Kind | After | Name | | Effect |
 |---|---|---|---|---|---|
-| `a-short-arrow` | **Major, skill** | `a-gilded-broadheads` | Short Arrow | kept | Swift, PP 2. 70% Sharp to an enemy within 3; it becomes Vulnerable for 1 turn and gets 1 impaled. *Mastery (30):* PP 3. |
+| `a-short-arrow` | **Major, skill** | `a-gilded-broadheads` | Short Arrow | kept | Swift, PP 2, cooldown 1. 70% Sharp to an enemy within 3; it becomes Vulnerable for 1 turn and gets 1 impaled. *Mastery (30):* PP 3. |
 | `a-keen-short-arrow` | Minor, on the way | `a-short-arrow` | Keen Short Arrow | kept | +25% Short Arrow. |
 | `a-blunt-head` | **Major** | `a-keen-short-arrow` | Blunt Head | kept | Ranged attacks also count as Blunt and push 1. *Mastery (30):* +20% ranged damage to recently pushed enemies. |
 | `a-impact-arrow` | Minor, on the way | `a-blunt-head` | Impact Arrow | kept | Short Arrow pushes 2 with Blunt Head. |
 | `a-counterweight` | Minor, twig | `a-impact-arrow` | Counterweight | kept | +35% ranged Crit Damage on recently pushed enemies. |
 | `a-splinters` | **Notable**, twig end | `a-counterweight` | Splinters | kept | Shooting one enemy into another deals 45% Sharp to both. |
 | `a-off-balance` | Minor, on the way | `a-impact-arrow` | Off Balance | kept | Enemies pushed by shots are Chilled next turn. |
-| `a-pinning-shot` | **Major, skill** | `a-off-balance` | Pinning Shot | changed | Cooldown 2. Arrow Shot's damage, and pushes 2 by the push rule. An enemy that hits something solid also gets 2 impaled. |
+| `a-pinning-shot` | **Major, skill** | `a-off-balance` | Pinning Shot | changed | Cooldown 3. Arrow Shot's damage, and pushes 2 by the push rule. An enemy that hits something solid also gets 2 impaled. |
 | `a-crush-arrow` | Minor, on the way | `a-pinning-shot` | Crush Arrow | kept | +30% ranged damage to Dazed enemies. |
-| `a-tactical-distance` | Minor, twig | `a-crush-arrow` | Tactical Distance | kept | A pin Daze gives Block 7 when your action ends. |
-| `a-nailed` | **Notable**, twig end | `a-tactical-distance` | Nailed | kept | An enemy Dazed by a pin is Chilled the turn after. |
-| `a-wall-breaker` | Minor, on the way | `a-crush-arrow` | Wall Breaker | kept | A pin Daze lowers Defense by 3 for the fight. |
-| `a-rope-arrow` | **Major, skill** | `a-wall-breaker` | Rope Arrow | new | Swift, cooldown 2. Pull an enemy in range 2 tiles toward you. |
+| `a-tactical-distance` | Minor, twig | `a-crush-arrow` | Tactical Distance | kept | A pin (your arrow’s push runs an enemy into something solid) gives Block 7 when your action ends. |
+| `a-nailed` | **Notable**, twig end | `a-tactical-distance` | Nailed | kept | A pinned enemy is Chilled the turn after. |
+| `a-wall-breaker` | Minor, on the way | `a-crush-arrow` | Wall Breaker | kept | A pin lowers Defense by 3 for the fight. |
+| `a-rope-arrow` | **Major, skill** | `a-wall-breaker` | Rope Arrow | new | Swift, cooldown 3. Pull an enemy in range 2 tiles toward you. |
 | `a-strong-rope` | Minor, on the way | `a-rope-arrow` | Strong Rope | new | Rope Arrow pulls 3 tiles. |
 | `a-armour-breaker-bow` | **★ Capstone** | `a-strong-rope` | Armour-Breaker Bow | changed | Your ranged pushes go 1 tile further, and their collisions deal double damage. |
 | `a-barrel-boost` | Minor, on the way | `a-short-arrow` | Barrel Boost | kept | Short Arrow range 4 and ignores 2 Defense. |
@@ -115,7 +115,7 @@ This is the earlier design with its builds and nodes, moved into the new tree sh
 | `a-painful-steps` | Minor, on the way | `a-barbed-arrow` | Painful Steps | kept | An impaled enemy takes 15% Internal per stack when it moves. |
 | `a-bleeding-barbs` | Minor, twig | `a-painful-steps` | Bleeding Barbs | kept | Hitting an enemy with 3+ impaled adds 1 Bleed, once per enemy per turn. |
 | `a-expose` | **Notable**, twig end | `a-bleeding-barbs` | Expose | kept | Short Arrow on an enemy with 2+ impaled makes it Vulnerable just before it hits. |
-| `a-lead-shaft` | **Major, skill** | `a-painful-steps` | Lead Shaft | changed | Cooldown 2. 120% Sharp to an enemy in range and 2 impaled. An enemy with 3 or more impaled is Chilled. |
+| `a-lead-shaft` | **Major, skill** | `a-painful-steps` | Lead Shaft | changed | Cooldown 3. 120% Sharp to an enemy in range and 2 impaled. An enemy with 3 or more impaled is Chilled. |
 | `a-heavy-steps` | Minor, on the way | `a-lead-shaft` | Heavy Steps | kept | Chilled enemies get 1 more impaled per hit. |
 | `a-heavy-barbs` | Minor, twig | `a-heavy-steps` | Heavy Barbs | kept | Enemies with 2+ impaled deal -20% next attack. |
 | `a-splinter-spread` | **Notable**, twig end | `a-heavy-barbs` | Splinter Spread | kept | An impaled enemy dying gives half its stacks, rounded up, to adjacent enemies. |
@@ -130,7 +130,7 @@ This is the earlier design with its builds and nodes, moved into the new tree sh
 | `a-wind-reader` | **Notable**, twig end | `a-weakness-sight` | Wind Reader | kept | Your shots pass over the first rock in their way and deal +10%. |
 | `a-snare-leap` | **Major, skill** | `a-weakness-sight` | Snare Leap | kept | Swift, PP 1, cooldown 3, 1 Momentum. Leave a snare (2 turns) on your tile and leap 2 tiles back. An enemy stepping on it stops, is rooted 1 turn and becomes Vulnerable. *Mastery (20):* cooldown 2. |
 | `a-flexible-landing` | Minor, on the way | `a-snare-leap` | Flexible Landing | kept | Leap 2 or 3 tiles. |
-| `a-overwatch` | **Major, skill** | `a-flexible-landing` | Overwatch | changed | Cooldown 2. Until your next turn, you shoot the first 2 enemies that move or attack within your range, for 110% Sharp each, before they act. |
+| `a-overwatch` | **Major, skill** | `a-flexible-landing` | Overwatch | changed | Cooldown 3. Until your next turn, you shoot the first 2 enemies that move or attack within your range, for 110% Sharp each, before they act. |
 | `a-precise-watch` | Minor, on the way | `a-overwatch` | Precise Watch | kept | 140%. |
 | `a-watchful` | Minor, twig | `a-precise-watch` | Watchful | kept | +1 Momentum on an Overwatch shot, once per turn. |
 | `a-weak-point-watch` | **Notable**, twig end | `a-watchful` | Weak-Point Watch | kept | Overwatch hits make the target Vulnerable for 1 turn. |
@@ -154,7 +154,7 @@ This is the earlier design with its builds and nodes, moved into the new tree sh
 | `a-rusty-teeth` | Minor, twig | `a-funnel` | Rusty Teeth | kept | Snare pushes deal 60% Internal and lower Defense by 3 for the fight. |
 | `a-spare-snares` | **Notable**, twig end | `a-rusty-teeth` | Spare Snares | kept | Snare Leap places 2 snares, the second on the first empty adjacent tile clockwise. |
 | `a-chain-snares` | Minor, on the way | `a-funnel` | Chain Snares | kept | A snare set off by a pushed enemy pushes it 1 further. |
-| `a-bait` | **Major, skill** | `a-chain-snares` | Bait | new | Swift, cooldown 3. Put bait on a free tile within 4. On their next move, enemies within 3 tiles of it go toward it. |
+| `a-bait` | **Major, skill** | `a-chain-snares` | Bait | new | Swift, cooldown 4. Put bait on a free tile within 4. On their next move, enemies within 3 tiles of it go toward it. |
 | `a-fresh-bait` | Minor, on the way | `a-bait` | Fresh Bait | new | Enemies next to the bait take 15% more damage. |
 | `a-kill-zone` | **★ Capstone** | `a-fresh-bait` | Kill Zone | changed | Every tile next to your snares is your kill zone: enemies there are Vulnerable and take 50% more from you. Hitting one there gives 1 Momentum, once per enemy per turn. |
 | `a-entangle` | Minor, on the way | `a-net-snare` | Entangle | kept | Netted enemies deal -25% next attack. |

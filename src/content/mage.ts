@@ -9,21 +9,21 @@ export const TALISMAN: ActionDef = { id: 'talisman', ...INSTANT, mana: 2, tags: 
 export const CHAIN_BLAST: ActionDef = { id: 'chain blast', ...INSTANT, mana: 1, cooldown: 2, tags: ['spell'], effect: { type: 'detonate' } };
 export const DRAWING_WIND: ActionDef = { id: 'drawing wind', ...INSTANT, mana: 1, cooldown: 2, tags: ['swift', 'spell'], effect: { type: 'gather', range: 4 } };
 export const SPREADING_FLAME: ActionDef = { id: 'spreading flame', ...INSTANT, mana: 1, cooldown: 2, tags: ['swift', 'spell'], effect: { type: 'flame', range: 3 } };
-export const FIREBALL: ActionDef = { id: 'fireball', ...INSTANT, mana: 2, cooldown: 1, tags: ['spell', 'internal'], effect: { type: 'area', range: 4, powerPercent: 180 } };
-export const FROST_SHATTER: ActionDef = { ...lineAttack('ice shatter', ['spell', 'internal'], { powerPercent: 240, range: 4, seeks: true, shards: 140 }), mana: 2, cooldown: 1 };
-export const FROST_NOVA: ActionDef = { id: 'frost nova', ...INSTANT, mana: 1, cooldown: 3, tags: ['swift', 'spell'], effect: { type: 'nova' } };
+export const FIREBALL: ActionDef = { id: 'fireball', ...INSTANT, mana: 2, cooldown: 2, tags: ['spell', 'internal'], effect: { type: 'area', range: 4, powerPercent: 180 } };
+export const FROST_SHATTER: ActionDef = { ...lineAttack('ice shatter', ['spell', 'internal'], { powerPercent: 240, range: 4, seeks: true, shards: 140 }), mana: 2, cooldown: 2 };
+export const FROST_NOVA: ActionDef = { id: 'frost nova', ...INSTANT, mana: 1, cooldown: 4, tags: ['swift', 'spell'], effect: { type: 'nova' } };
 
-export const WATER_MIRROR: ActionDef = { id: 'water mirror', ...INSTANT, mana: 2, cooldown: 2, tags: ['swift', 'spell'], effect: { type: 'mirror' } };
-export const LIGHT_RAY: ActionDef = { ...lineAttack('light ray', ['spell', 'internal'], { powerPercent: 200, range: 5, pierce: true }), mana: 2, cooldown: 1 };
-export const YIN_YANG: ActionDef = { ...lineAttack('yin-yang strike', ['melee', 'blunt'], { powerPercent: 240, range: 1 }), cooldown: 2 };
-export const FLYING_SLASH: ActionDef = { ...lineAttack('flying slash', ['melee', 'blunt'], { powerPercent: 120, range: 3, pierce: true, perMana: 60 }), cooldown: 1 };
+export const WATER_MIRROR: ActionDef = { id: 'water mirror', ...INSTANT, mana: 2, cooldown: 3, tags: ['swift', 'spell'], effect: { type: 'mirror' } };
+export const LIGHT_RAY: ActionDef = { ...lineAttack('light ray', ['spell', 'internal'], { powerPercent: 200, range: 5, pierce: true }), mana: 2, cooldown: 2 };
+export const YIN_YANG: ActionDef = { ...lineAttack('yin-yang strike', ['melee', 'blunt'], { powerPercent: 240, range: 1 }), cooldown: 3 };
+export const FLYING_SLASH: ActionDef = { ...lineAttack('flying slash', ['melee', 'blunt'], { powerPercent: 120, range: 3, pierce: true, perMana: 60 }), cooldown: 2 };
 export const PHASE_SWAP: ActionDef = { id: 'phase swap', ...INSTANT, mana: 1, cooldown: 1, tags: ['swift', 'spell'], effect: { type: 'phase', range: 2 } };
-export const BANISH: ActionDef = { id: 'banish', ...INSTANT, mana: 2, cooldown: 2, tags: ['spell'], effect: { type: 'banish', range: 3 } };
+export const BANISH: ActionDef = { id: 'banish', ...INSTANT, mana: 2, cooldown: 3, tags: ['spell'], effect: { type: 'banish', range: 3 } };
 
-export const FLEETING_MOMENT: ActionDef = { id: 'fleeting moment', ...INSTANT, mana: 2, cooldown: 3, tags: ['swift', 'spell'], effect: { type: 'moment', range: 4 } };
+export const FLEETING_MOMENT: ActionDef = { id: 'fleeting moment', ...INSTANT, mana: 2, cooldown: 4, tags: ['swift', 'spell'], effect: { type: 'moment', range: 4 } };
 export const ECHO: ActionDef = { id: 'echo', ...INSTANT, cooldown: 3, tags: ['swift'], effect: { type: 'echo' } };
-export const FORBIDDEN_CHANT: ActionDef = { ...lineAttack('forbidden chant', ['spell', 'internal'], { powerPercent: 360, range: 3, seeks: true, splash: 180 }), mana: 3, cooldown: 1 };
-export const BLOOD_SPEAR: ActionDef = { ...lineAttack('blood spear', ['spell', 'internal'], { powerPercent: 300, range: 5 }), hpCost: 10, cooldown: 1 };
+export const FORBIDDEN_CHANT: ActionDef = { ...lineAttack('forbidden chant', ['spell', 'internal'], { powerPercent: 360, range: 3, seeks: true, splash: 180 }), mana: 3, cooldown: 2 };
+export const BLOOD_SPEAR: ActionDef = { ...lineAttack('blood spear', ['spell', 'internal'], { powerPercent: 300, range: 5 }), hpCost: 10, cooldown: 2 };
 export const MANA_SURGE: ActionDef = { id: 'mana surge', ...INSTANT, cooldown: 4, tags: ['swift'], effect: { type: 'manaSurge', gain: 2 } };
 
 const skill = (id: string, add: Record<string, number>) => ({ [id]: { add } });
@@ -65,7 +65,7 @@ export const MAGE_BUILDS: Build[] = [
   { id: 'm-scorched-armour', name: 'Scorched Armour', text: 'Burning enemies deal 20% less.', perks: { scorched: 20 } },
   { id: 'm-flare', name: 'Flare', text: 'Hitting an enemy with 2 or more turns of Burn makes it Vulnerable just before, once per enemy per turn.', perks: { flare: 1 } },
   { id: 'm-painful-fire', name: 'Painful Fire', text: '25% more Internal damage to burning enemies.', perks: { painfulFire: 25 } },
-  { id: 'm-fireball', name: 'Fireball', text: 'A skill, 2 Mana: 18 Internal damage to a tile within 4 and everyone around it; burning enemies take 40% more. Ready every other turn.', adds: FIREBALL, mastery: mastery(20, 'hit', 'fireball hits', 'it deals 4 more', { skills: skill('fireball', { powerPercent: 40 }) }, casts('fireball')) },
+  { id: 'm-fireball', name: 'Fireball', text: 'A skill, 2 Mana: 18 Internal damage to a tile within 4 and everyone around it; burning enemies take 40% more. Ready every third turn.', adds: FIREBALL, mastery: mastery(20, 'hit', 'fireball hits', 'it deals 4 more', { skills: skill('fireball', { powerPercent: 40 }) }, casts('fireball')) },
   { id: 'm-dry-tinder', name: 'Dry Tinder', text: 'Fireball makes the enemy in the middle Burn for 1 turn.', perks: { dryTinder: 1 } },
   { id: 'm-wildfire', name: 'Wildfire', text: 'Burn spreads to every enemy beside a burning one, and an enemy starting its turn beside 2 burning ones catches fire. Hitting a burning enemy keeps it burning a turn longer, once per enemy per turn.', perks: { wildfire: 1 }, mastery: mastery(25, 'kill', 'kills', 'Burn deals 30% more', { perks: { fierce: 30 } }) },
 
@@ -76,17 +76,17 @@ export const MAGE_BUILDS: Build[] = [
   { id: 'm-frostbite', name: 'Frostbite', text: 'Chilled or Frozen enemies deal 25% less.', perks: { frostbite: 25 } },
   { id: 'm-frost-armour', name: 'Frost Armour', text: 'Freeze an enemy: 8 Block when your action ends.', perks: { frostArmour: 8 } },
   { id: 'm-cold-spread', name: 'Cold Spread', text: 'A freeze also Chills the enemies beside it.', perks: { coldSpread: 1 } },
-  { id: 'm-shatter', name: 'Shatter', text: 'A skill, 2 Mana: 24 Internal damage to an enemy within 4. A Chilled or Frozen one also sends 14 to every enemy beside it. Ready every other turn.', adds: FROST_SHATTER, mastery: mastery(25, 'hit', 'shatters that hit', 'it deals 4 more', { skills: skill('ice shatter', { powerPercent: 40 }) }, casts('ice shatter')) },
+  { id: 'm-shatter', name: 'Shatter', text: 'A skill, 2 Mana: 24 Internal damage to an enemy within 4. A Chilled or Frozen one also sends 14 to every enemy beside it. Ready every third turn.', adds: FROST_SHATTER, mastery: mastery(25, 'hit', 'shatters that hit', 'it deals 4 more', { skills: skill('ice shatter', { powerPercent: 40 }) }, casts('ice shatter')) },
   { id: 'm-ice-spike', name: 'Ice Spike', text: 'Shatter sends 20 to those beside.', perks: { iceSplash: 60 } },
   { id: 'm-cold-return', name: 'Cold Return', text: 'A Shatter kill gives 1 Mana back, once a turn.', perks: { coldReturn: 1 } },
   { id: 'm-brittle', name: 'Brittle', text: 'Your first hit on a Frozen enemy goes past its Block.', perks: { brittleHit: 1 } },
   { id: 'm-frozen-shards', name: 'Frozen Shards', text: 'Shatter’s target loses 2 Defense for the fight.', perks: { frozenShards: 20 } },
-  { id: 'm-frost-nova', name: 'Frost Nova', text: 'A skill. Swift, 1 Mana: enemies next to you are Chilled and pushed 1. Ready every fourth turn.', adds: FROST_NOVA, mastery: mastery(20, 'use', 'novas', 'it is ready a turn sooner', { skills: { 'frost nova': { cooldown: 2 } } }, casts('frost nova')) },
+  { id: 'm-frost-nova', name: 'Frost Nova', text: 'A skill. Swift, 1 Mana: enemies next to you are Chilled and pushed 1. Ready every fifth turn.', adds: FROST_NOVA, mastery: mastery(20, 'use', 'novas', 'it is ready a turn sooner', { skills: { 'frost nova': { cooldown: 3 } } }, casts('frost nova')) },
   { id: 'm-cold-air', name: 'Cold Air', text: 'Frost Nova gives 3 Block for each enemy it reaches.', perks: { coldAir: 3 } },
   { id: 'm-endless-snowfield', name: 'Endless Snowfield', text: 'Blasted tiles turn to ice for 2 turns: enemies on it are Chilled and Vulnerable. 50% more Crit Damage on Frozen enemies.', perks: { snowfield: 50 }, mastery: mastery(20, 'slam', 'talismans set off', 'a blast gives 1 Momentum, once per enemy per turn', { perks: { snowMomentum: 1 } }, casts('talisman')) },
 
   // --- Axis 2: Mirrors and Spell Blade ---
-  { id: 'm-water-mirror', name: 'Water Mirror', text: 'A skill. Swift, 2 Mana: the next ranged attack on you this turn is stopped and sent back. Ready every third turn.', adds: WATER_MIRROR, mastery: mastery(20, 'slam', 'attacks reflected', 'they come back 35% stronger', { perks: { mirrorPower: 35 } }, casts('mirror')) },
+  { id: 'm-water-mirror', name: 'Water Mirror', text: 'A skill. Swift, 2 Mana: the next ranged attack on you this turn is stopped and sent back. Ready every fourth turn.', adds: WATER_MIRROR, mastery: mastery(20, 'slam', 'attacks reflected', 'they come back 35% stronger', { perks: { mirrorPower: 35 } }, casts('mirror')) },
   { id: 'm-clear-mirror', name: 'Clear Mirror', text: 'Water Mirror costs 1 Mana.', perks: { clearMirror: 1 } },
   { id: 'm-refraction', name: 'Refraction', text: 'A reflected attack also hits every enemy beside its caster, leaving them Vulnerable.', perks: { refraction: 1 }, mastery: mastery(20, 'slam', 'attacks reflected', 'those are Chilled too', { perks: { mirrorChill: 1 } }, casts('mirror')) },
   { id: 'm-dazzling-flash', name: 'Dazzling Flash', text: 'Enemies a refraction hits deal 25% less with their next attack.', perks: { dazzling: 25 } },
@@ -98,10 +98,10 @@ export const MAGE_BUILDS: Build[] = [
   { id: 'm-shard-burst', name: 'Shard Burst', text: 'The mirror shield breaking deals 18 to the enemies beside you.', perks: { shardBurst: 180 } },
   { id: 'm-mirror-copy', name: 'Mirror Copy', text: 'A melee hit your shield stops on a mirror turn gives a shield next turn, twice a fight.', perks: { mirrorCopy: 2 } },
   { id: 'm-water-skin', name: 'Water Skin', text: 'Take 25% less on a Water Mirror turn.', perks: { waterSkin: 25 } },
-  { id: 'm-light-ray', name: 'Light Ray', text: 'A skill, 2 Mana: 20 Internal damage to everyone in a straight line of 5; 50% more if you reflected something since your last turn. Ready every other turn.', adds: LIGHT_RAY, mastery: mastery(20, 'hit', 'rays that hit', 'it deals 4 more', { skills: skill('light ray', { powerPercent: 40 }) }, casts('light ray')) },
+  { id: 'm-light-ray', name: 'Light Ray', text: 'A skill, 2 Mana: 20 Internal damage to everyone in a straight line of 5; 50% more if you reflected something since your last turn. Ready every third turn.', adds: LIGHT_RAY, mastery: mastery(20, 'hit', 'rays that hit', 'it deals 4 more', { skills: skill('light ray', { powerPercent: 40 }) }, casts('light ray')) },
   { id: 'm-prism', name: 'Prism', text: 'Light Ray deals 20% more for each enemy after the first.', perks: { prism: 20 } },
   { id: 'm-glass-body', name: 'Glass Body', text: 'Oath: 20 less Max HP and 1 less Defense.', perks: { glass: 10 }, mastery: mastery(25, 'slam', 'attacks reflected', 'the Defense comes back', { perks: { glass: -10 } }, casts('mirror')) },
-  { id: 'm-kaleidoscope', name: 'Kaleidoscope', text: 'Water Mirror also reflects melee hits, at half. Each reflection gives 1 Mana and 1 Momentum, once per enemy per turn.', perks: { kaleidoscope: 1 }, mastery: mastery(25, 'slam', 'attacks reflected', 'Water Mirror is ready every other turn', { skills: { 'water mirror': { cooldown: 1 } } }, casts('mirror')) },
+  { id: 'm-kaleidoscope', name: 'Kaleidoscope', text: 'Water Mirror also reflects melee hits, at half. Each reflection gives 1 Mana and 1 Momentum, once per enemy per turn.', perks: { kaleidoscope: 1 }, mastery: mastery(25, 'slam', 'attacks reflected', 'Water Mirror is ready every third turn', { skills: { 'water mirror': { cooldown: 2 } } }, casts('mirror')) },
 
   // Spell Blade.
   { id: 'm-mirror-wall', name: 'Mirror Wall', text: '7 Block when your action ends on a Water Mirror turn.', perks: { mirrorWall: 7 } },
@@ -111,12 +111,12 @@ export const MAGE_BUILDS: Build[] = [
   { id: 'm-keen-blade', name: 'Keen Blade', text: '30% more melee Crit Damage.', perks: { keenBlade: 30 } },
   { id: 'm-erode', name: 'Erode', text: 'After a Rune Blade hit, your hits that turn take 2 off its Defense.', perks: { erode: 20 } },
   { id: 'm-spell-guard', name: 'Spell Guard', text: 'A melee hit gives 5 Block when your action ends.', perks: { spellGuard: 5 } },
-  { id: 'm-yin-yang-strike', name: 'Yin-Yang Strike', text: 'A skill: 24 damage to an enemy next to you, and 1 Mana back. A Vulnerable one gets a free talisman under it. Ready every third turn.', adds: YIN_YANG, mastery: mastery(20, 'hit', 'strikes that hit', 'it deals 4 more', { skills: skill('yin-yang strike', { powerPercent: 40 }) }, casts('yin-yang strike')) },
+  { id: 'm-yin-yang-strike', name: 'Yin-Yang Strike', text: 'A skill: 24 damage to an enemy next to you, and 1 Mana back. A Vulnerable one gets a free talisman under it. Ready every fourth turn.', adds: YIN_YANG, mastery: mastery(20, 'hit', 'strikes that hit', 'it deals 4 more', { skills: skill('yin-yang strike', { powerPercent: 40 }) }, casts('yin-yang strike')) },
   { id: 'm-seal-fencing', name: 'Seal Fencing', text: '35% more melee damage while standing on your talisman.', perks: { fencing: 35 } },
   { id: 'm-yin-yang-guard', name: 'Yin-Yang Guard', text: 'Land a melee hit and cast a spell in one turn: 9 Block.', perks: { yinGuard: 9 } },
   { id: 'm-charged-strike', name: 'Charged Strike', text: 'After spending Mana, your next melee hit makes its target Vulnerable just before, once a turn.', perks: { charged: 1 } },
   { id: 'm-taiji-cycle', name: 'Taiji Cycle', text: 'A spell after a melee hit costs 1 less Mana, once a turn.', perks: { taiji: 1 } },
-  { id: 'm-flying-slash', name: 'Flying Slash', text: 'A skill that spends all your Mana: a cut 3 tiles long, 12 damage plus 6 for each Mana. Ready every other turn.', adds: FLYING_SLASH, mastery: mastery(20, 'hit', 'slashes that hit', 'it deals 4 more', { skills: skill('flying slash', { powerPercent: 40 }) }, casts('flying slash')) },
+  { id: 'm-flying-slash', name: 'Flying Slash', text: 'A skill that spends all your Mana: a cut 3 tiles long, 12 damage plus 6 for each Mana. Ready every third turn.', adds: FLYING_SLASH, mastery: mastery(20, 'hit', 'slashes that hit', 'it deals 4 more', { skills: skill('flying slash', { powerPercent: 40 }) }, casts('flying slash')) },
   { id: 'm-keen-arc', name: 'Keen Arc', text: 'Flying Slash reaches 4 tiles.', skills: skill('flying slash', { range: 1 }) },
   { id: 'm-demon-slaying-sword', name: 'Demon-Slaying Sword', text: 'Your melee attacks spend up to 3 Mana for 45% more each, go past armour, and make their target Vulnerable just before they hit.', perks: { demon: 45 }, mastery: mastery(20, 'kill', 'kills', '55% more for each Mana', { perks: { demon: 10 } }) },
 
@@ -127,14 +127,14 @@ export const MAGE_BUILDS: Build[] = [
   { id: 'm-ambush-swap', name: 'Ambush Swap', text: '40% more Crit Damage on your first melee hit after a swap.', perks: { ambushSwap: 40 } },
   { id: 'm-rift-mark', name: 'Rift Mark', text: 'A swap leaves a talisman for 1 turn on the tile you left, once a turn.', perks: { riftMark: 1 } },
   { id: 'm-phase-guard', name: 'Phase Guard', text: 'Ranged hits deal 40% less to you on a turn you swap.', perks: { phaseGuard: 40 } },
-  { id: 'm-banish', name: 'Banish', text: 'A skill, 2 Mana: move an enemy within 3 to any free tile within 3 of it. It keeps its facing. Ready every third turn.', adds: BANISH, mastery: mastery(20, 'use', 'banishes', 'it is ready a turn sooner', { skills: { banish: { cooldown: 1 } } }, casts('banish')) },
+  { id: 'm-banish', name: 'Banish', text: 'A skill, 2 Mana: move an enemy within 3 to any free tile within 3 of it. It keeps its facing. Ready every fourth turn.', adds: BANISH, mastery: mastery(20, 'use', 'banishes', 'it is ready a turn sooner', { skills: { banish: { cooldown: 2 } } }, casts('banish')) },
   { id: 'm-dizzy-landing', name: 'Dizzy Landing', text: 'A banished enemy deals 25% less with its next attack.', perks: { dizzy: 25 } },
   { id: 'm-space-weaver', name: 'Space Weaver', text: 'Phase Swap twice a turn, and it can trade two others’ places. A swapped enemy lands with its back to you.', perks: { weaver: 1 }, skills: { 'phase swap': { pp: 2, cooldown: 0 } }, mastery: mastery(20, 'use', 'swaps', '5 Block for each swap', { perks: { swapGuard: 5 } }, casts('phase swap')) },
 
   // --- Axis 3: Time and the Forbidden ---
   { id: 'm-arcane-focus', name: 'Arcane Focus', text: 'Spells and talismans reach 1 further. 15% more spell Crit Damage.', perks: { spellCrit: 15 }, modifies: { tag: 'spell', reach: 1 }, skills: { talisman: { add: { range: 1 } } } },
   { id: 'm-yin-and-yang', name: 'Yin and Yang', text: '15% more to Burning, Frozen or Vulnerable enemies. A fight starts with 1 Mana over your Max.', perks: { yinYang: 15, openMana: 1 } },
-  { id: 'm-fleeting-moment', name: 'Fleeting Moment', text: 'A skill. Swift, 2 Mana. On an enemy within 4: what it was about to do comes a turn later. On yourself: your next Step is Swift, and 1 Momentum. Ready every fourth turn.', adds: FLEETING_MOMENT, mastery: mastery(20, 'use', 'moments', 'a delayed enemy is Vulnerable', { perks: { delayExpose: 1 } }, casts('fleeting moment')) },
+  { id: 'm-fleeting-moment', name: 'Fleeting Moment', text: 'A skill. Swift, 2 Mana. On an enemy within 4: what it was about to do comes a turn later. On yourself: your next Step is Swift, and 1 Momentum. Ready every fifth turn.', adds: FLEETING_MOMENT, mastery: mastery(20, 'use', 'moments', 'a delayed enemy is Vulnerable', { perks: { delayExpose: 1 } }, casts('fleeting moment')) },
   { id: 'm-quickened-mind', name: 'Quickened Mind', text: 'After a Moment on yourself, your next spell deals 30% more.', perks: { quickened: 30 } },
   { id: 'm-borrowed-time', name: 'Borrowed Time', text: 'Once a turn, short on Mana, borrow up to 2 from next turn.', perks: { borrow: 2 }, mastery: mastery(25, 'hit', 'hits', 'spells paid with borrowed Mana deal 25% more', { perks: { borrowPower: 25 } }) },
   { id: 'm-free-loan', name: 'Free Loan', text: 'Borrow up to 3.', perks: { borrow: 1 } },
@@ -156,7 +156,7 @@ export const MAGE_BUILDS: Build[] = [
   { id: 'm-rift', name: 'Rift', text: 'A delayed enemy takes 16 past Defense.', perks: { rift: 160 } },
 
   // The Forbidden.
-  { id: 'm-forbidden-chant', name: 'Forbidden Chant', text: 'A skill, 3 Mana: 36 Internal damage to an enemy within 3 and 18 to everyone beside it, past half of Defense and Block. Ready every other turn.', adds: FORBIDDEN_CHANT, mastery: mastery(20, 'hit', 'chants that hit', 'it deals 4 more', { skills: skill('forbidden chant', { powerPercent: 40 }) }, casts('forbidden chant')) },
+  { id: 'm-forbidden-chant', name: 'Forbidden Chant', text: 'A skill, 3 Mana: 36 Internal damage to an enemy within 3 and 18 to everyone beside it, past half of Defense and Block. Ready every third turn.', adds: FORBIDDEN_CHANT, mastery: mastery(20, 'hit', 'chants that hit', 'it deals 4 more', { skills: skill('forbidden chant', { powerPercent: 40 }) }, casts('forbidden chant')) },
   { id: 'm-abyssal-mana', name: 'Abyssal Mana', text: 'Max Mana +1. 15% more spell and Internal damage.', perks: { spellUp: 15 } },
   { id: 'm-price-of-blood', name: 'Price of Blood', text: 'Oath: 15 less Max HP.', mastery: mastery(20, 'kill', 'kills with spells', 'only 5 less Max HP', { perks: { hpBack: 10 } }, casts('blood spear')) },
   { id: 'm-blood-chant', name: 'Blood Chant', text: 'Short on Mana, a spell costs 8 HP instead. A spell paid in HP deals 35% more and makes its target Vulnerable just before it hits.', perks: { bloodChant: 8 }, mastery: mastery(30, 'hit', 'hits', '1 Momentum for a spell paid in HP, once a turn', { perks: { bloodMomentum: 1 } }) },
@@ -164,7 +164,7 @@ export const MAGE_BUILDS: Build[] = [
   { id: 'm-pain-to-power', name: 'Pain to Power', text: 'Spells deal 8% more for each tenth of your HP you have lost.', perks: { pain: 8 } },
   { id: 'm-life-extraction', name: 'Life Extraction', text: 'A kill with a spell paid in HP gives Block, 15% of its Max HP.', perks: { extraction: 15 } },
   { id: 'm-cursed-blood', name: 'Cursed Blood', text: 'Spells paid in HP add 2 Bleed.', perks: { cursed: 2 } },
-  { id: 'm-blood-spear', name: 'Blood Spear', text: 'A skill costing 10 HP, no Mana: 30 Internal damage to the first enemy in a straight line of 5. Ready every other turn.', adds: BLOOD_SPEAR, mastery: mastery(20, 'hit', 'spears that hit', 'it deals 4 more', { skills: skill('blood spear', { powerPercent: 40 }) }, casts('blood spear')) },
+  { id: 'm-blood-spear', name: 'Blood Spear', text: 'A skill costing 10 HP, no Mana: 30 Internal damage to the first enemy in a straight line of 5. Ready every third turn.', adds: BLOOD_SPEAR, mastery: mastery(20, 'hit', 'spears that hit', 'it deals 4 more', { skills: skill('blood spear', { powerPercent: 40 }) }, casts('blood spear')) },
   { id: 'm-thirst', name: 'Thirst', text: 'A Blood Spear kill gives 8 Block.', perks: { thirst: 8 } },
   { id: 'm-blood-frenzy', name: 'Blood Frenzy', text: 'At half HP or less your spells are Swift. HP you pay comes back as Block, one and a half times, when your action ends.', perks: { frenzy: 1, frenzyBlock: 150 }, mastery: mastery(10, 'kill', 'kills', 'spells cost 6 HP', { perks: { bloodChant: -2 } }) },
 

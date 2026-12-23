@@ -52,7 +52,7 @@ export const ATTACK_TEXT: Record<string, string> = {
   'arcane bolt': 'Spend 3 Mana: 30 to any enemy within 3 tiles. Nothing on the way stops it.',
   flurry: '2 hits of 10 on an enemy next to you.',
   'lift slam': '20 to an enemy next to you, with Knockback 1. Stopped by something, 10 more and Vulnerable (into an enemy, both).',
-  'shoulder ram': '20 to each enemy in the 3 tiles in front of you, all pushed the same way with Knockback 2. Ready every fourth turn.',
+  'shoulder ram': '20 to each enemy in the 3 tiles in front of you, all pushed the same way with Knockback 2. Ready every fourth turn. Into something solid, its push Dazes.',
   'throwing knife': 'Swift, 2 PP: 12 to any enemy within 4 tiles, or onto a free tile. It stays there until your next turn ends.',
   'throw loot': 'Throws the oldest Loot you hold at an enemy within reach, for 24.',
 };
@@ -60,7 +60,7 @@ export const ATTACK_TEXT: Record<string, string> = {
 export const DASH: ActionDef = { id: 'dash', ...INSTANT, cost: 2, keywords: ['chip'], tags: ['sharp', 'swift'], effect: { type: 'dash', range: 2, powerPercent: 0 } };
 /** Knockback. */
 // One enemy, pushed 2 tiles: the damage is in where it lands (D-104). 10 for the kick, 20 more for hitting something.
-const KICK: ActionDef = { id: 'kick', ...INSTANT, cooldown: 3, tags: ['blunt'], effect: { type: 'hit', powerPercent: 100, pattern: [hex(1, 0)], knockback: 2, collide: 200, wallStatuses: [{ id: 'dazed', ticks: 1 }] } };
+const KICK: ActionDef = { id: 'kick', ...INSTANT, dazes: true, cooldown: 3, tags: ['blunt'], effect: { type: 'hit', powerPercent: 100, pattern: [hex(1, 0)], knockback: 2, collide: 200 } };
 export const UNLEASH: ActionDef = { id: 'unleash', ...INSTANT, cost: 6, tags: ['blunt'], effect: { type: 'hit', powerPercent: 300, pattern: AROUND, radial: true } };
 /** Gain Block: 200% of Power (20 at Power 10) until the end of the turn (D-157, D-163). */
 export const BRACE: ActionDef = { id: 'brace', ...INSTANT, effect: { type: 'block', powerPercent: 200, pattern: [hex(0, 0)] } };
@@ -485,29 +485,20 @@ function freeTile(hero: Hex, taken: Hex[], enemies: Hex[], near: number): Hex | 
 }
 
 /**
- * A fight saved before the stun rules changed, brought to today's rules in place: the immunity after a Daze is gone, and Shoulder Ram
- * has a cooldown in place of Charges (so do Reserve Strength, now Against the Wall, and Billiards' mastery).
+ * A fight saved under older rules, brought to today's in place: the hero's skills, perks and triggers are made again
+ * from its builds, and what old saves hold that's gone (the immunity after a Daze, Ram Charges) is dropped.
  */
-export function upgradeFight(battle: Battle): void {
-  // What old saves hold that the types no longer name.
+export function upgradeFight(battle: Battle, fight: Fight, builds: Build[]): void {
   type Old = { charges?: unknown; refills?: unknown };
   for (const unit of battle.units) {
     unit.statuses = unit.statuses.filter((s) => (s.id as string) !== 'steadied');
     delete (unit as Unit & Old).charges;
     delete (unit as Unit & Old).refills;
-    const ram = unit.skills.find((a) => a.id === 'shoulder ram') as (ActionDef & { charges?: number; recharge?: number }) | undefined;
-    if (ram?.charges) {
-      if (ram.charges > 2) (unit.perks ??= {}).againstWall = 40;
-      delete ram.charges;
-      delete ram.recharge;
-      ram.cooldown = SHOULDER_RAM.cooldown!;
-    }
-    const gaveCharge = (t: { do: { type: string }[] }) => t.do.some((e) => e.type === 'ramCharge');
-    if (unit.triggers?.some(gaveCharge)) {
-      unit.triggers = unit.triggers.filter((t) => !gaveCharge(t));
-      (unit.perks ??= {}).chainReady = 1;
-    }
   }
+  const hero = battle.units.find((u) => u.id === HERO_ID);
+  if (!hero) return;
+  const { skills, perks, triggers } = createBrawl(fight, builds).units.find((u) => u.id === HERO_ID)!;
+  Object.assign(hero, { skills, perks, triggers });
 }
 
 /**

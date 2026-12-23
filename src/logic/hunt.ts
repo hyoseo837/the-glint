@@ -3,7 +3,7 @@
 import { type Battle, type TickEvent, type Unit, VULNERABLE, afflict, bump, canStep, gainBlock, isFree, relocate, resolveHit } from './battle.ts';
 import { type Direction, HEX_DIRECTIONS, type Hex, hexAdd, hexDistance, hexEquals, hexNeighbors, hexToward } from './hex.ts';
 import { impale } from './barb.ts';
-import { push, shred, stunsWith } from './push.ts';
+import { push, shred } from './push.ts';
 import { hitDamage } from './stats.ts';
 import { MAX_MOMENTUM, fire as fireTrigger, strike } from './triggers.ts';
 
@@ -99,7 +99,7 @@ function trap(battle: Battle, hero: Unit, victim: Unit, snare: Snare, thrown: bo
   if (snare.dir === undefined) hold(victim);
   else {
     const reach = 2 + (perk.snarePush ?? 0) + (thrown ? (perk.chainSnares ?? 0) : 0);
-    push(battle, hero, victim, snare.dir, reach, { collide: 100, skill: 'driving snare', stuns: stunsWith(hero, 'snare leap') }, out);
+    push(battle, hero, victim, snare.dir, reach, { collide: 100, skill: 'driving snare' }, out);
     if (perk.funnel && victim.hp > 0) afflict(battle, victim, [{ id: 'chilled', ticks: 1 }]);
     if (perk.rusty && victim.hp > 0) {
       shred(victim, 30);

@@ -3,7 +3,7 @@
 import { type ActionDef, type Battle, type Effect, type TickEvent, type Unit, VULNERABLE, afflict, bump, gainBlock, inArena } from './battle.ts';
 import { bleed, stacksOf } from './bleed.ts';
 import { type Direction, HEX_DIRECTIONS, type Hex, hexAdd, hexDistance, hexEquals, hexNeighbors, hexToward } from './hex.ts';
-import { push, stunsWith } from './push.ts';
+import { push } from './push.ts';
 import { hitDamage } from './stats.ts';
 import { burn, burnOf } from './talisman.ts';
 import { MAX_MOMENTUM, strike } from './triggers.ts';
@@ -100,7 +100,7 @@ export function forgeEffect(battle: Battle, hero: Unit, effect: Effect, target: 
   if (effect.type === 'repulse') {
     for (const u of enemiesOf(battle, hero).filter((u) => hexDistance(u.pos, hero.pos) === 1)) {
       if (perk.strongField) strike(battle, hero, 'burst', [u], (v) => hitDamage(perk.strongField!, hero.stats, v.stats, false), [], out);
-      if (u.hp > 0) push(battle, hero, u, hexToward(hero.pos, u.pos), 2, { collide: 100, stuns: stunsWith(hero, hero.current?.action.id) }, out);
+      if (u.hp > 0) push(battle, hero, u, hexToward(hero.pos, u.pos), 2, { collide: 100, dazes: !!hero.current?.action.dazes }, out);
     }
   }
   if (effect.type === 'electromagnet') {
@@ -119,7 +119,7 @@ export function forgeEffect(battle: Battle, hero: Unit, effect: Effect, target: 
 /** Moved by magnetism: up to `reach` tiles that way; what stops it, it runs into. */
 function drag(battle: Battle, hero: Unit, u: Unit, dir: Direction, reach: number, out: TickEvent[]): void {
   if (u.perks?.knockbackResist) return;
-  push(battle, hero, u, dir, reach, { collide: 100, stuns: stunsWith(hero, hero.current?.action.id) }, out);
+  push(battle, hero, u, dir, reach, { collide: 100, dazes: !!hero.current?.action.dazes }, out);
 }
 
 function pulled(battle: Battle, hero: Unit, u: Unit): void {
@@ -222,7 +222,7 @@ export function forgeHit(battle: Battle, hero: Unit, victim: Unit, action: Actio
     if (solid) {
       afflict(battle, victim, [{ id: 'rooted', ticks: 2 }]);
       (hero.turn ??= {})[`nailed:${victim.id}`] = (hero.turn?.[`nailed:${victim.id}`] ?? 0) + 1;
-      if (perk.storm4 && hero.turn[`nailed:${victim.id}`] === 4) afflict(battle, victim, [{ id: 'dazed', ticks: 1 }, VULNERABLE]);
+      if (perk.storm4 && hero.turn[`nailed:${victim.id}`] === 4) afflict(battle, victim, [VULNERABLE]);
     }
   }
 }

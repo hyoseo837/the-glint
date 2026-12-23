@@ -8,21 +8,21 @@ import type { Build } from './brawl.ts';
 /** The free attack, in place of Punch. */
 export const ARROW_SHOT = lineAttack('arrow shot', ['projectile', 'sharp'], { powerPercent: 200, range: 2 });
 export const HEAVY_DRAW: ActionDef = { id: 'heavy draw', ...INSTANT, cooldown: 3, tags: ['swift'], effect: { type: 'draw' } };
-export const PIERCING_ARROW: ActionDef = { ...lineAttack('piercing arrow', ['projectile', 'sharp'], { powerPercent: 260, range: 20, pierce: true }), cooldown: 3 };
-export const BANK_SHOT: ActionDef = { ...lineAttack('bank shot', ['projectile', 'sharp'], { powerPercent: 260, range: 5, bank: 1 }), cooldown: 1 };
-export const SPLIT_ARROW: ActionDef = { ...lineAttack('split arrow', ['projectile', 'sharp'], { powerPercent: 200, range: 2, split: 2, splitPercent: 60 }), cooldown: 2 };
+export const PIERCING_ARROW: ActionDef = { ...lineAttack('piercing arrow', ['projectile', 'sharp'], { powerPercent: 260, range: 20, pierce: true }), cooldown: 4 };
+export const BANK_SHOT: ActionDef = { ...lineAttack('bank shot', ['projectile', 'sharp'], { powerPercent: 260, range: 5, bank: 1 }), cooldown: 2 };
+export const SPLIT_ARROW: ActionDef = { ...lineAttack('split arrow', ['projectile', 'sharp'], { powerPercent: 200, range: 2, split: 2, splitPercent: 60 }), cooldown: 3 };
 export const SNAP_RELOAD: ActionDef = { ...lineAttack('snap reload', ['projectile', 'sharp', 'swift'], { powerPercent: 200, range: 2 }), cooldown: 3 };
 export const ARROW_RAIN: ActionDef = { id: 'arrow rain', ...INSTANT, cooldown: 3, tags: ['projectile', 'sharp'], effect: { type: 'rain', range: 5, powerPercent: 100 } };
 
-export const SHORT_ARROW: ActionDef = { ...lineAttack('short arrow', ['projectile', 'sharp', 'swift'], { powerPercent: 140, range: 2, seeks: true, impale: 1, statuses: [{ id: 'vulnerable', ticks: 1 }] }), pp: 2 };
-export const PINNING_SHOT: ActionDef = { ...lineAttack('pinning shot', ['projectile', 'blunt'], { powerPercent: 200, range: 2, knockback: 2, collide: 100 }), cooldown: 2 };
-export const ROPE_ARROW: ActionDef = { id: 'rope arrow', ...INSTANT, cooldown: 2, tags: ['swift'], effect: { type: 'rope', range: 4, tiles: 2 } };
+export const SHORT_ARROW: ActionDef = { ...lineAttack('short arrow', ['projectile', 'sharp', 'swift'], { powerPercent: 140, range: 2, seeks: true, impale: 1, statuses: [{ id: 'vulnerable', ticks: 1 }] }), pp: 2, cooldown: 1 };
+export const PINNING_SHOT: ActionDef = { ...lineAttack('pinning shot', ['projectile', 'blunt'], { powerPercent: 200, range: 2, knockback: 2, collide: 100 }), dazes: true, cooldown: 3 };
+export const ROPE_ARROW: ActionDef = { id: 'rope arrow', ...INSTANT, cooldown: 3, tags: ['swift'], effect: { type: 'rope', range: 4, tiles: 2 } };
 export const FEATHER_RECALL: ActionDef = { id: 'feather recall', ...INSTANT, cooldown: 2, tags: ['swift', 'internal'], effect: { type: 'recall', radius: 2, powerPercent: 130 } };
-export const LEAD_SHAFT: ActionDef = { ...lineAttack('lead shaft', ['projectile', 'sharp'], { powerPercent: 240, range: 2, seeks: true, impale: 2 }), cooldown: 2 };
+export const LEAD_SHAFT: ActionDef = { ...lineAttack('lead shaft', ['projectile', 'sharp'], { powerPercent: 240, range: 2, seeks: true, impale: 2 }), cooldown: 3 };
 
 export const SNARE_LEAP: ActionDef = { id: 'snare leap', ...INSTANT, cooldown: 3, cost: 1, pp: 1, tags: ['swift'], effect: { type: 'snare', far: 2 } };
-export const OVERWATCH: ActionDef = { id: 'overwatch', ...INSTANT, cooldown: 2, tags: ['projectile', 'sharp'], effect: { type: 'watch' } };
-export const BAIT: ActionDef = { id: 'bait', ...INSTANT, cooldown: 3, tags: ['swift'], effect: { type: 'bait', range: 4 } };
+export const OVERWATCH: ActionDef = { id: 'overwatch', ...INSTANT, cooldown: 3, tags: ['projectile', 'sharp'], effect: { type: 'watch' } };
+export const BAIT: ActionDef = { id: 'bait', ...INSTANT, cooldown: 4, tags: ['swift'], effect: { type: 'bait', range: 4 } };
 export const PARTING_SHOT: ActionDef = { ...lineAttack('parting shot', ['projectile', 'sharp', 'swift'], { powerPercent: 160, range: 2, seeks: true, hop: true }), cooldown: 2 };
 
 const skill = (id: string, add: Record<string, number>) => ({ [id]: { add } });
@@ -50,7 +50,7 @@ export const ARCHER_BUILDS: Build[] = [
   { id: 'a-chain-exposure', name: 'Chain Exposure', text: 'An arrow through 3 or more enemies can be shot again this turn, once a turn.', perks: { exposure: 1 } },
   { id: 'a-terrain-breaker', name: 'Terrain Breaker', text: 'Headshots break cracked rocks and one shield in the line and keep going.', perks: { breaker: 1 } },
   { id: 'a-shatter-warhead', name: 'Shatter Warhead', text: 'Enemies a headshot pierces lose 2 Defense for the fight.', perks: { shatterHead: 20 } },
-  { id: 'a-piercing-arrow', name: 'Piercing Arrow', text: 'A skill: 26 Sharp damage to every enemy in a straight line, any distance. Ready every fourth turn.', adds: PIERCING_ARROW, mastery: mastery(30, 'hit', 'enemies hit by it', 'it deals 4 more', { skills: skill('piercing arrow', { powerPercent: 40 }) }, shoots('piercing arrow')) },
+  { id: 'a-piercing-arrow', name: 'Piercing Arrow', text: 'A skill: 26 Sharp damage to every enemy in a straight line, any distance. Ready every fifth turn.', adds: PIERCING_ARROW, mastery: mastery(30, 'hit', 'enemies hit by it', 'it deals 4 more', { skills: skill('piercing arrow', { powerPercent: 40 }) }, shoots('piercing arrow')) },
   { id: 'a-long-shaft', name: 'Long Shaft', text: 'Piercing Arrow deals 20% more to the last enemy it hits.', perks: { longShaft: 20 } },
   { id: 'a-snipers-recoil', name: 'Sniper’s Recoil', text: 'Oath: after a headshot, your Momentum drops to 0 as your next turn starts.', perks: { recoil: 99 }, mastery: mastery(15, 'kill', 'ranged kills', 'it only drops by 2', { perks: { recoil: -97 } }) },
   { id: 'a-hundred-step-strike', name: 'Hundred-Step Strike', text: 'Headshots deal 130% more and pass through Block and one shield.', perks: { headAdd: 130, through: 1 }, mastery: mastery(15, 'kill', 'ranged kills', 'every 4th shot is a headshot', { perks: { headFourth: 1 } }) },
@@ -59,12 +59,12 @@ export const ARCHER_BUILDS: Build[] = [
   { id: 'a-perfect-draw', name: 'Perfect Draw', text: 'A Heavy Draw headshot that kills starts the count at 2.', perks: { perfect: 2 } },
   { id: 'a-still-sniper', name: 'Still Sniper', text: 'Heavy Draw headshots deal 35% more if you haven’t Stepped since last turn.', perks: { stillSniper: 35 } },
   { id: 'a-shock-warhead', name: 'Shock Warhead', text: 'A headshot deals 9 damage to the enemies next to its target.', perks: { shockHead: 90 } },
-  { id: 'a-bank-shot', name: 'Bank Shot', text: 'A skill: 26 Sharp damage to an enemy no straight arrow reaches. The arrow bounces once off a rock or the board’s edge, and counts as from behind. Ready every other turn.', adds: BANK_SHOT, mastery: mastery(25, 'hit', 'bounced arrows', 'it deals 4 more', { skills: skill('bank shot', { powerPercent: 40 }) }, shoots('bank shot')) },
+  { id: 'a-bank-shot', name: 'Bank Shot', text: 'A skill: 26 Sharp damage to an enemy no straight arrow reaches. The arrow bounces once off a rock or the board’s edge, and counts as from behind. Ready every third turn.', adds: BANK_SHOT, mastery: mastery(25, 'hit', 'bounced arrows', 'it deals 4 more', { skills: skill('bank shot', { powerPercent: 40 }) }, shoots('bank shot')) },
   { id: 'a-ricochet-spin', name: 'Ricochet Spin', text: '20% more damage for every bounce.', perks: { bounceAdd: 20 } },
   { id: 'a-hidden-line', name: 'Hidden Line', text: 'A bounced arrow passes the first enemy on its way.', perks: { hiddenLine: 1 } },
   { id: 'a-cornered', name: 'Cornered', text: 'A bounced arrow pushes an enemy next to a wall into it.', perks: { cornered: 1 } },
   { id: 'a-angle-read', name: 'Angle Read', text: 'An arrow reaches 1 tile further after a bounce.', perks: { angleRead: 1 } },
-  { id: 'a-split-arrow', name: 'Split Arrow', text: 'A skill: an arrow, and 60% of it to up to 2 enemies next to its target. Ready every third turn.', adds: SPLIT_ARROW, mastery: mastery(30, 'hit', 'enemies hit by it', 'it deals 4 more', { skills: skill('split arrow', { powerPercent: 40 }) }, shoots('split arrow')) },
+  { id: 'a-split-arrow', name: 'Split Arrow', text: 'A skill: an arrow, and 60% of it to up to 2 enemies next to its target. Ready every fourth turn.', adds: SPLIT_ARROW, mastery: mastery(30, 'hit', 'enemies hit by it', 'it deals 4 more', { skills: skill('split arrow', { powerPercent: 40 }) }, shoots('split arrow')) },
   { id: 'a-third-head', name: 'Third Head', text: 'Split Arrow reaches 3 enemies beside its target.', perks: { thirdHead: 1 } },
   { id: 'a-trick-shot-master', name: 'Trick Shot Master', text: 'All your arrows may bounce once, Bank Shot twice. Each bounce adds 30% damage.', perks: { trick: 1 }, mastery: mastery(15, 'kill', 'ranged kills', 'each bounce adds 20% more again', { perks: { bounceAdd: 20 } }) },
 
@@ -88,7 +88,7 @@ export const ARCHER_BUILDS: Build[] = [
   { id: 'a-gale-volley', name: 'Gale Volley', text: 'Every 2nd shot is a headshot. A headshot crit gives 1 Momentum and the skill back, once per enemy per turn.', perks: { gale: 1 }, triggers: [], mastery: mastery(40, 'crit', 'crits', 'headshots have 35% more Crit Damage and add 1 Bleed', { perks: { headCrit: 35 }, triggers: [on('crit', [{ type: 'bleed', stacks: 1 }])] }) },
 
   // --- Axis 2: Short Arrow and Strong Bow ---
-  { id: 'a-short-arrow', name: 'Short Arrow', text: 'A skill. Swift, twice a turn: 14 Sharp damage to an enemy within 3. It becomes Vulnerable for a turn and gets 1 Impaled.', adds: SHORT_ARROW, mastery: mastery(30, 'hit', 'short arrows that hit', 'three times a turn', { skills: skill('short arrow', { pp: 1 }) }, shoots('short arrow')) },
+  { id: 'a-short-arrow', name: 'Short Arrow', text: 'A skill. Swift, twice a turn: 14 Sharp damage to an enemy within 3. It becomes Vulnerable for a turn and gets 1 Impaled. Ready every other turn.', adds: SHORT_ARROW, mastery: mastery(30, 'hit', 'short arrows that hit', 'three times a turn', { skills: skill('short arrow', { pp: 1 }) }, shoots('short arrow')) },
   { id: 'a-keen-short-arrow', name: 'Keen Short Arrow', text: 'Short Arrow deals 25% more.', skills: skill('short arrow', { powerPercent: 35 }) },
 
   // Strong Bow.
@@ -97,12 +97,12 @@ export const ARCHER_BUILDS: Build[] = [
   { id: 'a-counterweight', name: 'Counterweight', text: '35% more arrow Crit Damage on recently pushed enemies.', perks: { counterweight: 35 } },
   { id: 'a-splinters', name: 'Splinters', text: 'An arrow that pushes one enemy into another deals 9 damage to both.', perks: { splinters: 90 } },
   { id: 'a-off-balance', name: 'Off Balance', text: 'Enemies your arrows push are Chilled.', perks: { shotChill: 1 } },
-  { id: 'a-pinning-shot', name: 'Pinning Shot', text: 'A skill: 20 Blunt damage and push 2. An enemy that hits a rock or the edge also gets 2 Impaled. Ready every third turn.', adds: PINNING_SHOT, mastery: mastery(20, 'hit', 'pinning shots that hit', 'it deals 4 more', { skills: skill('pinning shot', { powerPercent: 40 }) }, shoots('pinning shot')) },
+  { id: 'a-pinning-shot', name: 'Pinning Shot', text: 'A skill: 20 Blunt damage and push 2. An enemy that hits a rock or the edge also gets 2 Impaled. Ready every fourth turn. Into something solid, its push Dazes.', adds: PINNING_SHOT, mastery: mastery(20, 'hit', 'pinning shots that hit', 'it deals 4 more', { skills: skill('pinning shot', { powerPercent: 40 }) }, shoots('pinning shot')) },
   { id: 'a-crush-arrow', name: 'Crush Arrow', text: '30% more arrow damage to Dazed enemies.', perks: { crush: 30 } },
-  { id: 'a-tactical-distance', name: 'Tactical Distance', text: 'An enemy Dazed by your arrow’s push gives 7 Block when your action ends.', perks: { tactical: 7 } },
-  { id: 'a-nailed', name: 'Nailed', text: 'An enemy Dazed by your arrow’s push is Chilled the turn after.', perks: { nailed: 1 } },
-  { id: 'a-wall-breaker', name: 'Wall Breaker', text: 'An enemy Dazed by your arrow’s push loses 3 Defense for the fight.', perks: { wallBreaker: 30 } },
-  { id: 'a-rope-arrow', name: 'Rope Arrow', text: 'A skill. Swift: pull an enemy within 4 up to 2 tiles toward you. Ready every third turn.', adds: ROPE_ARROW, mastery: mastery(20, 'use', 'ropes shot', 'it is ready a turn sooner', { skills: { 'rope arrow': { cooldown: 1 } } }, shoots('rope arrow')) },
+  { id: 'a-tactical-distance', name: 'Tactical Distance', text: 'When your arrow’s push runs an enemy into something solid, you gain 7 Block when your action ends.', perks: { tactical: 7 } },
+  { id: 'a-nailed', name: 'Nailed', text: 'An enemy your arrow’s push runs into something solid is Chilled the turn after.', perks: { nailed: 1 } },
+  { id: 'a-wall-breaker', name: 'Wall Breaker', text: 'An enemy your arrow’s push runs into something solid loses 3 Defense for the fight.', perks: { wallBreaker: 30 } },
+  { id: 'a-rope-arrow', name: 'Rope Arrow', text: 'A skill. Swift: pull an enemy within 4 up to 2 tiles toward you. Ready every fourth turn.', adds: ROPE_ARROW, mastery: mastery(20, 'use', 'ropes shot', 'it is ready a turn sooner', { skills: { 'rope arrow': { cooldown: 2 } } }, shoots('rope arrow')) },
   { id: 'a-strong-rope', name: 'Strong Rope', text: 'Rope Arrow pulls 3 tiles.', skills: skill('rope arrow', { tiles: 1 }) },
   { id: 'a-armour-breaker-bow', name: 'Armour-Breaker Bow', text: 'Your arrows’ pushes go 1 tile further, and their collisions deal double.', perks: { armourBow: 1 }, mastery: mastery(15, 'kill', 'kills', '20% more arrow damage to Dazed enemies', { perks: { crush: 20 } }) },
 
@@ -124,7 +124,7 @@ export const ARCHER_BUILDS: Build[] = [
   { id: 'a-painful-steps', name: 'Painful Steps', text: 'An Impaled enemy takes 3 damage for each when it Steps.', perks: { painful: 30 } },
   { id: 'a-bleeding-barbs', name: 'Bleeding Barbs', text: 'Hitting an enemy with 3 or more Impaled adds 1 Bleed, once per enemy per turn.', perks: { bleedBarbs: 1 } },
   { id: 'a-expose', name: 'Expose', text: 'Short Arrow on an enemy with 2 or more Impaled makes it Vulnerable just before it hits.', perks: { expose: 1 } },
-  { id: 'a-lead-shaft', name: 'Lead Shaft', text: 'A skill: 24 Sharp damage to an enemy within 3 and 2 Impaled. An enemy with 3 or more Impaled is Chilled. Ready every third turn.', adds: LEAD_SHAFT, mastery: mastery(20, 'hit', 'lead shafts that hit', 'it deals 4 more', { skills: skill('lead shaft', { powerPercent: 40 }) }, shoots('lead shaft')) },
+  { id: 'a-lead-shaft', name: 'Lead Shaft', text: 'A skill: 24 Sharp damage to an enemy within 3 and 2 Impaled. An enemy with 3 or more Impaled is Chilled. Ready every fourth turn.', adds: LEAD_SHAFT, mastery: mastery(20, 'hit', 'lead shafts that hit', 'it deals 4 more', { skills: skill('lead shaft', { powerPercent: 40 }) }, shoots('lead shaft')) },
   { id: 'a-heavy-steps', name: 'Heavy Steps', text: 'Chilled enemies get 1 more Impaled from each hit.', perks: { heavySteps: 1 } },
   { id: 'a-heavy-barbs', name: 'Heavy Barbs', text: 'Enemies with 2 or more Impaled deal 20% less.', perks: { heavyBarbs: 20 } },
   { id: 'a-splinter-spread', name: 'Splinter Spread', text: 'An Impaled enemy that dies gives half of it to the enemies next to it.', perks: { spread: 1 } },
@@ -138,7 +138,7 @@ export const ARCHER_BUILDS: Build[] = [
   { id: 'a-flexible-landing', name: 'Flexible Landing', text: 'Snare Leap can go 3 tiles.', skills: skill('snare leap', { far: 1 }) },
 
   // Overwatch.
-  { id: 'a-overwatch', name: 'Overwatch', text: 'A skill. Until your next turn, shoot the first 2 enemies that move or attack within your range, 22 Sharp damage each, before they act. Ready every third turn.', adds: OVERWATCH, mastery: mastery(20, 'hit', 'Overwatch shots that hit', 'they deal 4 more', { perks: { watchPower: 40 } }, shoots('overwatch')) },
+  { id: 'a-overwatch', name: 'Overwatch', text: 'A skill. Until your next turn, shoot the first 2 enemies that move or attack within your range, 22 Sharp damage each, before they act. Ready every fourth turn.', adds: OVERWATCH, mastery: mastery(20, 'hit', 'Overwatch shots that hit', 'they deal 4 more', { perks: { watchPower: 40 } }, shoots('overwatch')) },
   { id: 'a-precise-watch', name: 'Precise Watch', text: 'Overwatch shots deal 28.', perks: { watchPower: 60 } },
   { id: 'a-watchful', name: 'Watchful', text: 'An Overwatch shot gives 1 Momentum, once a turn.', perks: { watchful: 1 } },
   { id: 'a-weak-point-watch', name: 'Weak-Point Watch', text: 'Overwatch shots leave their target Vulnerable.', perks: { weakWatch: 1 } },
@@ -164,7 +164,7 @@ export const ARCHER_BUILDS: Build[] = [
   { id: 'a-rusty-teeth', name: 'Rusty Teeth', text: 'A pushing snare also deals 12 past Defense and takes 3 Defense for the fight.', perks: { rusty: 120 } },
   { id: 'a-spare-snares', name: 'Spare Snares', text: 'Snare Leap leaves one more snare.', perks: { moreSnares: 1 } },
   { id: 'a-chain-snares', name: 'Chain Snares', text: 'A snare set off by an enemy another snare pushed pushes 1 further.', perks: { chainSnares: 1 } },
-  { id: 'a-bait', name: 'Bait', text: 'A skill. Swift: put bait on a free tile within 4. Enemies within 3 of it walk to it. Ready every fourth turn.', adds: BAIT, mastery: mastery(20, 'use', 'baits laid', 'it reaches 6', { skills: skill('bait', { range: 2 }) }, shoots('bait')) },
+  { id: 'a-bait', name: 'Bait', text: 'A skill. Swift: put bait on a free tile within 4. Enemies within 3 of it walk to it. Ready every fifth turn.', adds: BAIT, mastery: mastery(20, 'use', 'baits laid', 'it reaches 6', { skills: skill('bait', { range: 2 }) }, shoots('bait')) },
   { id: 'a-fresh-bait', name: 'Fresh Bait', text: 'Enemies next to the bait take 15% more.', perks: { freshBait: 15 } },
   { id: 'a-kill-zone', name: 'Kill Zone', text: 'Enemies on or next to your snares are Vulnerable and take 50% more from you. A hit there gives 1 Momentum, once per enemy per turn.', perks: { killZone: 50 }, mastery: mastery(15, 'kill', 'kills', '15% more in the kill zone', { perks: { killZone: 15 } }) },
 

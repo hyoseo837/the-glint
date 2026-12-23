@@ -259,7 +259,7 @@ test('Into another enemy: both hurt and Vulnerable, neither Staggered nor Dazed'
   assert.equal(one!.damage, two!.damage);
 });
 
-test('Into something solid: a skill with a cooldown Dazes, one without only makes Vulnerable; the preview says which', () => {
+test('Into something solid: only a skill that says so Dazes, the rest only make Vulnerable; the preview says which', () => {
   for (const [ids, skill, dazes] of [[['w-ram'], 'shoulder ram', true], [['w-slam'], 'lift slam', false]] as const) {
     // A rock, a cracked rock, the board's edge.
     for (const [rocks, cracked, q] of [[[[7, 4]], [], 6], [[], [[7, 4]], 6], [[], [], 11]] as const) {
@@ -334,20 +334,21 @@ test('Billiards: a chain that kills readies Shoulder Ram; mastered, a chain of 3
   assert.equal(chain(['w-ram', 'w-billiards', mastered], 500), true);
 });
 
-test('A fight saved with Ram Charges and the after-Daze immunity loads under the new rules', () => {
-  const b = arena([[6, 4]], ['w-ram']);
+test('A fight saved under the old rules loads with today’s skills and nothing left over', () => {
+  const ids = ['w-ram', 'w-impact-stun', 'w-charge'];
+  const b = arena([[6, 4]], ids);
   const me = hero(b) as any;
   const old = me.skills.find((a: ActionDef) => a.id === 'shoulder ram');
-  me.skills[me.skills.indexOf(old)] = { ...old, cooldown: undefined, charges: 3, recharge: 3 };
+  me.skills = me.skills.map((a: ActionDef) => (a === old ? { ...old, cooldown: undefined, charges: 3, recharge: 3 } : { ...a, cooldown: 1, dazes: undefined }));
+  me.perks = {};
   me.charges = { 'shoulder ram': 0 };
-  me.refills = { 'shoulder ram': 2 };
-  me.triggers = [...me.triggers, { on: 'chain', atLeast: 3, do: [{ type: 'ramCharge' }] }];
   foe(b).statuses.push({ id: 'steadied' as any, ticks: 1, potency: 1, appliedTick: 0 });
   const saved = JSON.parse(JSON.stringify(b)) as Battle;
-  upgradeFight(saved);
-  const ram = hero(saved).skills.find((a) => a.id === 'shoulder ram')!;
-  assert.deepEqual([ram.cooldown, hero(saved).perks!.againstWall, hero(saved).perks!.chainReady], [3, 40, 1]);
-  assert.deepEqual([(hero(saved) as any).charges, foe(saved).statuses], [undefined, []]);
+  upgradeFight(saved, FIGHTS[1]!, all.filter((x) => ids.includes(x.id)));
+  const skill = (id: string) => hero(saved).skills.find((a) => a.id === id)!;
+  assert.deepEqual([skill('shoulder ram').cooldown, skill('charge').cooldown, skill('charge').dazes], [3, 4, true]);
+  assert.deepEqual([hero(saved).perks!.againstWall, (hero(saved) as any).charges, foe(saved).statuses], [40, undefined, []]);
+  assert.deepEqual(hero(saved).pos, hero(b).pos);
   play(saved, 'shoulder ram', 0);
   assert.ok(!choose(saved, 'shoulder ram', 0));
 });
@@ -670,4 +671,34 @@ test('Heavenly Throw hurts everything on and next to where it lands', () => {
   toss(b, 'throw', [8, 4]);
   assert.ok(foe(b).hp < 500 && foe(b, 1).hp < 500);
   assert.equal(foe(b, 2).hp, 500);
+});
+
+test('Sprint mastered pushes 2 and Dazes only with a skill that says so', () => {
+  const b = arena([[6, 4]], []);
+  Object.assign((hero(b).perks ??= {}), { sprint: 1, sprintFar: 1 });
+  hero(b).turn = { moved: 3 };
+  play(b, 'punch', 0);
+  assert.deepEqual([foe(b).pos, has(b, 'dazed')], [at(8, 4), false]);
+});
+
+test('Vital Blow adds Crit Damage on any enemy', () => {
+  const crit = (ids: string[]) => {
+    const b = arena([[6, 4]], ['w-slam', ...ids]);
+    foe(b).statuses.push({ id: 'vulnerable', ticks: 999, potency: 1, appliedTick: 0 });
+    return preview(b, choose(b, 'lift slam', 0)!).dealt.d0!;
+  };
+  assert.ok(crit(['w-vital-blow']) > crit([]));
+});
+
+test('A boosted cooldown stays one turn better than the skill’s own', () => {
+  for (const [node, skill] of [['w-shield', 'human shield'], ['w-bull-charge', 'war cry'], ['e-mine-layer', 'mine layer'], ['m-banish', 'banish'], ['a-rope-arrow', 'rope arrow']] as const) {
+    const base = BUILDS.flatMap((x) => x.adds ?? []).find((a) => a.id === skill) ?? all.flatMap((x) => (x.adds ? [x.adds] : [])).flat().find((a) => a.id === skill)!;
+    const better = MASTERY_BUILDS.find((m) => m.id === `${node}+mastered`)!.skills![skill]!.cooldown;
+    assert.equal(better, base.cooldown! - 1, skill);
+  }
+});
+
+test('The skills whose push Dazes', () => {
+  const skills = new Set(all.flatMap((x) => (x.adds ? [x.adds].flat() : [])).concat(BUILDS.flatMap((x) => x.grants ?? [])).filter((a) => a.dazes).map((a) => a.id));
+  assert.deepEqual([...skills].sort(), ['charge', 'electromagnet', 'hard stop', 'kick', 'launcher', 'pinning shot', 'repulse', 'shoulder ram', 'trample', 'vent']);
 });

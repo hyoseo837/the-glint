@@ -13,7 +13,7 @@ export const KEYWORDS: Keyword[] = [
   { term: 'Mana', text: 'The blue bar. Every fight starts full and it refills 1 a turn, whatever you do. Spells spend it.' },
   { term: 'Block', text: 'The silver plate by the HP bar. Soaks damage before HP, after shields. Yours ends with the turn; an enemy\'s lasts through your next tap.' },
   { term: 'Dash', text: 'A move in a straight line, through enemies. Rooted units can still do it.' },
-  { term: 'Knockback', text: "Pushes enemies back. Into another enemy: both take damage and are Vulnerable. Into a rock, a Keg, a barricade or the edge: extra damage and Vulnerable, and Dazed if the skill that pushed has a cooldown." },
+  { term: 'Knockback', text: "Pushes enemies back. Into another enemy: both take damage and are Vulnerable. Into a rock, a Keg, a barricade or the edge: extra damage and Vulnerable, and Dazed if the skill that pushed says its push Dazes." },
   { term: 'Staggered', text: "Loses the attack it was about to make. Unflinching attacks aren't lost." },
   { term: 'Dazed', text: "Can't act this turn or next, and is Vulnerable. Dazing it again starts that over; it doesn't add up." },
   { term: 'Vulnerable', text: 'Your next hit on it is a crit, which uses it up. A hit Block or a shield stops completely doesn\'t count.' },

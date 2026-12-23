@@ -55,7 +55,7 @@ export function answer(battle: Battle, hero: Unit, attacker: Unit, melee: boolea
     if (spot) relocate(battle, attacker, spot, 'thrown', out);
     if (spot !== far) shred(attacker, perk(hero, 'offBalance'));
   }
-  markPushed(battle, hero, attacker);
+  markPushed(battle, hero, attacker, out);
   afflict(battle, attacker, [{ id: 'tripped', ticks: 1 }, ...(perk(hero, 'readBody') ? [{ id: 'floored' as const, ticks: 2 }] : [])]);
   const reversal = hero.skills.find((a) => a.effect?.type === 'reversal')!.effect as { powerPercent: number };
   strike(battle, hero, 'slam', [attacker], (v) => hitDamage(reversal.powerPercent, hero.stats, v.stats, false), [], out);

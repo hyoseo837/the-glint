@@ -15,7 +15,7 @@ Designed 2026-12-21 with the director. Replaces `docs/design/tree.md` → 1. War
    |---|---|
    | pushed, however far | nothing: its attack moves with it |
    | collided with another enemy | both take the damage and are Vulnerable |
-   | collided with something solid (rock, keg, the board's edge, a barricade) | damage and Vulnerable; **Dazed** too if the push came from a skill with a cooldown |
+   | collided with something solid (rock, keg, the board's edge, a barricade) | damage and Vulnerable; **Dazed** too if the skill says its push Dazes: Shoulder Ram, Charge, Hard Stop, Trample, Kick, Pinning Shot, Launcher, Repulse, Vent, Electromagnet |
    | a skill whose text says Stagger or Daze | exactly that |
 
    **Staggered:** it loses the attack it was about to make; unflinching wind-ups ignore it. **Dazed:** it also loses its next turn, and is Vulnerable. A Daze on a Dazed enemy starts it over and doesn't add up; there is no immunity afterwards.
@@ -65,10 +65,10 @@ The free slots are for another direction or another Warrior skill. Builds with t
 
 | Id | Kind | After | Name | | Effect |
 |---|---|---|---|---|---|
-| `w-stance` | **Major, skill** | `w-2` | Grip Stance | kept | Swift, cooldown 2. Take 35% less damage this turn, can't be pushed, Block 10 when your action ends. |
+| `w-stance` | **Major, skill** | `w-2` | Grip Stance | kept | Swift, cooldown 3. Take 35% less damage this turn, can't be pushed, Block 10 when your action ends. |
 | `w-practised` | Minor, on the way | `w-stance` | Practised Stance | kept | Grip Stance gives 6 more Block. |
 | `w-steel-muscle` | **Notable**, twig end | `w-practised` | Steel Muscle | kept | Grip Stance also gives Block equal to 6% of Max HP, 3 times a fight. |
-| `w-provoke` | **Major, skill** | `w-practised` | Provoke | new | Swift, cooldown 3. Every enemy within 2 tiles is pulled 1 tile toward you, then the telegraphed attacks of enemies next to you turn toward you. |
+| `w-provoke` | **Major, skill** | `w-practised` | Provoke | new | Swift, cooldown 4. Every enemy within 2 tiles is pulled 1 tile toward you, then the telegraphed attacks of enemies next to you turn toward you. |
 | `w-firm-line` | Minor, on the way | `w-provoke` | Firm Line | changed | +15% melee damage with 2 or more enemies next to you. |
 | `w-raise-shields` | Minor, twig | `w-firm-line` | Raise Shields | changed | Provoke gives 3 Block per enemy pulled. |
 | `w-unmoving` | **Notable**, twig end | `w-raise-shields` | Unmoving | changed | Enemies that hit you in melee are Chilled, once each per turn. |
@@ -96,7 +96,7 @@ The free slots are for another direction or another Warrior skill. Builds with t
 | `w-boiling-blood` | Minor, on the way | `w-grudge` | Boiling Blood | kept | +30% Crit Damage with 15 or more Grudge. |
 | `w-price-pain` | Minor, twig | `w-boiling-blood` | Price of Pain | kept | At your turn start, heal 25% of the HP that built Grudge last turn. |
 | `w-unyielding` | **Notable**, twig end | `w-price-pain` | Unyielding | kept | A Grudge Blow kill gives Block equal to 8% of Max HP. |
-| `w-grudge-blow` | **Major, skill** | `w-boiling-blood` | Grudge Blow | new | Cooldown 1. 100% Blunt to an enemy next to you, plus all your Grudge. Empties it. |
+| `w-grudge-blow` | **Major, skill** | `w-boiling-blood` | Grudge Blow | new | Cooldown 2. 100% Blunt to an enemy next to you, plus all your Grudge. Empties it. |
 | `w-overwhelming` | Minor, on the way | `w-grudge-blow` | Overwhelming Spirit | kept | With 20 or more Grudge, Grudge Blow makes its target Vulnerable just before it hits. |
 | `w-oath-reckless` | Oath | `w-overwhelming` | Reckless Spirit | kept | Oath: Block gained -40%. |
 | `w-shockwave-body` | **★ Capstone** | `w-oath-reckless` | Echoing Body | changed | Grudge has no limit, and Grudge Blow also deals the Grudge part to every enemy next to you. At half HP or less, it heals you for 15% of the damage dealt. |
@@ -108,19 +108,19 @@ The free slots are for another direction or another Warrior skill. Builds with t
 | `w-slam` | **Major, skill** | `w-5` | Lift Slam | kept | Replaces Punch. 100% Blunt, pushes 1. Collisions follow the push rule. |
 | `w-strong-back` | Minor, on the way | `w-slam` | Strong Back | kept | Lift Slam deals 25% more. |
 | `w-crushing-impact` | **Notable**, twig end | `w-strong-back` | Crushing Impact | changed | Collisions you cause deal 50% more. |
-| `w-hip-toss` | **Major, skill** | `w-strong-back` | Hip Toss | new | Swift, cooldown 2. Put an enemy next to you on any free tile next to you; 60% Blunt. It keeps its telegraphed attack, but from its new place and facing. |
+| `w-hip-toss` | **Major, skill** | `w-strong-back` | Hip Toss | new | Swift, cooldown 3. Put an enemy next to you on any free tile next to you; 60% Blunt. It keeps its telegraphed attack, but from its new place and facing. |
 | `w-domino` | Minor, on the way | `w-hip-toss` | Domino | changed | Hip Toss also deals 60% to one enemy next to where it lands (nearest, then clockwise). |
-| `w-stomp` | **Major, skill** | `w-domino` | Stomp | new | Cooldown 3. 60% Blunt to an enemy next to you and every enemy connected to it (touching it, or touching one it reached). All are Staggered and Vulnerable. |
+| `w-stomp` | **Major, skill** | `w-domino` | Stomp | new | Cooldown 4. 60% Blunt to an enemy next to you and every enemy connected to it (touching it, or touching one it reached). All are Staggered and Vulnerable. |
 | `w-spreading` | Minor, on the way | `w-stomp` | Spreading Crack | changed | Stomp deals 5% more per enemy it reaches. |
 | `w-resonance-tremor` | Minor, twig | `w-spreading` | Resonance | changed | A Stomp that reaches 3 or more gives 1 Momentum. |
 | `w-roar` | **Notable**, twig end | `w-resonance-tremor` | Earth's Roar | changed | Stomp also jumps gaps of 1 tile. |
-| `w-aftershock` | **Major, skill** | `w-spreading` | Shatter | changed | Cooldown 3, 1 Momentum. 120% Blunt to every Vulnerable enemy within 3 tiles. (Replaces Tremor.) |
+| `w-aftershock` | **Major, skill** | `w-spreading` | Shatter | changed | Cooldown 4, 1 Momentum. 120% Blunt to every Vulnerable enemy within 3 tiles. (Replaces Tremor.) |
 | `w-collapse` | Minor, on the way | `w-aftershock` | Collapse | changed | +20% damage to Vulnerable enemies. |
 | `w-earthquake` | **★ Capstone** | `w-collapse` | Earthquake | changed | Each enemy Shatter hits sends 40% Internal to every enemy touching it. If Shatter kills, Stomp is ready again (once a turn). |
 | `w-battle-surge` | Minor, on the way | `w-hip-toss` | Battle Surge | kept | Pushing an enemy into something solid gives 6 Block. |
 | `w-heavy-slam` | **Notable**, twig end | `w-battle-surge` | Hurl Down | changed | An enemy pushed into something solid loses 2 Defense for the fight. (Was a major.) |
 | `w-bone-breaker` | **Major** | `w-battle-surge` | Bone Breaker | kept | Melee attacks on Vulnerable enemies are Internal, ignore Defense, and have 40% more Crit Damage. |
-| `w-vital-blow` | Minor, on the way | `w-bone-breaker` | Vital Blow | kept | +35% Crit Damage on Dazed enemies. |
+| `w-vital-blow` | Minor, on the way | `w-bone-breaker` | Vital Blow | kept | +20% Crit Damage. |
 | `w-armour-crush` | Minor, twig | `w-vital-blow` | Armour Crush | kept | Bone Breaker strips Block twice as fast. |
 | `w-bloodlust` | **Notable**, twig end | `w-armour-crush` | Bloodlust | kept | A Bone Breaker kill gives Block equal to 10% of Max HP. |
 | `w-finisher` | **Major, skill** | `w-vital-blow` | Finisher | new | Cooldown 2. 120% Blunt to an enemy next to you. If that leaves it at 30% HP or less, it dies (a boss: 15%). An execution keeps your turn and makes Finisher ready again. Who can be executed is marked on the HP bars. |
@@ -128,14 +128,14 @@ The free slots are for another direction or another Warrior skill. Builds with t
 | `w-execution-slam` | **★ Capstone** | `w-crushing-blow` | Champion's Guillotine | changed | After an execution, your next Step this turn is Swift, and each execution raises the line by 5% until the turn ends. |
 | `w-big-throw` | Minor, on the way | `w-slam` | Big Throw | changed | Lift Slam pushes 2. |
 | `w-repeat-slam` | **Notable**, twig end | `w-big-throw` | Repeat Slam | kept | 1 Momentum when Lift Slam causes a collision, once per enemy per turn. |
-| `w-shield` | **Major, skill** | `w-big-throw` | Human Shield | new | Swift, cooldown 3. Grab an enemy next to you until your next turn starts. It can't act, moves with you, and the first attack on you from another enemy hits it instead. A boss can't be grabbed: it deals 30% less to you instead. |
+| `w-shield` | **Major, skill** | `w-big-throw` | Human Shield | new | Swift, cooldown 4. Grab an enemy next to you until your next turn starts. It can't act, moves with you, and the first attack on you from another enemy hits it instead. A boss can't be grabbed: it deals 30% less to you instead. |
 | `w-bear-hug` | Minor, on the way | `w-shield` | Bear Hug | changed | A grabbed enemy takes 40% Blunt when your turn starts. |
 | `w-tight-grip` | Minor, twig | `w-bear-hug` | Tight Grip | changed | A grabbed enemy blocks two attacks instead of one. |
 | `w-lever` | **Notable**, twig end | `w-tight-grip` | Lever | changed | Your next push on an enemy you grabbed goes 2 tiles further. |
 | `w-clinch` | **Major** | `w-bear-hug` | Clinch | kept | Melee hits Root their target for a turn. You take 20% less damage from Rooted enemies. |
 | `w-brace-against` | Minor, on the way | `w-clinch` | Brace Against | kept | Block 6 when your action ends if a Rooted or grabbed enemy is next to you. |
 | `w-plant-feet` | **Notable**, twig end | `w-brace-against` | Plant Feet | changed | If you didn't Step last turn, melee attacks deal 25% more. (Was a major.) |
-| `w-throw` | **Major, skill** | `w-brace-against` | Throw | new | Cooldown 2, 2 Momentum; free if you are grabbing the enemy. Throw an enemy next to you onto a tile within 3, over others. Landing on a unit: both take 200%, and are Staggered and Vulnerable. |
+| `w-throw` | **Major, skill** | `w-brace-against` | Throw | new | Cooldown 3, 2 Momentum; free if you are grabbing the enemy. Throw an enemy next to you onto a tile within 3, over others. Landing on a unit: both take 200%, and are Staggered and Vulnerable. |
 | `w-gather` | Minor, on the way | `w-throw` | Gather Strength | changed | +20% throw damage. After a Throw, your next Step is Swift. |
 | `w-oath-open` | Oath | `w-gather` | Wide Open | changed | Oath: take 10% more damage. |
 | `w-heavenly` | **★ Capstone** | `w-oath-open` | Heavenly Throw | changed | A Throw deals 25% of the thrown enemy's Max HP (at least 200%) to everything on and next to the landing tile. The thrown enemy is Dazed, the others Staggered. |
@@ -144,7 +144,7 @@ The free slots are for another direction or another Warrior skill. Builds with t
 
 | Id | Kind | After | Name | | Effect |
 |---|---|---|---|---|---|
-| `w-charge` | **Major, skill** | `w-3` | Charge | new | Swift, cooldown 3. Run up to 4 tiles in a straight line. The first enemy you meet is pushed along in front of you for the tiles left, by the push rule. |
+| `w-charge` | **Major, skill** | `w-3` | Charge | new | Swift, cooldown 4. Run up to 4 tiles in a straight line. The first enemy you meet is pushed along in front of you for the tiles left, by the push rule. |
 | `w-steel-shoulder` | Minor, on the way | `w-charge` | Steel Shoulder | changed | Charge and Ram deal 20% more. |
 | `w-ram` | **Major, skill** | `w-steel-shoulder` | Shoulder Ram | changed | Cooldown 3. 100% Blunt to the 3 tiles in front; all are pushed 2 the same way. |
 | `w-accelerated` | Minor, on the way | `w-ram` | Accelerated Impact | changed | Collisions you cause deal 5 more. |
@@ -165,15 +165,15 @@ The free slots are for another direction or another Warrior skill. Builds with t
 | `w-impact-armour` | Minor, on the way | `w-trample` | Impact Armour | changed | 2 Block per enemy run over, when your action ends. |
 | `w-line-pressure` | Minor, twig | `w-impact-armour` | Line Pressure | changed | Enemies run over are Chilled. |
 | `w-vanguard` | **Notable**, twig end | `w-line-pressure` | Vanguard Breach | changed | Trample breaks half the Block of everyone it runs over. (Was a major.) |
-| `w-hard-stop` | **Major, skill** | `w-impact-armour` | Hard Stop | new | Cooldown 1. 60% Blunt to every enemy next to you, plus 20% per tile you ran this turn (up to 8), and pushes them 1. |
+| `w-hard-stop` | **Major, skill** | `w-impact-armour` | Hard Stop | new | Cooldown 2. 60% Blunt to every enemy next to you, plus 20% per tile you ran this turn (up to 8), and pushes them 1. |
 | `w-crushing-advance` | Minor, on the way | `w-hard-stop` | Crushing Advance | changed | Hard Stop pushes 2 after 4 or more tiles. |
 | `w-siege` | **★ Capstone** | `w-crushing-advance` | Siege Juggernaut | changed | Your Steps are runs like Trample, up to 3 tiles. The first enemy killed by running each turn gives Trample 1 PP back. |
 | `w-kick-follow` | Minor, on the way | `w-bulldoze` | Hot Pursuit | changed | After Charge pushes an enemy into something solid, 1 Momentum. (Was Kick Follow-up.) |
-| `w-frenzied` | **Major, skill** | `w-kick-follow` | War Cry | changed | Swift, cooldown 3. Every enemy within 2 tiles is Vulnerable for a turn, and you gain 1 Momentum. (Replaces Frenzied Charge.) |
+| `w-frenzied` | **Major, skill** | `w-kick-follow` | War Cry | changed | Swift, cooldown 4. Every enemy within 2 tiles is Vulnerable for a turn, and you gain 1 Momentum. (Replaces Frenzied Charge.) |
 | `w-raging` | Minor, on the way | `w-frenzied` | Raging Power | changed | +20% Crit Damage on Vulnerable enemies with something solid behind them. |
 | `w-bloody-charge` | Minor, twig | `w-raging` | Bloody Charge | changed | Hurting 2 or more enemies this turn gives 8 Block when your action ends. |
 | `w-endless-drive` | **Notable**, twig end | `w-bloody-charge` | Endless Drive | changed | Using three different skills in one turn gives 2 Momentum next turn. |
-| `w-pile-driver` | **Major, skill** | `w-raging` | Pile Driver | new | Cooldown 2. 180% Blunt to an enemy next to you. With a rock or the board's edge right behind it, double damage and Dazed. |
+| `w-pile-driver` | **Major, skill** | `w-raging` | Pile Driver | new | Cooldown 3. 180% Blunt to an enemy next to you. With a rock or the board's edge right behind it, double damage and Dazed. |
 | `w-double-ram` | Minor, on the way | `w-pile-driver` | Double Tap | changed | Hitting the same enemy a second time in a turn deals 15% more. (Was Double Ram.) |
 | `w-oath-charge` | Oath | `w-double-ram` | Reckless Charge | kept | Oath: ranged hits on you deal 20% more. |
 | `w-bull-charge` | **★ Capstone** | `w-oath-charge` | Bull Charge | changed | Charge has 2 uses per turn, and each further hit on the same enemy in a turn deals 40% more than the last. A Pile Driver kill makes Charge ready again. |

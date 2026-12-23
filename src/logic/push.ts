@@ -7,6 +7,8 @@ import type { StatusApplication, StatusId } from './statuses.ts';
 import { explodeAt, fire, strike } from './triggers.ts';
 import { collidedWall } from './walls.ts';
 import { bumpedBeacon } from './beacons.ts';
+import { bleed } from './bleed.ts';
+import { holds } from './forge.ts';
 
 const DAZED: StatusApplication = { id: 'dazed', ticks: 1 };
 const VULNERABLE: StatusApplication = { id: 'vulnerable', ticks: 999 };
@@ -16,18 +18,13 @@ export interface Pushing {
   /** Collision damage, as a % of the pusher's Power. */
   collide?: number;
   wallStatuses?: StatusApplication[];
-  /** The push came from a skill with a cooldown: only then does something solid Daze. */
-  stuns?: boolean;
-  /** Sprint's mastery: it Dazes on anything it runs into. */
-  daze?: boolean;
+  /** The skill's push Dazes on something solid. */
+  dazes?: boolean;
   /** The attacking skill, for what a collision sets off. */
   skill?: string;
 }
 
 export const perk = (unit: Unit, id: keyof NonNullable<Unit['perks']>) => unit.perks?.[id] ?? 0;
-
-/** Whether pushes from this skill of `by`'s Daze on something solid: it has a cooldown. */
-export const stunsWith = (by: Unit, skill: string | undefined) => !!by.skills.find((a) => a.id === skill)?.cooldown;
 
 /** Lowers Defense for the fight. */
 export function shred(unit: Unit, by: number): void {
@@ -35,12 +32,14 @@ export function shred(unit: Unit, by: number): void {
 }
 
 /** It was pushed from `from`: recently pushed until the end of the pusher's next turn. */
-export function markPushed(battle: Battle, by: Unit, unit: Unit): void {
+export function markPushed(battle: Battle, by: Unit, unit: Unit, out: TickEvent[]): void {
   if (by.team !== 'player' || unit.team === by.team || unit.hp <= 0) return;
   (unit.pushedBy ??= {})[by.id] = battle.tick;
   afflict(battle, unit, [{ id: 'pushed', ticks: 1 }, ...(perk(by, 'disable') ? [{ id: 'weakened' as const, ticks: 1, potency: perk(by, 'disable') }] : [])]);
   // A push tears it out of a grip.
   unit.statuses = unit.statuses.filter((s) => s.id !== 'grabbed');
+  // Saw-Vibration Resonance.
+  if (perk(by, 'sawVibe') && holds(by, 'saw') && holds(by, 'vibration')) bleed(battle, by, unit, perk(by, 'sawVibe'), out);
   // Relentless Stride: a new push gives it a new step.
   delete by.tally?.strode;
 }
@@ -48,7 +47,7 @@ export function markPushed(battle: Battle, by: Unit, unit: Unit): void {
 /** One tile, as an effect of `by`'s: no damage, and nothing happens if it can't. */
 export function shoveOne(battle: Battle, by: Unit, unit: Unit, dir: Direction, out: TickEvent[]): boolean {
   if (!nudge(battle, unit, dir, out)) return false;
-  markPushed(battle, by, unit);
+  markPushed(battle, by, unit, out);
   return true;
 }
 
@@ -72,7 +71,7 @@ export function stagger(unit: Unit, out: TickEvent[]): void {
 /**
  * `victim` ran into what's on `next`: the damage, the statuses, and everything a collision of the hero's sets off.
  * The hero's collisions come in two kinds: into a rock, a keg, a barricade or the edge it is Vulnerable, and Dazed too
- * if the push came from a skill with a cooldown; into another enemy both take the damage and are Vulnerable. Returns
+ * if the skill that pushed says so (`dazes`); into another enemy both take the damage and are Vulnerable. Returns
  * the statuses put on it.
  */
 export function collide(battle: Battle, by: Unit, victim: Unit, next: Hex, how: Pushing, out: TickEvent[]): StatusId[] {
@@ -84,8 +83,8 @@ export function collide(battle: Battle, by: Unit, victim: Unit, next: Hex, how: 
   const mate = other?.team === victim.team ? other : undefined;
   const ours = by.team === 'player' && victim.team !== by.team;
   // The hero is never dazed by a push: losing a whole turn feels unfair (D-154).
-  const onWall = other ? [] : (how.wallStatuses ?? []).filter((a) => a.id !== 'dazed' || (victim.team !== 'player' && (!ours || how.stuns)));
-  const daze = how.daze || (ours && !other && how.stuns);
+  const onWall = other ? [] : (how.wallStatuses ?? []).filter((a) => a.id !== 'dazed' || (victim.team !== 'player' && (!ours || how.dazes)));
+  const daze = ours && !other && how.dazes;
   // A body (killed by the hit) takes nothing: it only hits what it runs into.
   const body = victim.hp <= 0;
   const extra = onWall.filter((a) => !daze || a.id !== 'dazed');
@@ -169,7 +168,7 @@ export function push(battle: Battle, by: Unit, victim: Unit, dir: Direction, rea
   slid(out.length);
   if (body && !stopped && pushed) out.push({ type: 'gone', unitId: victim.id });
   if (!stopped && links.length > 1) endChain(battle, by, links, out);
-  if (pushed > 0 || stopped) markPushed(battle, by, victim);
+  if (pushed > 0 || stopped) markPushed(battle, by, victim, out);
   // Its attack moves with it, so it lands where the unit is seen swinging.
   if (pushed > 0 && victim.current) victim.current.tiles = hitTiles(battle, victim.pos, victim.current.action, victim.current.dir);
   return put;

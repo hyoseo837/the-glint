@@ -24,7 +24,7 @@ export function throwFoe(battle: Battle, hero: Unit, from: Hex, land: Hex, power
     : land;
   if (spot) relocate(battle, foe, spot, 'thrown', out);
   reaim(battle, foe);
-  markPushed(battle, hero, foe);
+  markPushed(battle, hero, foe, out);
   const landed = [foe, ...(occupant && occupant.team !== hero.team ? [occupant] : [])];
   const percent = (powerPercent * (100 + perk(hero, 'gather'))) / 100;
   if (perk(hero, 'heavenly')) {

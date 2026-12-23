@@ -15,7 +15,7 @@ When one is answered, update the relevant design doc, record it in the decision 
 - **How we work:** one spec at a time, one session, prove and build milestones ordered by risk (`process.md`, `workflow.md`, D-171).
 - **Direction:** the pillars in `design/overview.md`; references Hades, Slay the Spire, Path of Exile (D-095); desktop browser with a mouse, touch kept working (D-094); folklore bosses (D-065); art postponed (D-066).
 
-- **Prove: fewer, honest stuns** on `prove/stuns`: pushes no longer Stagger, only cooldown skills Daze into something solid, no immunity after a Daze, Shoulder Ram has a cooldown in place of Charges. Awaiting the verdict.
+- **Prove: fewer, honest stuns** on `prove/stuns`: pushes no longer Stagger, only skills that say so Daze into something solid, no immunity after a Daze, Shoulder Ram has a cooldown in place of Charges, and most skills outside the fast builds are ready a turn later (the Cleric is left alone). Awaiting the verdict.
 
 **Next:** the user playtests the new trees on `main`, and judges the glint look on `prove/glint-look`.
 

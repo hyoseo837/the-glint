@@ -90,7 +90,7 @@ So these already work with no extra node, once both sides exist:
 | `r-quick-reset` | Minor, on the way | `r-swap` | Quick Reset | changed | A Shadow Swap that hits brings your next Evasion Charge back 1 turn sooner. |
 | `r-counter` | **★ Capstone** | `r-quick-reset` | Phantom Counter | kept | When a shield or an Evasion Charge stops a hit, a Decoy appears behind the attacker and you both counter: it is Vulnerable first, 120% Sharp each. |
 | `r-keen` | Minor, on the way | `r-mirage` | Keen Sense | kept | Evasion Charges answer hits of 5 or more. |
-| `r-pickpocket` | **Major, skill** | `r-keen` | Steal | changed | Swift, cooldown 2. Take the weapon of an enemy next to you: its attack this turn is gone, and you hold it as Loot (up to 2). (Was Pickpocket.) |
+| `r-pickpocket` | **Major, skill** | `r-keen` | Steal | changed | Swift, cooldown 3. Take the weapon of an enemy next to you: its attack this turn is gone, and you hold it as Loot (up to 2). (Was Pickpocket.) |
 | `r-fingers` | Minor, on the way | `r-pickpocket` | Quick Fingers | changed | Steal also deals 50% Sharp, and reaches an enemy you passed this turn. |
 | `r-fence` | Minor, twig | `r-fingers` | Fence | kept | 5% more damage for each Loot you hold. |
 | `r-heavy-loot` | **Notable**, twig end | `r-fence` | Heavy Loot | changed | Blunt Loot pushes 3, not 2. |
@@ -110,7 +110,7 @@ So these already work with no extra node, once both sides exist:
 | `r-thick` | **Notable**, twig end | `r-opening` | Thick Veil | changed | Smoke lasts 3 turns. |
 | `r-mist` | **Major** | `r-opening` | Strange Mist | new | Enemies in smoke are Vulnerable, and deal 15% less. (Joins Hallucinogen and Corrosive Mist's starts.) |
 | `r-distrust` | Minor, on the way | `r-mist` | Distrust | changed | With 2 or more enemies in smoke, they all lose 1 Defense for the fight. |
-| `r-whisper` | **Major, skill** | `r-distrust` | Whisper | new | Swift, cooldown 2. Choose an enemy in smoke, then any enemy its attack can reach: this turn it attacks that one instead of you. |
+| `r-whisper` | **Major, skill** | `r-distrust` | Whisper | new | Swift, cooldown 3. Choose an enemy in smoke, then any enemy its attack can reach: this turn it attacks that one instead of you. |
 | `r-contagion` | Minor, on the way | `r-whisper` | Contagion | changed | Both the turned enemy and the one it hit are Vulnerable. |
 | `r-incite-blood` | Minor, twig | `r-contagion` | Blood Incitement | changed | A turned enemy's attack adds 2 Bleed. |
 | `r-misfire` | **Notable**, twig end | `r-incite-blood` | Misfire | changed | Whisper also turns ranged and area attacks, though smoke would stop them. |

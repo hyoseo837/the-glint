@@ -238,8 +238,9 @@ function load(): void {
     const fight = FIGHTS.find((f) => f.name === data.fight?.name);
     if (!fight) return;
     const battle = data.fight.battle as Battle;
-    upgradeFight(battle);
-    session = { fight, builds: buildsOf(data.fight.builds), battle, hero: battle.units.find((u) => u.id === HERO_ID)!, lessons: data.fight.lessons };
+    const builds = buildsOf(data.fight.builds);
+    upgradeFight(battle, fight, builds);
+    session = { fight, builds, battle, hero: battle.units.find((u) => u.id === HERO_ID)!, lessons: data.fight.lessons };
     // The page was closed while the last blow played: what happened, happened.
     if (battleResult(battle)) endFight();
   } catch {

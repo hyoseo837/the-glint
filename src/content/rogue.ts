@@ -20,7 +20,7 @@ export const KNIFE: ActionDef = { ...lineAttack('throwing knife', ['projectile',
 /** Through enemies, cutting each one passed. */
 export const SHADOW_LEAP: ActionDef = { id: 'shadow leap', ...INSTANT, cost: 1, cooldown: 2, keywords: ['chip'], tags: ['sharp', 'swift'], effect: { type: 'dash', range: 3, powerPercent: 140 } };
 export const SNAP_BACK: ActionDef = { id: 'snap back', ...INSTANT, pp: 1, tags: ['sharp', 'swift'], effect: { type: 'snap', powerPercent: 140 } };
-export const STEAL: ActionDef = { id: 'steal', ...INSTANT, cooldown: 2, tags: ['swift'], effect: { type: 'filch' } };
+export const STEAL: ActionDef = { id: 'steal', ...INSTANT, cooldown: 3, tags: ['swift'], effect: { type: 'filch' } };
 export const DECOY: ActionDef = { id: 'phantom decoy', ...INSTANT, cost: 1, cooldown: 3, tags: ['swift'], effect: { type: 'decoy' } };
 export const SHADOW_SWAP: ActionDef = { id: 'shadow swap', ...INSTANT, pp: 1, extra: true, tags: ['swift'], effect: { type: 'swap' } };
 /** Takes its nature from the Loot thrown. */
@@ -28,7 +28,7 @@ export const THROW_LOOT: ActionDef = { ...lineAttack('throw loot', ['projectile'
 
 const smokeSkill = (id: string, cooldown: number | undefined, effect: ActionDef['effect'], more: Partial<ActionDef> = {}): ActionDef => ({ id, ...INSTANT, ...(cooldown && { cooldown }), tags: ['swift'], effect, ...more });
 export const SMOKE_BOMB = smokeSkill('smoke bomb', 3, { type: 'smoke', turns: 2 });
-export const WHISPER = smokeSkill('whisper', 2, { type: 'whisper' });
+export const WHISPER = smokeSkill('whisper', 3, { type: 'whisper' });
 export const VENOM = smokeSkill('venom', 2, { type: 'venom' });
 export const IGNITE: ActionDef = { id: 'ignite', ...INSTANT, cooldown: 3, tags: ['internal'], effect: { type: 'ignite', powerPercent: 120 } };
 export const VANISH = smokeSkill('vanish', 3, { type: 'vanish' });
@@ -63,7 +63,7 @@ export const ROGUE_BUILDS: Build[] = [
   { id: 'r-harvest', name: 'Mark Harvest', text: 'Each mark you set off adds 4 Block when your action ends.', triggers: [{ on: 'end', do: [{ type: 'block', amount: 4, per: 'setoffs' }] }] },
   { id: 'r-pierce', name: 'Piercing Slash', text: 'Enemies you pass get an afterimage mark for the turn. Passing or hitting a marked one makes it Vulnerable just before the hit.', perks: { marks: 1 }, skills: leap({ marks: true }), mastery: mastery(25, 'mark', 'marks set off', 'passing a marked one also adds 1 Bleed', { skills: leap({ markBleed: true }) }) },
   { id: 'r-wind-cut', name: 'Wind Cut', text: 'Marked enemies deal 15% less with their next attack.', skills: leap({ markWeak: 15 }) },
-  { id: 'r-sprint', name: 'Sprint', text: 'Having moved 3 or more tiles this turn, the attack that ends your turn pushes 1 and counts as from behind.', perks: { sprint: 1 }, mastery: mastery(30, 'sprint', 'Sprint hits', 'a Sprint push that runs into something leaves it Dazed', { perks: { sprintDaze: 1 } }) },
+  { id: 'r-sprint', name: 'Sprint', text: 'Having moved 3 or more tiles this turn, the attack that ends your turn pushes 1 and counts as from behind.', perks: { sprint: 1 }, mastery: mastery(30, 'sprint', 'Sprint hits', 'a Sprint push goes 2 tiles', { perks: { sprintFar: 1 } }) },
   { id: 'r-thrust', name: 'Momentum Thrust', text: '12% more damage to melee attacks and Projectiles for every tile you moved this turn.', perks: { thrust: 12 } },
   { id: 'r-deadly-exit', name: 'Deadly Exit', text: 'After a Sprint hit, you step straight back, once a turn.', perks: { deadlyExit: 1 } },
   { id: 'r-pact', name: 'Shadow Pact', text: 'Oath: you take 20% more damage from hits, while Shadow Leap is brought.', needs: ['r-dash'], perks: { taken: 20 }, mastery: mastery(25, 'avoided', 'hits a shield or an Evasion Charge stopped', 'only 10% more damage', { perks: { taken: -10 } }) },
@@ -84,7 +84,7 @@ export const ROGUE_BUILDS: Build[] = [
 
   // Master Thief.
   { id: 'r-keen', name: 'Keen Sense', text: 'Evasion Charges answer a hit of 5 or more.', perks: { evadeAt: -3 } },
-  { id: 'r-pickpocket', name: 'Steal', text: 'A skill. Swift: take the weapon of an enemy next to you. Its attack this turn is gone, and you hold the weapon as Loot (up to 2). Ready every third turn.', adds: STEAL, perks: { lootMax: 2 }, mastery: mastery(25, 'steal', 'weapons taken', 'you can hold 3 Loot', { perks: { lootMax: 1 } }) },
+  { id: 'r-pickpocket', name: 'Steal', text: 'A skill. Swift: take the weapon of an enemy next to you. Its attack this turn is gone, and you hold the weapon as Loot (up to 2). Ready every fourth turn.', adds: STEAL, perks: { lootMax: 2 }, mastery: mastery(25, 'steal', 'weapons taken', 'you can hold 3 Loot', { perks: { lootMax: 1 } }) },
   { id: 'r-fingers', name: 'Quick Fingers', text: 'Steal also deals 10 Sharp damage, and reaches an enemy you passed this turn.', perks: { fingers: 100 } },
   { id: 'r-fence', name: 'Fence', text: '5% more damage for each Loot you hold.', perks: { fence: 5 } },
   { id: 'r-heavy-loot', name: 'Heavy Loot', text: 'A thrown club pushes 3, not 2.', perks: { heavyLoot: 1 } },
@@ -142,7 +142,7 @@ export const ROGUE_BUILDS: Build[] = [
   // Fog of Betrayal.
   { id: 'r-mist', name: 'Strange Mist', text: 'Enemies in smoke are Vulnerable, and deal 15% less.', perks: { mist: 15 }, mastery: mastery(20, 'use', 'bombs thrown', 'they deal 20% less', { perks: { mist: 5 } }, { skills: ['smoke bomb'] }) },
   { id: 'r-distrust', name: 'Distrust', text: 'With 2 or more enemies in smoke, they all lose 1 Defense for the fight.', perks: { distrust: 1 } },
-  { id: 'r-whisper', name: 'Whisper', text: 'A skill. Swift: choose an enemy in smoke, then an enemy its attack can reach. This turn it attacks that one instead of you. Ready every third turn.', adds: WHISPER, mastery: mastery(20, 'use', 'enemies turned', 'it is ready a turn sooner', { skills: skill('whisper', { cooldown: -1 }) }, { skills: ['whisper'] }) },
+  { id: 'r-whisper', name: 'Whisper', text: 'A skill. Swift: choose an enemy in smoke, then an enemy its attack can reach. This turn it attacks that one instead of you. Ready every fourth turn.', adds: WHISPER, mastery: mastery(20, 'use', 'enemies turned', 'it is ready a turn sooner', { skills: skill('whisper', { cooldown: -1 }) }, { skills: ['whisper'] }) },
   { id: 'r-contagion', name: 'Contagion', text: 'Both the turned enemy and the one it hits are Vulnerable.', perks: { contagion: 1 } },
   { id: 'r-incite-blood', name: 'Blood Incitement', text: 'A turned enemy’s attack adds 2 Bleed.', perks: { inciteBlood: 2 } },
   { id: 'r-misfire', name: 'Misfire', text: 'Whisper also turns ranged and area attacks, though smoke would stop them.', perks: { misfire: 1 } },
