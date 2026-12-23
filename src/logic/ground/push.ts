@@ -1,7 +1,7 @@
 // Pushing and crashing: the Push bough's rules, and the chains its builds make.
 
 import type { Direction } from '../hex.ts';
-import { hexEquals } from '../hex.ts';
+import { hexDistance, hexEquals } from '../hex.ts';
 import { onBoard, reflect, step, turned } from './board.ts';
 import { type Foe, type State, foeAt, has, hurtFoe, isHeavy, rockAt } from './state.ts';
 
@@ -40,10 +40,10 @@ export function crash(s: State, c: Chain, a: Foe, b: Foe | null, edge = false): 
   if (has(s, 'loud')) for (const f of s.foes) if (both.some((x) => adjacent(x, f))) f.weak = true;
 }
 
-const adjacent = (a: Foe, b: Foe) => a !== b && Math.max(Math.abs(a.pos.q - b.pos.q), Math.abs(a.pos.r - b.pos.r), Math.abs(a.pos.q + a.pos.r - b.pos.q - b.pos.r)) === 1;
+const adjacent = (a: Foe, b: Foe) => a !== b && hexDistance(a.pos, b.pos) === 1;
 
 /** How far an enemy flies when crashed into, given what the mover had left. */
-function flyOn(s: State, left: number): number {
+export function flyOn(s: State, left: number): number {
   if (has(s, 'billiards2') || has(s, 'billiards3')) return left;
   if (has(s, 'billiards')) return 3;
   return has(s, 'knockOn') ? 1 : 0;

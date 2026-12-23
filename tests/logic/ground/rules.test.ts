@@ -3,22 +3,11 @@ import { test } from 'node:test';
 import { TILES, reflect, step } from '../../../src/logic/ground/board.ts';
 import { attackTiles, show } from '../../../src/logic/ground/enemies.ts';
 import { chain, push } from '../../../src/logic/ground/push.ts';
-import type { Foe, State } from '../../../src/logic/ground/state.ts';
 import { act, legal, newFight, preview } from '../../../src/logic/ground/turn.ts';
 import { GROUND_FIGHTS } from '../../../src/content/ground/fights.ts';
-import { FOES, type FoeKind } from '../../../src/content/ground/foes.ts';
 import { hexEquals } from '../../../src/logic/hex.ts';
 import { play } from './bots.ts';
-
-/** An empty board with the hero in the middle and these enemies. */
-function board(nodes: string[], foes: [FoeKind, number, number][]): State {
-  const s = newFight(GROUND_FIGHTS[0]!, nodes, 1, 1);
-  s.rocks = [];
-  s.stones = [];
-  s.hero.pos = { q: 8, r: 6 };
-  s.foes = foes.map(([kind, q, r], i): Foe => ({ id: i + 1, kind, pos: { q, r }, hp: FOES[kind].hp, maxHp: FOES[kind].hp, facing: 3, beat: 0, intent: { t: 'none' }, vulnerable: false, weak: false, slow: null, pushedTurn: -9 }));
-  return s;
-}
+import { board } from './helpers.ts';
 
 test('the board has 179 tiles', () => assert.equal(TILES.length, 179));
 
@@ -93,7 +82,7 @@ test('the pot lid stops attacks from the front, but not crashes or its breath', 
 
 test('walking goes round things and no further than Mobility', () => {
   const s = board([], [['club', 9, 6]]);
-  for (const a of legal(s)) if (a.k === 'walk') assert.ok(!hexEquals(a.to, { q: 9, r: 6 }) && Math.abs(a.to.q - 8) <= 3);
+  for (const a of legal(s)) if (a.k === 'walk') assert.ok(!hexEquals(a.path.at(-1)!, { q: 9, r: 6 }) && a.path.length <= 3);
 });
 
 test('bots finish every fight, previews come true', () => {

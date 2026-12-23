@@ -23,6 +23,17 @@ export interface Foe {
   slow: number | null;
   /** The last turn the hero's doing moved it. */
   pushedTurn: number;
+  /** Shoulder-rammed this turn. */
+  rammed: boolean;
+}
+
+/** What the hero did with its feet in one turn. */
+export interface Walked {
+  walked: boolean;
+  /** A straight line of 2 or more. */
+  straight: boolean;
+  /** At least its whole Mobility. */
+  full: boolean;
 }
 
 export interface Hero {
@@ -59,6 +70,12 @@ export interface State {
   hero: Hero;
   foes: Foe[];
   stones: Stone[];
+  now: Walked;
+  last: Walked;
+  /** After an action that would have ended the turn: what may still be done. `walk`: how many tiles. */
+  extra: { walk?: number; attack?: boolean } | null;
+  /** A ball that stayed together (Landslide): who is in it, and the turn it rolled. */
+  ball: { ids: number[]; turn: number } | null;
   /** Turns until each skill is ready, by slot. */
   wait: Record<string, number>;
   /** Once-a-turn skills already used. */

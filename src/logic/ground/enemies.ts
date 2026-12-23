@@ -3,7 +3,7 @@
 import { type Hex, hexDistance, hexEquals, hexNeighbors, hexToward } from '../hex.ts';
 import { FOES } from '../../content/ground/foes.ts';
 import { TILES, flood, hexAdd, key, onBoard, pathTo, turned } from './board.ts';
-import { type Foe, type State, hurtHero, isFree, rockAt } from './state.ts';
+import { type Foe, type State, has, hurtHero, isFree, rockAt } from './state.ts';
 
 /** Damage at this strength. */
 export const scaled = (s: State, base: number) => Math.round(base * (1 + 0.6 * (s.strength - 1)));
@@ -17,23 +17,31 @@ export function strikes(s: State): void {
     if (f.intent.t !== 'attack') continue;
     const tiles = attackTiles(f);
     s.log.push({ t: 'swing', id: f.id, tiles });
-    if (tiles.some((t) => hexEquals(t, s.hero.pos))) hurtHero(s, f.weak ? Math.round(f.intent.damage * 0.7) : f.intent.damage);
+    if (tiles.some((t) => hexEquals(t, s.hero.pos))) {
+      const amount = f.weak ? Math.round(f.intent.damage * 0.7) : f.intent.damage;
+      hurtHero(s, Math.max(0, amount - (f.rammed && has(s, 'ironShoulder') ? 4 : 0) - braced(s)));
+    }
     f.intent = { t: 'none' };
   }
   for (const stone of s.stones) {
     s.log.push({ t: 'land', tiles: stone.tiles });
-    if (stone.tiles.some((t) => hexEquals(t, s.hero.pos))) hurtHero(s, stone.damage);
+    if (stone.tiles.some((t) => hexEquals(t, s.hero.pos))) hurtHero(s, Math.max(0, stone.damage - braced(s)));
   }
   s.stones = [];
-  for (const f of s.foes) f.weak = false;
+  for (const f of s.foes) f.weak = f.rammed = false;
 }
+
+/** Never Look Back. */
+const braced = (s: State) => (s.now.full && has(s, 'neverLookBack') ? 4 : 0);
 
 /** How near the hero an enemy wants to be. */
 const reach = (f: Foe) => (f.kind === 'sling' ? 7 : 1);
 
 /** Walks `f` toward where it can attack, up to its Mobility. */
 function walk(s: State, f: Foe): void {
-  const mobility = Math.min(FOES[f.kind].mobility, f.slow ?? Infinity);
+  const own = FOES[f.kind].mobility;
+  // `slow` below 1 is a share (Chilled), else a cap.
+  const mobility = f.slow === null ? own : f.slow < 1 ? Math.floor(own * f.slow) : Math.min(own, f.slow);
   f.slow = null;
   if (hexDistance(f.pos, s.hero.pos) <= reach(f)) return;
   const goals = TILES.filter((t) => hexDistance(t, s.hero.pos) <= reach(f) && !hexEquals(t, s.hero.pos) && !rockAt(s, t));
@@ -78,7 +86,8 @@ export function enemyTurn(s: State): void {
   strikes(s);
   if (s.hero.hp <= 0) return;
   for (const f of [...s.foes]) {
-    walk(s, f);
+    // Those in a ball that stayed together can't walk away from each other.
+    if (s.ball?.turn !== s.turn || !s.ball.ids.includes(f.id)) walk(s, f);
     show(s, f);
   }
 }

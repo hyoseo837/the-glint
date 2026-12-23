@@ -1,4 +1,20 @@
-// The characters the ground can be tested with, and the skill texts, as written in docs/plans/redesign/03-boughs/.
+// What a test character has: everything on the way to the stage picked, with a choice at each fork.
+
+import { PUSH } from './push.ts';
+import type { BoughData, Step, TreeNodeData } from './tree.ts';
+
+export const BOUGHS: BoughData[] = [PUSH];
+
+export type Stage = 1 | 2 | 3;
+
+export interface Spec {
+  bough: string;
+  /** A capstone line's id; null: only the bough. */
+  line: string | null;
+  stage: Stage;
+  /** Nodes chosen instead of a fork's first option. */
+  swapped: string[];
+}
 
 export interface Preset {
   name: string;
@@ -11,15 +27,29 @@ export const PRESETS: Preset[] = [
   { name: 'Grown hero', nodes: ['breakShot', 'cueBall', 'billiards2'], strength: 1 },
 ];
 
-/** A skill's text by slot: each node the hero has adds its line. */
-export const SKILL_TEXT: Record<string, Record<string, string>> = {
-  bough: {
-    shove: 'Push the enemy in front of you 3 tiles. Crashing into something or someone hurts both: 10.',
-    breakShot: 'Push all three 7 tiles. They bounce off walls and rocks and roll on.',
-  },
-  line: {
-    followThrough: 'Rush to an enemy you pushed this turn or last that is 2 or more tiles away. Push it 2 and take its tile.',
-    cueBall: 'Rush to an enemy you pushed this turn or last that is 2 or more tiles away. Push it 4, in the direction you choose, and take its tile.',
-    billiards2: 'An enemy that is crashed into flies on with all the distance that was left.',
-  },
-};
+/** Steps up to and including the nth node of a kind. */
+function upTo(steps: Step[], kind: 'skill' | 'build', n: number): Step[] {
+  let seen = 0;
+  const end = steps.findIndex((s) => !Array.isArray(s) && s.kind === kind && ++seen === n);
+  return steps.slice(0, end + 1);
+}
+
+/** Every step on the way to the spec's stage. */
+export function stepsOf(spec: Spec): Step[] {
+  const bough = BOUGHS.find((b) => b.id === spec.bough)!;
+  if (!spec.line) return upTo(bough.steps, 'skill', spec.stage);
+  const half = bough.halves.findIndex((h) => h.lines.some((l) => l.id === spec.line));
+  const line = bough.halves[half]!.lines.find((l) => l.id === spec.line)!;
+  const trunk = half === 0 ? upTo(bough.steps, 'skill', 3) : bough.steps;
+  return [...trunk, ...bough.halves[half]!.steps, ...upTo(line.steps, 'build', spec.stage)];
+}
+
+export const chosen = (spec: Spec, step: Step): TreeNodeData => (!Array.isArray(step) ? step : (step.find((n) => spec.swapped.includes(n.id)) ?? step[0]));
+
+export const nodesFor = (spec: Spec): string[] => stepsOf(spec).map((s) => chosen(spec, s).id);
+
+/** The forks on the way, each as its two nodes. */
+export const forksOf = (spec: Spec) => stepsOf(spec).filter((s): s is [TreeNodeData, TreeNodeData] => Array.isArray(s));
+
+const ALL: TreeNodeData[] = BOUGHS.flatMap((b) => [...b.steps, ...b.halves.flatMap((h) => [...h.steps, ...h.lines.flatMap((l) => l.steps)])]).flat();
+export const nodeData = (id: string) => ALL.find((n) => n.id === id)!;

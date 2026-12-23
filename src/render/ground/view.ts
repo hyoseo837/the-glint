@@ -245,5 +245,10 @@ export function createView(stage: Container, ticker: Ticker) {
     return 160;
   }
 
-  return { draw, targets, preview, event, clearPopups: () => popups.removeChildren().forEach((c) => c.destroy()), reset: () => [...sprites.keys()].forEach(remove) };
+  /** A walk being drawn. */
+  function route(path: Hex[]): void {
+    for (const t of path.slice(1)) marks.poly(tileCorners(t, 0.55)).fill({ color: WALK, alpha: 0.7 });
+  }
+
+  return { draw, targets, preview, route, event, clearPopups: () => popups.removeChildren().forEach((c) => c.destroy()), reset: () => [...sprites.keys()].forEach(remove) };
 }
