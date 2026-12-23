@@ -145,6 +145,7 @@ function endTurn(s: State): void {
   enemyTurn(s);
   if (s.bet?.kind === 'unhit') settleBet(s, s.hero.hp < hp);
   finish(s);
+  if (s.over) return;
   if (s.ball && s.ball.turn < s.turn) s.ball = null;
   s.turn++;
   s.hero.block = 0;

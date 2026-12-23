@@ -112,3 +112,12 @@
 **Known gaps**
 - An unseen Hat Brother still leaves a hole in the blue walk tiles.
 - No trunk nodes, augments, items or potions, as asked.
+
+## After step 6: a last pass
+- Fixed: Stampede walks took seconds to work out in a crowd (now instant); the gold toggle blanked other skills' targets.
+
+**Rules that needed more than the text says** (the text is shown as written)
+- Cue Ball, Twin Knives and the other later stages only make sense with the stage before; "Nodes" lists them all, the two step-1 heroes don't have the earlier ones.
+- Not in any text: a bounce costs 1 tile; how far Moon Blade flies; 3 knives fit in one enemy; how a knife comes back out of an enemy.
+
+**Next:** the director's verdict on whether walk or act, the finer board and the rhythms beat today's fights. Before more builds: something that makes waiting cost.

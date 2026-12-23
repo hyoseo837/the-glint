@@ -115,6 +115,7 @@ export function walkOptions(s: State, max: number): Hex[][] {
       const f = foeAt(s, next);
       if (f && !pushable(s, f)) continue;
       path.push(next);
+      // Too long stays too long (a step adds one tile and at most one hit), so it isn't followed.
       const n = hits + (f ? 1 : 0);
       if (path.length > 1 && taffyAt(s, at)) {
         path.pop();
@@ -123,10 +124,6 @@ export function walkOptions(s: State, max: number): Hex[][] {
       if (path.length <= allowed(s, start, path, max, n)) {
         const score = n * 100 - path.length * 2 + (isStraight(s, start, path) ? 1 : 0);
         if (score > (best.get(key(next))?.score ?? -Infinity)) best.set(key(next), { path: [...path], score });
-        visited.add(key(next));
-        go(next, n);
-        visited.delete(key(next));
-      } else if (path.length < max + (has(s, 'longLegs') ? 1 : 0) + (has(s, 'stampede') ? s.foes.length : 0) && max >= 2) {
         visited.add(key(next));
         go(next, n);
         visited.delete(key(next));

@@ -105,7 +105,7 @@ async function build(): Promise<() => void> {
   const candidates = (): Action[] => {
     const key = `${armed} ${gold}`;
     if (cache?.state !== state || cache.key !== key)
-      cache = { state: state!, key, list: legal(state!).filter((a) => (armed ? a.k === 'skill' && a.slot === armed && (a.gold ?? false) === (gold && goldCap(state!) > 0) : a.k === 'walk' || a.k === 'attack')) };
+      cache = { state: state!, key, list: legal(state!).filter((a) => (armed ? a.k === 'skill' && a.slot === armed && (armed !== 'line' || (a.gold ?? false) === (gold && goldCap(state!) > 0 && state!.gold > 0)) : a.k === 'walk' || a.k === 'attack')) };
     return cache.list;
   };
   /** Several throws at once: their order doesn't matter. */
@@ -265,7 +265,7 @@ async function build(): Promise<() => void> {
     if (state.over) {
       const won = state.over === 'won';
       const last = shortAct && shortAct.index === shortAct.fights.length - 1;
-      const said = !won ? (shortAct ? `You died in fight ${shortAct.index + 1} of ${shortAct.fights.length}` : 'You died') : last ? `The act is yours, ${state.hero.hp} HP left` : `Won in ${state.turn - 1} turns, ${state.hero.hp} HP left`;
+      const said = !won ? (shortAct ? `You died in fight ${shortAct.index + 1} of ${shortAct.fights.length}` : 'You died') : last ? `The act is yours, ${state.hero.hp} HP left` : `Won on turn ${state.turn}, ${state.hero.hp} HP left`;
       const next = won && shortAct && !last ? wonFight(shortAct, state) : null;
       over.replaceChildren(
         make('b', '', said),
