@@ -3,7 +3,7 @@
 ## The tree
 
 - **The core of build-crafting:** one large tree. No class lock: a character is whatever the player picks (D-096).
-- **Target scale:** about 300-400 nodes (D-185, D-187): every node should mean something. Built today: the trunk, Warrior's three axes and two of Rogue's three (`tree.md`); the other four directions are empty (D-180). The screen and the rules hold far more, about a thousand, without a rewrite (checked with a made-up 1,164-node tree).
+- **Target scale:** about 300-400 nodes (D-185, D-187): every node should mean something. The six directions below are today's placeholder tree (`src/content/tree.ts`; each node's effect is on its card); the redesign (`../plans/redesign/`) replaces it. The screen and the rules hold far more, about a thousand, without a rewrite (checked with a made-up 1,164-node tree).
 - **Shape (D-103, D-105):** an empty root, a short shared **trunk**, then **six directions around a ring**, in this order: Warrior → Rogue → Archer → Mage → Cleric → Engineer → back to Warrior. The ring is only how they're drawn: neighbours sit closer on screen, opposites (Warrior/Mage, Rogue/Cleric, Archer/Engineer) far apart. Near the root the tree stays simple, so a new player isn't overwhelmed. Layout (placeholder data, D-110, D-111): the trunk is a short straight line coming up from the bottom to the centre; all six directions grow out from the centre, spread evenly around it (Warrior up-left, the rest clockwise), with the trunk in the gap between Mage and Cleric. Linked nodes sit close together, so the tree feels dense. Routes inside a direction leave together and curve apart to fill its slice of the ring.
 - **Each direction gives its own skills.** Nothing links two directions, and there are no in-between zones. Mixing playstyles means investing in two directions from the trunk, so every player's blend comes from their own picks.
 - **Picking:** every link points outward from the root. A node can be picked only if one of its inward neighbours (closer to the root) is owned, and it costs meta points. Owning an outer node never opens an inner one. The tree only splits, never merges (D-196): paths branch within a direction, every path ends in its own capstone, and nothing links back inward. `treeProblems` checks all of this.
@@ -33,13 +33,13 @@
 - Costs (stand-ins, D-180): Minor 4, Major 6, Capstone 10, Oath 0, Kick 1. **Trunk stat nodes and each direction's first minor are free.**
 - **Nodes never make other nodes useless.** Picks are permanent and passives always on.
 - **Trunk:** Sturdy Body (+10 Max HP) → Training (+10 Max HP, +1 Power), where the ring opens. Off its side: Kick (1) → Catch Your Breath (End Turn without having acted: Block 10).
-- **Warrior** (effects: the node cards and `tree.md` → 1. Warrior; no Cross-Hooks). The minors of each major hang off it; names below are majors, oaths and capstones:
+- **Warrior** (effects: the node cards; no Cross-Hooks). The minors of each major hang off it; names below are majors, oaths and capstones:
   - Entry: Wrestler's Build (free), with five side minors, Grip Stance, Lift Slam and Shoulder Ram.
   - Hold the Line: Grip Stance → Iron Skin → Bulwark Guard → Oath of Stillness → **Gatekeeper**; and Thorns → Outer Trip → **Inner Trip**, or Grudge → Reckless Spirit → **Echoing Body**.
   - Lift and Slam: Lift Slam → Hurl Down → Tremor → **Earthquake**, or Bone Breaker → **Champion's Guillotine**; and Plant Feet → Clinch → Wide Open → **Heavenly Throw**.
   - Ram and Charge: Shoulder Ram → Collision Shrapnel → Breaker of Lines → **Billiards**; and Relentless Stride → Vanguard Breach → **Siege Juggernaut**, or Frenzied Charge → Reckless Charge → **Bull Charge**.
   - Gatekeeper, Echoing Body and their oaths work only while Grip Stance is brought.
-- **Rogue** (effects: the node cards and `tree.md` → 2. Rogue; no Smoke axis, no Cross-Hooks). The minors of each major hang off it; names below are majors, oaths and capstones:
+- **Rogue** (effects: the node cards; no Smoke axis, no Cross-Hooks). The minors of each major hang off it; names below are majors, oaths and capstones:
   - Entry: Light Feet (free), with five side minors, Shadow Leap and Flurry.
   - Shadow Leap: Piercing Slash → Sprint → Shadow Pact → **Endless Shadow**; and Mirage → Phantom Decoy → **Phantom Counter**, or Pickpocket → **Master Thief**.
   - Flurry: Serrated Edge → Killing Flow → Single-Strike Seal → **Blood Storm**; and Price of Self-Harm → Vital Point → Pressure Point → **Burst Vein**, or Throwing Knife → **Shadow Needle**.
@@ -54,7 +54,7 @@
 
 ## Directions
 
-Names may change (D-096): **Warrior, Rogue, Archer, Mage, Cleric, Engineer**, in ring order. Each is named on the tree screen; Warrior and Rogue have nodes. Each direction's target is in `tree.md`.
+Names may change (D-096): **Warrior, Rogue, Archer, Mage, Cleric, Engineer**, in ring order. Each is named on the tree screen; Warrior and Rogue have nodes.
 - *(idea)* Folklore names once the theme is set, to go with the Korean folklore bosses: Mudang (shaman) for Cleric, Blacksmith for Engineer/Summoner, a scholar-official for Mage. The game keeps the English placeholders for now.
 
 - Each direction should eventually have about 3-4 routes with clearly different playstyles. *(ideas)*
@@ -120,7 +120,7 @@ Things that can't simply be copied from someone else's build:
   - It applies from the very next action, even mid-fight. It isn't a choice, so the tree still only changes between runs (D-084).
   - **The moment it's mastered:** a clear visual effect right away, on the hero and on the skill it affects, not just a text popup: a small celebration that doesn't slow the turn.
   - **Where it shows:** the node card shows the condition, the progress and what mastery gives; a mastered skill's button in battle carries a gold mark (for a mastered passive, the skill it improves is marked); mastered nodes get a gold ring on the tree.
-  - Each node's condition and reward are on its card (`tree.md`).
+  - Each node's condition and reward are on its card (its card).
   - A condition counts while the node is brought into a run fight and not yet mastered; it's counted at the end of each turn and saved with the character right away.
 - **Cosmetic uniqueness:** random account-specific color palettes on top of the defaults. No balance impact, and visible to others in co-op. Gameplay-meaning colors (danger, status) are reserved and never randomized.
 

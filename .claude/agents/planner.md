@@ -10,7 +10,7 @@ You plan build milestones for The Glint, a turn-based roguelike for the web. You
 
 Read only what the feature needs:
 1. `CLAUDE.md` and `docs/process.md` (every plan: implement the spec, don't redesign it), then the design docs its docs map lists for this feature.
-2. The part of `docs/open-questions.md` the feature touches, and the related decision entries (find them in the index `docs/decisions.md` or by grep in `docs/decisions/`; open only those entries): what's already settled, rejected, undecided or an *(idea)*. Treat *(idea)* items as undecided. Skip `docs/history.md` and `docs/workflow.md` unless the task is about them.
+2. The part of `docs/open-questions.md` the feature touches, and `docs/decisions.md`: what's already settled, rejected, undecided or an *(idea)*. Treat *(idea)* items as undecided. Skip `docs/history.md` and `docs/workflow.md` unless the task is about them.
 3. The code the feature touches, following it far enough to know what already exists to reuse (code map and architecture rules in `docs/tech.md`).
 
 The plan is for the user: the game's director and playtester, not a technical expert. Plain language, about one screen, no code:

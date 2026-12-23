@@ -12,18 +12,15 @@ A hobby turn-based roguelike for the web, in TypeScript + PixiJS. Placeholder co
 |---|---|
 | Pitch, pillars, and which design doc covers what | `docs/design/overview.md` |
 | The target direction (what the game is heading toward; not built yet) | `docs/plans/redesign/`: `01-core.md` first, one bough at a time in `03-boughs/`, the order of work in `15-order.md` |
-| The old direction (replaced by D-211; history only) | `docs/design/master.md`, `docs/design/tree.md` |
 | Design rules: `combat`, `stats`, `keywords`, `battle-ui`, `run`, `progression`, `coop`, `world-art` | `docs/design/<name>.md` |
 | Stack, dev setup, code map, architecture, saves, testing, hosting, releases | `docs/tech.md` |
 | Order of work, milestone types, the parking lot, the spec format | `docs/process.md` |
 | Workflow: the loop, checks, branches, docs, the report | `docs/workflow.md`, `.claude/agents/` |
 | Terms | `docs/glossary.md` |
-| Why something was decided | `docs/decisions.md` (index) → one entry in `docs/decisions/` |
+| What was decided | `docs/decisions.md` |
 | Current state, next topics, what's undecided | `docs/open-questions.md` |
 | Past playtest results and bot numbers | `docs/history.md` |
 | Approved plans waiting to be built | `docs/plans/` |
-
-**Decisions:** never read a decision file whole; find the number in the index (or grep `docs/decisions/`) and open only that entry. Design docs hold the current rules; decision files are history.
 
 ## Working with the user
 
@@ -45,7 +42,7 @@ A hobby turn-based roguelike for the web, in TypeScript + PixiJS. Placeholder co
 ## Keeping docs current (once per milestone)
 
 Commits during a milestone carry code and tests only. Docs change in one pass at the end:
-- **Build:** design docs (current state only), decisions (one short entry each: bottom of the latest file in `docs/decisions/` plus its line in `docs/decisions.md`; mark replaced ones `Superseded by D-0xx` in both; never delete history), `docs/open-questions.md`.
+- **Build:** design docs (current state only), `docs/decisions.md` (a line or two each; remove what's replaced), `docs/open-questions.md`.
 - **Prove:** `docs/open-questions.md` → Where things stand only.
 - Direction calls and dropped prove experiments also get a decision entry.
 
