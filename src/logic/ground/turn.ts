@@ -8,7 +8,10 @@ import { TILES, flood } from './board.ts';
 import { enemyTurn, show } from './enemies.ts';
 import { chain } from './push.ts';
 import { type SkillUse, type Slot, SLOTS, skillIn } from './skills.ts';
-import { type State, type Walked, foeById, has, hurtFoe } from './state.ts';
+import { type Foe, type State, type Walked, foeById, has, knivesIn } from './state.ts';
+import { gather, maxKnives, nearest, pulled, weaponHit } from './knives.ts';
+import { comeBack } from './moon.ts';
+import { cutThread } from './needle.ts';
 import { MOBILITY, isStraight, through, walk, walkOptions } from './walk.ts';
 
 export type Action = { k: 'walk'; path: Hex[] } | { k: 'attack'; foe: number } | SkillUse | { k: 'end' };
@@ -17,7 +20,7 @@ export const BASIC = 14;
 const START: Hex = { q: 4, r: 6 };
 const STOOD: Walked = { walked: false, straight: false, full: false };
 
-export function newFight(fight: GroundFight, nodes: string[], strength: number, seed: number): State {
+export function newFight(fight: GroundFight, nodes: string[], strength: number, seed: number, main = 'push'): State {
   const rng = createRng(seed);
   const spots = shuffled(rng, TILES);
   const foeTiles = spots.filter((t) => hexDistance(t, START) >= 6 && hexDistance(t, START) <= 9).slice(0, fight.foes.length);
@@ -34,10 +37,10 @@ export function newFight(fight: GroundFight, nodes: string[], strength: number, 
     turn: 1,
     strength,
     rocks,
-    hero: { pos: START, hp: 100, maxHp: 100, block: 0, nodes },
+    hero: { main, pos: START, hp: 100, maxHp: 100, block: 0, nodes },
     foes: fight.foes.map((kind, i) => {
       const hp = Math.round(FOES[kind].hp * strength);
-      return { id: i + 1, kind, pos: foeTiles[i]!, hp, maxHp: hp, facing: 3, beat: 0, intent: { t: 'none' }, vulnerable: false, weak: false, slow: null, pushedTurn: -9, rammed: false };
+      return { id: i + 1, kind, pos: foeTiles[i]!, hp, maxHp: hp, facing: 3, beat: 0, intent: { t: 'none' }, vulnerable: false, weak: false, slow: null, pushedTurn: -9, rammed: false, dazed: false };
     }),
     stones: [],
     now: { ...STOOD },
@@ -46,11 +49,18 @@ export function newFight(fight: GroundFight, nodes: string[], strength: number, 
     ball: null,
     wait: {},
     used: {},
+    knives: [],
+    coins: [],
+    gold: 100,
+    moon: null,
+    streak: 0,
     over: null,
     log: [],
   };
   // Only what can already reach shows anything.
   for (const f of s.foes) if (f.kind === 'sling' && hexDistance(f.pos, START) <= 7) show(s, f);
+  // Prepared: a knife already in the nearest one.
+  if (has(s, 'prepared') && maxKnives(s) > 0) s.knives.push({ in: nearest(s, START)!.id });
   return s;
 }
 
@@ -63,8 +73,8 @@ export function blocked(s: State, slot: Slot): string | null {
   if (!skill) return 'not learnt';
   // After the turn's own action only Swift skills are left.
   if (s.extra && !skill.swift) return 'used your turn';
-  if (slot !== 'ball' && (s.wait[slot] ?? 0) > 0) return `ready in ${s.wait[slot]}`;
-  if (s.used[slot]) return 'used';
+  if (slot !== 'extra' && (s.wait[slot] ?? 0) > 0) return `ready in ${s.wait[slot]}`;
+  if ((s.used[slot] ?? 0) >= (skill.perTurn?.(s) ?? 1)) return 'used';
   return skill.options(s).length ? null : 'no target';
 }
 
@@ -97,6 +107,20 @@ function finish(s: State): void {
 }
 
 function endTurn(s: State): void {
+  // Recall, the blade's way back and unhit coins all come before the enemies.
+  if (has(s, 'recall') && !s.now.attacked) {
+    s.knives = s.knives.filter((k) => !k.at);
+  }
+  if (s.moon && s.moon.turn < s.turn) comeBack(s);
+  if (has(s, 'tip'))
+    for (const c of s.coins) {
+      s.gold += c.gold;
+      c.gold = 0;
+    }
+  // Shadow Needle: a kill on the turn you blinked brings Blink back sooner.
+  if (has(s, 'needle') && s.now.blinked && s.now.killed && (s.wait['line'] ?? 0) > 0) s.wait['line']!--;
+  finish(s);
+  if (s.over) return;
   enemyTurn(s);
   finish(s);
   if (s.ball && s.ball.turn < s.turn) s.ball = null;
@@ -116,8 +140,9 @@ const chainFor = (s: State) => chain(has(s, 'planted') && s.turn > 1 && !s.last.
 function walkOn(s: State, path: Hex[]): void {
   const from = s.hero.pos;
   const alive = s.foes.length;
+  cutThread(s, from);
   const { hits } = walk(s, chainFor(s), path, reach(s))!;
-  s.now = { walked: true, straight: isStraight(s, from, path), full: path.length >= MOBILITY };
+  Object.assign(s.now, { walked: true, straight: isStraight(s, from, path), full: path.length >= MOBILITY });
   const extra: NonNullable<State['extra']> = {};
   if (hits >= 3 && has(s, 'siege')) {
     s.hero.block += 10;
@@ -137,18 +162,32 @@ export function act(before: State, a: Action): State {
     ends = !s.extra;
   } else if (a.k === 'attack') {
     s.extra = null;
-    hurtFoe(s, foeById(s, a.foe)!, BASIC, s.hero.pos);
+    basic(s, foeById(s, a.foe)!);
   } else if (a.k === 'skill') {
     const skill = skillIn(s, a.slot)!;
-    if (skill.wait) s.wait[a.slot] = skill.wait;
-    if (skill.swift) s.used[a.slot] = true;
+    const wait = typeof skill.wait === 'number' ? skill.wait : skill.wait(s);
+    if (wait) s.wait[a.slot] = wait;
+    if (skill.swift) s.used[a.slot] = (s.used[a.slot] ?? 0) + 1;
+    s.now.attacked ||= a.slot === 'bough' || a.slot === 'second';
     skill.run(s, a, chainFor(s));
     // Follow the Dust: a free step is left.
     if (!skill.swift) ends = !s.extra;
   }
+  gather(s);
   finish(s);
   if (!s.over && ends) endTurn(s);
   return s;
+}
+
+/** The basic attack. It yanks a knife back out of whoever has one in it. */
+function basic(s: State, f: Foe): void {
+  const at = s.knives.findIndex((k) => k.in === f.id);
+  const amount = BASIC + (has(s, 'twist') ? 2 * knivesIn(s, f) : 0);
+  if (at >= 0) {
+    s.knives.splice(at, 1);
+    pulled(s, f);
+  }
+  weaponHit(s, f, amount, s.hero.pos);
 }
 
 /**

@@ -40,3 +40,29 @@
 
 **Unclear**
 - Wheel says "the bonus": read as the straight-line bonus, since the other fork choice (Straight Line) can't be had with it.
+
+## Step 3: Throw, whole (done; Push's Steamroll still waits for step 4)
+
+**Play it:** Build your own → Throw.
+
+**Calls made**
+- A throw needs a clear line (no rock or enemy between). Curve allows one corner.
+- One enemy holds at most 3 knives until Pincushion.
+- A knife comes out of an enemy when it dies, or when you hit it with the basic attack (one a hit).
+- A knife the pot lid stops falls next to it.
+- Knife Fan may also be aimed at bare floor (one knife), so Blink has somewhere to go.
+- Behind You: after blinking to a knife in an enemy, your attacks on it count as from behind for that turn.
+- Cut the Thread cuts when you blink or walk away.
+- Shadow Needle III picks the nearest knife with a safe tile next to it, by itself.
+- Rip takes floor knives back too. Stings III drags each stuck enemy toward you.
+- Coins: toss one a turn (two with Spare Change). They stay on the floor until hit. Tip gives back the gold in unhit coins, not the coin. Each fight starts with 100 gold.
+- All In's "everyone within 2" gets the same doubled shot, and may keep a knife.
+- Moon Blade goes 4 tiles (6 with Wide Orbit) through enemies, stopped by rocks. Low Orbit: the ring 2 tiles away. It comes back at the end of your next turn; caught if you stand where you threw it. Catch does that early, as a free action.
+- Juggler: caught from within 2 tiles. Widening stops at 2 extra tiles.
+- The path of the blade is drawn only with Moonlight.
+
+**Unclear**
+- Behind You seems to add nothing as written (Blink can already land behind).
+- "Two coins" with All In's "three coins or more" only works if coins stay on the floor over turns.
+- Good Arm does nothing for knives, and little for the moon (ready again is already after one turn).
+- "No longer have a limit" (Pincushion) names a limit the files never give.

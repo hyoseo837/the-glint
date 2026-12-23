@@ -7,7 +7,9 @@ import { FOES } from '../../content/ground/foes.ts';
 import { BOUGHS, PRESETS, type Spec, type Stage, forksOf, nodeData, nodesFor } from '../../content/ground/kits.ts';
 import { type Hex, hexEquals } from '../../logic/hex.ts';
 import { SLOTS, type Slot, skillIn } from '../../logic/ground/skills.ts';
-import type { GroundEvent, State } from '../../logic/ground/state.ts';
+import { type GroundEvent, type State, has } from '../../logic/ground/state.ts';
+import { goldCap } from '../../logic/ground/coin.ts';
+import { inHand, maxKnives } from '../../logic/ground/knives.ts';
 import { type Action, act, blocked, canWalk, legal, newFight, preview } from '../../logic/ground/turn.ts';
 import { through } from '../../logic/ground/walk.ts';
 import { flood, pathTo } from '../../logic/ground/board.ts';
@@ -82,6 +84,8 @@ async function build(): Promise<() => void> {
   let picked: Hex[] = [];
   /** A walk being drawn, tile by tile (walking through enemies, the way there matters). */
   let route: Hex[] = [];
+  /** Coins go out with gold in them. */
+  let gold = false;
   let playing = false;
   let hurry = false;
   let seed = Date.now() >>> 0;
@@ -93,15 +97,31 @@ async function build(): Promise<() => void> {
   const nameOf = (slot: Slot) => (state && skillIn(state, slot)?.name) ?? '';
 
   /** The actions the next tap chooses between. */
-  const candidates = (): Action[] =>
-    legal(state!).filter((a) => (armed ? a.k === 'skill' && a.slot === armed : a.k === 'walk' || a.k === 'attack'));
+  let cache: { state: State; key: string; list: Action[] } | null = null;
+  const candidates = (): Action[] => {
+    const key = `${armed} ${gold}`;
+    if (cache?.state !== state || cache.key !== key)
+      cache = { state: state!, key, list: legal(state!).filter((a) => (armed ? a.k === 'skill' && a.slot === armed && (a.gold ?? false) === (gold && goldCap(state!) > 0) : a.k === 'walk' || a.k === 'attack')) };
+    return cache.list;
+  };
+  /** Several throws at once: their order doesn't matter. */
+  const loose = (a: Action) => a.k === 'skill' && a.ats !== undefined;
   const tapsOf = (a: Action): Hex[] => {
     if (a.k === 'walk') return [a.path.at(-1)!];
     if (a.k === 'attack') return [state!.foes.find((f) => f.id === a.foe)!.pos];
     return a.k === 'skill' ? skillIn(state!, a.slot)!.taps(state!, a) : [];
   };
-  const startsWith = (taps: Hex[], tile: Hex) => taps.length > picked.length && picked.every((p, i) => hexEquals(p, taps[i]!)) && hexEquals(taps[picked.length]!, tile);
-  const exact = (tile: Hex) => candidates().find((a) => startsWith(tapsOf(a), tile) && tapsOf(a).length === picked.length + 1);
+  const among = (tile: Hex, list: Hex[]) => list.some((t) => hexEquals(t, tile));
+  const startsWith = (a: Action, tile: Hex) => {
+    const taps = tapsOf(a);
+    if (taps.length <= picked.length) return false;
+    if (loose(a)) return !among(tile, picked) && among(tile, taps) && picked.every((p) => among(p, taps));
+    return picked.every((p, i) => hexEquals(p, taps[i]!)) && hexEquals(taps[picked.length]!, tile);
+  };
+  const exact = (tile: Hex) => candidates().find((a) => startsWith(a, tile) && tapsOf(a).length === picked.length + 1);
+  const longer = (tile: Hex) => candidates().some((a) => startsWith(a, tile) && tapsOf(a).length > picked.length + 1);
+  /** The use made of exactly what is picked so far. */
+  const chosen = () => candidates().find((a) => loose(a) && tapsOf(a).length === picked.length && picked.every((p) => among(p, tapsOf(a))));
 
   /** The drawn walk carried on to `tile`, if it can be walked; else the usual way there. */
   function routeTo(tile: Hex): Action | undefined {
@@ -164,13 +184,16 @@ async function build(): Promise<() => void> {
       }
       route = [];
     }
+    // Tapping a picked target again throws what is picked.
+    const done = among(tile, picked) && chosen();
+    if (done) return void run(done);
     const a = exact(tile);
-    if (a) return void run(a);
-    if (candidates().some((c) => startsWith(tapsOf(c), tile))) picked.push(tile);
+    if (a && !longer(tile)) return void run(a);
+    if (candidates().some((c) => startsWith(c, tile))) picked.push(tile);
     else if (picked.length || armed) [armed, picked] = [null, []];
     else return;
     render();
-    say(picked.length ? 'Now tap the direction.' : standing);
+    say(!picked.length ? standing : chosen() ? 'Tap another, or a picked one again to go.' : 'Tap the next.');
   }
 
   function arm(slot: Slot): void {
@@ -195,12 +218,15 @@ async function build(): Promise<() => void> {
     meter(state.hero.hp, state.hero.maxHp);
     const lit = new Map<string, Highlight>();
     if (!playing && !state.over) {
+      const marked = (t: Hex) => state!.foes.some((f) => hexEquals(f.pos, t)) || state!.coins.some((c) => hexEquals(c.at, t));
       for (const a of candidates()) {
         const taps = tapsOf(a);
-        if (!taps.slice(0, picked.length).every((t, i) => hexEquals(t, picked[i]!))) continue;
-        const tile = taps[picked.length]!;
-        lit.set(`${tile.q},${tile.r}`, { tile, kind: a.k === 'walk' ? 'walk' : 'target' });
+        for (const tile of loose(a) ? taps : [taps[picked.length]]) {
+          if (!tile || !startsWith(a, tile)) continue;
+          lit.set(`${tile.q},${tile.r}`, { tile, kind: a.k === 'walk' ? 'walk' : loose(a) && !marked(tile) ? 'faint' : 'target' });
+        }
       }
+      for (const tile of picked) lit.set(`${tile.q},${tile.r}`, { tile, kind: 'picked' });
     }
     view.targets([...lit.values()], hover, tap);
     bottom.replaceChildren(
@@ -215,6 +241,15 @@ async function build(): Promise<() => void> {
         return b;
       }),
       button('End Turn', () => !playing && !state!.over && void run({ k: 'end' })),
+      ...(goldCap(state) > 0
+        ? [
+            button(`Gold ${gold ? 'on' : 'off'}: ${state.gold}`, () => {
+              gold = !gold;
+              picked = [];
+              render();
+            }, gold),
+          ]
+        : []),
       nodesButton(),
       Object.assign(make('div'), { style: 'flex:1' }),
       button('Back', showSetup),
@@ -233,7 +268,8 @@ async function build(): Promise<() => void> {
   }
 
   const idle = () => {
-    standing = state ? `Turn ${state.turn}. Walk or act. If you end the turn now: ${state.over ? 0 : preview(state, { k: 'end' }).lost} HP lost.` : '';
+    const extras = state && [maxKnives(state) ? ` Knives in hand: ${inHand(state)}/${maxKnives(state)}.` : '', has(state, 'moon') ? ` Catches in a row: ${state.streak}.` : ''].join('');
+    standing = state ? `Turn ${state.turn}. Walk or act. If you end the turn now: ${state.over ? 0 : preview(state, { k: 'end' }).lost} HP lost.${extras}` : '';
     say(standing);
   };
 
@@ -262,7 +298,7 @@ async function build(): Promise<() => void> {
 
   function start(): void {
     const nodes = choice.preset === null ? nodesFor(choice.spec) : PRESETS[choice.preset]!.nodes;
-    state = newFight(GROUND_FIGHTS[choice.fight] ?? GROUND_FIGHTS[0]!, nodes, choice.strength, seed++);
+    state = newFight(GROUND_FIGHTS[choice.fight] ?? GROUND_FIGHTS[0]!, nodes, choice.strength, seed++, choice.preset === null ? choice.spec.bough : 'push');
     [armed, picked, route, playing] = [null, [], [], false];
     sheet.hidden = true;
     setup.hidden = true;
@@ -310,7 +346,7 @@ async function build(): Promise<() => void> {
       const spec = choice.spec;
       const build = (patch: Partial<Spec>) => pickChoice({ spec: { ...spec, ...patch } });
       const bough = BOUGHS.find((b) => b.id === spec.bough)!;
-      group('Bough', BOUGHS.map((b) => button(b.name, () => build({ bough: b.id, line: null }), b.id === spec.bough)));
+      group('Bough', BOUGHS.map((b) => button(b.name, () => build({ bough: b.id, line: null, swapped: [] }), b.id === spec.bough)));
       group('Build', [
         button('The bough only', () => build({ line: null }), spec.line === null),
         ...bough.halves.flatMap((h) => h.lines.map((l) => button(l.name, () => build({ line: l.id }), spec.line === l.id))),

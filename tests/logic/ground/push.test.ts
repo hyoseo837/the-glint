@@ -51,7 +51,7 @@ test('Avalanche II comes back off a wall', () => {
 test('Landslide leaves the ball to be pushed once more', () => {
   const s = board(['landslide'], [['club', 9, 6]]);
   const after = act(s, { k: 'skill', slot: 'line', foe: 1 });
-  assert.ok(legal(after).some((a) => a.k === 'skill' && a.slot === 'ball'));
+  assert.ok(legal(after).some((a) => a.k === 'skill' && a.slot === 'extra'));
 });
 
 test('the shock passes on weaker, and Fault Line keeps it strong', () => {

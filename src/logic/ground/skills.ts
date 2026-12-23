@@ -1,16 +1,21 @@
 // The hero's skills: which are ready, what they can be aimed at, and what they do.
 // A slot holds one skill; its later stages replace the earlier ones.
 
-import { type Direction, type Hex, hexDistance, hexNeighbors, hexToward } from '../hex.ts';
+import { type Direction, type Hex, hexDistance, hexEquals, hexNeighbors, hexToward } from '../hex.ts';
 import { DIRECTIONS, TILES, onBoard, step, turned } from './board.ts';
 import { roll } from './ball.ts';
+import { coinShot, coinsPerTurn, goldCap } from './coin.ts';
+import { inHand, knifeTile, stick, throwable } from './knives.ts';
+import { canCatch, comeBack, cut, moonTiles } from './moon.ts';
+import { blink, landings } from './needle.ts';
 import { type Chain, push } from './push.ts';
+import { rip } from './rip.ts';
 import { stomp } from './quake.ts';
 import { type Foe, type State, foeAt, foeById, has, isFree, isHeavy } from './state.ts';
 
-/** `ball`: Landslide's free push. */
-export type Slot = 'bough' | 'line' | 'ball';
-export const SLOTS: Slot[] = ['bough', 'line', 'ball'];
+/** `extra`: a free use that isn't a skill of its own (the ball pushed again, the blade caught). */
+export type Slot = 'bough' | 'second' | 'line' | 'extra';
+export const SLOTS: Slot[] = ['bough', 'second', 'line', 'extra'];
 
 export interface SkillUse {
   k: 'skill';
@@ -18,15 +23,22 @@ export interface SkillUse {
   foe?: number;
   dir?: Direction;
   at?: Hex;
+  /** Several throws at once. */
+  ats?: Hex[];
+  knife?: number;
+  /** A coin tossed with gold in it. */
+  gold?: boolean;
 }
 
 export interface Skill {
   name: string;
-  /** The node it is: its text, and the texts of what changes it, are the skill's. */
+  /** The node it is: its text is the skill's. */
   id: string;
   swift: boolean;
   /** Ready again every this many turns (0: once a turn if swift). */
-  wait: number;
+  wait: number | ((s: State) => number);
+  /** Uses a turn, if Swift (1 if not said). */
+  perTurn?: (s: State) => number;
   /** Every way it could be used now. */
   options: (s: State) => SkillUse[];
   /** The tiles to tap, in order, to choose this use. */
@@ -39,8 +51,8 @@ const aimFoe = (s: State, use: SkillUse) => foeById(s, use.foe!)!;
 const further = (s: State) => (has(s, 'further') ? 1 : 0);
 
 /** A skill aimed at one enemy next to the hero. */
-const atNeighbour = (slot: Slot, run: (s: State, f: Foe, c: Chain) => void) => ({
-  options: (s: State): SkillUse[] => adjacentFoes(s).map((f) => ({ k: 'skill', slot, foe: f.id })),
+const atNeighbour = (run: (s: State, f: Foe, c: Chain) => void) => ({
+  options: (s: State, slot: Slot = 'line'): SkillUse[] => adjacentFoes(s).map((f) => ({ k: 'skill', slot, foe: f.id })),
   taps: (s: State, use: SkillUse) => [aimFoe(s, use).pos],
   run: (s: State, use: SkillUse, c: Chain) => run(s, aimFoe(s, use), c),
 });
@@ -50,7 +62,7 @@ const SHOVE: Skill = {
   id: 'shove',
   swift: false,
   wait: 2,
-  ...atNeighbour('bough', (s, f, c) => push(s, c, f, hexToward(s.hero.pos, f.pos), 3 + further(s))),
+  ...atNeighbour((s, f, c) => push(s, c, f, hexToward(s.hero.pos, f.pos), 3 + further(s))),
 };
 
 /** The enemies in the three tiles in front, facing `dir`, each with the way it goes: straight away. */
@@ -77,7 +89,7 @@ const ram = (name: string, id: string, distance: number, bounces: boolean): Skil
       f.rammed = true;
       push(s, c, f, d, distance + further(s) + run, bounces);
     }
-    if (id === 'breakShot' && targets.length === 1 && has(s, 'chalk')) s.wait['bough']!--;
+    if (id === 'breakShot' && targets.length === 1 && has(s, 'chalk')) s.wait[use.slot]!--;
     if (has(s, 'followDust')) s.extra = { walk: 1 };
   },
 });
@@ -101,7 +113,7 @@ function rush(s: State, use: SkillUse, c: Chain, distance: number): void {
   // It takes the tile the enemy left; a blocked enemy keeps it, and the hero stays beside it.
   s.hero.pos = isFree(s, tile) && onBoard(tile) ? tile : landing;
   if (s.hero.pos !== landing) s.log.push({ t: 'move', id: 0, path: [landing, tile] });
-  if (has(s, 'runTheTable') && f.hp <= 0) delete s.used['line'];
+  if (has(s, 'runTheTable') && f.hp <= 0) delete s.used[use.slot];
 }
 
 const followThrough = (name: string, id: string, distance: number, aimed: boolean): Skill => ({
@@ -126,7 +138,7 @@ const rolling = (name: string, id: string): Skill => ({
   id,
   swift: false,
   wait: 3,
-  ...atNeighbour('line', (s, f, c) => {
+  ...atNeighbour((s, f, c) => {
     const d = hexToward(s.hero.pos, f.pos);
     f.pushedTurn = s.turn;
     roll(s, c, [f], d, ROLL_DISTANCE - (isHeavy(f) ? 2 : 0));
@@ -142,7 +154,7 @@ const BALL_PUSH: Skill = {
   id: 'landslide',
   swift: true,
   wait: 0,
-  options: (s) => (ballOf(s).length ? DIRECTIONS.map((dir) => ({ k: 'skill', slot: 'ball', dir })) : []),
+  options: (s) => (ballOf(s).length ? DIRECTIONS.map((dir) => ({ k: 'skill', slot: 'extra', dir })) : []),
   taps: (s, use) => [step(ballOf(s)[0]!.pos, use.dir!)],
   run: (s, use, c) => {
     roll(s, c, ballOf(s), use.dir!, ROLL_DISTANCE);
@@ -169,13 +181,141 @@ const STOMP = stomping('Stomp', 'stomp', false);
 const FAULT_LINE = stomping('Fault Line', 'faultLine', false);
 const EPICENTRE = stomping('Epicentre', 'epicentre', true);
 
-/** Latest stage first. */
-const STAGES: Record<Exclude<Slot, 'ball'>, Skill[]> = {
-  bough: [BREAK_SHOT, RAM, SHOVE],
-  line: [RUN_TABLE, CUE_BALL, FOLLOW, LANDSLIDE, SNOWBALL, ROLL, EPICENTRE, FAULT_LINE, STOMP],
+/** Throwing Knife, Twin Knives, Knife Fan. */
+const thrower = (name: string, id: string, uses: number, many: number): Skill => ({
+  name,
+  id,
+  swift: true,
+  wait: 0,
+  perTurn: () => uses,
+  options: (s): SkillUse[] => {
+    if (inHand(s) === 0) return [];
+    const tiles = throwable(s);
+    const one: SkillUse[] = tiles.map((at) => ({ k: 'skill', slot: 'bough', ats: [at] }));
+    if (many === 1) return one;
+    // A fan: every choice of two or three of the enemies and coins in reach, besides the single throws.
+    const marks = tiles.filter((t) => foeAt(s, t) || s.coins.some((c) => hexEquals(c.at, t)));
+    const most = Math.min(many, inHand(s), marks.length);
+    const pick = (from: number, chosen: Hex[]): Hex[][] => [...(chosen.length > 1 ? [chosen] : []), ...(chosen.length < most ? marks.slice(from).flatMap((t, i) => pick(from + i + 1, [...chosen, t])) : [])];
+    return [...one, ...pick(0, []).map((ats): SkillUse => ({ k: 'skill', slot: 'bough', ats }))];
+  },
+  taps: (_, use) => use.ats!,
+  run: (s, use) => {
+    const showman = has(s, 'showman') && use.ats!.filter((t) => foeAt(s, t)).length > 1 ? 3 : 0;
+    for (const at of use.ats!) throwKnife(s, at, showman);
+  },
+});
+
+function throwKnife(s: State, at: Hex, bonus: number): void {
+  s.log.push({ t: 'text', at, text: '†' });
+  if (s.coins.some((c) => hexEquals(c.at, at))) return coinShot(s, at, bonus);
+  const f = foeAt(s, at);
+  if (f) stick(s, f, s.hero.pos, bonus);
+  else s.knives.push({ at });
+}
+
+const KNIFE = thrower('Throwing Knife', 'knife', 1, 1);
+const TWIN = thrower('Twin Knives', 'twin', 2, 1);
+const FAN = thrower('Knife Fan', 'fan', 1, 3);
+
+const blinking = (name: string, id: string, wait: number): Skill => ({
+  name,
+  id,
+  swift: true,
+  wait: (s) => wait - (has(s, 'readyHand') ? 1 : 0),
+  options: (s) => s.knives.flatMap((_, knife) => landings(s, knife).map((at): SkillUse => ({ k: 'skill', slot: 'line', knife, at }))),
+  taps: (s, use) => [knifeTile(s, use.knife!), use.at!],
+  run: (s, use) => blink(s, use.knife!, use.at!),
+});
+const BLINK = blinking('Blink', 'blink', 4);
+const HOMECOMING = blinking('Homecoming', 'homecoming', 3);
+const THERE_AND_BACK = blinking('There and Back', 'thereAndBack', 3);
+
+const ripping = (name: string, id: string): Skill => ({
+  name,
+  id,
+  swift: false,
+  wait: 3,
+  options: (s) => (s.knives.some((k) => k.in !== undefined) || (id === 'redRain' && s.knives.length > 0) ? [{ k: 'skill', slot: 'line' }] : []),
+  taps: (s) => [s.hero.pos],
+  run: (s) => rip(s),
+});
+const RIP = ripping('Rip', 'rip');
+const RED_RAIN = ripping('Red Rain', 'redRain');
+
+const tossing = (name: string, id: string): Skill => ({
+  name,
+  id,
+  swift: true,
+  wait: 0,
+  perTurn: coinsPerTurn,
+  options: (s): SkillUse[] =>
+    TILES.filter((t) => isFree(s, t) && hexDistance(t, s.hero.pos) <= 4 && !s.coins.some((c) => hexEquals(c.at, t))).flatMap((at): SkillUse[] => [
+      { k: 'skill', slot: 'line', at },
+      ...(goldCap(s) && s.gold > 0 ? [{ k: 'skill', slot: 'line', at, gold: true } as SkillUse] : []),
+    ]),
+  taps: (_, use) => [use.at!],
+  run: (s, use) => {
+    const gold = use.gold ? Math.min(goldCap(s), s.gold) : 0;
+    s.gold -= gold;
+    s.coins.push({ at: use.at!, gold });
+    s.log.push({ t: 'text', at: use.at!, text: gold ? `coin +${gold}` : 'coin' });
+  },
+});
+const COIN = tossing('Coin', 'coin');
+const DOUBLE = tossing('Double or Nothing', 'doubleOrNothing');
+const ALL_IN = tossing('All In', 'allIn');
+
+const MOON: Skill = {
+  name: 'Moon Blade',
+  id: 'moonBlade',
+  swift: false,
+  wait: 2,
+  options: (s): SkillUse[] => {
+    if (s.moon) return [];
+    const ways: (Direction | undefined)[] = [...DIRECTIONS.filter((d) => moonTiles(s, s.hero.pos, d).length), ...(has(s, 'lowOrbit') ? [undefined] : [])];
+    return ways.map((dir) => ({ k: 'skill', slot: 'line', dir }));
+  },
+  taps: (s, use) => [use.dir === undefined ? s.hero.pos : step(s.hero.pos, use.dir)],
+  run: (s, use) => {
+    s.moon = { from: s.hero.pos, dir: use.dir ?? null, turn: s.turn };
+    s.now.caught = false;
+    cut(s, s.hero.pos, use.dir ?? null);
+  },
 };
 
+/** Catch: take it on its way back, and throw it again for free. */
+const CATCH: Skill = {
+  name: 'Catch',
+  id: 'catch',
+  swift: true,
+  wait: 0,
+  options: (s) => (canCatch(s) ? [{ k: 'skill', slot: 'extra' }] : []),
+  taps: (s) => [s.hero.pos],
+  run: (s) => {
+    comeBack(s);
+    delete s.wait['line'];
+    delete s.used['line'];
+    s.now.caught = true;
+  },
+};
+
+/** Latest stage first. */
+const BOUGH_SKILLS: Record<string, Skill[]> = { push: [BREAK_SHOT, RAM, SHOVE], throw: [FAN, TWIN, KNIFE] };
+const LINE_SKILLS = [RUN_TABLE, CUE_BALL, FOLLOW, LANDSLIDE, SNOWBALL, ROLL, EPICENTRE, FAULT_LINE, STOMP, THERE_AND_BACK, HOMECOMING, BLINK, RED_RAIN, RIP, ALL_IN, DOUBLE, COIN, MOON];
+
+function find(s: State, slot: Slot): Skill | null {
+  if (slot === 'extra') return ballOf(s).length ? BALL_PUSH : has(s, 'catch') && canCatch(s) ? CATCH : null;
+  if (slot === 'line') return LINE_SKILLS.find((k) => has(s, k.id)) ?? null;
+  const bough = slot === 'bough' ? s.hero.main : Object.keys(BOUGH_SKILLS).find((b) => b !== s.hero.main)!;
+  return BOUGH_SKILLS[bough]!.find((k) => has(s, k.id)) ?? null;
+}
+
+/** The skill in `slot`, its uses marked with that slot. */
 export function skillIn(s: State, slot: Slot): Skill | null {
-  if (slot === 'ball') return ballOf(s).length ? BALL_PUSH : null;
-  return STAGES[slot].find((k) => has(s, k.id)) ?? null;
+  const skill = find(s, slot);
+  if (!skill) return null;
+  // The blade just caught flies again without ending the turn.
+  const swift = skill === MOON && s.now.caught ? true : skill.swift;
+  return { ...skill, swift, options: (x) => skill.options(x).map((o) => ({ ...o, slot })) };
 }

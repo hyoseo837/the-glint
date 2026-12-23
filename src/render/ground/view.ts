@@ -6,7 +6,8 @@ import { FOES, type FoeKind } from '../../content/ground/foes.ts';
 import { type Hex, HEX_DIRECTIONS } from '../../logic/hex.ts';
 import { TILES, onBoard } from '../../logic/ground/board.ts';
 import { attackTiles } from '../../logic/ground/enemies.ts';
-import type { Foe, GroundEvent, State } from '../../logic/ground/state.ts';
+import { type Foe, type GroundEvent, type State, has, knivesIn } from '../../logic/ground/state.ts';
+import { moonTiles } from '../../logic/ground/moon.ts';
 import { SQUASH, UNIT_LIFT, drawBlock, fit, tileCenter, tileCorners } from '../board.ts';
 import { hoverable } from '../hover.ts';
 import { spawnText } from '../popups.ts';
@@ -28,7 +29,8 @@ const LOOK: Record<FoeKind | 'hero', { color: number; radius: number; mark: stri
 
 export interface Highlight {
   tile: Hex;
-  kind: 'walk' | 'target';
+  /** `faint`: a throw at bare floor. */
+  kind: 'walk' | 'target' | 'faint' | 'picked';
 }
 
 /** What a hovered tap would do. */
@@ -48,10 +50,11 @@ export function createView(stage: Container, ticker: Ticker) {
   const over = new Graphics();
   const units = new Container();
   const texts = new Container();
+  const fixed = new Container();
   const popups = new Container();
   const taps = new Container();
-  units.eventMode = texts.eventMode = popups.eventMode = over.eventMode = marks.eventMode = 'none';
-  root.addChild(ground, marks, taps, over, units, texts, popups);
+  units.eventMode = fixed.eventMode = texts.eventMode = popups.eventMode = over.eventMode = marks.eventMode = 'none';
+  root.addChild(ground, marks, taps, fixed, over, units, texts, popups);
   stage.addChild(root);
   let size = 1;
   const sprites = new Map<number, { box: Container; tween: Tween }>();
@@ -76,7 +79,7 @@ export function createView(stage: Container, ticker: Ticker) {
     return t;
   };
 
-  function body(id: number, kind: FoeKind | 'hero', hp: number, maxHp: number, foe: Foe | null, block: number): Container {
+  function body(id: number, kind: FoeKind | 'hero', hp: number, maxHp: number, foe: Foe | null, block: number, knives = 0): Container {
     const look = LOOK[kind];
     const box = new Container();
     const g = new Graphics();
@@ -108,6 +111,8 @@ export function createView(stage: Container, ticker: Ticker) {
     if (breath) box.addChild(label('breath', BREATH, 0.34, 0, 0.28));
     if (foe?.vulnerable) box.addChild(label('vuln', 0xffd23c, 0.32, -0.6, y));
     if (foe?.weak) box.addChild(label('weak', 0xc8c8d0, 0.32, 0.6, y));
+    if (foe?.dazed) box.addChild(label('dazed', 0xffd23c, 0.32, 0, y + 0.45));
+    if (knives) box.addChild(label(`†${knives}`, 0x9fefff, 0.42, 0.65, y - 0.35));
     return box;
   }
 
@@ -130,7 +135,7 @@ export function createView(stage: Container, ticker: Ticker) {
 
   function drawUnits(s: State): void {
     place(0, s.hero.pos, body(0, 'hero', s.hero.hp, s.hero.maxHp, null, s.hero.block));
-    for (const f of s.foes) place(f.id, f.pos, body(f.id, f.kind, f.hp, f.maxHp, f, 0));
+    for (const f of s.foes) place(f.id, f.pos, body(f.id, f.kind, f.hp, f.maxHp, f, 0, knivesIn(s, f)));
     for (const id of [...sprites.keys()]) if (id !== 0 && !s.foes.some((f) => f.id === id)) remove(id);
   }
 
@@ -147,7 +152,7 @@ export function createView(stage: Container, ticker: Ticker) {
     for (const r of [...s.rocks].sort((a, b) => a.r - b.r)) rocks.addChild(drawBlock({ kind: 'rock', pos: r, blocksMovement: true, blocksProjectiles: true } as never));
     marks.clear();
     over.clear();
-    texts.removeChildren().forEach((c) => c.destroy());
+    fixed.removeChildren().forEach((c) => c.destroy());
     taps.removeChildren().forEach((c) => c.destroy());
     if (!quiet) {
       const hits = new Map<string, { tile: Hex; n: number }>();
@@ -164,6 +169,22 @@ export function createView(stage: Container, ticker: Ticker) {
       }
       if (hits.has(`${s.hero.pos.q},${s.hero.pos.r}`)) marks.poly(tileCorners(s.hero.pos, 0.95)).stroke({ width: 0.11, color: DANGER });
     }
+    // Knives and coins on the floor, and the blade in the air.
+    for (const k of s.knives) {
+      if (!k.at) continue;
+      const c = tileCenter(k.at);
+      marks.poly([c.x, c.y - 0.45, c.x + 0.12, c.y - 0.2, c.x, c.y + 0.15, c.x - 0.12, c.y - 0.2]).fill(0xdfe7f2).stroke({ width: 0.05, color: 0x6fe0ff });
+    }
+    for (const coin of s.coins) {
+      const c = tileCenter(coin.at);
+      marks.circle(c.x, c.y - 0.1, 0.24).fill(0xffc94a).stroke({ width: 0.05, color: 0x8a6a1a });
+      if (coin.gold) fixed.addChild(label(`${coin.gold}`, 0xffe9a8, 0.32, c.x, c.y + 0.25));
+    }
+    if (s.moon) {
+      const c = tileCenter(s.moon.from);
+      marks.circle(c.x, c.y, 0.55).stroke({ width: 0.1, color: 0xc0d8ff });
+      if (has(s, 'moonlight')) for (const t of moonTiles(s, s.moon.from, s.moon.dir)) marks.poly(tileCorners(t, 0.7)).stroke({ width: 0.05, color: 0xc0d8ff, alpha: 0.7 });
+    }
     drawUnits(s);
   }
 
@@ -175,8 +196,9 @@ export function createView(stage: Container, ticker: Ticker) {
     for (const tile of tiles) {
       const h = lit.get(`${tile.q},${tile.r}`);
       const color = h?.kind === 'walk' ? WALK : TARGET;
-      const g = new Graphics().poly(tileCorners(tile, 0.92)).fill({ color, alpha: h ? (h.kind === 'walk' ? 0.13 : 0.22) : 0.001 });
+      const g = new Graphics().poly(tileCorners(tile, 0.92)).fill({ color, alpha: h ? (h.kind === 'walk' ? 0.13 : h.kind === 'faint' ? 0.07 : 0.22) : 0.001 });
       if (h?.kind === 'target') g.stroke({ width: 0.08, color });
+      if (h?.kind === 'picked') g.stroke({ width: 0.14, color: 0xffffff });
       hoverable(g, {
         over: () => onHover(tile),
         out: () => onHover(null),

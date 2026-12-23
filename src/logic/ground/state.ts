@@ -25,6 +25,8 @@ export interface Foe {
   pushedTurn: number;
   /** Shoulder-rammed this turn. */
   rammed: boolean;
+  /** Loses its next attack. */
+  dazed: boolean;
 }
 
 /** What the hero did with its feet in one turn. */
@@ -34,9 +36,25 @@ export interface Walked {
   straight: boolean;
   /** At least its whole Mobility. */
   full: boolean;
+  /** What else happened this turn. */
+  attacked?: boolean;
+  killed?: boolean;
+  blinked?: boolean;
+  /** Sharp Arrival still waiting for an attack. */
+  arrived?: boolean;
+  /** Behind You: attacks on this one count as from behind. */
+  behind?: number;
+  /** Shadow Needle III used. */
+  escaped?: boolean;
+  /** Caught the blade: the next throw of it is Swift. */
+  caught?: boolean;
 }
 
+export type Knife = { at: Hex; in?: undefined } | { in: number; at?: undefined };
+
 export interface Hero {
+  /** The bough whose lines it grew; the other is its second. */
+  main: string;
   pos: Hex;
   hp: number;
   maxHp: number;
@@ -78,8 +96,16 @@ export interface State {
   ball: { ids: number[]; turn: number } | null;
   /** Turns until each skill is ready, by slot. */
   wait: Record<string, number>;
-  /** Once-a-turn skills already used. */
-  used: Record<string, boolean>;
+  /** Uses of each slot this turn. */
+  used: Record<string, number>;
+  /** Knives out of the hand: on the floor, or in an enemy. */
+  knives: Knife[];
+  coins: { at: Hex; gold: number }[];
+  gold: number;
+  /** The moon blade in the air: thrown from where, which way, and when. */
+  moon: { from: Hex; dir: Direction | null; turn: number } | null;
+  /** Catches in a row. */
+  streak: number;
   over: 'won' | 'lost' | null;
   /** What the last action did, in order. */
   log: GroundEvent[];
@@ -93,12 +119,17 @@ export const foeById = (s: State, id: number) => s.foes.find((f) => f.id === id)
 export const isFree = (s: State, h: Hex) => onBoard(h) && !rockAt(s, h) && !foeAt(s, h) && !hexEquals(s.hero.pos, h);
 export const isHeavy = (f: Foe) => FOES[f.kind].heavy === true;
 
-/** Damage an enemy takes from the hero. `from`: where an attack came from; a crash has none. */
-export function hurtFoe(s: State, f: Foe, amount: number, from?: Hex): void {
-  if (f.hp <= 0) return;
+export const knivesIn = (s: State, f: Foe) => s.knives.filter((k) => k.in === f.id).length;
+
+/**
+ * Damage an enemy takes from the hero. `from`: where an attack came from; a crash has none.
+ * False if a pot lid stopped it.
+ */
+export function hurtFoe(s: State, f: Foe, amount: number, from?: Hex): boolean {
+  if (f.hp <= 0) return true;
   if (from && FOES[f.kind].shield && f.intent.t !== 'breath' && inArc(f.pos, f.facing, from, 60)) {
     s.log.push({ t: 'text', at: f.pos, text: 'lid!' });
-    return;
+    return false;
   }
   if (f.vulnerable) {
     amount = Math.round(amount * 1.5);
@@ -106,9 +137,13 @@ export function hurtFoe(s: State, f: Foe, amount: number, from?: Hex): void {
   }
   f.hp = Math.max(0, f.hp - amount);
   s.log.push({ t: 'hurt', id: f.id, amount, at: f.pos });
-  if (f.hp > 0) return;
+  if (f.hp > 0) return true;
   s.foes = s.foes.filter((x) => x.id !== f.id);
   s.log.push({ t: 'die', id: f.id, at: f.pos });
+  s.now.killed = true;
+  // Its knives fall where it did.
+  s.knives = s.knives.map((k) => (k.in === f.id ? { at: f.pos } : k));
+  return true;
 }
 
 export function hurtHero(s: State, amount: number): void {

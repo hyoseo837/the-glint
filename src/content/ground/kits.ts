@@ -1,9 +1,10 @@
 // What a test character has: everything on the way to the stage picked, with a choice at each fork.
 
 import { PUSH } from './push.ts';
+import { THROW } from './throw.ts';
 import type { BoughData, Step, TreeNodeData } from './tree.ts';
 
-export const BOUGHS: BoughData[] = [PUSH];
+export const BOUGHS: BoughData[] = [PUSH, THROW];
 
 export type Stage = 1 | 2 | 3;
 

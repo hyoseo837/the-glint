@@ -2,6 +2,7 @@
 
 import { type Direction, type Hex, hexDistance, hexEquals, hexNeighbors, hexToward } from '../hex.ts';
 import { flood, key, onBoard, pathTo, step, turned } from './board.ts';
+import { gather } from './knives.ts';
 import { type Chain, push } from './push.ts';
 import { type Foe, type State, foeAt, has, hurtFoe, isFree, isHeavy, rockAt } from './state.ts';
 
@@ -73,6 +74,7 @@ export function walk(s: State, c: Chain, path: Hex[], max: number): { hits: numb
     if (f && !pushable(s, f)) return null;
     s.hero.pos = next;
     trail.push(next);
+    gather(s);
     if (f) {
       flush();
       if (!hit.has(f.id)) strike(f, at);
