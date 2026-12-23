@@ -3,10 +3,10 @@
 
 import { Container, Graphics, type Ticker, Text } from 'pixi.js';
 import { FOES, type FoeKind } from '../../content/ground/foes.ts';
-import { type Hex, HEX_DIRECTIONS } from '../../logic/hex.ts';
+import { type Hex, HEX_DIRECTIONS, hexDistance } from '../../logic/hex.ts';
 import { TILES, onBoard } from '../../logic/ground/board.ts';
-import { attackTiles } from '../../logic/ground/enemies.ts';
-import { type Foe, type GroundEvent, type State, has, knivesIn } from '../../logic/ground/state.ts';
+import { dangers } from '../../logic/ground/danger.ts';
+import { type Foe, type GroundEvent, type State, has, isHidden, knivesIn } from '../../logic/ground/state.ts';
 import { moonTiles } from '../../logic/ground/moon.ts';
 import { SQUASH, UNIT_LIFT, drawBlock, fit, tileCenter, tileCorners } from '../board.ts';
 import { hoverable } from '../hover.ts';
@@ -25,7 +25,18 @@ const LOOK: Record<FoeKind | 'hero', { color: number; radius: number; mark: stri
   club: { color: 0xd98a3a, radius: 0.52, mark: 'C' },
   sling: { color: 0xa678d6, radius: 0.4, mark: 'S' },
   potLid: { color: 0x5f8a6a, radius: 0.55, mark: 'L' },
+  wisp: { color: 0x6fd6e8, radius: 0.34, mark: 'W' },
+  drummer: { color: 0x8a5a3a, radius: 0.5, mark: 'D' },
+  taffy: { color: 0xe07aa8, radius: 0.5, mark: 'T' },
+  pickpocket: { color: 0xd9c25a, radius: 0.34, mark: 'P' },
+  champion: { color: 0xb5484f, radius: 0.72, mark: 'SS' },
+  hat: { color: 0x8e93a0, radius: 0.5, mark: 'H' },
+  band: { color: 0x3fa89a, radius: 0.5, mark: '♪' },
+  bulgasari: { color: 0x3a3d46, radius: 0.62, mark: 'B' },
+  king: { color: 0xc9982f, radius: 0.75, mark: 'K' },
+  dokgakgwi: { color: 0x6f8f3a, radius: 0.68, mark: 'DG' },
 };
+const TAFFY = 0xe58ab8;
 
 export interface Highlight {
   tile: Hex;
@@ -54,8 +65,9 @@ export function createView(stage: Container, ticker: Ticker) {
   const popups = new Container();
   const taps = new Container();
   units.eventMode = fixed.eventMode = texts.eventMode = popups.eventMode = over.eventMode = marks.eventMode = 'none';
-  root.addChild(ground, marks, taps, fixed, over, units, texts, popups);
-  stage.addChild(root);
+  root.addChild(ground, marks, taps, fixed, over, units, texts);
+  // The pop-ups take their size from their own layer's scale, so it sits beside the board, moved with it.
+  stage.addChild(root, popups);
   let size = 1;
   const sprites = new Map<number, { box: Container; tween: Tween }>();
   const rocks = new Container();
@@ -106,7 +118,18 @@ export function createView(stage: Container, ticker: Ticker) {
     const w = 1.2;
     g.rect(-w / 2, y - look.radius - 0.34, w, 0.16).fill(0x3a1f24).rect(-w / 2, y - look.radius - 0.34, (w * hp) / maxHp, 0.16).fill(id === 0 ? 0x4fae5c : 0xe0564f);
     box.addChild(g);
-    if (look.mark) box.addChild(label(look.mark, 0xffffff, 0.5, 0, y));
+    if (look.mark) box.addChild(label(foe?.kind === 'band' ? ['Drum', 'Gong', 'Flute', 'Dance'][(foe.id - 1) % 4]! : look.mark, 0xffffff, foe?.kind === 'band' ? 0.32 : 0.5, 0, y));
+    if (foe?.kind === 'bulgasari' && foe.eaten) {
+      // A spike for each piece eaten.
+      for (let i = 0; i < foe.eaten; i++) {
+        const a = -Math.PI / 2 + (i - (foe.eaten - 1) / 2) * 0.45;
+        g.moveTo(Math.cos(a) * look.radius, y + Math.sin(a) * look.radius).lineTo(Math.cos(a) * (look.radius + 0.28), y + Math.sin(a) * (look.radius + 0.28)).stroke({ width: 0.1, color: 0xb9bfd0 });
+      }
+      box.scale.set(1 + 0.06 * foe.eaten);
+    }
+    if (foe?.intent.t === 'drum') box.addChild(label('drums', 0xffb37a, 0.3, 0, 0.3));
+    if (foe?.intent.t === 'hop') box.addChild(label('crouch', 0xffb37a, 0.3, 0, 0.3));
+    if (foe?.gone !== undefined) box.addChild(label(`gone in ${foe.gone}`, 0xffe38a, 0.3, 0, 0.3));
     box.addChild(label(`${hp}${block ? ` +${block}` : ''}`, 0xffffff, 0.34, 0, y - look.radius - 0.55));
     if (breath) box.addChild(label('breath', BREATH, 0.34, 0, 0.28));
     if (foe?.vulnerable) box.addChild(label('vuln', 0xffd23c, 0.32, -0.6, y));
@@ -135,8 +158,8 @@ export function createView(stage: Container, ticker: Ticker) {
 
   function drawUnits(s: State): void {
     place(0, s.hero.pos, body(0, 'hero', s.hero.hp, s.hero.maxHp, null, s.hero.block));
-    for (const f of s.foes) place(f.id, f.pos, body(f.id, f.kind, f.hp, f.maxHp, f, 0, knivesIn(s, f)));
-    for (const id of [...sprites.keys()]) if (id !== 0 && !s.foes.some((f) => f.id === id)) remove(id);
+    for (const f of s.foes) if (!isHidden(s, f)) place(f.id, f.pos, body(f.id, f.kind, f.hp, f.maxHp, f, 0, knivesIn(s, f)));
+    for (const id of [...sprites.keys()]) if (id !== 0 && !s.foes.some((f) => f.id === id && !isHidden(s, f))) remove(id);
   }
 
   /** The board as it stands: tiles, rocks, what's shown, units. `quiet`: while a turn plays, show nothing coming. */
@@ -146,6 +169,8 @@ export function createView(stage: Container, ticker: Ticker) {
     size = f.size * 1.07;
     root.position.set(width / 2 - (width / 2 - f.x) * 1.07, height / 2 - (height / 2 - f.y) * 1.07);
     root.scale.set(size);
+    popups.position.copyFrom(root.position);
+    popups.scale.set(size);
     ground.clear();
     for (const t of TILES) ground.poly(tileCorners(t, 0.95)).fill(0x262631);
     rocks.removeChildren().forEach((c) => c.destroy());
@@ -160,14 +185,28 @@ export function createView(stage: Container, ticker: Ticker) {
         const k = `${tile.q},${tile.r}`;
         hits.set(k, { tile, n: (hits.get(k)?.n ?? 0) + 1 });
       };
-      for (const foe of s.foes) attackTiles(foe).forEach(mark);
-      for (const stone of s.stones) stone.tiles.forEach(mark);
+      for (const tiles of dangers(s)) tiles.forEach(mark);
       for (const { tile, n } of hits.values()) marks.poly(tileCorners(tile, 0.95)).fill({ color: DANGER, alpha: Math.min(0.55, 0.18 + 0.12 * n) });
       for (const stone of s.stones) {
         const c = tileCenter(stone.tiles[0]!);
         marks.circle(c.x, c.y, 0.22).fill(0x9a9fae).stroke({ width: 0.07, color: DANGER });
       }
       if (hits.has(`${s.hero.pos.q},${s.hero.pos.r}`)) marks.poly(tileCorners(s.hero.pos, 0.95)).stroke({ width: 0.11, color: DANGER });
+    }
+    for (const t of s.taffy) marks.poly(tileCorners(t.at, 0.8)).fill({ color: TAFFY, alpha: 0.4 });
+    for (const at of s.iron) marks.poly(tileCorners(at, 0.42)).fill(0x8e93a0).stroke({ width: 0.07, color: 0x3a3d46 });
+    if (s.club) {
+      const c = tileCenter(s.club);
+      marks.moveTo(c.x - 0.35, c.y + 0.15).lineTo(c.x + 0.35, c.y - 0.25).stroke({ width: 0.22, color: 0xc9982f });
+    }
+    for (const f of s.foes) {
+      // The drummer's reach.
+      if (f.intent.t === 'drum') for (const t of TILES) if (hexDistance(t, f.pos) === 4) marks.poly(tileCorners(t, 0.35)).stroke({ width: 0.04, color: 0xffb37a, alpha: 0.6 });
+      // Footprints of the unseen.
+      if (isHidden(s, f)) for (const t of f.trail ?? []) {
+        const c = tileCenter(t);
+        marks.ellipse(c.x - 0.14, c.y, 0.09, 0.14 * SQUASH).ellipse(c.x + 0.14, c.y - 0.1, 0.09, 0.14 * SQUASH).fill({ color: 0xc8c8d0, alpha: 0.7 });
+      }
     }
     // Knives and coins on the floor, and the blade in the air.
     for (const k of s.knives) {

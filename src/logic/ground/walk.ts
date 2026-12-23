@@ -4,7 +4,7 @@ import { type Direction, type Hex, hexDistance, hexEquals, hexNeighbors, hexTowa
 import { flood, key, onBoard, pathTo, step, turned } from './board.ts';
 import { gather } from './knives.ts';
 import { type Chain, push } from './push.ts';
-import { type Foe, type State, foeAt, has, hurtFoe, isFree, isHeavy, rockAt } from './state.ts';
+import { type Foe, type State, foeAt, has, hurtFoe, isFree, isHeavy, rockAt, taffyAt } from './state.ts';
 
 export const MOBILITY = 3;
 
@@ -61,6 +61,8 @@ export function walk(s: State, c: Chain, path: Hex[], max: number): { hits: numb
   for (let i = 0; i < path.length; i++) {
     const at = s.hero.pos;
     const next = path[i]!;
+    // Stuck in the taffy.
+    if (i > 0 && taffyAt(s, at)) return null;
     if (!onBoard(next) || hexDistance(at, next) !== 1) return null;
     const d = hexToward(at, next);
     if (heading !== null && d !== heading) inRow = 0;
@@ -75,6 +77,7 @@ export function walk(s: State, c: Chain, path: Hex[], max: number): { hits: numb
     s.hero.pos = next;
     trail.push(next);
     gather(s);
+    s.iron = s.iron.filter((x) => !hexEquals(x, next));
     if (f) {
       flush();
       if (!hit.has(f.id)) strike(f, at);
@@ -99,7 +102,7 @@ export function walk(s: State, c: Chain, path: Hex[], max: number): { hits: numb
 /** One way to each tile the hero can walk to, `max` tiles of its own: for walk-through kits, the one that hits most. */
 export function walkOptions(s: State, max: number): Hex[][] {
   if (!through(s)) {
-    const found = flood([s.hero.pos], (t) => isFree(s, t), max);
+    const found = flood([s.hero.pos], (t) => isFree(s, t), max, (t) => taffyAt(s, t));
     return [...found.values()].filter((v) => v.steps > 0).map((v) => pathTo(found, v.tile));
   }
   const start = s.hero.pos;
@@ -113,6 +116,10 @@ export function walkOptions(s: State, max: number): Hex[][] {
       if (f && !pushable(s, f)) continue;
       path.push(next);
       const n = hits + (f ? 1 : 0);
+      if (path.length > 1 && taffyAt(s, at)) {
+        path.pop();
+        continue;
+      }
       if (path.length <= allowed(s, start, path, max, n)) {
         const score = n * 100 - path.length * 2 + (isStraight(s, start, path) ? 1 : 0);
         if (score > (best.get(key(next))?.score ?? -Infinity)) best.set(key(next), { path: [...path], score });

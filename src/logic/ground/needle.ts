@@ -1,7 +1,7 @@
 // The Shadow Needle line: becoming your own knife.
 
 import { type Hex, hexEquals, hexNeighbors } from '../hex.ts';
-import { attackTiles } from './danger.ts';
+import { dangers } from './danger.ts';
 import { cutAlong, knifeTile, pulled } from './knives.ts';
 import { type State, foeAt, foeById, has, hurtFoe, isFree } from './state.ts';
 
@@ -40,7 +40,7 @@ export function blink(s: State, i: number, to: Hex): void {
 /** Shadow Needle III: about to be hit, blink to the nearest knife that leads out of danger. */
 export function escape(s: State): void {
   if (!has(s, 'needle3') || s.now.escaped) return;
-  const danger = [...s.foes.flatMap(attackTiles), ...s.stones.flatMap((x) => x.tiles)];
+  const danger = dangers(s).flat();
   if (!danger.some((t) => hexEquals(t, s.hero.pos))) return;
   const at = s.hero.pos;
   const ways = s.knives.flatMap((_, i) => landings(s, i).filter((to) => !danger.some((t) => hexEquals(t, to))).map((to) => ({ i, to })));

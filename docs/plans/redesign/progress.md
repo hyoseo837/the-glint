@@ -78,3 +78,24 @@
 - Loose Blades moves one knife from each crasher that has one to the nearest other enemy; the jump deals no damage.
 - Steamroll: a floor knife rolled over hits everyone in the ball for 8 and stays in the one that found it.
 - With three skills (bough, second, build) there is no fourth slot to fill.
+
+## Step 5: act 1 enemies (done)
+
+**Play it:** pick any fight by its floor, elite or boss. The 12 fights of the table, one per elite and boss, and step 1's third fight.
+
+**Calls made**
+- Wisp: shows its burst once next to you; bursting is how it attacks. Anyone's kill makes it burst at once.
+- Drummer: stays near its friends. "Everyone within 4" is attackers within 4 when the blow lands, stones included.
+- Taffy: stays 3 turns; a walk ends on entering it, and from it you move 1. The tray swings the 3 front tiles that have taffy.
+- Pickpocket: the 4 turns start when he steals. Each fight starts with 100 gold.
+- Champion: grabs the 6 tiles round him; the thrown hero stops at the first thing in the way; Clubs next to the landing tile swing at once. His slam is shown a turn ahead like any attack.
+- Hat Brothers: hidden from the start. You may swing, shove or throw at bare tiles; hovering never tells what's unseen. They take turns.
+- Market Band: they walk to four sides of you and swing the 3 tiles in front.
+- Bulgasari: walking over iron removes it; Shove and the Rams also send it sliding. At half HP it spits half of what it ate three tiles out.
+- King: the bet is taken with a button (free). Win: he takes 30 (45 below half). Lose: he heals as much. "Stand still" and "hit before two" last two turns. "Closer than three" is judged at the end of your next turn. Sweep is the front half, two tiles deep; the club flies 6 and he fetches it.
+- Dokgakgwi: "22 there" is the landing tile and the 6 around; rings run at 2, 3 and 4 tiles, starting the turn after it lands.
+- Daze on a boss costs its next breath.
+
+**Unclear**
+- "Win and he takes 30 ... Lose and he takes a sip and heals 30": read as damage to him when you win, which makes a taken bet fair both ways.
+- "Raises his leg a full turn before" and "stomp, shown a turn before": every attack is already shown a turn before, so nothing extra.

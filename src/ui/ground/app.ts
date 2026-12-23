@@ -7,7 +7,8 @@ import { FOES } from '../../content/ground/foes.ts';
 import { BOUGHS, KNOT, PRESETS, type Spec, type Stage, forksOf, knotted, nodeData, nodesFor } from '../../content/ground/kits.ts';
 import { type Hex, hexEquals } from '../../logic/hex.ts';
 import { SLOTS, type Slot, skillIn } from '../../logic/ground/skills.ts';
-import { type GroundEvent, type State, has } from '../../logic/ground/state.ts';
+import { type GroundEvent, type State, has, isHidden } from '../../logic/ground/state.ts';
+import { BET_TEXT } from '../../logic/ground/bet.ts';
 import { goldCap } from '../../logic/ground/coin.ts';
 import { inHand, maxKnives } from '../../logic/ground/knives.ts';
 import { type Action, act, blocked, canWalk, legal, newFight, preview } from '../../logic/ground/turn.ts';
@@ -108,7 +109,7 @@ async function build(): Promise<() => void> {
   const loose = (a: Action) => a.k === 'skill' && a.ats !== undefined;
   const tapsOf = (a: Action): Hex[] => {
     if (a.k === 'walk') return [a.path.at(-1)!];
-    if (a.k === 'attack') return [state!.foes.find((f) => f.id === a.foe)!.pos];
+    if (a.k === 'attack') return [a.at ?? state!.foes.find((f) => f.id === a.foe)!.pos];
     return a.k === 'skill' ? skillIn(state!, a.slot)!.taps(state!, a) : [];
   };
   const among = (tile: Hex, list: Hex[]) => list.some((t) => hexEquals(t, tile));
@@ -137,7 +138,7 @@ async function build(): Promise<() => void> {
   const drawing = (tile: Hex) => state !== null && !armed && through(state) && !state.foes.some((f) => hexEquals(f.pos, tile) && exact(tile)?.k === 'attack');
 
   function describe(tile: Hex): string {
-    const foe = state!.foes.find((f) => hexEquals(f.pos, tile));
+    const foe = state!.foes.find((f) => hexEquals(f.pos, tile) && !isHidden(state!, f));
     return foe ? `${FOES[foe.kind].name}, ${foe.hp}/${foe.maxHp}. ${FOES[foe.kind].note}${foe.intent.t === 'breath' ? ' Catching its breath.' : ''}` : '';
   }
 
@@ -151,7 +152,9 @@ async function build(): Promise<() => void> {
     }
     const { after, lost } = preview(state, a);
     const enemiesAt = after.log.findIndex((e) => e.t === 'enemies');
-    const mine = enemiesAt < 0 ? after.log : after.log.slice(0, enemiesAt);
+    // What would happen to someone unseen isn't shown.
+    const unseen = new Set(state.foes.filter((f) => isHidden(state!, f)).map((f) => f.id));
+    const mine = (enemiesAt < 0 ? after.log : after.log.slice(0, enemiesAt)).filter((e) => !('id' in e) || !unseen.has(e.id));
     const paths = new Map<number, Hex[]>();
     const damage = new Map<number, { at: Hex; amount: number; dies: boolean }>();
     for (const e of mine) {
@@ -250,6 +253,7 @@ async function build(): Promise<() => void> {
             }, gold),
           ]
         : []),
+      ...(state.bet && !state.bet.taken ? [button('Take the bet', () => !playing && void run({ k: 'bet' }))] : []),
       nodesButton(),
       Object.assign(make('div'), { style: 'flex:1' }),
       button('Back', showSetup),
@@ -268,7 +272,10 @@ async function build(): Promise<() => void> {
   }
 
   const idle = () => {
-    const extras = state && [maxKnives(state) ? ` Knives in hand: ${inHand(state)}/${maxKnives(state)}.` : '', has(state, 'moon') ? ` Catches in a row: ${state.streak}.` : ''].join('');
+    const extras = state && [maxKnives(state) ? ` Knives in hand: ${inHand(state)}/${maxKnives(state)}.` : '', has(state, 'moon') ? ` Catches in a row: ${state.streak}.` : '',
+      state.foes.some((f) => f.kind === 'pickpocket') || goldCap(state) ? ` Gold: ${state.gold}.` : '',
+      state.bet ? ` King: “${BET_TEXT[state.bet.kind]}”${state.bet.taken ? ' (taken)' : ' Win: he takes 30. Lose: he heals 30.'}` : '',
+    ].join('');
     standing = state ? `Turn ${state.turn}. Walk or act. If you end the turn now: ${state.over ? 0 : preview(state, { k: 'end' }).lost} HP lost.${extras}` : '';
     say(standing);
   };
@@ -367,7 +374,8 @@ async function build(): Promise<() => void> {
         ]);
       }
     } else page.append(make('p', '', ''));
-    group('Fight', GROUND_FIGHTS.map((f, i) => button(f.name, () => pickChoice({ fight: i }), choice.fight === i)));
+    for (const [floors, title] of [['1-3', 'Floors 1-3'], ['3-6', 'Floors 3-6'], ['6-9', 'Floors 6-9'], ['elite', 'Elites'], ['boss', 'Bosses']] as const)
+      group(title, GROUND_FIGHTS.flatMap((f, i) => (f.floors === floors ? [button(f.name, () => pickChoice({ fight: i }), choice.fight === i)] : [])));
     group('Enemy strength', STRENGTHS.map((n) => button(String(n), () => pickChoice({ strength: n }), choice.strength === n)));
     group('', [button('Start', () => { hpBox.style.visibility = ''; start(); }), button('Close', () => (root.hidden = true))]);
     const nodes = choice.preset === null ? nodesFor(choice.spec) : PRESETS[choice.preset]!.nodes;

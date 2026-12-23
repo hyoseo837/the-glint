@@ -4,17 +4,18 @@ import { type Hex, hexDistance, hexEquals, hexNeighbors } from '../hex.ts';
 import { createRng, shuffled, randInt } from '../random.ts';
 import { FOES } from '../../content/ground/foes.ts';
 import type { GroundFight } from '../../content/ground/fights.ts';
-import { TILES, flood } from './board.ts';
+import { TILES, flood, onBoard } from './board.ts';
 import { enemyTurn, show } from './enemies.ts';
 import { chain } from './push.ts';
 import { type SkillUse, type Slot, SLOTS, skillIn } from './skills.ts';
-import { type Foe, type State, type Walked, foeById, has, knivesIn } from './state.ts';
+import { type Foe, type State, type Walked, anyHidden, foeAt, foeById, has, isHidden, knivesIn, rockAt } from './state.ts';
+import { settleBet } from './bet.ts';
 import { gather, maxKnives, nearest, pulled, weaponHit } from './knives.ts';
 import { comeBack } from './moon.ts';
 import { cutThread } from './needle.ts';
 import { MOBILITY, isStraight, through, walk, walkOptions } from './walk.ts';
 
-export type Action = { k: 'walk'; path: Hex[] } | { k: 'attack'; foe: number } | SkillUse | { k: 'end' };
+export type Action = { k: 'walk'; path: Hex[] } | { k: 'attack'; foe?: number; at?: Hex } | SkillUse | { k: 'bet' } | { k: 'end' };
 
 export const BASIC = 14;
 const START: Hex = { q: 4, r: 6 };
@@ -54,11 +55,19 @@ export function newFight(fight: GroundFight, nodes: string[], strength: number, 
     gold: 100,
     moon: null,
     streak: 0,
+    taffy: [],
+    iron: [],
+    rings: [],
+    club: null,
+    bet: null,
+    bandClock: 0,
     over: null,
     log: [],
   };
+  // Bulgasari's seven pieces of iron.
+  if (fight.foes.includes('bulgasari')) s.iron = shuffled(rng, TILES).filter((t) => hexDistance(t, START) > 1 && !rockAt(s, t) && !foeAt(s, t)).slice(0, 7);
   // Only what can already reach shows anything.
-  for (const f of s.foes) if (f.kind === 'sling' && hexDistance(f.pos, START) <= 7) show(s, f);
+  for (const f of s.foes) if ((f.kind === 'sling' && hexDistance(f.pos, START) <= 7) || f.kind === 'drummer') show(s, f);
   // Prepared: a knife already in the nearest one.
   if (has(s, 'prepared') && maxKnives(s) > 0) s.knives.push({ in: nearest(s, START)!.id });
   return s;
@@ -90,7 +99,14 @@ export function legal(s: State): Action[] {
   const out: Action[] = [{ k: 'end' }];
   // Walking through shoves things about, so each such way is tried out.
   if (reach(s) > 0) for (const path of walkOptions(s, reach(s))) if (!through(s) || walked(s, path)) out.push({ k: 'walk', path });
-  if (!s.extra || s.extra.attack) for (const f of s.foes) if (hexNeighbors(s.hero.pos).some((h) => hexEquals(h, f.pos))) out.push({ k: 'attack', foe: f.id });
+  if (!s.extra || s.extra.attack)
+    for (const h of hexNeighbors(s.hero.pos)) {
+      const f = foeAt(s, h);
+      // Against someone unseen you can swing at bare floor.
+      if (f && !isHidden(s, f)) out.push({ k: 'attack', foe: f.id });
+      else if (anyHidden(s) && onBoard(h) && !rockAt(s, h)) out.push({ k: 'attack', at: h });
+    }
+  if (s.bet && !s.bet.taken) out.push({ k: 'bet' });
   for (const slot of SLOTS) if (!blocked(s, slot)) out.push(...skillIn(s, slot)!.options(s));
   return out;
 }
@@ -99,7 +115,7 @@ export function legal(s: State): Action[] {
 export const canWalk = (s: State, path: Hex[]) => !s.over && reach(s) > 0 && walked(s, path) !== null;
 
 /** Whether the turn surely goes on after it. */
-export const isSwift = (s: State, a: Action) => a.k === 'skill' && skillIn(s, a.slot)!.swift;
+export const isSwift = (s: State, a: Action) => a.k === 'bet' || (a.k === 'skill' && skillIn(s, a.slot)!.swift);
 
 function finish(s: State): void {
   if (s.hero.hp <= 0) s.over = 'lost';
@@ -121,7 +137,13 @@ function endTurn(s: State): void {
   if (has(s, 'needle') && s.now.blinked && s.now.killed && (s.wait['line'] ?? 0) > 0) s.wait['line']!--;
   finish(s);
   if (s.over) return;
+  const hp = s.hero.hp;
+  // A bet about where you stand or how you hit is settled before they move.
+  if (s.bet && s.bet.kind !== 'unhit') settleBet(s, false);
+  finish(s);
+  if (s.over) return;
   enemyTurn(s);
+  if (s.bet?.kind === 'unhit') settleBet(s, s.hero.hp < hp);
   finish(s);
   if (s.ball && s.ball.turn < s.turn) s.ball = null;
   s.turn++;
@@ -162,7 +184,11 @@ export function act(before: State, a: Action): State {
     ends = !s.extra;
   } else if (a.k === 'attack') {
     s.extra = null;
-    basic(s, foeById(s, a.foe)!);
+    const f = a.foe === undefined ? foeAt(s, a.at!) : foeById(s, a.foe);
+    if (f) basic(s, f);
+    else s.log.push({ t: 'text', at: a.at!, text: 'nothing' });
+  } else if (a.k === 'bet') {
+    s.bet!.taken = true;
   } else if (a.k === 'skill') {
     const skill = skillIn(s, a.slot)!;
     const wait = typeof skill.wait === 'number' ? skill.wait : skill.wait(s);

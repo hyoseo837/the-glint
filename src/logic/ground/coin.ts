@@ -2,6 +2,7 @@
 
 import { type Hex, hexDistance, hexEquals } from '../hex.ts';
 import { behind, nearest, stick } from './knives.ts';
+import { FOES } from '../../content/ground/foes.ts';
 import { type Foe, type State, has } from './state.ts';
 
 export const goldCap = (s: State) => (has(s, 'gilded2') ? 30 : has(s, 'gilded') ? 10 : 0);
@@ -9,7 +10,8 @@ export const coinsPerTurn = (s: State) => (has(s, 'spareChange') ? 2 : 1);
 
 /** Loses its next attack: the shown one, or the next it would show. */
 export function daze(s: State, f: Foe): void {
-  if (f.intent.t === 'attack') f.intent = { t: 'none' };
+  // A boss loses its breath instead (when it next comes to one).
+  if (!FOES[f.kind].boss && (f.intent.t === 'attack' || f.intent.t === 'pour' || f.intent.t === 'drum')) f.intent = { t: 'none' };
   else f.dazed = true;
   s.log.push({ t: 'text', at: f.pos, text: 'dazed!' });
 }

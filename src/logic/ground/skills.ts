@@ -11,7 +11,7 @@ import { blink, landings } from './needle.ts';
 import { type Chain, push } from './push.ts';
 import { rip } from './rip.ts';
 import { stomp } from './quake.ts';
-import { type Foe, type State, foeAt, foeById, has, isFree, isHeavy } from './state.ts';
+import { type Foe, type State, anyHidden, foeAt, foeById, has, isFree, isHeavy, isHidden, rockAt } from './state.ts';
 
 /** `extra`: a free use that isn't a skill of its own (the ball pushed again, the blade caught). */
 export type Slot = 'bough' | 'second' | 'line' | 'extra';
@@ -46,23 +46,43 @@ export interface Skill {
   run: (s: State, use: SkillUse, c: Chain) => void;
 }
 
-const adjacentFoes = (s: State) => hexNeighbors(s.hero.pos).flatMap((h) => foeAt(s, h) ?? []);
 const aimFoe = (s: State, use: SkillUse) => foeById(s, use.foe!)!;
 const further = (s: State) => (has(s, 'further') ? 1 : 0);
 
-/** A skill aimed at one enemy next to the hero. */
-const atNeighbour = (run: (s: State, f: Foe, c: Chain) => void) => ({
-  options: (s: State, slot: Slot = 'line'): SkillUse[] => adjacentFoes(s).map((f) => ({ k: 'skill', slot, foe: f.id })),
-  taps: (s: State, use: SkillUse) => [aimFoe(s, use).pos],
-  run: (s: State, use: SkillUse, c: Chain) => run(s, aimFoe(s, use), c),
+/**
+ * A skill aimed at one enemy next to the hero. Against someone unseen it can be aimed at any tile;
+ * `iron`: it may also send a piece of iron flying.
+ */
+const atNeighbour = (run: (s: State, f: Foe, c: Chain) => void, iron = false) => ({
+  options: (s: State): SkillUse[] =>
+    hexNeighbors(s.hero.pos).flatMap((h): SkillUse[] => {
+      const f = foeAt(s, h);
+      if (f && !isHidden(s, f)) return [{ k: 'skill', slot: 'line', foe: f.id }];
+      const air = anyHidden(s) && onBoard(h) && !rockAt(s, h);
+      return air || (iron && s.iron.some((t) => hexEquals(t, h))) ? [{ k: 'skill', slot: 'line', at: h }] : [];
+    }),
+  taps: (s: State, use: SkillUse) => [use.at ?? aimFoe(s, use).pos],
+  run: (s: State, use: SkillUse, c: Chain) => {
+    const f = use.at ? foeAt(s, use.at) : aimFoe(s, use);
+    if (f) return run(s, f, c);
+    const piece = s.iron.findIndex((t) => hexEquals(t, use.at!));
+    if (piece >= 0 && iron) slide(s, piece, hexToward(s.hero.pos, use.at!), 3 + further(s));
+  },
 });
+
+/** A pushed piece of iron slides until something is in the way. */
+function slide(s: State, piece: number, d: Direction, distance: number): void {
+  let at = s.iron[piece]!;
+  for (let i = 0; i < distance && isFree(s, step(at, d)); i++) at = step(at, d);
+  s.iron[piece] = at;
+}
 
 const SHOVE: Skill = {
   name: 'Shove',
   id: 'shove',
   swift: false,
   wait: 2,
-  ...atNeighbour((s, f, c) => push(s, c, f, hexToward(s.hero.pos, f.pos), 3 + further(s))),
+  ...atNeighbour((s, f, c) => push(s, c, f, hexToward(s.hero.pos, f.pos), 3 + further(s)), true),
 };
 
 /** The enemies in the three tiles in front, facing `dir`, each with the way it goes: straight away. */
@@ -79,10 +99,15 @@ const ram = (name: string, id: string, distance: number, bounces: boolean): Skil
   id,
   swift: false,
   wait: 3,
-  options: (s) => DIRECTIONS.filter((d) => inFront(s, d).length > 0).map((dir) => ({ k: 'skill', slot: 'bough', dir })),
+  options: (s) => DIRECTIONS.filter((d) => anyHidden(s) || inFront(s, d).length > 0 || [-1, 0, 1].some((by) => s.iron.some((t) => hexEquals(t, step(s.hero.pos, turned(d, by)))))).map((dir) => ({ k: 'skill', slot: 'bough', dir })),
   taps: (s, use) => [step(s.hero.pos, use.dir!)],
   run: (s, use, c) => {
     const targets = inFront(s, use.dir!);
+    for (const by of [-1, 0, 1]) {
+      const d = turned(use.dir!, by);
+      const piece = s.iron.findIndex((t) => hexEquals(t, step(s.hero.pos, d)));
+      if (piece >= 0) slide(s, piece, d, distance + further(s));
+    }
     const run = has(s, 'runUp') && s.last.straight ? 2 : 0;
     for (const { f, d } of targets) {
       if (f.hp <= 0) continue;
@@ -97,7 +122,7 @@ const RAM = ram('Shoulder Ram', 'ram', 4, false);
 const BREAK_SHOT = ram('Break Shot', 'breakShot', 7, true);
 
 /** Enemies pushed this turn or last, 2 or more tiles away. */
-const followable = (s: State) => s.foes.filter((f) => f.pushedTurn >= s.turn - 1 && hexDistance(s.hero.pos, f.pos) >= 2);
+const followable = (s: State) => s.foes.filter((f) => !isHidden(s, f) && f.pushedTurn >= s.turn - 1 && hexDistance(s.hero.pos, f.pos) >= 2);
 
 function rush(s: State, use: SkillUse, c: Chain, distance: number): void {
   const f = aimFoe(s, use);

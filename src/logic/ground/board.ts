@@ -23,14 +23,14 @@ export function reflect(out: Hex, d: Direction): Direction {
   return walls.length === 1 ? turned(0, 2 * (walls[0]![1] as number) - d) : turned(d, 3);
 }
 
-/** Steps from `start` to every tile reachable through tiles that `free` allows, at most `max` away. */
-export function flood(start: Hex[], free: (h: Hex) => boolean, max = Infinity): Map<string, { tile: Hex; steps: number; from: string | null }> {
+/** Steps from `start` to every tile reachable through tiles that `free` allows, at most `max` away. A `stuck` tile can be walked onto, not on from. */
+export function flood(start: Hex[], free: (h: Hex) => boolean, max = Infinity, stuck: (h: Hex) => boolean = () => false): Map<string, { tile: Hex; steps: number; from: string | null }> {
   const seen = new Map(start.map((h) => [key(h), { tile: h, steps: 0, from: null as string | null }]));
   const queue = [...start];
   for (let i = 0; i < queue.length; i++) {
     const h = queue[i]!;
     const at = seen.get(key(h))!;
-    if (at.steps >= max) continue;
+    if (at.steps >= max || (at.steps > 0 && stuck(h))) continue;
     for (const n of hexNeighbors(h)) {
       if (seen.has(key(n)) || !onBoard(n) || !free(n)) continue;
       seen.set(key(n), { tile: n, steps: at.steps + 1, from: key(h) });
