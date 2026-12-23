@@ -25,8 +25,8 @@ export const WAR_CRY: ActionDef = { id: 'war cry', ...INSTANT, cooldown: 3, tags
 export const PILE_DRIVER: ActionDef = { id: 'pile driver', ...INSTANT, cooldown: 2, keywords: ['chip'], tags: ['melee', 'blunt'], effect: { type: 'line', powerPercent: 360, range: 1, pin: true } };
 /** Swift: less damage, a little Block and no pushes until the turn ends. */
 export const GRIP_STANCE: ActionDef = { id: 'grip stance', ...INSTANT, cooldown: 2, tags: ['swift'], effect: { type: 'block', powerPercent: 100, pattern: [{ q: 0, r: 0 }], stance: 35 } };
-/** Cashes in on a push: the hero rushes to one enemy it pushed and hits it. PP 1, no cooldown. */
-export const FOLLOW_THROUGH: ActionDef = { id: 'follow through', ...INSTANT, keywords: ['chip'], tags: ['melee', 'blunt', 'swift'], effect: { type: 'pushed', powerPercent: 120 } };
+/** Chases a push: the hero rushes to one enemy it pushed, hits it 1 tile on and takes its tile. PP 1, no cooldown. */
+export const FOLLOW_THROUGH: ActionDef = { id: 'follow through', ...INSTANT, keywords: ['chip'], tags: ['melee', 'blunt', 'swift'], effect: { type: 'pushed', powerPercent: 40 } };
 export const PROVOKE: ActionDef = { id: 'provoke', ...INSTANT, cooldown: 3, tags: ['swift'], effect: { type: 'provoke', radius: 2 } };
 export const REVERSAL: ActionDef = { id: 'reversal', ...INSTANT, cooldown: 2, tags: ['melee', 'blunt', 'swift'], effect: { type: 'reversal', powerPercent: 300 } };
 export const GRUDGE_BLOW: ActionDef = { id: 'grudge blow', ...INSTANT, cooldown: 1, keywords: ['chip'], tags: ['melee', 'blunt'], effect: { type: 'line', powerPercent: 200, range: 1, grudge: true } };
@@ -154,7 +154,7 @@ export const WARRIOR_BUILDS: Build[] = [
   { id: 'w-chasing', name: 'Chasing Blow', text: '25% more damage to recently pushed enemies.', perks: { chasing: 25 } },
   { id: 'w-disable', name: 'Disable', text: 'Enemies you push deal 25% less with their next attack.', perks: { disable: 25 } },
   { id: 'w-rubble', name: 'Heavy Shoulder', text: 'A Ram that hits 2 or more gives 6 Block.', triggers: [on('attack', [block(6)], { skills: RAM, atLeast: 2 })] },
-  { id: 'w-breaker-lines', name: 'Follow Through', text: 'A skill. Swift: tap an enemy you pushed this turn or last. You rush to it, stop next to it and hit it for 12 Blunt damage. PP 1, no cooldown.', adds: FOLLOW_THROUGH, mastery: mastery(20, 'kill', 'kills with Follow Through', 'Follow Through deals 4 more', { skills: skill('follow through', { powerPercent: 40 }) }, { skills: ['follow through'] }) },
+  { id: 'w-breaker-lines', name: 'Follow Through', text: 'A skill. Swift: tap an enemy you pushed this turn or last that is 2 or more tiles away. You rush to it, hit it for 4 Blunt damage, push it 1 tile and take the tile it was on. PP 1, no cooldown.', adds: FOLLOW_THROUGH, mastery: mastery(20, 'kill', 'kills with Follow Through', 'Follow Through deals 2 more', { skills: skill('follow through', { powerPercent: 20 }) }, { skills: ['follow through'] }) },
   { id: 'w-breakthrough', name: 'Breakthrough', text: '25% more Crit Damage on recently pushed enemies.', perks: { breakthrough: 25 } },
   { id: 'w-billiards', name: 'Billiards', text: 'A pushed enemy that hits another sends it on for the tiles left, at least 1, once each per chain. Each takes the collision damage. A chain that kills gives back a Ram Charge, once a turn.', perks: { billiards: 1 }, mastery: mastery(20, 'chain', 'chains of 3 or more', 'a chain of 3 or more gives back a Ram Charge', { triggers: [on('chain', [{ type: 'ramCharge' }], { atLeast: 3 })] }, { atLeast: 3 }) },
 

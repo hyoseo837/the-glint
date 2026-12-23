@@ -150,6 +150,9 @@ Five pairs to try, each a `?dev` button ("Pair: ..."):
 - Not done: the stage-up moment on the tree screen; per-direction motion signatures; weight by result (crit shake, multi-hit rhythm); enemy attacks and pushes move as before; kegs, rocks and constructs look as before.
 - Screenshots: docs/plans/screens/look-*.png.
 
+## After the playtest
+- Follow Through: 20% Blunt (was 60%), only on a pushed enemy 2+ tiles away, pushes it 1 tile and takes its tile.
+
 ## Next
 All five steps are done. Waiting for the director to play.
 
