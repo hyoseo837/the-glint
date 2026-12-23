@@ -14,6 +14,7 @@ import { inHand, maxKnives } from '../../logic/ground/knives.ts';
 import { type Action, act, blocked, canWalk, legal, newFight, preview } from '../../logic/ground/turn.ts';
 import { through } from '../../logic/ground/walk.ts';
 import { flood, pathTo } from '../../logic/ground/board.ts';
+import { type Act, actFight, newAct, restsBefore, wonFight } from '../../logic/ground/act.ts';
 import { createView, type Highlight } from '../../render/ground/view.ts';
 
 const CHOICE_KEY = 'glint-ground';
@@ -81,6 +82,8 @@ async function build(): Promise<() => void> {
 
   const choice = recallChoice();
   let state: State | null = null;
+  /** The short act being played; null: a single fight. */
+  let shortAct: Act | null = null;
   let armed: Slot | null = null;
   let picked: Hex[] = [];
   /** A walk being drawn, tile by tile (walking through enemies, the way there matters). */
@@ -221,7 +224,7 @@ async function build(): Promise<() => void> {
     meter(state.hero.hp, state.hero.maxHp);
     const lit = new Map<string, Highlight>();
     if (!playing && !state.over) {
-      const marked = (t: Hex) => state!.foes.some((f) => hexEquals(f.pos, t)) || state!.coins.some((c) => hexEquals(c.at, t));
+      const marked = (t: Hex) => state!.foes.some((f) => hexEquals(f.pos, t) && !isHidden(state!, f)) || state!.coins.some((c) => hexEquals(c.at, t));
       for (const a of candidates()) {
         const taps = tapsOf(a);
         for (const tile of loose(a) ? taps : [taps[picked.length]]) {
@@ -260,7 +263,23 @@ async function build(): Promise<() => void> {
     );
     over.hidden = !state.over;
     if (state.over) {
-      over.replaceChildren(make('b', '', state.over === 'won' ? `Won in ${state.turn - 1} turns, ${state.hero.hp} HP left` : 'You died'), button('Again', start), button('Back', showSetup));
+      const won = state.over === 'won';
+      const last = shortAct && shortAct.index === shortAct.fights.length - 1;
+      const said = !won ? (shortAct ? `You died in fight ${shortAct.index + 1} of ${shortAct.fights.length}` : 'You died') : last ? `The act is yours, ${state.hero.hp} HP left` : `Won in ${state.turn - 1} turns, ${state.hero.hp} HP left`;
+      const next = won && shortAct && !last ? wonFight(shortAct, state) : null;
+      over.replaceChildren(
+        make('b', '', said),
+        next
+          ? button(`Next: ${next.fights[next.index]!.name}${restsBefore(next) ? ' (rest 30%)' : ''}`, () => {
+              shortAct = next;
+              start();
+            })
+          : button('Again', () => {
+              if (shortAct) shortAct = newAct(seed++);
+              start();
+            }),
+        button('Back', showSetup),
+      );
     }
   }
 
@@ -276,7 +295,7 @@ async function build(): Promise<() => void> {
       state.foes.some((f) => f.kind === 'pickpocket') || goldCap(state) ? ` Gold: ${state.gold}.` : '',
       state.bet ? ` King: “${BET_TEXT[state.bet.kind]}”${state.bet.taken ? ' (taken)' : ' Win: he takes 30. Lose: he heals 30.'}` : '',
     ].join('');
-    standing = state ? `Turn ${state.turn}. Walk or act. If you end the turn now: ${state.over ? 0 : preview(state, { k: 'end' }).lost} HP lost.${extras}` : '';
+    standing = state ? `${shortAct ? `Fight ${shortAct.index + 1} of ${shortAct.fights.length}: ${shortAct.fights[shortAct.index]!.name}. ` : ''}Turn ${state.turn}. Walk or act. If you end the turn now: ${state.over ? 0 : preview(state, { k: 'end' }).lost} HP lost.${extras}` : '';
     say(standing);
   };
 
@@ -305,7 +324,8 @@ async function build(): Promise<() => void> {
 
   function start(): void {
     const nodes = choice.preset === null ? nodesFor(choice.spec) : PRESETS[choice.preset]!.nodes;
-    state = newFight(GROUND_FIGHTS[choice.fight] ?? GROUND_FIGHTS[0]!, nodes, choice.strength, seed++, choice.preset === null ? choice.spec.bough : 'push');
+    const main = choice.preset === null ? choice.spec.bough : 'push';
+    state = shortAct ? actFight(shortAct, nodes, choice.strength, main) : newFight(GROUND_FIGHTS[choice.fight] ?? GROUND_FIGHTS[0]!, nodes, choice.strength, seed++, main);
     [armed, picked, route, playing] = [null, [], [], false];
     sheet.hidden = true;
     setup.hidden = true;
@@ -377,7 +397,12 @@ async function build(): Promise<() => void> {
     for (const [floors, title] of [['1-3', 'Floors 1-3'], ['3-6', 'Floors 3-6'], ['6-9', 'Floors 6-9'], ['elite', 'Elites'], ['boss', 'Bosses']] as const)
       group(title, GROUND_FIGHTS.flatMap((f, i) => (f.floors === floors ? [button(f.name, () => pickChoice({ fight: i }), choice.fight === i)] : [])));
     group('Enemy strength', STRENGTHS.map((n) => button(String(n), () => pickChoice({ strength: n }), choice.strength === n)));
-    group('', [button('Start', () => { hpBox.style.visibility = ''; start(); }), button('Close', () => (root.hidden = true))]);
+    const go = (a: Act | null) => {
+      shortAct = a;
+      hpBox.style.visibility = '';
+      start();
+    };
+    group('', [button('Start', () => go(null)), button('Short act: six fights', () => go(newAct(seed++))), button('Close', () => (root.hidden = true))]);
     const nodes = choice.preset === null ? nodesFor(choice.spec) : PRESETS[choice.preset]!.nodes;
     page.append(...nodes.map((n) => make('p', 'node', `${nodeData(n).name}: ${nodeData(n).text}`)));
     setup.replaceChildren(page);

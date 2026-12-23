@@ -4,10 +4,12 @@ import { createRng, pick } from '../../../src/logic/random.ts';
 import { type Action, act, legal, preview } from '../../../src/logic/ground/turn.ts';
 import type { State } from '../../../src/logic/ground/state.ts';
 import assert from 'node:assert/strict';
+import { hexDistance } from '../../../src/logic/hex.ts';
 
 export type Bot = 'random' | 'simple';
 
-const worth = (s: State, lost: number) => s.foes.reduce((sum, f) => sum + f.hp + 10, 0) + lost * 2;
+// Nearness counts a little, or it would never cross the board to anyone.
+const worth = (s: State, lost: number) => s.foes.reduce((sum, f) => sum + f.hp + 10, 0) + lost * 2 + (s.foes.length ? Math.min(...s.foes.map((f) => hexDistance(f.pos, s.hero.pos))) : 0);
 
 /** Plays to the end (or `turns`), checking on the way that previews come true and nothing gets stuck. */
 export function play(start: State, bot: Bot, seed: number, turns = 60): { s: State; actions: number } {

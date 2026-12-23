@@ -99,3 +99,16 @@
 **Unclear**
 - "Win and he takes 30 ... Lose and he takes a sip and heals 30": read as damage to him when you win, which makes a taken bet fair both ways.
 - "Raises his leg a full turn before" and "stomp, shown a turn before": every attack is already shown a turn before, so nothing extra.
+
+## Step 6: the short act (done)
+
+**Play it:** choose a character, then "Short act: six fights". HP and gold carry over; 30% back before the elite and the boss.
+
+## What the bots saw (rough: one seed per cell, a bot that looks one turn ahead; nothing was tuned)
+- **Too safe for careful play:** most fights end at 100/100 HP. The bot walks out of what is shown, then hits in the breath. Nothing punishes taking your time. Worst: Siege Juggernaut, Shadow Needle, Gilded Trickster and Earthquake at most stages; the Hat Brothers and the Dokkaebi King hardly ever landed a blow.
+- **Hard or slow for the bot:** a bough at stage 1 (Shove alone, one knife) against five Clubs, the walls and the bosses; Dokgakgwi and Bulgasari are often unfinished in 40 turns. Some of that is the bot.
+- Random bots die often; no crash, no endless turn, previews always came true.
+
+**Known gaps**
+- An unseen Hat Brother still leaves a hole in the blue walk tiles.
+- No trunk nodes, augments, items or potions, as asked.

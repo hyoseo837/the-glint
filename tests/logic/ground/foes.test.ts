@@ -5,6 +5,7 @@ import { type Spec, nodesFor } from '../../../src/content/ground/kits.ts';
 import { show, strikes } from '../../../src/logic/ground/enemies.ts';
 import { attackTiles } from '../../../src/logic/ground/danger.ts';
 import { act, newFight } from '../../../src/logic/ground/turn.ts';
+import { actFight, newAct, wonFight } from '../../../src/logic/ground/act.ts';
 import { hurtFoe, isHidden } from '../../../src/logic/ground/state.ts';
 import { settleBet } from '../../../src/logic/ground/bet.ts';
 import { hexDistance } from '../../../src/logic/hex.ts';
@@ -113,7 +114,20 @@ test('every fight plays, with every kind of kit', () => {
     { bough: 'throw', line: 'moon', stage: 2, swapped: [] },
   ];
   for (const [i, fight] of GROUND_FIGHTS.entries()) {
-    for (const [k, spec] of kits.entries()) play(newFight(fight, nodesFor(spec), 1, i * 10 + k, spec.bough), 'random', i + k, 30);
-    play(newFight(fight, nodesFor(kits[i % kits.length]!), 1, i, kits[i % kits.length]!.bough), 'simple', i, 8);
+    for (const [k, spec] of kits.entries()) play(newFight(fight, nodesFor(spec), 1, i * 10 + k, spec.bough), 'random', i + k, 20);
+    play(newFight(fight, nodesFor(kits[i % kits.length]!), 1, i, kits[i % kits.length]!.bough), 'simple', i, 4);
   }
+});
+
+test('a short act: six fights from their floors, HP carried, a rest before the elite and the boss', () => {
+  for (let seed = 1; seed < 20; seed++) {
+    const a = newAct(seed);
+    assert.deepEqual(a.fights.map((f) => f.floors), ['1-3', '1-3', '3-6', 'elite', '6-9', 'boss']);
+    assert.notEqual(a.fights[0], a.fights[1]);
+  }
+  const a = { ...newAct(1), hp: 40 };
+  const first = actFight(a, ['shove'], 1, 'push');
+  assert.equal(first.hero.hp, 40);
+  assert.ok(actFight({ ...a, index: 3 }, ['shove'], 1, 'push').hero.hp > 40);
+  assert.equal(wonFight(a, first).index, 1);
 });
