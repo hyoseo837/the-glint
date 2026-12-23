@@ -30,6 +30,7 @@ export function crash(s: State, c: Chain, a: Foe, b: Foe | null, edge = false): 
   c.crashes++;
   c.next = 0;
   const both = b ? [a, b] : [a];
+  if (has(s, 'looseBlades')) jump(s, both);
   s.log.push({ t: 'text', at: a.pos, text: 'crash!' });
   for (const f of both) {
     const alive = f.hp > 0;
@@ -38,6 +39,19 @@ export function crash(s: State, c: Chain, a: Foe, b: Foe | null, edge = false): 
   }
   if (has(s, 'bruise')) for (const f of both) if (f.hp > 0) f.vulnerable = true;
   if (has(s, 'loud')) for (const f of s.foes) if (both.some((x) => adjacent(x, f))) f.weak = true;
+}
+
+/** Loose Blades: a knife leaves each one that crashes for the nearest other enemy. */
+function jump(s: State, crashing: Foe[]): void {
+  const moves = crashing.flatMap((f) => {
+    const i = s.knives.findIndex((k) => k.in === f.id);
+    const to = s.foes.filter((o) => o !== f && o.hp > 0).sort((a, b) => hexDistance(a.pos, f.pos) - hexDistance(b.pos, f.pos))[0];
+    return i >= 0 && to ? [{ i, to }] : [];
+  });
+  for (const { i, to } of moves) {
+    s.knives[i] = { in: to.id };
+    s.log.push({ t: 'text', at: to.pos, text: '†' });
+  }
 }
 
 const adjacent = (a: Foe, b: Foe) => a !== b && hexDistance(a.pos, b.pos) === 1;

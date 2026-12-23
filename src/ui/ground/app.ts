@@ -4,7 +4,7 @@ import './ground.css';
 import { Application } from 'pixi.js';
 import { GROUND_FIGHTS } from '../../content/ground/fights.ts';
 import { FOES } from '../../content/ground/foes.ts';
-import { BOUGHS, PRESETS, type Spec, type Stage, forksOf, nodeData, nodesFor } from '../../content/ground/kits.ts';
+import { BOUGHS, KNOT, PRESETS, type Spec, type Stage, forksOf, knotted, nodeData, nodesFor } from '../../content/ground/kits.ts';
 import { type Hex, hexEquals } from '../../logic/hex.ts';
 import { SLOTS, type Slot, skillIn } from '../../logic/ground/skills.ts';
 import { type GroundEvent, type State, has } from '../../logic/ground/state.ts';
@@ -346,12 +346,19 @@ async function build(): Promise<() => void> {
       const spec = choice.spec;
       const build = (patch: Partial<Spec>) => pickChoice({ spec: { ...spec, ...patch } });
       const bough = BOUGHS.find((b) => b.id === spec.bough)!;
-      group('Bough', BOUGHS.map((b) => button(b.name, () => build({ bough: b.id, line: null, swapped: [] }), b.id === spec.bough)));
+      group('Bough', BOUGHS.map((b) => button(b.name, () => build({ bough: b.id, line: null, swapped: [], second: null }), b.id === spec.bough)));
       group('Build', [
         button('The bough only', () => build({ line: null }), spec.line === null),
         ...bough.halves.flatMap((h) => h.lines.map((l) => button(l.name, () => build({ line: l.id }), spec.line === l.id))),
       ]);
       group('Grown to', ([1, 2, 3] as Stage[]).map((n) => button(spec.line ? `Build ${'I'.repeat(n)}` : `Stage ${n}`, () => build({ stage: n }), spec.stage === n)));
+      const second = spec.second ?? null;
+      group('Second bough', [
+        button('None', () => build({ second: null }), !second),
+        ...BOUGHS.filter((b) => b.id !== spec.bough).map((b) => button(b.name, () => build({ second: { bough: b.id, stage: second?.stage ?? 1 } }), second?.bough === b.id)),
+      ]);
+      if (second) group('Second grown to', ([1, 2, 3] as Stage[]).map((n) => button(`Stage ${n}`, () => build({ second: { ...second, stage: n } }), second.stage === n)));
+      if (knotted(spec)) page.append(make('p', '', `Knot: ${KNOT.name}`));
       for (const [a, b] of forksOf(spec)) {
         const other = spec.swapped.includes(b.id);
         group('Fork', [

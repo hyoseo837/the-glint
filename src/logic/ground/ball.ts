@@ -71,6 +71,7 @@ export function roll(s: State, c: Chain, ball: Foe[], d: Direction, distance: nu
       paths.get(f)!.push(f.pos);
     }
     left--;
+    if (has(s, 'steamroll')) steamroll(s, ball);
     ball = ball.filter((f) => f.hp > 0);
   }
   flush();
@@ -79,4 +80,16 @@ export function roll(s: State, c: Chain, ball: Foe[], d: Direction, distance: nu
   if (has(s, 'avalanche')) for (const f of living) hurtFoe(s, f, (5 + (has(s, 'hardPacked') ? 4 : 0)) * size);
   if (has(s, 'wetSnow')) for (const f of living) f.slow = 0.5;
   s.ball = has(s, 'landslide') ? { ids: living.filter((f) => f.hp > 0).map((f) => f.id), turn: s.turn } : null;
+}
+
+/** Rolling over a knife sets it off on the whole ball; it stays in the one that found it. */
+function steamroll(s: State, ball: Foe[]): void {
+  for (const f of ball) {
+    const i = s.knives.findIndex((k) => k.at && hexEquals(k.at, f.pos));
+    if (i < 0) continue;
+    s.knives[i] = { in: f.id };
+    for (const x of ball) hurtFoe(s, x, 8);
+    // A kill drops its knives where it died.
+    if (f.hp <= 0) s.knives[i] = { at: f.pos };
+  }
 }

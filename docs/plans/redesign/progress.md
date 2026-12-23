@@ -66,3 +66,15 @@
 - "Two coins" with All In's "three coins or more" only works if coins stay on the floor over turns.
 - Good Arm does nothing for knives, and little for the moon (ready again is already after one turn).
 - "No longer have a limit" (Pincushion) names a limit the files never give.
+
+## Step 4: mixing (done)
+
+**Play it:** Build your own → a second bough and its stage.
+
+**Done:** Push and Throw each take the other at stage 1-3; Loose Blades; Steamroll.
+
+**Calls made**
+- The knot is yours once both skills are at stage 2 (a build counts as stage 3). No button: it just works.
+- Loose Blades moves one knife from each crasher that has one to the nearest other enemy; the jump deals no damage.
+- Steamroll: a floor knife rolled over hits everyone in the ball for 8 and stays in the one that found it.
+- With three skills (bough, second, build) there is no fourth slot to fill.
