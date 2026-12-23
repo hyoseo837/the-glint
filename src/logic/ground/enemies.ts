@@ -1,0 +1,84 @@
+// The enemies' turn: what they showed happens, then they walk and show what's next.
+
+import { type Hex, hexDistance, hexEquals, hexNeighbors, hexToward } from '../hex.ts';
+import { FOES } from '../../content/ground/foes.ts';
+import { TILES, flood, hexAdd, key, onBoard, pathTo, turned } from './board.ts';
+import { type Foe, type State, hurtHero, isFree, rockAt } from './state.ts';
+
+/** Damage at this strength. */
+export const scaled = (s: State, base: number) => Math.round(base * (1 + 0.6 * (s.strength - 1)));
+
+/** The tiles an enemy's shown attack covers, from where it stands now. */
+export const attackTiles = (f: Foe): Hex[] => (f.intent.t === 'attack' ? f.intent.rel.map((r) => hexAdd(f.pos, r)).filter(onBoard) : []);
+
+/** Everything shown happens: swings around their owners, stones where they were thrown. */
+export function strikes(s: State): void {
+  for (const f of s.foes) {
+    if (f.intent.t !== 'attack') continue;
+    const tiles = attackTiles(f);
+    s.log.push({ t: 'swing', id: f.id, tiles });
+    if (tiles.some((t) => hexEquals(t, s.hero.pos))) hurtHero(s, f.weak ? Math.round(f.intent.damage * 0.7) : f.intent.damage);
+    f.intent = { t: 'none' };
+  }
+  for (const stone of s.stones) {
+    s.log.push({ t: 'land', tiles: stone.tiles });
+    if (stone.tiles.some((t) => hexEquals(t, s.hero.pos))) hurtHero(s, stone.damage);
+  }
+  s.stones = [];
+  for (const f of s.foes) f.weak = false;
+}
+
+/** How near the hero an enemy wants to be. */
+const reach = (f: Foe) => (f.kind === 'sling' ? 7 : 1);
+
+/** Walks `f` toward where it can attack, up to its Mobility. */
+function walk(s: State, f: Foe): void {
+  const mobility = Math.min(FOES[f.kind].mobility, f.slow ?? Infinity);
+  f.slow = null;
+  if (hexDistance(f.pos, s.hero.pos) <= reach(f)) return;
+  const goals = TILES.filter((t) => hexDistance(t, s.hero.pos) <= reach(f) && !hexEquals(t, s.hero.pos) && !rockAt(s, t));
+  const far = flood(goals, (t) => !rockAt(s, t) && !hexEquals(t, s.hero.pos));
+  const found = flood([f.pos], (t) => isFree(s, t), mobility);
+  const score = (t: Hex) => far.get(key(t))?.steps ?? 1000 + hexDistance(t, s.hero.pos);
+  let best = f.pos;
+  for (const { tile } of found.values()) if (score(tile) < score(best)) best = tile;
+  const path = pathTo(found, best);
+  if (path.length === 0) return;
+  s.log.push({ t: 'move', id: f.id, path: [f.pos, ...path] });
+  f.pos = best;
+}
+
+/** Shows `f`'s next beat: an attack with its exact tiles, or a breath. */
+export function show(s: State, f: Foe): void {
+  const { rhythm } = FOES[f.kind];
+  const beat = rhythm[f.beat % rhythm.length]!;
+  if (hexDistance(f.pos, s.hero.pos) > 0) f.facing = hexToward(f.pos, s.hero.pos);
+  f.intent = { t: 'none' };
+  if (beat === 'breath') {
+    f.intent = { t: 'breath' };
+    f.beat++;
+    return;
+  }
+  if (f.kind === 'sling') {
+    // Out of range: it only walks, and keeps its beat.
+    if (hexDistance(f.pos, s.hero.pos) > reach(f)) return;
+    s.stones.push({ tiles: [s.hero.pos, ...hexNeighbors(s.hero.pos).filter(onBoard)], damage: scaled(s, 9) });
+  } else {
+    const offset = (d: number) => NEIGHBOR[turned(f.facing, d)]!;
+    f.intent = { t: 'attack', rel: (f.kind === 'club' ? [-1, 0, 1] : [0]).map(offset), damage: scaled(s, f.kind === 'club' ? 11 : 9) };
+  }
+  f.beat++;
+}
+
+const NEIGHBOR = hexNeighbors({ q: 0, r: 0 });
+
+/** The enemies' whole turn. They all strike first, so what was shown is what happens. */
+export function enemyTurn(s: State): void {
+  s.log.push({ t: 'enemies' });
+  strikes(s);
+  if (s.hero.hp <= 0) return;
+  for (const f of [...s.foes]) {
+    walk(s, f);
+    show(s, f);
+  }
+}

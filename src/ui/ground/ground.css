@@ -1,0 +1,64 @@
+/* The ground (test area): a screen of its own over the game. */
+#ground {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  background: #15151c;
+}
+#ground .bar {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 6px 12px;
+}
+#ground .bar button {
+  min-height: 46px;
+}
+#ground .info {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+}
+#ground .stage {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+}
+#ground .setup {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: auto;
+  padding: 16px;
+  background: #15151c;
+}
+#ground .setup > div {
+  max-width: 720px;
+  margin: 0 auto;
+}
+#ground .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+#ground .row button {
+  flex: 1 1 150px;
+}
+#ground .over {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 16px;
+  border: 2px solid #ffc94a;
+  border-radius: 10px;
+  background: #2a2518f2;
+}

@@ -33,7 +33,7 @@ export interface MenuState {
   depths: { note: string; locked: boolean }[];
   onDepth: (n: number) => void;
   /** Test tools, behind ?dev in the address. */
-  dev: { onSkipAct: (() => void) | null; onDepths: () => void; onReset: () => void; onPoints: () => void; onBuild: ((name: string) => void) | null; onStress: () => void } | null;
+  dev: { onSkipAct: (() => void) | null; onDepths: () => void; onReset: () => void; onPoints: () => void; onBuild: ((name: string) => void) | null; onStress: () => void; onGround: () => void } | null;
 }
 
 export interface Option {
@@ -170,6 +170,7 @@ export function drawMenu(root: HTMLElement, s: MenuState): void {
   if (s.dev) {
     const dev = fold('Test tools', false);
     dev.append(row([
+      { name: 'The ground', note: 'test fights for the redesign: walk or act, a finer board', onClick: s.dev.onGround },
       { name: 'Skip to the next act', note: 'during a run, before its last act', disabled: !s.dev.onSkipAct, onClick: () => s.dev!.onSkipAct?.() },
       { name: 'Open all depths', note: 'every depth can be picked', onClick: s.dev.onDepths },
       { name: 'Reset the character', note: 'a fresh tree with 20 points', onClick: s.dev.onReset },

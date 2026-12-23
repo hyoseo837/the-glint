@@ -1,0 +1,283 @@
+// The ground's screen: choosing what to test, the fight's buttons, and playing a turn out. Behind ?dev.
+
+import './ground.css';
+import { Application } from 'pixi.js';
+import { GROUND_FIGHTS } from '../../content/ground/fights.ts';
+import { FOES } from '../../content/ground/foes.ts';
+import { PRESETS, SKILL_TEXT } from '../../content/ground/kits.ts';
+import { type Hex, hexEquals } from '../../logic/hex.ts';
+import { SLOTS, type Slot, skillIn } from '../../logic/ground/skills.ts';
+import type { GroundEvent, State } from '../../logic/ground/state.ts';
+import { type Action, act, blocked, legal, newFight, preview, walkPath } from '../../logic/ground/turn.ts';
+import { createView, type Highlight } from '../../render/ground/view.ts';
+
+const CHOICE_KEY = 'glint-ground';
+const STRENGTHS = [0.7, 1, 1.5, 2.5];
+
+interface Choice {
+  preset: number;
+  fight: number;
+  strength: number;
+}
+
+const make = <K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text = '') => Object.assign(document.createElement(tag), { className, textContent: text });
+function button(text: string, onClick: () => void, pressed?: boolean): HTMLButtonElement {
+  const b = make('button', '', text);
+  if (pressed !== undefined) b.setAttribute('aria-pressed', String(pressed));
+  b.onclick = onClick;
+  return b;
+}
+
+function recallChoice(): Choice {
+  const fallback: Choice = { preset: 0, fight: 0, strength: PRESETS[0]!.strength };
+  try {
+    return { ...fallback, ...JSON.parse(localStorage.getItem(CHOICE_KEY) ?? '{}') };
+  } catch {
+    return fallback;
+  }
+}
+
+let opened: Promise<() => void> | null = null;
+
+/** Opens the ground over the game. */
+export async function openGround(): Promise<void> {
+  opened ??= build();
+  (await opened)();
+}
+
+async function build(): Promise<() => void> {
+  const root = make('section');
+  root.id = 'ground';
+  const top = make('div', 'bar');
+  const hpBox = make('div', 'meter');
+  const hpFill = make('div');
+  const hpText = make('span');
+  hpBox.append(hpFill, hpText);
+  const info = make('div', 'info');
+  info.setAttribute('aria-live', 'polite');
+  top.append(hpBox, info);
+  const stage = make('div', 'stage');
+  const setup = make('div', 'setup');
+  const over = make('div', 'over');
+  stage.append(setup, over);
+  const bottom = make('div', 'bar');
+  root.append(top, stage, bottom);
+  document.body.append(root);
+
+  const app = new Application();
+  await app.init({ resizeTo: stage, background: 0x15151c, antialias: true, autoDensity: true, resolution: window.devicePixelRatio });
+  stage.prepend(app.canvas);
+  app.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+  const view = createView(app.stage, app.ticker);
+
+  const choice = recallChoice();
+  let state: State | null = null;
+  let armed: Slot | null = null;
+  let picked: Hex[] = [];
+  let playing = false;
+  let hurry = false;
+  let seed = Date.now() >>> 0;
+  /** What the info line says when nothing is hovered. */
+  let standing = '';
+
+  const say = (text: string) => (info.textContent = text);
+
+  const nameOf = (slot: Slot) => (state && skillIn(state, slot)?.name) ?? '';
+
+  /** The actions the next tap chooses between. */
+  const candidates = (): Action[] =>
+    legal(state!).filter((a) => (armed ? a.k === 'skill' && a.slot === armed : a.k === 'walk' || a.k === 'attack'));
+  const tapsOf = (a: Action): Hex[] => {
+    if (a.k === 'walk') return [a.to];
+    if (a.k === 'attack') return [state!.foes.find((f) => f.id === a.foe)!.pos];
+    return a.k === 'skill' ? skillIn(state!, a.slot)!.taps(state!, a) : [];
+  };
+  const startsWith = (taps: Hex[], tile: Hex) => taps.length > picked.length && picked.every((p, i) => hexEquals(p, taps[i]!)) && hexEquals(taps[picked.length]!, tile);
+  const exact = (tile: Hex) => candidates().find((a) => startsWith(tapsOf(a), tile) && tapsOf(a).length === picked.length + 1);
+
+  function describe(tile: Hex): string {
+    const foe = state!.foes.find((f) => hexEquals(f.pos, tile));
+    return foe ? `${FOES[foe.kind].name}, ${foe.hp}/${foe.maxHp}. ${FOES[foe.kind].note}${foe.intent.t === 'breath' ? ' Catching its breath.' : ''}` : '';
+  }
+
+  function hover(tile: Hex | null): void {
+    if (!state || playing) return;
+    const a = tile && exact(tile);
+    if (!a) {
+      view.preview(null);
+      say((tile && describe(tile)) || standing);
+      return;
+    }
+    const { after, lost } = preview(state, a);
+    const enemiesAt = after.log.findIndex((e) => e.t === 'enemies');
+    const mine = enemiesAt < 0 ? after.log : after.log.slice(0, enemiesAt);
+    const paths = new Map<number, Hex[]>();
+    const damage = new Map<number, { at: Hex; amount: number; dies: boolean }>();
+    for (const e of mine) {
+      if (e.t === 'move') paths.set(e.id, [...(paths.get(e.id) ?? []), ...e.path.slice(paths.has(e.id) ? 1 : 0)]);
+      if (e.t === 'hurt' && e.id !== 0) damage.set(e.id, { at: e.at, amount: (damage.get(e.id)?.amount ?? 0) + e.amount, dies: false });
+      if (e.t === 'die' && damage.has(e.id)) Object.assign(damage.get(e.id)!, { dies: true, at: e.at });
+    }
+    // The number sits where the enemy ends up.
+    for (const [id, d] of damage) d.at = paths.get(id)?.at(-1) ?? d.at;
+    view.preview({ paths: [...paths.values()], damage: [...damage.values()], lost });
+    const what = a.k === 'walk' ? 'Walk' : a.k === 'attack' ? 'Attack' : nameOf((a as { slot: Slot }).slot);
+    say(`${what}: you would lose ${lost} HP this turn.${describe(tile) ? ` ${describe(tile)}` : ''}`);
+  }
+
+  function tap(tile: Hex): void {
+    if (!state) return;
+    if (playing) {
+      hurry = true;
+      return;
+    }
+    const a = exact(tile);
+    if (a) return void run(a);
+    if (candidates().some((c) => startsWith(tapsOf(c), tile))) picked.push(tile);
+    else if (picked.length || armed) [armed, picked] = [null, []];
+    else return;
+    render();
+    say(picked.length ? 'Now tap the direction.' : standing);
+  }
+
+  function arm(slot: Slot): void {
+    if (playing || !state || blocked(state, slot)) return;
+    armed = armed === slot ? null : slot;
+    picked = [];
+    render();
+    say(armed ? `${nameOf(slot)}: ${textOf(slot)} Tap a lit tile.` : standing);
+  }
+
+  const textOf = (slot: Slot) => state!.hero.nodes.map((n) => SKILL_TEXT[slot]?.[n]).filter(Boolean).join(' ');
+
+  function meter(hp: number, max: number): void {
+    hpFill.style.width = `${(100 * hp) / max}%`;
+    hpText.textContent = `${hp} / ${max}`;
+  }
+
+  function render(): void {
+    if (!state) return;
+    view.draw(state, stage.clientWidth, stage.clientHeight, playing);
+    meter(state.hero.hp, state.hero.maxHp);
+    const lit = new Map<string, Highlight>();
+    if (!playing && !state.over) {
+      for (const a of candidates()) {
+        const taps = tapsOf(a);
+        if (!taps.slice(0, picked.length).every((t, i) => hexEquals(t, picked[i]!))) continue;
+        const tile = taps[picked.length]!;
+        lit.set(`${tile.q},${tile.r}`, { tile, kind: a.k === 'walk' ? 'walk' : 'target' });
+      }
+    }
+    view.targets([...lit.values()], hover, tap);
+    bottom.replaceChildren(
+      ...SLOTS.filter((slot) => skillIn(state!, slot)).map((slot, i) => {
+        const why = blocked(state!, slot);
+        const skill = skillIn(state!, slot)!;
+        const b = button(`${i + 1}. ${skill.name}`, () => arm(slot), armed === slot);
+        b.append(make('small', '', why ?? (skill.swift ? 'Swift' : 'ready')));
+        b.setAttribute('aria-disabled', String(why !== null));
+        b.onpointerenter = () => say(`${skill.name}: ${textOf(slot)}`);
+        b.onpointerleave = () => say(standing);
+        return b;
+      }),
+      button('End Turn', () => !playing && !state!.over && void run({ k: 'end' })),
+      Object.assign(make('div'), { style: 'flex:1' }),
+      button('Back', showSetup),
+    );
+    over.hidden = !state.over;
+    if (state.over) {
+      over.replaceChildren(make('b', '', state.over === 'won' ? `Won in ${state.turn - 1} turns, ${state.hero.hp} HP left` : 'You died'), button('Again', start), button('Back', showSetup));
+    }
+  }
+
+  const idle = () => {
+    standing = state ? `Turn ${state.turn}. Walk or act. If you end the turn now: ${state.over ? 0 : preview(state, { k: 'end' }).lost} HP lost.` : '';
+    say(standing);
+  };
+
+  const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
+  async function run(a: Action): Promise<void> {
+    const before = state!;
+    const after = act(before, a);
+    [armed, picked, playing, hurry] = [null, [], true, false];
+    render();
+    view.clearPopups();
+    say(after.log.some((e) => e.t === 'enemies') ? 'Enemies…' : '');
+    const hp = new Map([[0, before.hero.hp], ...before.foes.map((f) => [f.id, f.hp] as [number, number])]);
+    for (const e of after.log as GroundEvent[]) {
+      const ms = view.event(e, hp, before, after);
+      if (e.t === 'hurt' && e.id === 0) meter(hp.get(0)!, before.hero.maxHp);
+      if (!hurry && ms) await sleep(ms);
+      if (state !== before) return; // left while it played
+    }
+    state = after;
+    playing = false;
+    render();
+    idle();
+  }
+
+  function start(): void {
+    const preset = PRESETS[choice.preset] ?? PRESETS[0]!;
+    state = newFight(GROUND_FIGHTS[choice.fight] ?? GROUND_FIGHTS[0]!, preset.nodes, choice.strength, seed++);
+    [armed, picked, playing] = [null, [], false];
+    setup.hidden = true;
+    bottom.hidden = false;
+    view.reset();
+    view.clearPopups();
+    render();
+    idle();
+  }
+
+  function showSetup(): void {
+    state = null;
+    playing = false;
+    setup.hidden = false;
+    over.hidden = true;
+    bottom.hidden = true;
+    say('The ground: walk or act, and enemies with a rhythm.');
+    hpBox.style.visibility = 'hidden';
+    drawSetup();
+  }
+
+  function pickChoice(patch: Partial<Choice>): void {
+    Object.assign(choice, patch);
+    try {
+      localStorage.setItem(CHOICE_KEY, JSON.stringify(choice));
+    } catch {
+      // Storage blocked: the choice just isn't remembered.
+    }
+    drawSetup();
+  }
+
+  function drawSetup(): void {
+    const page = make('div');
+    const group = (title: string, buttons: HTMLButtonElement[]) => {
+      const row = make('div', 'row');
+      row.append(...buttons);
+      page.append(make('p', '', title), row);
+    };
+    group('Character', PRESETS.map((p, i) => button(`${p.name} · strength ${p.strength}`, () => pickChoice({ preset: i, strength: p.strength }), choice.preset === i)));
+    group('Fight', GROUND_FIGHTS.map((f, i) => button(f.name, () => pickChoice({ fight: i }), choice.fight === i)));
+    group('Enemy strength', STRENGTHS.map((n) => button(String(n), () => pickChoice({ strength: n }), choice.strength === n)));
+    group('', [button('Start', () => { hpBox.style.visibility = ''; start(); }), button('Close', () => (root.hidden = true))]);
+    setup.replaceChildren(page);
+  }
+
+  app.renderer.on('resize', () => state && !playing && render());
+  window.addEventListener('keydown', (e) => {
+    if (root.hidden || !state) return;
+    const slot = SLOTS.filter((s) => skillIn(state!, s))[Number(e.key) - 1];
+    if (slot) arm(slot);
+    if (e.key === 'Escape' && armed) {
+      [armed, picked] = [null, []];
+      render();
+      say(standing);
+    }
+  });
+
+  return () => {
+    root.hidden = false;
+    showSetup();
+  };
+}

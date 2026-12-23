@@ -1,0 +1,249 @@
+// Draws a ground fight: the board, what the enemies showed, what a hovered tap would do, and everyone on it.
+// Reads state only. Units are kept between draws so they can slide.
+
+import { Container, Graphics, type Ticker, Text } from 'pixi.js';
+import { FOES, type FoeKind } from '../../content/ground/foes.ts';
+import { type Hex, HEX_DIRECTIONS } from '../../logic/hex.ts';
+import { TILES, onBoard } from '../../logic/ground/board.ts';
+import { attackTiles } from '../../logic/ground/enemies.ts';
+import type { Foe, GroundEvent, State } from '../../logic/ground/state.ts';
+import { SQUASH, UNIT_LIFT, drawBlock, fit, tileCenter, tileCorners } from '../board.ts';
+import { hoverable } from '../hover.ts';
+import { spawnText } from '../popups.ts';
+import { type Tween, retarget, tweenNow, tweenTo } from '../tween.ts';
+
+const DANGER = 0xe0402f;
+const WALK = 0x5fb4ff;
+const TARGET = 0xffa040;
+const BREATH = 0x8fd8ff;
+/** Time a slide takes per tile. */
+const STEP_MS = 70;
+
+const LOOK: Record<FoeKind | 'hero', { color: number; radius: number; mark: string }> = {
+  hero: { color: 0x4f8cff, radius: 0.5, mark: '' },
+  club: { color: 0xd98a3a, radius: 0.52, mark: 'C' },
+  sling: { color: 0xa678d6, radius: 0.4, mark: 'S' },
+  potLid: { color: 0x5f8a6a, radius: 0.55, mark: 'L' },
+};
+
+export interface Highlight {
+  tile: Hex;
+  kind: 'walk' | 'target';
+}
+
+/** What a hovered tap would do. */
+export interface Hovered {
+  /** Each one that moves: its whole way. */
+  paths: Hex[][];
+  /** Damage by enemy id, and where each is after. */
+  damage: { at: Hex; amount: number; dies: boolean }[];
+  /** Tiles it would newly cover, outlined. */
+  lost: number;
+}
+
+export function createView(stage: Container, ticker: Ticker) {
+  const root = new Container();
+  const ground = new Graphics();
+  const marks = new Graphics();
+  const over = new Graphics();
+  const units = new Container();
+  const texts = new Container();
+  const popups = new Container();
+  const taps = new Container();
+  units.eventMode = texts.eventMode = popups.eventMode = over.eventMode = marks.eventMode = 'none';
+  root.addChild(ground, marks, taps, over, units, texts, popups);
+  stage.addChild(root);
+  let size = 1;
+  const sprites = new Map<number, { box: Container; tween: Tween }>();
+  const rocks = new Container();
+  rocks.eventMode = 'none';
+  root.addChildAt(rocks, 2);
+
+  ticker.add(() => {
+    for (const { box, tween } of sprites.values()) {
+      const [x, y] = tweenNow(tween);
+      box.position.set(x!, y!);
+      box.zIndex = y!;
+    }
+  });
+  units.sortableChildren = true;
+
+  const label = (text: string, color: number, scale: number, x: number, y: number) => {
+    const t = new Text({ text, style: { fill: color, fontSize: Math.max(12, size * scale), fontFamily: 'monospace', fontWeight: 'bold', stroke: { color: 0x000000, width: Math.max(3, size * 0.08) } } });
+    t.scale.set(1 / size);
+    t.anchor.set(0.5);
+    t.position.set(x, y);
+    return t;
+  };
+
+  function body(id: number, kind: FoeKind | 'hero', hp: number, maxHp: number, foe: Foe | null, block: number): Container {
+    const look = LOOK[kind];
+    const box = new Container();
+    const g = new Graphics();
+    const breath = foe?.intent.t === 'breath';
+    const y = -UNIT_LIFT;
+    g.ellipse(0, 0, look.radius, look.radius * SQUASH).fill({ color: 0x000000, alpha: 0.4 });
+    g.circle(0, y, look.radius).fill({ color: look.color, alpha: breath ? 0.45 : 1 }).stroke({ width: 0.07, color: id === 0 ? 0xcfe0ff : 0x20202a });
+    if (breath) g.circle(0, y, look.radius + 0.14).stroke({ width: 0.09, color: BREATH });
+    if (foe) {
+      const to = tileCenter(HEX_DIRECTIONS[foe.facing]!);
+      const len = Math.hypot(to.x, to.y / SQUASH);
+      const [dx, dy] = [to.x / len, to.y / SQUASH / len];
+      const tip = look.radius + 0.22;
+      g.poly([dx * tip, y + dy * tip, dx * look.radius - dy * 0.16, y + dy * look.radius + dx * 0.16, dx * look.radius + dy * 0.16, y + dy * look.radius - dx * 0.16]).fill(0xf0f0f6);
+      // The lid: a plate across its front, down in its breath.
+      if (kind === 'potLid') {
+        const angle = Math.atan2(dy, dx);
+        if (breath) g.ellipse(0.45, 0.05, 0.3, 0.14).fill(0x9aa0b4);
+        else g.moveTo(Math.cos(angle - 1.1) * 0.68, y + Math.sin(angle - 1.1) * 0.68).arc(0, y, 0.68, angle - 1.1, angle + 1.1).stroke({ width: 0.2, color: 0xb9bfd0 });
+      }
+      if (kind === 'club') g.moveTo(0.25, y + 0.1).lineTo(0.7, y - 0.5).stroke({ width: 0.14, color: 0x7d4a17 });
+      if (kind === 'sling') g.moveTo(0.55, y).lineTo(0.55, y - 0.3).moveTo(0.55, y - 0.3).lineTo(0.4, y - 0.55).moveTo(0.55, y - 0.3).lineTo(0.72, y - 0.55).stroke({ width: 0.08, color: 0xe6e6ee });
+    }
+    const w = 1.2;
+    g.rect(-w / 2, y - look.radius - 0.34, w, 0.16).fill(0x3a1f24).rect(-w / 2, y - look.radius - 0.34, (w * hp) / maxHp, 0.16).fill(id === 0 ? 0x4fae5c : 0xe0564f);
+    box.addChild(g);
+    if (look.mark) box.addChild(label(look.mark, 0xffffff, 0.5, 0, y));
+    box.addChild(label(`${hp}${block ? ` +${block}` : ''}`, 0xffffff, 0.34, 0, y - look.radius - 0.55));
+    if (breath) box.addChild(label('breath', BREATH, 0.34, 0, 0.28));
+    if (foe?.vulnerable) box.addChild(label('vuln', 0xffd23c, 0.32, -0.6, y));
+    if (foe?.weak) box.addChild(label('weak', 0xc8c8d0, 0.32, 0.6, y));
+    return box;
+  }
+
+  function place(id: number, pos: Hex, box: Container): void {
+    const c = tileCenter(pos);
+    const old = sprites.get(id);
+    old?.box.destroy({ children: true });
+    const tween = old?.tween ?? tweenTo([c.x, c.y]);
+    retarget(tween, [c.x, c.y], STEP_MS);
+    units.addChild(box);
+    const [x, y] = tweenNow(tween);
+    box.position.set(x!, y!);
+    sprites.set(id, { box, tween });
+  }
+
+  function remove(id: number): void {
+    sprites.get(id)?.box.destroy({ children: true });
+    sprites.delete(id);
+  }
+
+  function drawUnits(s: State): void {
+    place(0, s.hero.pos, body(0, 'hero', s.hero.hp, s.hero.maxHp, null, s.hero.block));
+    for (const f of s.foes) place(f.id, f.pos, body(f.id, f.kind, f.hp, f.maxHp, f, 0));
+    for (const id of [...sprites.keys()]) if (id !== 0 && !s.foes.some((f) => f.id === id)) remove(id);
+  }
+
+  /** The board as it stands: tiles, rocks, what's shown, units. `quiet`: while a turn plays, show nothing coming. */
+  function draw(s: State, width: number, height: number, quiet = false): void {
+    const f = fit(TILES, width, height);
+    // As large as fits: the shared fit leaves a wider margin than this board needs.
+    size = f.size * 1.07;
+    root.position.set(width / 2 - (width / 2 - f.x) * 1.07, height / 2 - (height / 2 - f.y) * 1.07);
+    root.scale.set(size);
+    ground.clear();
+    for (const t of TILES) ground.poly(tileCorners(t, 0.95)).fill(0x262631);
+    rocks.removeChildren().forEach((c) => c.destroy());
+    for (const r of [...s.rocks].sort((a, b) => a.r - b.r)) rocks.addChild(drawBlock({ kind: 'rock', pos: r, blocksMovement: true, blocksProjectiles: true } as never));
+    marks.clear();
+    over.clear();
+    texts.removeChildren().forEach((c) => c.destroy());
+    taps.removeChildren().forEach((c) => c.destroy());
+    if (!quiet) {
+      const hits = new Map<string, { tile: Hex; n: number }>();
+      const mark = (tile: Hex) => {
+        const k = `${tile.q},${tile.r}`;
+        hits.set(k, { tile, n: (hits.get(k)?.n ?? 0) + 1 });
+      };
+      for (const foe of s.foes) attackTiles(foe).forEach(mark);
+      for (const stone of s.stones) stone.tiles.forEach(mark);
+      for (const { tile, n } of hits.values()) marks.poly(tileCorners(tile, 0.95)).fill({ color: DANGER, alpha: Math.min(0.55, 0.18 + 0.12 * n) });
+      for (const stone of s.stones) {
+        const c = tileCenter(stone.tiles[0]!);
+        marks.circle(c.x, c.y, 0.22).fill(0x9a9fae).stroke({ width: 0.07, color: DANGER });
+      }
+      if (hits.has(`${s.hero.pos.q},${s.hero.pos.r}`)) marks.poly(tileCorners(s.hero.pos, 0.95)).stroke({ width: 0.11, color: DANGER });
+    }
+    drawUnits(s);
+  }
+
+  /** The tiles that can be tapped now. A direction's tile may be off the board. */
+  function targets(list: Highlight[], onHover: (tile: Hex | null) => void, onTap: (tile: Hex) => void): void {
+    taps.removeChildren().forEach((c) => c.destroy());
+    const lit = new Map(list.map((h) => [`${h.tile.q},${h.tile.r}`, h]));
+    const tiles = [...TILES, ...list.map((h) => h.tile).filter((t) => !onBoard(t))];
+    for (const tile of tiles) {
+      const h = lit.get(`${tile.q},${tile.r}`);
+      const color = h?.kind === 'walk' ? WALK : TARGET;
+      const g = new Graphics().poly(tileCorners(tile, 0.92)).fill({ color, alpha: h ? (h.kind === 'walk' ? 0.13 : 0.22) : 0.001 });
+      if (h?.kind === 'target') g.stroke({ width: 0.08, color });
+      hoverable(g, {
+        over: () => onHover(tile),
+        out: () => onHover(null),
+        tap: () => onTap(tile),
+      });
+      taps.addChild(g);
+    }
+  }
+
+  /** What a tap would do, drawn over the board (null: nothing hovered). */
+  function preview(h: Hovered | null): void {
+    over.clear();
+    texts.removeChildren().forEach((c) => c.destroy());
+    if (!h) return;
+    for (const path of h.paths) {
+      const points = path.map((t) => tileCenter(t));
+      over.moveTo(points[0]!.x, points[0]!.y - 0.2);
+      for (const p of points.slice(1)) over.lineTo(p.x, p.y - 0.2);
+      over.stroke({ width: 0.12, color: 0xffffff, alpha: 0.8 });
+      const end = points.at(-1)!;
+      over.circle(end.x, end.y - UNIT_LIFT, 0.42).stroke({ width: 0.07, color: 0xffffff, alpha: 0.9 });
+      over.poly(tileCorners(path.at(-1)!, 0.8)).stroke({ width: 0.06, color: 0xffffff, alpha: 0.8 });
+    }
+    for (const d of h.damage) {
+      const c = tileCenter(d.at);
+      texts.addChild(label(`-${d.amount}${d.dies ? ' ✕' : ''}`, 0xff6b5c, 0.5, c.x, c.y + 0.15));
+    }
+  }
+
+  /** Plays one event on the board and says how long to wait before the next. `s` is the state before the action. */
+  function event(e: GroundEvent, hp: Map<number, number>, s: State, after: State): number {
+    if (e.t === 'move') {
+      const sprite = sprites.get(e.id);
+      if (!sprite) return 0;
+      e.path.slice(1).forEach((tile, i) => {
+        setTimeout(() => {
+          const c = tileCenter(tile);
+          retarget(sprite.tween, [c.x, c.y], STEP_MS, true);
+        }, i * STEP_MS);
+      });
+      return (e.path.length - 1) * STEP_MS + 30;
+    }
+    if (e.t === 'hurt') {
+      spawnText(popups, ticker, `-${e.amount}`, e.at, 'damage');
+      hp.set(e.id, Math.max(0, (hp.get(e.id) ?? 0) - e.amount));
+      const foe = s.foes.find((f) => f.id === e.id) ?? after.foes.find((f) => f.id === e.id);
+      place(e.id, e.at, body(e.id, foe?.kind ?? 'hero', hp.get(e.id)!, foe?.maxHp ?? s.hero.maxHp, foe ?? null, 0));
+      return 110;
+    }
+    if (e.t === 'die') {
+      remove(e.id);
+      spawnText(popups, ticker, 'KO', e.at, 'status');
+      return 120;
+    }
+    if (e.t === 'text') {
+      spawnText(popups, ticker, e.text, e.at, e.text === 'crash!' ? 'triumph' : 'quiet');
+      return 60;
+    }
+    if (e.t === 'swing' || e.t === 'land') {
+      over.clear();
+      for (const t of e.tiles) over.poly(tileCorners(t, 0.95)).fill({ color: DANGER, alpha: 0.6 });
+      setTimeout(() => over.clear(), 170);
+      return 190;
+    }
+    // The enemies' turn starts.
+    return 160;
+  }
+
+  return { draw, targets, preview, event, clearPopups: () => popups.removeChildren().forEach((c) => c.destroy()), reset: () => [...sprites.keys()].forEach(remove) };
+}

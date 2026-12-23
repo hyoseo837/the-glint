@@ -1146,6 +1146,7 @@ function openMenu(): void {
     },
     dev: DEV
       ? {
+          onGround: () => void import('./ui/ground/app.ts').then((m) => m.openGround()),
           onSkipAct: r?.ahead.length
             ? () => {
                 // Whatever was going on is dropped: straight to the act screen.
