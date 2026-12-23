@@ -164,7 +164,7 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 - D-175 · 2026-12-14 · Dazed always brings Vulnerable · Active
 - D-176 · 2026-12-14 · A back attack is its own bonus · Active
 - D-177 · 2026-12-14 · Momentum +1 per crit · Active
-- D-178 · 2026-12-14 · Direction: the master design · Active
+- D-178 · 2026-12-14 · Direction: the master design · Superseded by D-211
 - D-179 · 2026-12-14 · The target tree's rule changes · Active
 - D-180 · 2026-12-14 · Tree rebuild: new trunk, Rogue first · Active
 - D-181 · 2026-12-14 · Kills don't heal · Active
@@ -227,3 +227,4 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 - D-208 · 2026-12-21 · All builds, light to play · Active
 - D-209 · 2026-12-21 · Builds are about real choices · Active
 - D-210 · 2026-12-22 · main is the newest working game · Active
+- D-211 · 2026-12-23 · Direction: the redesign (boughs, walk or act) · Active

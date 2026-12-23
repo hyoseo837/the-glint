@@ -6,19 +6,7 @@ How The Glint is built, in what order. Read this before planning or starting any
 
 The biggest unknown goes first. Don't build around something that hasn't been shown to be fun.
 
-| Order | Milestone | Type |
-|---|---|---|
-| 1 | Acts 2-3 (done) | build |
-| 2 | Combat core: Swift, PP, the crit rework (done) | build |
-| 3 | Tree rebuild toward the master design (D-178) | build |
-| 4 | Each direction, Rogue first (D-148) | short prove, then build |
-| 5 | Balance: numbers, prices, pacing, difficulty | build |
-| 6 | Polish: art, animation, sound, feel, text | build |
-| 7 | Co-op | later |
-
-The user can change the order.
-
-**Build order of the directions (2026-12-14):** Rogue rework A → Warrior rework → enemy redesign → v0.4.0 release → Rogue rework B → Archer → Mage → Cleric → Engineer.
+The order of work is `plans/redesign/15-order.md` (D-211): small steps that each answer one question, and nothing later starts before that question is answered by playing. The user can change the order.
 
 ## Systems are pulled by content
 

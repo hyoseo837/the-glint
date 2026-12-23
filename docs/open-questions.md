@@ -4,7 +4,8 @@ When one is answered, update the relevant design doc, record it in the decision 
 
 ## Next topics
 
-**Where things stand (2026-12-21):**
+**Where things stand (2026-12-23):**
+- **Redesign filed** (D-211, `plans/redesign/`): it replaces the six directions, their trees and the placeholder enemies. A plan, not played yet. Its first prove milestone (the ground, Push, Throw, act 1 enemies) is on the branch `prove/ground`. The entries below describe the game as built.
 - **Light Warrior axis 3** (D-208, D-209), now on `main`: Billiards is kept (the director's verdict, `plans/overnight-task.md`). Siege Juggernaut and Bull Charge were rebuilt in the new tree and are judged there, on `main`.
 - **Warrior rework built** on `feature/warrior-rework` (from `feature/rogue-rework-a`, D-206, D-207): all three axes as designed, replacing the built Warrior. Awaiting playtest.
 - **Rogue rework A built** on `feature/rogue-rework-a` (from `feature/warrior`, D-203–D-205): the Shadow Leap and Flurry axes as designed, replacing the built Rogue. Awaiting playtest.
@@ -15,9 +16,9 @@ When one is answered, update the relevant design doc, record it in the decision 
 - **How we work:** one spec at a time, one session, prove and build milestones ordered by risk (`process.md`, `workflow.md`, D-171).
 - **Direction:** the pillars in `design/overview.md`; references Hades, Slay the Spire, Path of Exile (D-095); desktop browser with a mouse, touch kept working (D-094); folklore bosses (D-065); art postponed (D-066).
 
-**Next:** the user playtests the new trees on `main`, and judges the glint look on `prove/glint-look`.
+**Next:** the user plays `prove/ground`, and judges the glint look on `prove/glint-look`.
 
-**Next milestone:** to be picked (`process.md` → build order).
+**Next milestone:** `plans/redesign/15-order.md`.
 
 ## Later
 

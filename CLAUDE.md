@@ -1,6 +1,6 @@
 # The Glint: A Turn-Based Roguelike (working title)
 
-A hobby turn-based roguelike for the web, in TypeScript + PixiJS. Placeholder content throughout; art is postponed. The direction is the master design (D-178): a 6-direction tree, a 4-slot loadout, augments from tree-unlocked pools; today's tree and enemies are placeholders. Current state: `docs/open-questions.md` → Where things stand.
+A hobby turn-based roguelike for the web, in TypeScript + PixiJS. Placeholder content throughout; art is postponed. The direction is the redesign in `docs/plans/redesign/` (D-211): 15 boughs, knots between them, walk or act on a finer board; today's tree and enemies are placeholders. Current state: `docs/open-questions.md` → Where things stand.
 
 **Before planning or starting work, follow `docs/process.md`** (order of work, prove and build milestones). How we work: `docs/workflow.md`.
 
@@ -11,7 +11,8 @@ A hobby turn-based roguelike for the web, in TypeScript + PixiJS. Placeholder co
 | When you need... | Read |
 |---|---|
 | Pitch, pillars, and which design doc covers what | `docs/design/overview.md` |
-| The target direction (what the game is heading toward; not built yet) | `docs/design/master.md`; the target tree, one direction at a time: `docs/design/tree.md` |
+| The target direction (what the game is heading toward; not built yet) | `docs/plans/redesign/`: `01-core.md` first, one bough at a time in `03-boughs/`, the order of work in `15-order.md` |
+| The old direction (replaced by D-211; history only) | `docs/design/master.md`, `docs/design/tree.md` |
 | Design rules: `combat`, `stats`, `keywords`, `battle-ui`, `run`, `progression`, `coop`, `world-art` | `docs/design/<name>.md` |
 | Stack, dev setup, code map, architecture, saves, testing, hosting, releases | `docs/tech.md` |
 | Order of work, milestone types, the parking lot, the spec format | `docs/process.md` |
