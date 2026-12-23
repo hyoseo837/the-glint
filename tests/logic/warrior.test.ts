@@ -4,7 +4,7 @@ import { BUILDS, FIGHTS, HERO_ID, MASTERY_BUILDS, PUNCH_BUILD, createBrawl } fro
 import { DEV_BUILDS, NODES, TREE, rebuildWarrior, v9Cost } from '../../src/content/tree.ts';
 import { LAYOUT } from '../../src/content/treeLayout.ts';
 import { type ActionDef, type Battle, type TickEvent, createBattle, getUnit } from '../../src/logic/battle.ts';
-import { hexBoard, hexDistance, hexEquals } from '../../src/logic/hex.ts';
+import { hexBoard, hexEquals } from '../../src/logic/hex.ts';
 import { buildPicks, newCharacter, pick } from '../../src/logic/tree.ts';
 import { type Choice, endTurn, enemiesDecide, legalChoices, preview, resolveTurn } from '../../src/logic/turn.ts';
 
@@ -278,25 +278,74 @@ test('A push is reported in order for the preview: where each went, what it hit,
   assert.deepEqual([second!.end, second!.stagger, second!.clash], [at(9, 4), true, true]);
 });
 
-test('Follow Through rushes to one enemy this hero pushed lately and hits only it, once a turn', () => {
+test('Follow Through rushes to one enemy this hero pushed lately, 2 or more tiles away, once a turn', () => {
   const b = arena([[6, 4], [5, 2], [3, 4]], ['w-ram', 'w-breaker-lines']);
   assert.ok(!choose(b, 'follow through'));
   // Another hero's push, or an old one, doesn't count.
   foe(b, 1).pushedBy = { other: b.tick, [HERO_ID]: b.tick - 2 };
   assert.ok(!choose(b, 'follow through'));
-  foe(b).pos = at(11, 4);
+  foe(b).pos = at(10, 4);
   foe(b).pushedBy = { [HERO_ID]: b.tick };
   foe(b, 2).pushedBy = { [HERO_ID]: b.tick - 1, other: b.tick };
-  foe(b).hp = 1;
-  const chosen = legalChoices(b, hero(b)).find((c) => c.action.id === 'follow through' && c.target!.q === at(11, 4).q)!;
+  const chosen = followAt(b, at(10, 4))!;
   const end = preview(b, chosen).end!;
-  const events = resolveTurn(b, [chosen]);
-  assert.equal(events.filter((e) => e.type === 'move' && e.actionId === 'rush').length, 1);
-  assert.deepEqual(hero(b).pos, end);
-  assert.equal(hexDistance(end, at(11, 4)), 1);
-  assert.ok(!b.units.some((u) => u.id === 'd0'));
+  resolveTurn(b, [chosen]);
+  assert.deepEqual([hero(b).pos, end], [at(10, 4), at(10, 4)]);
   assert.deepEqual([foe(b, 1).hp, foe(b, 2).hp], [500, 500]);
   assert.ok(!choose(b, 'follow through'), 'PP 1');
+});
+
+const followAt = (b: Battle, to: { q: number; r: number }) => legalChoices(b, hero(b)).find((c) => c.action.id === 'follow through' && hexEquals(c.target!, to));
+/** Dummy 0 counts as just pushed; follows it, checking the preview against what happens. */
+function follow(b: Battle) {
+  foe(b).pushedBy = { [HERO_ID]: b.tick };
+  const from = { ...foe(b).pos };
+  const choice = followAt(b, from)!;
+  const shown = preview(b, choice);
+  const hp = new Map(b.units.map((u) => [u.id, u.hp]));
+  const events = resolveTurn(b, [choice]);
+  assert.deepEqual(hero(b).pos, shown.end);
+  for (const u of b.units.filter((u) => u.team === 'enemy')) assert.equal(hp.get(u.id)! - u.hp, shown.dealt[u.id] ?? 0);
+  const shove = shown.shoves.find((s) => s.unitId === 'd0')!;
+  if (b.units.some((u) => u.id === 'd0')) assert.deepEqual(foe(b).pos, shove.end);
+  return { events, shove, from };
+}
+
+test('Follow Through pushes it 1 tile on and takes its tile; a free push does not Stagger, and it can be followed again', () => {
+  const b = arena([[8, 4]], ['w-breaker-lines']);
+  const { shove } = follow(b);
+  assert.deepEqual([foe(b).pos, hero(b).pos, foe(b).hp], [at(9, 4), at(8, 4), 496]);
+  assert.deepEqual([shove.stagger, has(b, 'dazed'), has(b, 'vulnerable')], [false, false, false]);
+  assert.ok(!choose(b, 'follow through'), 'PP 1');
+  wait(b);
+  assert.ok(!choose(b, 'follow through'), 'next to the hero');
+  hero(b).pos = at(7, 4);
+  assert.ok(followAt(b, at(9, 4)), 'its own push counts');
+});
+
+test('Follow Through into a wall: collision damage and Dazed, and the hero stops next to it', () => {
+  const b = arena([[8, 4]], ['w-breaker-lines'], [], [[9, 4]]);
+  const { shove } = follow(b);
+  assert.deepEqual([foe(b).pos, hero(b).pos, shove.dazed], [at(8, 4), at(7, 4), true]);
+  assert.ok(foe(b).hp < 496);
+});
+
+test('Follow Through into another enemy: both hurt and Vulnerable; Billiards sends that one on', () => {
+  for (const ids of [['w-breaker-lines'], ['w-breaker-lines', 'w-billiards']]) {
+    const b = arena([[8, 4], [9, 4]], ids);
+    const { shove } = follow(b);
+    assert.deepEqual([shove.stagger, shove.clash, has(b, 'vulnerable'), has(b, 'vulnerable', 1)], [true, true, true, true]);
+    assert.ok(foe(b).hp < 496 && foe(b, 1).hp < 500);
+    assert.deepEqual([foe(b, 1).pos, hero(b).pos], [at(ids.length > 1 ? 10 : 9, 4), at(7, 4)]);
+  }
+});
+
+test('Follow Through that kills: the body flies 1 tile and the hero takes its place', () => {
+  const b = arena([[8, 4]], ['w-breaker-lines']);
+  foe(b).hp = 1;
+  const { events, shove } = follow(b);
+  assert.deepEqual([shove.killed, shove.end, hero(b).pos], [true, at(9, 4), at(8, 4)]);
+  assert.ok(events.some((e) => e.type === 'gone'));
 });
 
 test('A body killed by a pushing hit still flies, collides, and is gone', () => {

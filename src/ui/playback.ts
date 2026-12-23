@@ -17,8 +17,9 @@ export const MAX_MS = { player: 900, enemy: 900 };
 export const isBoom = (e: TickEvent) => e.type === 'strike' && (e.kind === 'blast' || e.kind === 'mark');
 const isSlam = (e: TickEvent) => e.type === 'strike' && e.kind === 'slam';
 export const isShove = (e: TickEvent) => e.type === 'move' && e.actionId === 'push';
-/** A beat of its own starts here: a rush reaching its next enemy, or a body vanishing after its flight. */
-const isStep = (e: TickEvent) => e.type === 'gone' || (e.type === 'move' && e.actionId === 'rush');
+/** A beat of its own starts here: a rush or the step after it, or a body vanishing after its flight. */
+const isRush = (e: TickEvent) => e.type === 'move' && e.actionId === 'rush';
+const isStep = (e: TickEvent) => e.type === 'gone' || isRush(e);
 
 /** Everyone a hit struck flies along with it; what follows keeps its order. */
 function together(events: TickEvent[]): { events: TickEvent[]; flights: Set<TickEvent> } {
@@ -45,7 +46,7 @@ export function plan(actions: TickEvent[][], maxMs: number): Beat[][] {
     const beats: Beat[] = [{ events: [], ms: 0 }];
     for (const e of events) {
       let beat = beats.at(-1)!;
-      if ((isBoom(e) || isSlam(e) || isStep(e) || (isShove(e) && !flights.has(e))) && beat.events.length > 0) beats.push((beat = { events: [], ms: 0 }));
+      if ((isBoom(e) || isSlam(e) || isStep(e) || (isShove(e) && !flights.has(e)) || (e.type === 'hit' && beat.events.some(isRush))) && beat.events.length > 0) beats.push((beat = { events: [], ms: 0 }));
       beat.events.push(e);
       const knocked = isShove(e) || e.type === 'shove';
       const ms = isBoom(e) ? MS.boom : isSlam(e) ? MS.slam : knocked ? MS.knock : e.type === 'move' ? MS.move : e.type === 'hit' ? (e.hits.length ? MS.hit : MS.miss) : 0;

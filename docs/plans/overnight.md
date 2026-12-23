@@ -142,6 +142,9 @@ Five pairs to try, each a `?dev` button ("Pair: ..."):
 - Found by the runs: the hero could reach 0 HP from their own blast or burn and the fight went on, with endless free taps (Detonation Network with Unstable Payload). Fixed: at 0 HP the fight is lost.
 - Worth a look: builds the bot wins nothing with are mostly set-up builds (most Engineer ones, Fog of Betrayal, Gilded Trickster, Blood Storm, Endless Shadow, Karma Release, Endless Snowfield). The bot can't tell us whether they are weak or just need a person.
 
+## After the playtest
+- Follow Through: 20% Blunt (was 60%), only on a pushed enemy 2+ tiles away, pushes it 1 tile and takes its tile.
+
 ## Next
 Step E, on prove/glint-look.
 

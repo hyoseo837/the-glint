@@ -213,7 +213,7 @@ export type Effect =
   | { type: 'ignite' | 'assassinate'; powerPercent: number }
   /** War Cry: every enemy within `radius` is Vulnerable for a turn. */
   | { type: 'cry'; radius: number }
-  /** Follow Through: rushes to the chosen enemy the user pushed, and hits it. */
+  /** Follow Through: rushes to the chosen enemy the user pushed, hits it 1 tile on, and takes its tile. */
   | { type: 'pushed'; powerPercent: number }
   /**
    * Gives Block (D-157): `powerPercent` of the user's Power to each of its own team standing on the pattern's tiles (offsets
@@ -688,20 +688,25 @@ export const pushedByMe = (battle: Battle, me: Unit, foe: Unit) => battle.tick -
 export const pushedFoes = (battle: Battle, unit: Unit) => battle.units.filter((u) => u.team !== unit.team && pushedByMe(battle, unit, u));
 
 /**
- * Follow Through: the hero rushes to the enemy chosen, stops next to it (none free there: the nearest free tile) and
- * hits it on arriving, or goes all the way even if that kills it. Nothing stops the rush.
+ * Follow Through: the hero rushes to the enemy chosen, stops next to it (none free there: the nearest free tile), hits
+ * it and pushes it 1 tile along the line from where the hero started, then takes the tile it left. Nothing stops the rush.
  */
 function rush(battle: Battle, unit: Unit, powerPercent: number, target: Hex, out: TickEvent[]): void {
   if (!unitAt(battle, target)) return;
   const start = unit.pos;
+  const dir = hexToward(start, target);
+  // Never from the tile it's about to be pushed onto.
+  const behind = hexAdd(target, HEX_DIRECTIONS[dir]!);
   const spot = battle.tiles
-    .filter((h) => hexEquals(h, start) || isFree(battle, h))
+    .filter((h) => !hexEquals(h, behind) && (hexEquals(h, start) || isFree(battle, h)))
     .sort((a, b) => hexDistance(a, target) - hexDistance(b, target) || hexDistance(a, start) - hexDistance(b, start))[0];
-  if (spot && !hexEquals(spot, start)) {
-    out.push({ type: 'move', unitId: unit.id, actionId: 'rush', from: start, to: spot, moved: true });
-    unit.pos = spot;
-  }
-  out.push(...resolveHit(battle, unit, { type: 'hit', powerPercent, pattern: [] }, [target], hexToward(unit.pos, target)));
+  const go = (to: Hex) => {
+    out.push({ type: 'move', unitId: unit.id, actionId: 'rush', from: unit.pos, to, moved: true });
+    unit.pos = to;
+  };
+  if (spot && !hexEquals(spot, start)) go(spot);
+  out.push(...resolveHit(battle, unit, { type: 'hit', powerPercent, pattern: [], knockback: 1, collide: 100 }, [target], dir));
+  if (unit.hp > 0 && isFree(battle, target)) go(target);
   if (!hexEquals(start, unit.pos)) guardReact(battle, unit, start, out);
 }
 

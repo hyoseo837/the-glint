@@ -215,7 +215,7 @@ function choicesOf(battle: Battle, unit: Unit): Choice[] {
     if (effect?.type === 'whisper') {
       return battle.units.filter((u) => u.team !== unit.team).flatMap((foe) => whispers(battle, unit, foe).map((w) => ({ ...base, dir: hexToward(unit.pos, foe.pos), from: foe.pos, target: w.target.pos })));
     }
-    if (effect?.type === 'pushed') return pushedFoes(battle, unit).map((f) => ({ ...base, dir: hexToward(unit.pos, f.pos), target: f.pos }));
+    if (effect?.type === 'pushed') return pushedFoes(battle, unit).filter((f) => hexDistance(unit.pos, f.pos) > 1).map((f) => ({ ...base, dir: hexToward(unit.pos, f.pos), target: f.pos }));
     if (effect?.type === 'decoy') return battle.tiles.filter((t) => hexDistance(unit.pos, t) <= 2 && isFree(battle, t)).map((target) => ({ ...base, dir: hexToward(unit.pos, target), target }));
     if (effect?.type === 'snap') return unit.turn?.began && unit.turn.moved && unit.from && isFree(battle, unit.from) ? [{ ...base, dir: hexToward(unit.pos, unit.from), target: unit.from }] : [];
     if (effect?.type === 'filch') {

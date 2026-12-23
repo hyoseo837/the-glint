@@ -153,7 +153,7 @@ The free slots are for another direction or another Warrior skill. Builds with t
 | `w-chasing` | Minor, on the way | `w-shatter-rock` | Chasing Blow | kept | +25% damage to recently pushed enemies. |
 | `w-disable` | Minor, twig | `w-chasing` | Disable | kept | Enemies you push deal 25% less with their next attack. |
 | `w-rubble` | **Notable**, twig end | `w-disable` | Heavy Shoulder | changed | A Ram that hits 2 or more gives 6 Block. (Replaces Rubble and Shockwave.) |
-| `w-breaker-lines` | **Major, skill** | `w-chasing` | Follow Through | changed | Swift, PP 1. Choose one enemy **you** pushed this turn or last turn, at any distance. You rush to it and deal 60% Blunt when you arrive; you go all the way even if it dies. (Replaces Breaker of Lines.) |
+| `w-breaker-lines` | **Major, skill** | `w-chasing` | Follow Through | changed | Swift, PP 1. Choose one enemy **you** pushed this turn or last turn that is 2 or more tiles away. You rush to it, deal 20% Blunt, push it 1 tile along the straight direction closest to the line from where you started, and take the tile it was on (not free: you stop next to it). The push follows the normal push rule; its own push counts. No cooldown. (Replaces Breaker of Lines.) |
 | `w-breakthrough` | Minor, on the way | `w-breaker-lines` | Breakthrough | changed | +25% Crit Damage on recently pushed enemies. |
 | `w-billiards` | **★ Capstone** | `w-breakthrough` | Billiards | changed | A unit hit by a pushed one flies on for the tiles left, at least 1, once each per chain, and counts as pushed. A chain that kills gives back a Ram Charge (once a turn). |
 | `w-charge-momentum` | Minor, on the way | `w-charge` | Momentum of the Charge | changed | +8% to your next attack this turn per tile moved. |
