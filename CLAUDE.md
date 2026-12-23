@@ -48,6 +48,10 @@ Commits during a milestone carry code and tests only. Docs change in one pass at
 - **Prove:** `docs/open-questions.md` → Where things stand only.
 - Direction calls and dropped prove experiments also get a decision entry.
 
+## Branches
+
+`stable` is the live site and moves only with a release. `main` is the newest working game. One short-lived branch per milestone, from `main`; merge and delete it when its checks pass and the user says keep (`docs/workflow.md`).
+
 ## Conventions
 
 - Use the terms in `docs/glossary.md` (map stops are "rooms", meta tree points are "nodes").

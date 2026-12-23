@@ -26,9 +26,11 @@ One main session (Sonnet, effort medium; `.claude/settings.json`) implements dir
 
 ## Branches and commits
 
-- One branch per milestone: `feature/<name>` (build) or `prove/<name>` (prove), from the newest unreleased work, or `main` if there is none.
+- **`stable`** is the live site: it moves only with a release the user asks for (`tech.md` → Versioning).
+- **`main`** is the newest working game: finished work goes there (D-210).
+- One short-lived branch per milestone, from `main`: `feature/<name>` (build) or `prove/<name>` (prove). When its checks pass and the user says keep, merge it into `main` and delete it, local and remote. A dropped prove branch is deleted once the user confirms.
+- An urgent fix for the live site branches from `stable` (`tech.md` → Versioning).
 - **Commit and push each finished step without asking** (the user's standing rule, 2026-12-09). The user playtests locally with `npm run dev` in WSL, not on branch previews (2026-12-14): don't spend effort on deploying or checking them unless asked.
-- `main` matches the latest stable release (D-139). `main` and `stable` move only through a release the user asks for (`tech.md` → Versioning).
 
 ## Docs: once per milestone
 

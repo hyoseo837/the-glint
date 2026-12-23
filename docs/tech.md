@@ -81,7 +81,13 @@ Cloudflare Pages builds the GitHub repo. The user sets it up and owns the dashbo
 - **PATCH:** bug fixes and balance tweaks.
 - Stay on **0.x.y** during development; **1.0.0** is the first public release. While on 0.x, bump MINOR for save-breaking changes.
 - The version in `package.json` is the single source of truth.
-- **Releases:** only stable releases get a version and a tag (`v0.1.0`), and `stable` only ever points at a tagged commit. **`main` always matches the latest stable release** (D-139): it moves only with a release. When the user says a version feels good, with a clean working tree: `npm version minor` (or `patch`; it bumps `package.json`, commits and tags), then `git push origin HEAD "v$(node -p 'require("./package.json").version')"` and `git push origin HEAD:stable`. Give `npm version` a message that ends with the commit attribution line: `-m "Release %s` + a blank line + `Co-Authored-By: ..."` (one quoted, multi-line string). Before it, update `open-questions.md` → Where things stand to name the release. Then fast-forward `main` to the same commit: `git push origin HEAD:main` (D-139). Releases so far: v0.1.0 (the brawl prototype, round two), v0.2.0 (the brawl as the main game, a one-act run, results on request), v0.3.0 (the meta tree, the loadout, equipment, mastery, augments as the run's engine).
+- **Releases:** only stable releases get a version and a tag (`v0.1.0`), and `stable` only ever points at a tagged commit. `main` is the newest working game and may be ahead of it (D-210). When the user says a version feels good, on `main` with a clean working tree:
+  1. Update `open-questions.md` → Where things stand to name the release, and commit.
+  2. `npm version minor` (or `patch`; it bumps `package.json`, commits and tags). Give it a message that ends with the commit attribution line: `-m "Release %s` + a blank line + `Co-Authored-By: ..."` (one quoted, multi-line string).
+  3. `git push origin main "v$(node -p 'require("./package.json").version')"`
+  4. `git push origin main:stable`
+- **An urgent fix for the live site:** branch `fix/<name>` from `stable`, fix it, and release it as a patch from that branch (steps 1–2, then `git push origin HEAD:stable` and push the tag). Then merge it back into `main`, push, and delete the branch.
+- Releases so far: v0.1.0 (the brawl prototype, round two), v0.2.0 (the brawl as the main game, a one-act run, results on request), v0.3.0 (the meta tree, the loadout, equipment, mastery, augments as the run's engine).
 - Previews have no version: the branch and commit are enough.
 - Save data stores its own **save-format version**, so old saves can be detected and migrated.
 

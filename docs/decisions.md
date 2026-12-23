@@ -127,7 +127,7 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 - D-136 · 2026-12-09 · Equipment shown as slots · Active
 - D-137 · 2026-12-09 · The stat panel · Active
 - D-138 · 2026-12-09 · Augments are the engine and the run · Active
-- D-139 · 2026-12-09 · Release v0.3.0; main matches the latest stable release · Active
+- D-139 · 2026-12-09 · Release v0.3.0; main matches the latest stable release · Active (main rule superseded by D-210)
 - D-140 · 2026-12-09 · Working rules: commit each step, short sims; manager mode planned · Active (manager mode superseded by D-171)
 - D-143 · 2026-12-10 · The decision log is an index plus files of 50 · Active
 - D-144 · 2026-12-10 · Depths: the plan, ten placeholder rules, payouts · Active (depths 5, 6 and 8 superseded by D-154)
@@ -226,3 +226,4 @@ Lightweight decision records: what was decided, why, and what was rejected. They
 - D-207 · 2026-12-14 · Readings of the Warrior rework · Active
 - D-208 · 2026-12-21 · All builds, light to play · Active
 - D-209 · 2026-12-21 · Builds are about real choices · Active
+- D-210 · 2026-12-22 · main is the newest working game · Active

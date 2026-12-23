@@ -42,7 +42,7 @@ A new rule or structure is built only when a designed piece of content needs it.
 **A prove milestone ends with the user's verdict:**
 - **Keep:** it becomes a build milestone.
 - **Change:** another prove round.
-- **Drop:** one decision line (what was tried, why dropped). The branch stays for the user to delete.
+- **Drop:** one decision line (what was tried, why dropped). The branch is deleted once the user confirms.
 
 ## The parking lot
 
