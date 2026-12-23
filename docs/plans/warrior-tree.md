@@ -9,17 +9,18 @@ Designed 2026-12-21 with the director. Replaces `docs/design/tree.md` → 1. War
 3. **Builds run differently.** At most two builds in a direction work the same way.
 4. **Shared skills get no upgrades.** Kick stays as it is: a plain push for early characters and for builds without one. No Warrior node improves it, so players drop it by themselves once they have better skills.
 5. **Shape:** 1-2 minors between majors; twigs grow from minors, are 1-2 long and end in a notable; a node leads on to at most 2 others; gentle curves, no crossings. A notable is drawn larger with a double outline in its direction's colour. The gold in the pictures is only for the drawing: in the game, gold rings are for mastery only. **Mastery ring:** an owned node with mastery has a thin dim ring that fills with gold clockwise from the top as its progress grows; full means mastered, as today.
-6. **Three steps of stopping an enemy,** so that Daze stays special:
+6. **Stopping an enemy is limited,** and nothing is immune: a skill that says it stuns, stuns.
 
    | What happened | Result |
    |---|---|
-   | pushed 2 or more tiles | **Staggered:** it loses the attack it was about to make this turn, nothing more |
-   | collided with another enemy | both take the damage, both are Staggered and Vulnerable |
-   | collided with something solid (rock, keg, the board's edge) | **Dazed:** as today, it also loses its next turn, and is Vulnerable |
+   | pushed, however far | nothing: its attack moves with it |
+   | collided with another enemy | both take the damage and are Vulnerable |
+   | collided with something solid (rock, keg, the board's edge, a barricade) | damage and Vulnerable; **Dazed** too if the push came from a skill with a cooldown |
+   | a skill whose text says Stagger or Daze | exactly that |
 
-   An enemy killed by a hit that pushes still flies: its body moves exactly as far as it would have alive and collides the same way (damage, Stagger, chains, kegs), then vanishes where it stops. It never blocks a tile.
+   **Staggered:** it loses the attack it was about to make; unflinching wind-ups ignore it. **Dazed:** it also loses its next turn, and is Vulnerable. A Daze on a Dazed enemy starts it over and doesn't add up; there is no immunity afterwards.
 
-   Unflinching wind-ups, such as the boss's stomp, ignore Stagger; only Daze stops them. Other effects use the lighter tools first: Rooted (can't Step), Chilled, weaker next attack. Few nodes Daze by themselves.
+   An enemy killed by a hit that pushes still flies: its body moves exactly as far as it would have alive and collides the same way (damage, chains, kegs), then vanishes where it stops. It never blocks a tile.
 
 7. **Co-op:** bonuses against an enemy's state (recently pushed, Vulnerable, Bleed...) work whoever caused it. Skills that move you follow only what you did yourself, so nobody is dragged across the board by a friend's push. The game remembers who pushed whom.
 
@@ -145,17 +146,17 @@ The free slots are for another direction or another Warrior skill. Builds with t
 |---|---|---|---|---|---|
 | `w-charge` | **Major, skill** | `w-3` | Charge | new | Swift, cooldown 3. Run up to 4 tiles in a straight line. The first enemy you meet is pushed along in front of you for the tiles left, by the push rule. |
 | `w-steel-shoulder` | Minor, on the way | `w-charge` | Steel Shoulder | changed | Charge and Ram deal 20% more. |
-| `w-ram` | **Major, skill** | `w-steel-shoulder` | Shoulder Ram | changed | 2 Charges, one back every 3 turns. 100% Blunt to the 3 tiles in front; all are pushed 2 the same way. |
+| `w-ram` | **Major, skill** | `w-steel-shoulder` | Shoulder Ram | changed | Cooldown 3. 100% Blunt to the 3 tiles in front; all are pushed 2 the same way. |
 | `w-accelerated` | Minor, on the way | `w-ram` | Accelerated Impact | changed | Collisions you cause deal 5 more. |
 | `w-bank-off` | Minor, twig | `w-accelerated` | Bank Off | kept | An enemy pushed into the board's edge slides 1 tile along it. |
-| `w-impact-stun` | **Notable**, twig end | `w-bank-off` | Reserve Strength | changed | Shoulder Ram holds 3 Charges. (Takes Impact Stun's place.) |
+| `w-impact-stun` | **Notable**, twig end | `w-bank-off` | Against the Wall | changed | Shoulder Ram deals 40% more to an enemy with something solid right behind it. |
 | `w-shatter-rock` | **Major** | `w-accelerated` | Collision Shrapnel | changed | Collisions deal 50% more, and enemies that collide stay Vulnerable a turn longer. |
 | `w-chasing` | Minor, on the way | `w-shatter-rock` | Chasing Blow | kept | +25% damage to recently pushed enemies. |
 | `w-disable` | Minor, twig | `w-chasing` | Disable | kept | Enemies you push deal 25% less with their next attack. |
 | `w-rubble` | **Notable**, twig end | `w-disable` | Heavy Shoulder | changed | A Ram that hits 2 or more gives 6 Block. (Replaces Rubble and Shockwave.) |
 | `w-breaker-lines` | **Major, skill** | `w-chasing` | Follow Through | changed | Swift, PP 1. Choose one enemy **you** pushed this turn or last turn that is 2 or more tiles away. You rush to it, deal 20% Blunt, push it 1 tile along the straight direction closest to the line from where you started, and take the tile it was on (not free: you stop next to it). The push follows the normal push rule; its own push counts. No cooldown. (Replaces Breaker of Lines.) |
 | `w-breakthrough` | Minor, on the way | `w-breaker-lines` | Breakthrough | changed | +25% Crit Damage on recently pushed enemies. |
-| `w-billiards` | **★ Capstone** | `w-breakthrough` | Billiards | changed | A unit hit by a pushed one flies on for the tiles left, at least 1, once each per chain, and counts as pushed. A chain that kills gives back a Ram Charge (once a turn). |
+| `w-billiards` | **★ Capstone** | `w-breakthrough` | Billiards | changed | A unit hit by a pushed one flies on for the tiles left, at least 1, once each per chain, and counts as pushed. A chain that kills makes Shoulder Ram ready again (once a turn); mastered, a chain of 3 or more does too. |
 | `w-charge-momentum` | Minor, on the way | `w-charge` | Momentum of the Charge | changed | +8% to your next attack this turn per tile moved. |
 | `w-advance` | **Notable**, twig end | `w-charge-momentum` | Advance | changed | Moving 3 or more tiles in a turn gives 6 Block when your action ends. |
 | `w-bulldoze` | **Major** | `w-charge-momentum` | Relentless Stride | changed | After **you** push an enemy, your next Step toward it is Swift and runs up to 3 tiles to it. With several, you choose which. |

@@ -58,7 +58,7 @@ export const ENGINEER_BUILDS: Build[] = [
   { id: 'e-overdrive', name: 'Overdrive', text: 'A skill. Swift: your next attack deals 30% more. Ready every fourth turn.', adds: OVERDRIVE, mastery: mastery(15, 'use', 'overdrives', 'it is ready a turn sooner', { skills: { overdrive: { cooldown: 2 } } }, casts('overdrive')) },
   { id: 'e-fast-hands', name: 'Fast Hands', text: 'Overdrive also gives 1 Momentum.', perks: { fastHands: 1 } },
   { id: 'e-module-juggler', name: 'Module Juggler', text: 'Hold all three modules; each swap in a turn adds 20% to your next hit, which makes its target Vulnerable just before. Module pairs resonate for free.', perks: { rack: 1, juggle: 20 }, mastery: mastery(30, 'use', 'modules fitted', 'two free swaps a turn', { perks: { freeSwaps: 1 } }, casts('saw module', 'vibration module', 'heat module')) },
-  { id: 'e-saw-vibration-resonance', name: 'Saw-Vibration Resonance', text: 'A push from behind into a wall Dazes (your pushes into walls already do).' },
+  { id: 'e-saw-vibration-resonance', name: 'Saw-Vibration Resonance', text: 'Does nothing for now: only pushes from a skill with a cooldown Daze into a wall.' },
   { id: 'e-vibration-heat-resonance', name: 'Vibration-Heat Resonance', text: 'With both fitted, pushed enemies deal 10 Internal around them.', perks: { vibeHeat: 1 } },
   { id: 'e-heat-saw-resonance', name: 'Heat-Saw Resonance', text: 'With both fitted, 40% more Crit Damage on Bleeding or Burning enemies.', perks: { heatSaw: 1 } },
 

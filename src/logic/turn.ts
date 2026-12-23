@@ -398,9 +398,10 @@ export interface Shove {
   /** Where it ends up (or died). */
   end: Hex;
   dazed: boolean;
-  /** Staggered, or would be if its attack weren't unflinching (`held`); `clash`: from enemy running into enemy. */
+  /** Staggered, or would be if its attack weren't unflinching (`held`). */
   stagger: boolean;
-  clash: boolean;
+  /** Newly Vulnerable. */
+  vulnerable: boolean;
   held: boolean;
   killed: boolean;
 }
@@ -408,12 +409,11 @@ export interface Shove {
 function shovesOf(before: Battle, after: Battle, events: TickEvent[]): Shove[] {
   const foes = new Map(before.units.filter((u) => u.team === 'enemy').map((u) => [u.id, u]));
   const out = new Map<string, Shove>();
-  const of = (id: string) => out.get(id) ?? out.set(id, { unitId: id, path: [], end: foes.get(id)!.pos, dazed: false, stagger: false, clash: false, held: false, killed: false }).get(id)!;
+  const of = (id: string) => out.get(id) ?? out.set(id, { unitId: id, path: [], end: foes.get(id)!.pos, dazed: false, stagger: false, vulnerable: false, held: false, killed: false }).get(id)!;
   for (const e of events) {
     if (e.type === 'stagger' && foes.has(e.unitId)) {
       const s = of(e.unitId);
       s.stagger = true;
-      s.clash ||= !!e.clash;
       s.held ||= !!e.held;
     }
     if (e.type === 'move' && (e.actionId === 'push' || e.actionId === 'thrown') && foes.has(e.unitId)) {
@@ -421,12 +421,22 @@ function shovesOf(before: Battle, after: Battle, events: TickEvent[]): Shove[] {
       s.path.push({ from: e.from, to: e.to, ...(e.bump && { bump: e.bump }) });
       s.end = e.to;
     }
+    if (e.type === 'strike' && e.kind === 'slam') for (const h of e.hits) if (foes.has(h.unitId)) of(h.unitId);
     if (e.type === 'hit' || e.type === 'strike') for (const h of e.hits) if (h.killed && foes.has(h.unitId)) of(h.unitId).killed = true;
   }
-  const dazed = (u: Unit) => u.statuses.some((s) => s.id === 'dazed');
-  for (const u of after.units) if (foes.has(u.id) && dazed(u) && !dazed(foes.get(u.id)!)) of(u.id).dazed = true;
+  // Newly put on, or (a Daze) started over.
+  const got = (u: Unit, id: 'dazed' | 'vulnerable') => {
+    const now = u.statuses.find((s) => s.id === id);
+    return !!now && (!foes.get(u.id)!.statuses.some((s) => s.id === id) || (id === 'dazed' && now.appliedTick >= before.tick));
+  };
+  for (const u of after.units) {
+    if (!foes.has(u.id)) continue;
+    if (got(u, 'dazed')) of(u.id).dazed = true;
+    // Only on one a push touched: other sources show on the unit itself.
+    if (out.has(u.id) && got(u, 'vulnerable')) of(u.id).vulnerable = true;
+  }
   // A kill that moved nothing isn't a shove: its HP bar already says it.
-  return [...out.values()].filter((s) => s.path.length || s.dazed || s.stagger);
+  return [...out.values()].filter((s) => s.path.length || s.dazed || s.stagger || s.vulnerable);
 }
 
 /** What a choice would lead to this turn. Exact (nothing is random), unless another player gets in the way. */

@@ -41,7 +41,6 @@ export function cardFor(thing: Unit | Obstacle, foes: FoeRule[] = []): Card {
       ...(has('rooted') ? ["Rooted: it can't Step. Pushes still move it."] : []),
       ...(has('pushed') ? ['Recently pushed: until your next turn ends.'] : []),
       ...(has('weakened') ? [`Weakened: its next attack deals ${thing.statuses.find((s) => s.id === 'weakened')!.potency}% less.`] : []),
-      ...(has('steadied') ? ["Steady: just got over Dazed, so it can't be Dazed this turn (only made Vulnerable). White chevrons."] : []),
       ...(has('brittle') ? ['Brittle: it gains half Block.'] : []),
       ...(has('bleed') ? [`Bleed ${thing.statuses.find((s) => s.id === 'bleed')!.potency}: it takes damage for each at the end of the enemy turn. The red drop.`] : []),
       ...(has('burn') ? [`Burning: hurt at the end of the enemy turn, past Defense and Block, for ${thing.statuses.find((s) => s.id === 'burn')!.potency} more turns.`] : []),

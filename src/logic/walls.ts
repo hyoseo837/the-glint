@@ -6,7 +6,7 @@ import { constructAt, constructs } from './beacons.ts';
 import { decoyGone } from './decoy.ts';
 import { gainScrap } from './forge.ts';
 import { type Direction, HEX_DIRECTIONS, type Hex, hexAdd, hexDistance, hexEquals, hexNeighbors, hexStraight, hexToward } from './hex.ts';
-import { push } from './push.ts';
+import { push, stunsWith } from './push.ts';
 import { hitDamage } from './stats.ts';
 import { strike } from './triggers.ts';
 
@@ -60,7 +60,7 @@ function slide(battle: Battle, hero: Unit, unit: Unit, dir: Direction, reach: nu
       // Crushed: a wall or another barricade behind it.
       const solid = !inArena(battle, beyond) || battle.obstacles.some((o) => o.blocksMovement && hexEquals(o.pos, beyond)) || unitAt(battle, beyond)?.construct === 'barricade';
       if (solid && hero.perks?.crushing) strike(battle, hero, 'blast', [other], (v) => hitDamage(400, hero.stats, v.stats, false), [next], out, next);
-      else push(battle, hero, other, dir, 1, { collide: 100 }, out);
+      else push(battle, hero, other, dir, 1, { collide: 100, stuns: stunsWith(hero, 'slide') }, out);
     }
     if (!isFree(battle, next)) break;
     relocate(battle, unit, next, 'slide', out);
@@ -134,7 +134,7 @@ function boom(battle: Battle, hero: Unit, mine: Mine, chain: number, primed: boo
   }
   const reach = (mine.dir === undefined ? 1 + (perk.blastRadius ?? 0) : 2 + (perk.longShove ?? 0)) + (chain ? (perk.domino2 ?? 0) : 0);
   const near = [...struck.filter((v) => mine.dir !== undefined && v.hp > 0), ...enemiesOf(battle, hero).filter((v) => hexDistance(v.pos, mine.pos) === 1)];
-  for (const v of near) if (v.hp > 0 && !v.perks?.knockbackResist) push(battle, hero, v, mine.dir ?? hexToward(mine.pos, v.pos), reach, { collide: 100 }, out);
+  for (const v of near) if (v.hp > 0 && !v.perks?.knockbackResist) push(battle, hero, v, mine.dir ?? hexToward(mine.pos, v.pos), reach, { collide: 100, stuns: stunsWith(hero, 'mine layer') }, out);
 }
 
 /** A charge goes off on its carrier, or where it dropped. */

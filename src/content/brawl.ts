@@ -51,8 +51,8 @@ export const ATTACK_TEXT: Record<string, string> = {
   'fire blast': '20 to the first enemy within 2 tiles, in a straight line, and 10 to every enemy around it.',
   'arcane bolt': 'Spend 3 Mana: 30 to any enemy within 3 tiles. Nothing on the way stops it.',
   flurry: '2 hits of 10 on an enemy next to you.',
-  'lift slam': '20 to an enemy next to you, with Knockback 1. Stopped by something, 10 more: into a wall it is Dazed, into an enemy both are Staggered and Vulnerable.',
-  'shoulder ram': '20 to each enemy in the 3 tiles in front of you, all pushed the same way with Knockback 2. 2 Charges; one comes back every 3 turns.',
+  'lift slam': '20 to an enemy next to you, with Knockback 1. Stopped by something, 10 more and Vulnerable (into an enemy, both).',
+  'shoulder ram': '20 to each enemy in the 3 tiles in front of you, all pushed the same way with Knockback 2. Ready every fourth turn.',
   'throwing knife': 'Swift, 2 PP: 12 to any enemy within 4 tiles, or onto a free tile. It stays there until your next turn ends.',
   'throw loot': 'Throws the oldest Loot you hold at an enemy within reach, for 24.',
 };
@@ -86,7 +86,7 @@ export interface Build {
   /** Rules that change how hits are worked out (see PerkId). They add up. */
   perks?: Perks;
   /** Changes to the hero's skills, by id: `effect` sets fields, `add` adds to number fields (so small steps stack). */
-  skills?: Record<string, { cooldown?: number; minCooldown?: number; charges?: number; recharge?: number; pp?: number; tags?: AttackTag[]; effect?: object; add?: Record<string, number> }>;
+  skills?: Record<string, { cooldown?: number; minCooldown?: number; pp?: number; tags?: AttackTag[]; effect?: object; add?: Record<string, number> }>;
   /** The first weapon takes Punch's place; each one adds its own attack. */
   weapon?: ActionDef;
   /** A skill that isn't an attack (Kick, Dash, ...). */
@@ -482,6 +482,32 @@ function freeTile(hero: Hex, taken: Hex[], enemies: Hex[], near: number): Hex | 
   const free = BOARD.filter((t) => !taken.some((h) => h.q === t.q && h.r === t.r));
   const score = (t: Hex) => Math.abs(hexDistance(t, hero) - near) * 100 + hexDistance(t, mid);
   return free.reduce<Hex | undefined>((best, t) => (!best || score(t) < score(best) ? t : best), undefined);
+}
+
+/**
+ * A fight saved before the stun rules changed, brought to today's rules in place: the immunity after a Daze is gone, and Shoulder Ram
+ * has a cooldown in place of Charges (so do Reserve Strength, now Against the Wall, and Billiards' mastery).
+ */
+export function upgradeFight(battle: Battle): void {
+  // What old saves hold that the types no longer name.
+  type Old = { charges?: unknown; refills?: unknown };
+  for (const unit of battle.units) {
+    unit.statuses = unit.statuses.filter((s) => (s.id as string) !== 'steadied');
+    delete (unit as Unit & Old).charges;
+    delete (unit as Unit & Old).refills;
+    const ram = unit.skills.find((a) => a.id === 'shoulder ram') as (ActionDef & { charges?: number; recharge?: number }) | undefined;
+    if (ram?.charges) {
+      if (ram.charges > 2) (unit.perks ??= {}).againstWall = 40;
+      delete ram.charges;
+      delete ram.recharge;
+      ram.cooldown = SHOULDER_RAM.cooldown!;
+    }
+    const gaveCharge = (t: { do: { type: string }[] }) => t.do.some((e) => e.type === 'ramCharge');
+    if (unit.triggers?.some(gaveCharge)) {
+      unit.triggers = unit.triggers.filter((t) => !gaveCharge(t));
+      (unit.perks ??= {}).chainReady = 1;
+    }
+  }
 }
 
 /**

@@ -1,7 +1,7 @@
 // Status effects: lasting conditions on a unit. See docs/design/keywords.md.
 // To add one: add its id to StatusId and a rule to STATUS_RULES. Hits apply them as data.
 
-export type StatusId = 'rooted' | 'dazed' | 'marked' | 'rage' | 'vulnerable' | 'brittle' | 'steadied' | 'tripped' | 'bleed' | 'chilled' | 'sealed' | 'afterimage' | 'pushed' | 'floored' | 'weakened' | 'held' | 'grabbed' | 'poison' | 'hidden' | 'impaled' | 'burn' | 'frozen';
+export type StatusId = 'rooted' | 'dazed' | 'marked' | 'rage' | 'vulnerable' | 'brittle' | 'tripped' | 'bleed' | 'chilled' | 'sealed' | 'afterimage' | 'pushed' | 'floored' | 'weakened' | 'held' | 'grabbed' | 'poison' | 'hidden' | 'impaled' | 'burn' | 'frozen';
 
 /** A status on a unit. */
 export interface Status {
@@ -46,7 +46,6 @@ export const STATUS_RULES: Record<StatusId, StatusRule> = {
   dazed: { preventsActions: true, brings: 'vulnerable' },
   vulnerable: { critsAgainst: true },
   brittle: { halvesBlock: true },
-  steadied: {}, // just over Dazed: a new Daze only leaves it Vulnerable (battle.ts)
   tripped: {}, // made Vulnerable by a trip (Exploit, Off Balance)
   grabbed: { preventsActions: true, preventsMoving: true }, // Human Shield
   impaled: {}, // arrows stuck in it: each makes hits on it 8% harder (shot.ts)

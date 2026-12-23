@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BUILDS, FIGHTS, HERO_ID, MASTERY_BUILDS, PUNCH_BUILD, createBrawl } from '../../src/content/brawl.ts';
+import { BUILDS, FIGHTS, HERO_ID, MASTERY_BUILDS, PUNCH_BUILD, createBrawl, upgradeFight } from '../../src/content/brawl.ts';
 import { DEV_BUILDS, NODES, TREE, rebuildWarrior, v9Cost } from '../../src/content/tree.ts';
 import { LAYOUT } from '../../src/content/treeLayout.ts';
 import { type ActionDef, type Battle, type TickEvent, createBattle, getUnit } from '../../src/logic/battle.ts';
-import { hexBoard, hexEquals } from '../../src/logic/hex.ts';
+import { hexAdd, hexBoard, hexEquals } from '../../src/logic/hex.ts';
 import { buildPicks, newCharacter, pick } from '../../src/logic/tree.ts';
 import { type Choice, endTurn, enemiesDecide, legalChoices, preview, resolveTurn } from '../../src/logic/turn.ts';
 
@@ -239,43 +239,124 @@ test('Siege Juggernaut: with no room to push it, the run stops in front; a solid
   assert.ok(!choose(arena([], ['w-siege'], [], [[7, 4]]), 'step', 0, 2));
 });
 
-test('A push of 2 or more loses a shown attack, unless it is unflinching', () => {
-  for (const [keywords, swings] of [[[], false], [['unflinching'], true]] as const) {
-    const b = arena([[6, 4]], ['w-ram'], [{ ...club, keywords: [...keywords] }]);
-    enemiesDecide(b);
-    assert.equal(play(b, 'shoulder ram', 0).some((e) => e.type === 'hit' && e.unitId === 'd0'), swings);
-  }
+test('A push never Staggers: however far, the enemy still attacks', () => {
+  const b = arena([[6, 4]], ['w-ram'], [club]);
+  enemiesDecide(b);
+  const events = play(b, 'shoulder ram', 0);
+  assert.ok(events.some((e) => e.type === 'move' && e.actionId === 'push'));
+  assert.ok(!events.some((e) => e.type === 'stagger'));
+  assert.ok(events.some((e) => e.type === 'hit' && e.unitId === 'd0'), 'it still swings');
 });
 
-test('Into another enemy: both hurt, Vulnerable and Staggered, never Dazed; into a wall: Dazed', () => {
+test('Into another enemy: both hurt and Vulnerable, neither Staggered nor Dazed', () => {
   const b = arena([[6, 4], [7, 4]], ['w-ram'], [club]);
   enemiesDecide(b);
   const events = play(b, 'shoulder ram', 0);
   assert.ok([0, 1].every((i) => has(b, 'vulnerable', i) && !has(b, 'dazed', i)));
-  assert.ok(!events.some((e) => e.type === 'hit' && e.unitId.startsWith('d')), 'neither swings');
+  assert.ok(!events.some((e) => e.type === 'stagger'));
+  assert.ok(events.some((e) => e.type === 'hit' && e.unitId === 'd0'), 'the one in reach swings');
   const [one, two] = strikes(events, 'slam');
   assert.equal(one!.damage, two!.damage);
-  const wall = arena([[6, 4]], ['w-ram'], [], [[7, 4]]);
-  play(wall, 'shoulder ram', 0);
-  assert.ok(has(wall, 'dazed'));
 });
 
-test('Unflinching ignores Stagger but not Daze', () => {
-  const stomp = { ...club, keywords: ['unflinching' as const] };
-  const open = arena([[6, 4], [7, 4]], ['w-ram'], [stomp]);
-  enemiesDecide(open);
-  assert.equal(preview(open, choose(open, 'shoulder ram', 0)!).shoves[0]!.held, true);
-  assert.ok(play(open, 'shoulder ram', 0).some((e) => e.type === 'hit' && e.unitId === 'd0'));
-  const wall = arena([[6, 4]], ['w-ram'], [stomp], [[7, 4]]);
-  enemiesDecide(wall);
-  assert.ok(!play(wall, 'shoulder ram', 0).some((e) => e.type === 'hit' && e.unitId === 'd0'));
+test('Into something solid: a skill with a cooldown Dazes, one without only makes Vulnerable; the preview says which', () => {
+  for (const [ids, skill, dazes] of [[['w-ram'], 'shoulder ram', true], [['w-slam'], 'lift slam', false]] as const) {
+    // A rock, a cracked rock, the board's edge.
+    for (const [rocks, cracked, q] of [[[[7, 4]], [], 6], [[], [[7, 4]], 6], [[], [], 11]] as const) {
+      const b = arena([[q, 4]], [...ids], [], rocks.map((r) => [...r]), cracked.map((r) => [...r]));
+      hero(b).pos = at(q - 1, 4);
+      const [shove] = preview(b, choose(b, skill, 0)!).shoves;
+      assert.deepEqual([shove!.dazed, shove!.vulnerable, shove!.stagger], [dazes, true, false]);
+      play(b, skill, 0);
+      assert.deepEqual([has(b, 'dazed'), has(b, 'vulnerable')], [dazes, true]);
+    }
+  }
+});
+
+test('No immunity after a Daze: it can be Dazed again at once, and a Daze on a Dazed enemy only starts over', () => {
+  const b = arena([[6, 4]], ['w-ram'], [], [[7, 4]]);
+  const ram = () => {
+    delete hero(b).cooldowns['shoulder ram'];
+    assert.equal(preview(b, choose(b, 'shoulder ram', 0)!).shoves[0]!.dazed, true);
+    play(b, 'shoulder ram', 0);
+    return foe(b).statuses.filter((s) => s.id === 'dazed').map((s) => s.ticks);
+  };
+  const first = ram();
+  assert.deepEqual(ram(), first);
+  wait(b);
+  wait(b);
+  assert.ok(!has(b, 'dazed'));
+  assert.deepEqual(ram(), first);
+});
+
+test('Stomp still Staggers', () => {
+  const b = arena([[6, 4]], ['w-stomp'], [club]);
+  enemiesDecide(b);
+  assert.ok(play(b, 'stomp', 0).some((e) => e.type === 'stagger'));
+});
+
+test('Shoulder Ram is ready every fourth turn', () => {
+  const b = arena([[6, 4]], ['w-ram']);
+  const beside = () => (hero(b).pos = hexAdd(foe(b).pos, at(-1, 0)));
+  play(b, 'shoulder ram', 0);
+  for (let turn = 2; turn <= 4; turn++) {
+    beside();
+    assert.ok(!choose(b, 'shoulder ram', 0), `turn ${turn}`);
+    wait(b);
+  }
+  beside();
+  assert.ok(choose(b, 'shoulder ram', 0));
+});
+
+test('Against the Wall: 40% more from Shoulder Ram with something solid right behind', () => {
+  const hurt = (ids: string[], rocks: [number, number][]) => {
+    const b = arena([[6, 4]], ids, [], rocks);
+    const shown = preview(b, choose(b, 'shoulder ram', 0)!).dealt.d0!;
+    const hit = play(b, 'shoulder ram', 0).flatMap((e) => (e.type === 'hit' ? e.hits : []))[0]!;
+    assert.equal(500 - foe(b).hp, shown);
+    return hit.damage;
+  };
+  const plain = hurt(['w-ram'], [[7, 4]]);
+  assert.equal(hurt(['w-ram', 'w-impact-stun'], [[7, 4]]), Math.floor(plain * 1.4));
+  assert.equal(hurt(['w-ram', 'w-impact-stun'], []), hurt(['w-ram'], []));
+});
+
+test('Billiards: a chain that kills readies Shoulder Ram; mastered, a chain of 3 does too', () => {
+  const chain = (ids: string[], hp: number) => {
+    const b = arena([[6, 4], [7, 4], [8, 4]], ids);
+    foe(b, 2).hp = hp;
+    play(b, 'shoulder ram', 0);
+    return !(hero(b).cooldowns['shoulder ram']! > b.tick);
+  };
+  const mastered = MASTERY_BUILDS.find((m) => m.id.startsWith('w-billiards+'))!.id;
+  assert.equal(chain(['w-ram', 'w-billiards'], 500), false);
+  assert.equal(chain(['w-ram', 'w-billiards'], 1), true);
+  assert.equal(chain(['w-ram', 'w-billiards', mastered], 500), true);
+});
+
+test('A fight saved with Ram Charges and the after-Daze immunity loads under the new rules', () => {
+  const b = arena([[6, 4]], ['w-ram']);
+  const me = hero(b) as any;
+  const old = me.skills.find((a: ActionDef) => a.id === 'shoulder ram');
+  me.skills[me.skills.indexOf(old)] = { ...old, cooldown: undefined, charges: 3, recharge: 3 };
+  me.charges = { 'shoulder ram': 0 };
+  me.refills = { 'shoulder ram': 2 };
+  me.triggers = [...me.triggers, { on: 'chain', atLeast: 3, do: [{ type: 'ramCharge' }] }];
+  foe(b).statuses.push({ id: 'steadied' as any, ticks: 1, potency: 1, appliedTick: 0 });
+  const saved = JSON.parse(JSON.stringify(b)) as Battle;
+  upgradeFight(saved);
+  const ram = hero(saved).skills.find((a) => a.id === 'shoulder ram')!;
+  assert.deepEqual([ram.cooldown, hero(saved).perks!.againstWall, hero(saved).perks!.chainReady], [3, 40, 1]);
+  assert.deepEqual([(hero(saved) as any).charges, foe(saved).statuses], [undefined, []]);
+  play(saved, 'shoulder ram', 0);
+  assert.ok(!choose(saved, 'shoulder ram', 0));
 });
 
 test('A push is reported in order for the preview: where each went, what it hit, who is Dazed', () => {
   const b = arena([[6, 4], [8, 4]], ['w-ram', 'w-billiards']);
   const [first, second] = preview(b, choose(b, 'shoulder ram', 0)!).shoves;
-  assert.deepEqual([first!.path, first!.dazed, first!.clash], [[{ from: at(6, 4), to: at(7, 4), bump: at(8, 4) }], false, true]);
-  assert.deepEqual([second!.end, second!.stagger, second!.clash], [at(9, 4), true, true]);
+  assert.deepEqual([first!.path, first!.dazed, first!.vulnerable], [[{ from: at(6, 4), to: at(7, 4), bump: at(8, 4) }], false, true]);
+  assert.deepEqual([second!.end, second!.stagger, second!.vulnerable], [at(9, 4), false, true]);
 });
 
 test('Follow Through rushes to one enemy this hero pushed lately, 2 or more tiles away, once a turn', () => {
@@ -323,10 +404,10 @@ test('Follow Through pushes it 1 tile on and takes its tile; a free push does no
   assert.ok(followAt(b, at(9, 4)), 'its own push counts');
 });
 
-test('Follow Through into a wall: collision damage and Dazed, and the hero stops next to it', () => {
+test('Follow Through into a wall: collision damage and Vulnerable, and the hero stops next to it', () => {
   const b = arena([[8, 4]], ['w-breaker-lines'], [], [[9, 4]]);
   const { shove } = follow(b);
-  assert.deepEqual([foe(b).pos, hero(b).pos, shove.dazed], [at(8, 4), at(7, 4), true]);
+  assert.deepEqual([foe(b).pos, hero(b).pos, shove.dazed, shove.vulnerable], [at(8, 4), at(7, 4), false, true]);
   assert.ok(foe(b).hp < 496);
 });
 
@@ -334,7 +415,7 @@ test('Follow Through into another enemy: both hurt and Vulnerable; Billiards sen
   for (const ids of [['w-breaker-lines'], ['w-breaker-lines', 'w-billiards']]) {
     const b = arena([[8, 4], [9, 4]], ids);
     const { shove } = follow(b);
-    assert.deepEqual([shove.stagger, shove.clash, has(b, 'vulnerable'), has(b, 'vulnerable', 1)], [true, true, true, true]);
+    assert.deepEqual([shove.stagger, shove.vulnerable, has(b, 'vulnerable'), has(b, 'vulnerable', 1)], [false, true, true, true]);
     assert.ok(foe(b).hp < 496 && foe(b, 1).hp < 500);
     assert.deepEqual([foe(b, 1).pos, hero(b).pos], [at(ids.length > 1 ? 10 : 9, 4), at(7, 4)]);
   }

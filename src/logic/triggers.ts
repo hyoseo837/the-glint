@@ -1,7 +1,7 @@
 // Triggered effects: when something happens to a unit or because of it, something else follows. Builds are made of these.
 // Data on the unit. See docs/design/stats.md (Effect system).
 
-import { type Battle, type TickEvent, type Unit, absorb, addCharge, afflict, bump, counter, gainBlock, chainOf, readyAgain, turnToward } from './battle.ts';
+import { type Battle, type TickEvent, type Unit, absorb, afflict, bump, counter, gainBlock, chainOf, readyAgain, turnToward } from './battle.ts';
 import { bleed } from './bleed.ts';
 import { planted } from './guard.ts';
 import { decoyGone } from './decoy.ts';
@@ -67,8 +67,6 @@ export type TriggerEffect =
   | { type: 'block'; amount: number; per?: 'spent' | 'momentum' | 'setoffs' | 'harm' | 'adjacent' | 'defense' | 'maxHp' | 'gold' | 'overrun' }
   /** A skill is ready again: off cooldown, with one more use this turn. */
   | { type: 'ready'; skill: string }
-  /** A Shoulder Ram Charge back. */
-  | { type: 'ramCharge' }
   /** Bleed on the other unit. */
   | { type: 'bleed'; stacks: number }
   /** The next Evasion Charge comes back a turn sooner. */
@@ -92,8 +90,6 @@ export type TriggerEffect =
    * for the fight.
    */
   | { type: 'around'; powerPercent: number; statuses?: StatusApplication[]; centre?: boolean }
-  /** Gives back the charge of the skill used, once per enemy per turn (Unstoppable). */
-  | { type: 'refund' }
   /** Pushes the other unit 1 tile away. */
   | { type: 'push' }
   /** Heals this % of the HP lost this turn. */
@@ -265,16 +261,6 @@ export function fire(battle: Battle, unit: Unit, on: Trigger['on'], at: Occasion
         const all = e.centre && at.other && at.other.hp > 0 ? [at.other, ...next] : next;
         if (e.powerPercent && all.length) strike(battle, unit, 'tremor', all, (v) => hitDamage(e.powerPercent, unit.stats, v.stats, false), battle.tiles.filter((h) => hexDistance(h, centre) === 1), out);
         for (const u of all) if (u.hp > 0 && e.statuses) afflict(battle, u, e.statuses);
-      } else if (e.type === 'ramCharge') {
-        const ram = unit.skills.find((a) => a.id === 'shoulder ram');
-        if (ram?.charges) addCharge(unit, ram, 1);
-      } else if (e.type === 'refund') {
-        const action = unit.skills.find((a) => a.id === at.skill);
-        const key = `storm:${at.other?.id}`;
-        if (action?.charges && !unit.turn?.[key]) {
-          bump(unit, 'turn', key);
-          addCharge(unit, action, 1);
-        }
       } else if (e.type === 'ready') {
         readyAgain(unit, e.skill);
       } else if (e.type === 'push') {

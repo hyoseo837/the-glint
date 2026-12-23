@@ -348,7 +348,7 @@ function drawShoves(tap: Omit<Tap, 'tile'>, battle: Battle, size: number): Conta
     const end = tileCenter(s.end);
     if (s.path.length) g.circle(end.x, end.y - UNIT_LIFT, look.radius).fill({ color: look.color, alpha: 0.45 }).stroke({ width: 0.06, color: 0xffffff });
     const lost = tap.dealt[s.unitId] ?? 0;
-    const step = s.killed ? 'KO' : s.dazed ? 'DAZE' : !s.stagger ? '' : s.held ? (s.clash ? 'VULN' : 'HOLDS') : s.clash ? 'STAGGER+VULN' : 'STAGGER';
+    const step = s.killed ? 'KO' : s.dazed ? 'DAZE' : [s.stagger && (s.held ? 'HOLDS' : 'STAGGER'), s.vulnerable && 'VULN'].filter(Boolean).join('+');
     const text = [step, lost ? `-${lost}` : ''].filter(Boolean).join('\n');
     if (text) c.addChild(boldText(text, 0xffffff, 0.32, size, end.x, end.y - UNIT_LIFT));
   }
@@ -653,14 +653,6 @@ function drawUnit(unit: Unit, battle: Battle, size: number, show: BrawlShow, her
     spin();
     stars.onRender = spin;
     view.addChild(stars);
-  }
-  // Just over Dazed: it can't be Dazed this turn. White chevrons where the stars were.
-  if (unit.statuses.some((s) => s.id === 'steadied')) {
-    const steady = new Graphics();
-    const top = -up - (look.radius + 0.18) * size;
-    for (const y of [0, 0.14]) steady.moveTo(-0.18 * size, top + y * size).lineTo(0, top + (y - 0.09) * size).lineTo(0.18 * size, top + y * size);
-    steady.stroke({ width: 0.06 * size, color: 0xffffff });
-    view.addChild(steady);
   }
   // Netted: can't step this turn (D-118). A net over its feet.
   if (unit.statuses.some((s) => s.id === 'rooted')) {

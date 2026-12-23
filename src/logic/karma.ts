@@ -15,7 +15,7 @@ const once = (unit: Unit, key: string) => !unit.turn?.[key] && !!bump(unit, 'tur
 const momentum = (hero: Unit) => (hero.momentum = Math.min(MAX_MOMENTUM, hero.momentum + 1));
 
 /** The kinds of debuff on a unit. */
-export const debuffs = (u: Unit): StatusId[] => [...new Set(u.statuses.filter((s) => s.id !== 'steadied').map((s) => s.id))];
+export const debuffs = (u: Unit): StatusId[] => [...new Set(u.statuses.map((s) => s.id))];
 export const karmaOf = (hero: Unit) => hero.tally?.karma ?? 0;
 export const isGuarded = (battle: Battle, u: Unit) => (u.guard ?? 0) > battle.tick;
 
@@ -117,7 +117,7 @@ function judgement(battle: Battle, hero: Unit, out: TickEvent[]): void {
   const perk = hero.perks ?? {};
   const mine = debuffs(hero);
   const beams = mine.length + karmaOf(hero);
-  hero.statuses = hero.statuses.filter((s) => s.id === 'steadied');
+  hero.statuses = [];
   if (hero.tally) delete hero.tally.karma;
   if (perk.openWound) (hero.turn ??= {}).open = perk.openWound;
   const hit = near(battle, hero, 3);

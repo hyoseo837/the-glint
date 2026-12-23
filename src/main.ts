@@ -2,12 +2,12 @@
 
 import { Application, Container } from 'pixi.js';
 import { DEPTHS, depthActs, depthRules } from './content/depths.ts';
-import { BUILDS, type Build, FIGHTS, type Fight, HERO_ID, HERO_STATS, AUGMENT_BUILDS, ATTACK_TEXT, MASTERY_BUILDS, PUNCH_BUILD, SLOTS, slotsOf, applyBuild, attackLines, brought, createBrawl, isActive, masteredId, masteredSkills, placeCard, titleCase, trackerId } from './content/brawl.ts';
+import { BUILDS, type Build, FIGHTS, type Fight, HERO_ID, HERO_STATS, AUGMENT_BUILDS, ATTACK_TEXT, MASTERY_BUILDS, PUNCH_BUILD, SLOTS, slotsOf, applyBuild, attackLines, brought, createBrawl, isActive, masteredId, masteredSkills, placeCard, titleCase, trackerId, upgradeFight } from './content/brawl.ts';
 import { GROWTH } from './content/growth.ts';
 import { DEV_BUILDS, DEV_PAIRS, NODES, REWORKED_COSTS, WARRIOR_COSTS, TREE, TUTORIAL_POINTS, oldCost, rebuildRogue, rebuildWarrior, v9Cost } from './content/tree.ts';
 import { HOME, LAYOUT, type Spot, TITLES } from './content/treeLayout.ts';
 import { stressTree } from './content/treeStress.ts';
-import { type ActionDef, chainOf, endSwift, inArena, isReady, isSwift, chargesLeft, type Battle, type Obstacle, type Team, type TickEvent, type Unit, battleResult, cooldownLeft, endTick, lineTargets, teamSteps, wideTiles } from './logic/battle.ts';
+import { type ActionDef, chainOf, endSwift, inArena, isReady, isSwift, type Battle, type Obstacle, type Team, type TickEvent, type Unit, battleResult, cooldownLeft, endTick, lineTargets, teamSteps, wideTiles } from './logic/battle.ts';
 import { xpToNext } from './logic/growth.ts';
 import { HEX_DIRECTIONS, type Hex, hexAdd, hexDistance, hexEquals, hexToward } from './logic/hex.ts';
 import { hexKey } from './logic/path.ts';
@@ -238,6 +238,7 @@ function load(): void {
     const fight = FIGHTS.find((f) => f.name === data.fight?.name);
     if (!fight) return;
     const battle = data.fight.battle as Battle;
+    upgradeFight(battle);
     session = { fight, builds: buildsOf(data.fight.builds), battle, hero: battle.units.find((u) => u.id === HERO_ID)!, lessons: data.fight.lessons };
     // The page was closed while the last blow played: what happened, happened.
     if (battleResult(battle)) endFight();
@@ -663,7 +664,7 @@ function sideInset(): { x: number; y: number } {
 function renderFight(): void {
   const { battle, hero } = session!;
   // PP shows only when a skill has more than one.
-  const pp = (a: ActionDef) => (a.charges ? `${chargesLeft(hero, a)}/${a.charges} Charges` : (a.pp ?? 1) > 1 ? `${a.pp! + (hero.turn?.[`pp:${a.id}`] ?? 0) - (hero.used?.[a.id] ?? 0)}/${a.pp} PP` : '');
+  const pp = (a: ActionDef) => ((a.pp ?? 1) > 1 ? `${a.pp! + (hero.turn?.[`pp:${a.id}`] ?? 0) - (hero.used?.[a.id] ?? 0)}/${a.pp} PP` : '');
   el('panel').replaceChildren(statPanel());
   const inset = sideInset();
   const free = !playing && !battleResult(battle);
@@ -697,7 +698,7 @@ function renderFight(): void {
     const down = cooldownLeft(battle, hero, a);
     // What Throw Loot would throw next.
     const held = a.effect?.type === 'line' && a.effect.loot ? (hero.loot ?? []).map((l) => titleCase(l.nature)).join(', ') : '';
-    const notes = [held, isSwift(a) && 'Swift', a.cost && `${a.cost} Momentum`, a.mana && `${a.mana} Mana`, a.scrap && `${a.scrap} Scrap`, pp(a), !isReady(battle, hero, a) && down && !a.charges && `ready in ${down}`];
+    const notes = [held, isSwift(a) && 'Swift', a.cost && `${a.cost} Momentum`, a.mana && `${a.mana} Mana`, a.scrap && `${a.scrap} Scrap`, pp(a), !isReady(battle, hero, a) && down && `ready in ${down}`];
     b.innerHTML = `<kbd>${b.dataset.key}</kbd><span>${actionName(a.id)}</span>${notes.filter(Boolean).map((n) => `<small>${n}</small>`).join('')}`;
   }
 

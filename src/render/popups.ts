@@ -43,7 +43,6 @@ const STATUS_TEXT: Record<StatusId, string> = {
   chilled: 'chilled!',
   sealed: 'sealed!',
   afterimage: 'marked!',
-  steadied: 'steady',
   tripped: 'tripped!',
   floored: 'floored!',
   held: '',

@@ -287,7 +287,7 @@ export type PerkId = 'chain' | 'sawFlat' | 'vitalPoint' | 'thrown' | 'burst' | '
   | 'golden' | 'ironSkin' | 'defenseUp' | 'ironJaw' | 'bulwark' | 'bulwarkDef' | 'firmLine' | 'gateGuard' | 'provokeBlock' | 'zone' | 'thornsPlus' | 'offBalance' | 'exploit' | 'grudge' | 'boiling' | 'overwhelm' | 'echoHeal' | 'readyGuard' | 'readBody' | 'innerTrip' | 'heavyLanding'
   | 'collidePct' | 'hurlDown' | 'domino' | 'roar' | 'spreading' | 'resonance3' | 'quake' | 'collapse' | 'boneDefense' | 'armourCrush' | 'vitalBlow' | 'crushingBlow' | 'executeUp'
   | 'taken' | 'grip' | 'bearHug' | 'clinch' | 'clinchShred' | 'lever' | 'gather' | 'heavenly'
-  | 'collideFlat' | 'steel' | 'shrapnel' | 'hold' | 'bankOff' | 'chasing' | 'disable' | 'breakthrough' | 'billiards'
+  | 'collideFlat' | 'steel' | 'shrapnel' | 'hold' | 'bankOff' | 'chasing' | 'disable' | 'breakthrough' | 'billiards' | 'chainReady' | 'againstWall'
   | 'chargeMomentum' | 'stride' | 'vanguard' | 'linePressure' | 'crushAdvance' | 'siege' | 'bull' | 'openStep' | 'doubleTap' | 'raging'
   // Rogue (content/rogue.ts)
   | 'taken' | 'drain' | 'weakness' | 'backCrit' | 'gold' | 'overbleed' | 'bleedPierce' | 'bloodTrail' | 'clot' | 'resonance' | 'doOrDie' | 'meridian' | 'backflow' | 'chainWound' | 'mist' | 'distrust' | 'contagion' | 'inciteBlood' | 'misfire' | 'incite' | 'betrayal' | 'bystander' | 'concentrate' | 'choke' | 'erosion' | 'aftermath' | 'embers' | 'choking' | 'footprints' | 'smokeRest' | 'veil' | 'ambushStep' | 'patience' | 'quiet' | 'markPrey' | 'fangs' | 'exposed' | 'unseen' | 'lucky' | 'openingSmoke' | 'goldShield' | 'bribe' | 'highRoller' | 'ricochet' | 'called' | 'trickster'
@@ -323,9 +323,6 @@ export interface ActionDef {
   cooldown?: number;
   /** Times it can be used in one turn (1 if missing). Only a Swift skill can use more than one. */
   pp?: number;
-  /** Stored uses: each use takes one, and one comes back every `recharge` turns. These, not PP or a cooldown, limit it. */
-  charges?: number;
-  recharge?: number;
   /** Cooldown Reduction never takes its cooldown below this. */
   minCooldown?: number;
   /** Momentum spent when it fires. */
@@ -394,9 +391,6 @@ export interface Unit {
   current: RunningAction | null;
   /** Action id → the tick it can be started again. */
   cooldowns: Record<string, number>;
-  /** Charges left by action id (missing = full), and the tick each one's next comes back. */
-  charges?: Record<string, number>;
-  refills?: Record<string, number>;
   /** Reversal this turn: the enemies chosen, those it still waits for, and whether it went off. */
   reversal?: { chosen: string[]; waiting: string[]; sprung?: boolean };
   /** Where it stood when this turn's first action began (Snap Back). */
@@ -798,34 +792,9 @@ export const manaOf = (unit: Unit, action: ActionDef) =>
 export const costOf = (battle: Battle, unit: Unit, action: ActionDef) =>
   Math.max(0, (action.cost ?? 0) - (unit.perks?.pursuit && action.tags?.includes('projectile') && unit.stepped === battle.tick && !unit.turn?.pursued ? 1 : 0));
 
-export const chargesLeft = (unit: Unit, action: ActionDef) => unit.charges?.[action.id] ?? action.charges ?? 0;
-
-/** Gives back (or takes, `n` -1) a stored use; full is stored as nothing. */
-export function addCharge(unit: Unit, action: ActionDef, n: number): void {
-  const left = Math.min(action.charges!, chargesLeft(unit, action) + n);
-  if (left < action.charges!) (unit.charges ??= {})[action.id] = left;
-  else {
-    delete unit.charges?.[action.id];
-    delete unit.refills?.[action.id];
-  }
-}
-
-/** A turn has ended: charges whose time has come are back. */
-function refill(battle: Battle, unit: Unit): void {
-  for (const a of unit.skills) {
-    if (!a.charges || chargesLeft(unit, a) >= a.charges) continue;
-    const wait = reduceByPercent(a.recharge!, unit.stats.cooldownReduction);
-    const due = ((unit.refills ??= {})[a.id] ??= battle.tick + wait);
-    if (due > battle.tick) continue;
-    unit.refills[a.id] = battle.tick + wait;
-    addCharge(unit, a, 1);
-  }
-}
-
 /** PP left this turn, and off cooldown: one that starts this turn doesn't stop the uses left in it. */
 export function isReady(battle: Battle, unit: Unit, action: ActionDef): boolean {
   const used = unit.used?.[action.id] ?? 0;
-  if (action.charges) return chargesLeft(unit, action) > 0;
   const free = isSwift(action) ? (unit.turn?.freeUse ?? 0) : 0;
   return used < (action.pp ?? 1) + (unit.turn?.[`pp:${action.id}`] ?? 0) + free && (used > 0 || cooldownLeft(battle, unit, action) === 0);
 }
@@ -919,8 +888,8 @@ export interface HitResult {
 
 /** One step of a tick, in order. Views play these one by one (later: animations). */
 export type TickEvent =
-  /** A push of the hero's Staggered it (`clash`: by running into an enemy), or would have if not unflinching (`held`). */
-  | { type: 'stagger'; unitId: string; clash?: boolean; held?: boolean }
+  /** A skill of the hero's Staggered it, or would have if not unflinching (`held`). */
+  | { type: 'stagger'; unitId: string; held?: boolean }
   /** A body that flew has come to rest: it's gone. */
   | { type: 'gone'; unitId: string }
   /** `bump`: the tile a push ran into. */
@@ -972,9 +941,7 @@ export function cancelAction(unit: Unit): void {
 
 /** Puts statuses on a unit. */
 export function afflict(battle: Battle, victim: Unit, apps: StatusApplication[]): StatusId[] {
-  return apps.map((wanted) => {
-    // Dazed never chains: still dazed, or just over it, a new Daze only leaves the unit Vulnerable.
-    const app = wanted.id === 'dazed' && victim.statuses.some((s) => s.id === 'dazed' || s.id === 'steadied') ? VULNERABLE : wanted;
+  return apps.map((app) => {
     // ponytail: every status today is a debuff, so Tenacity shortens all of them; mark debuffs once buffs exist.
     // Firm Faith: the hero's own debuffs wear off a turn sooner (two with Quick Atonement and Karma).
     const faith = victim.perks?.firmFaith ? 1 + ((victim.tally?.karma ?? 0) >= 3 ? (victim.perks.atonement ?? 0) : 0) : 0;
@@ -1019,6 +986,11 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
   if (attacker.team === 'player') up(8 * barbsOf(victim));
   else if (victim.perks?.heavyBarbs && barbsOf(attacker) >= 2) up(-victim.perks.heavyBarbs);
   const shoved = attacker.team === 'player' && pushedByMe(battle, attacker, victim);
+  if (skill === 'shoulder ram' && perk('againstWall')) {
+    // Something solid right behind it: the edge, a rock, a keg or a barricade.
+    const behind = hexAdd(victim.pos, HEX_DIRECTIONS[from]!);
+    if (!inArena(battle, behind) || obstacleAt(battle, behind)?.blocksMovement || unitAt(battle, behind)?.construct === 'barricade') up(perk('againstWall'));
+  }
   if (ranged && shoved && perk('shoveAim')) up(perk('shoveAim'));
   if (ranged && perk('crush') && victim.statuses.some((s) => s.id === 'dazed')) up(perk('crush'));
   if (ranged && attacker.turn?.quiver && hexDistance(attacker.pos, victim.pos) === 1) back = true;
@@ -1336,7 +1308,7 @@ function hit(battle: Battle, attacker: Unit, victim: Unit, effect: HitEffect, di
   // Nothing pushes Grip Stance.
   const anchored = !!victim.turn?.stance;
   const reach = anchored || pinned ? 0 : Math.max(0, (effect.knockback ?? 0) + (last ? forgeKnockback(attacker, attacker.current?.action) : 0) + (sprinting && last ? 1 : 0) - (victim.perks?.knockbackResist ?? 0) - (victim.perks?.fortress && battle.units.some((u) => u.construct && hexDistance(u.pos, victim.pos) === 1) ? 9 : 0) - (victim.perks?.holdFast && (victim.block ?? 0) >= 20 ? 9 : 0) - (attacker.perks?.nailWall && victim.statuses.some((s) => s.id === 'rooted') ? 9 : 0));
-  const how = { collide: effect.collide, wallStatuses: effect.wallStatuses, skill: attacker.current?.action.id, daze: sprinting && !!perk('sprintDaze') };
+  const how = { collide: effect.collide, wallStatuses: effect.wallStatuses, skill: attacker.current?.action.id, stuns: !!attacker.current?.action.cooldown, daze: sprinting && !!perk('sprintDaze') };
   if (result.killed) {
     if (victim.decoy) decoyGone(battle, victim, out);
     else removeUnit(battle, victim);
@@ -1966,10 +1938,6 @@ function resolveEffect(battle: Battle, unit: Unit): TickEvent[] {
   if (shot && (unit.hp <= 0 || !unit.current)) return watched;
   const paid: TickEvent[] = [];
   startCooldown(battle, unit, run.action); // the action fires now
-  if (run.action.charges) {
-    addCharge(unit, run.action, -1);
-    (unit.refills ??= {})[run.action.id] ??= battle.tick + 1 + reduceByPercent(run.action.recharge!, unit.stats.cooldownReduction);
-  }
   (unit.used ??= {})[run.action.id] = (unit.used[run.action.id] ?? 0) + 1;
   const cost = costOf(battle, unit, run.action);
   if (cost < (run.action.cost ?? 0)) (unit.turn ??= {}).pursued = 1;
@@ -2117,7 +2085,7 @@ function resolveEffect(battle: Battle, unit: Unit): TickEvent[] {
       const from = foe.pos;
       const reach = Math.max(0, left - (foe.perks?.knockbackResist ?? 0));
       if (foe.combo && reach) foe.combo = 0;
-      if (reach) push(battle, unit, foe, run.dir, reach, { collide: 100, wallStatuses: [{ id: 'dazed', ticks: 1 }], skill: run.action.id }, out);
+      if (reach) push(battle, unit, foe, run.dir, reach, { collide: 100, stuns: !!run.action.cooldown, skill: run.action.id }, out);
       // It follows as far as the enemy went.
       for (let i = hexDistance(from, foe.pos); i > 0 && left > 0 && unit.hp > 0 && !unitAt(battle, ahead(1)); i--, left--) if (!advance(ahead(1))) break;
     }
@@ -2306,12 +2274,8 @@ function resolveEffect(battle: Battle, unit: Unit): TickEvent[] {
 
 /** Tick end for one unit's statuses: count down (skipping the tick they were applied in). */
 function tickStatuses(battle: Battle, unit: Unit): void {
-  const dazed = () => unit.statuses.some((s) => s.id === 'dazed');
-  const was = dazed();
   for (const s of unit.statuses) if (s.appliedTick < battle.tick) s.ticks--;
   unit.statuses = unit.statuses.filter((s) => s.ticks > 0);
-  // Lasts through the unit's next turn. Not through applyStatus: Tenacity shortens debuffs, and this isn't one.
-  if (was && !dazed()) unit.statuses.push({ id: 'steadied', ticks: 1, potency: 1, appliedTick: battle.tick });
 }
 
 /**
@@ -2417,7 +2381,6 @@ export function* endTick(battle: Battle): Generator<TickEvent, void, void> {
   huntTurn(battle);
   talismanTurn(battle);
   for (const unit of battle.units) {
-    refill(battle, unit);
     if (unit.team === 'player') {
       shotTurn(unit);
       mirrorTurn(unit);

@@ -14,8 +14,8 @@ const WEAK = (percent: number): StatusApplication => ({ id: 'weakened', ticks: 1
 const RAM = ['shoulder ram'];
 const SLAM = ['lift slam'];
 
-export const LIFT_SLAM: ActionDef = { id: 'lift slam', ...INSTANT, keywords: ['chip'], tags: ['melee', 'blunt'], effect: { type: 'line', powerPercent: 200, range: 1, knockback: 1, collide: 100, wallStatuses: [DAZED] } };
-export const SHOULDER_RAM: ActionDef = { id: 'shoulder ram', ...INSTANT, charges: 2, recharge: 3, keywords: ['chip'], tags: ['melee', 'blunt'], effect: { type: 'line', powerPercent: 200, range: 1, wide: true, knockback: 2, collide: 100 } };
+export const LIFT_SLAM: ActionDef = { id: 'lift slam', ...INSTANT, keywords: ['chip'], tags: ['melee', 'blunt'], effect: { type: 'line', powerPercent: 200, range: 1, knockback: 1, collide: 100 } };
+export const SHOULDER_RAM: ActionDef = { id: 'shoulder ram', ...INSTANT, cooldown: 3, keywords: ['chip'], tags: ['melee', 'blunt'], effect: { type: 'line', powerPercent: 200, range: 1, wide: true, knockback: 2, collide: 100 } };
 export const CHARGE: ActionDef = { id: 'charge', ...INSTANT, cooldown: 3, tags: ['melee', 'swift'], effect: { type: 'charge', range: 4 } };
 /** Siege's Step runs the same way. */
 export const TRAMPLE: ActionDef = { id: 'trample', ...INSTANT, pp: 2, cooldown: 2, tags: ['melee', 'blunt', 'swift'], effect: { type: 'trample', range: 3, powerPercent: 140 } };
@@ -146,17 +146,17 @@ export const WARRIOR_BUILDS: Build[] = [
 
   // Billiards.
   { id: 'w-steel-shoulder', name: 'Steel Shoulder', text: 'Shoulder Ram deals 20% more, and so do collisions from it and from Charge.', perks: { steel: 20 } },
-  { id: 'w-ram', name: 'Shoulder Ram', text: 'A skill: 20 Blunt damage to each enemy in the 3 tiles in front of you, all pushed the same way with Knockback 2. 2 Charges; one comes back every 3 turns.', adds: SHOULDER_RAM, mastery: mastery(30, 'hit', 'Ram hits', 'Shoulder Ram has Knockback 3', { skills: ram({ knockback: 1 }) }, { skills: RAM }) },
+  { id: 'w-ram', name: 'Shoulder Ram', text: 'A skill: 20 Blunt damage to each enemy in the 3 tiles in front of you, all pushed the same way with Knockback 2. Ready every fourth turn.', adds: SHOULDER_RAM, mastery: mastery(30, 'hit', 'Ram hits', 'Shoulder Ram has Knockback 3', { skills: ram({ knockback: 1 }) }, { skills: RAM }) },
   { id: 'w-accelerated', name: 'Accelerated Impact', text: 'Collisions you cause deal 5 more.', perks: { collideFlat: 5 } },
   { id: 'w-bank-off', name: 'Bank Off', text: 'An enemy pushed into the edge of the board slides 1 tile along it.', perks: { bankOff: 1 } },
-  { id: 'w-impact-stun', name: 'Reserve Strength', text: 'Shoulder Ram holds 3 Charges.', skills: { 'shoulder ram': { charges: 3 } } },
+  { id: 'w-impact-stun', name: 'Against the Wall', text: 'Shoulder Ram deals 40% more to an enemy with a rock, a Keg, a barricade or the edge right behind it.', perks: { againstWall: 40 } },
   { id: 'w-shatter-rock', name: 'Collision Shrapnel', text: 'Collisions deal 50% more, and until your next turn ends a crit on an enemy that collided leaves it Vulnerable.', perks: { shrapnel: 50, hold: 1 }, mastery: mastery(25, 'slam', 'Ram or Charge collisions', 'collisions deal 75% more', { perks: { shrapnel: 25 } }, { skills: [...RAM, 'charge'] }) },
   { id: 'w-chasing', name: 'Chasing Blow', text: '25% more damage to recently pushed enemies.', perks: { chasing: 25 } },
   { id: 'w-disable', name: 'Disable', text: 'Enemies you push deal 25% less with their next attack.', perks: { disable: 25 } },
   { id: 'w-rubble', name: 'Heavy Shoulder', text: 'A Ram that hits 2 or more gives 6 Block.', triggers: [on('attack', [block(6)], { skills: RAM, atLeast: 2 })] },
   { id: 'w-breaker-lines', name: 'Follow Through', text: 'A skill. Swift: tap an enemy you pushed this turn or last that is 2 or more tiles away. You rush to it, hit it for 4 Blunt damage, push it 1 tile and take the tile it was on. PP 1, no cooldown.', adds: FOLLOW_THROUGH, mastery: mastery(20, 'kill', 'kills with Follow Through', 'Follow Through deals 2 more', { skills: skill('follow through', { powerPercent: 20 }) }, { skills: ['follow through'] }) },
   { id: 'w-breakthrough', name: 'Breakthrough', text: '25% more Crit Damage on recently pushed enemies.', perks: { breakthrough: 25 } },
-  { id: 'w-billiards', name: 'Billiards', text: 'A pushed enemy that hits another sends it on for the tiles left, at least 1, once each per chain. Each takes the collision damage. A chain that kills gives back a Ram Charge, once a turn.', perks: { billiards: 1 }, mastery: mastery(20, 'chain', 'chains of 3 or more', 'a chain of 3 or more gives back a Ram Charge', { triggers: [on('chain', [{ type: 'ramCharge' }], { atLeast: 3 })] }, { atLeast: 3 }) },
+  { id: 'w-billiards', name: 'Billiards', text: 'A pushed enemy that hits another sends it on for the tiles left, at least 1, once each per chain. Each takes the collision damage. A chain that kills makes Shoulder Ram ready again, once a turn.', perks: { billiards: 1 }, mastery: mastery(20, 'chain', 'chains of 3 or more', 'a chain of 3 or more does the same', { perks: { chainReady: 1 } }, { atLeast: 3 }) },
 
   // Siege Juggernaut.
   { id: 'w-charge-momentum', name: 'Momentum of the Charge', text: 'Your next attack this turn deals 8% more for every tile you moved.', perks: { chargeMomentum: 8 } },
