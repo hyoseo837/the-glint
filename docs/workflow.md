@@ -20,6 +20,8 @@ One main session (Sonnet, effort medium; `.claude/settings.json`) implements dir
 ## Checks
 
 - After each finished step: `npm test`, `npm run typecheck`, `npm run build`.
+- While working only on the new fights, `npm run test:ground` (only `tests/logic/ground`) stands in for `npm test`. Run all tests before merging into `main`, or when shared code changed.
+- Don't write a test for every node: test the rules, and let the bots over every build catch the rest.
 - Browser check only when the screen changed, at most 3 screenshots, never re-run just to confirm.
 - Bot runs (`run-sim`) are short crash checks, unless the milestone is about balance. Report summary lines only.
 - No new libraries without the user's yes.
