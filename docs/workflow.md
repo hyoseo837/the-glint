@@ -37,7 +37,7 @@ One main session (Sonnet, effort medium; `.claude/settings.json`) implements dir
 - During a milestone, commits carry code and tests only.
 - **End of a build milestone:** one docs pass: design docs, decisions, `open-questions.md` → Where things stand.
 - **End of a prove milestone:** only Where things stand.
-- Decision entries are for build milestones, direction calls and dropped prove experiments: one short entry each.
+- Decisions (`decisions.md`) are for build milestones, direction calls and dropped prove experiments: a line or two each.
 
 ## The report
 

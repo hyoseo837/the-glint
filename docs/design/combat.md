@@ -55,6 +55,16 @@ The prototype's and the old placeholder tree's powers are off the tree (D-097, D
 
 Attacks resolve in one fixed order: damage (setting off marks) → kegs explode → each enemy hit bursts → daze and mark go on whoever's left. So an attack never sets off its own mark.
 
+## Pushes and Stagger
+
+| What happened | Result |
+|---|---|
+| pushed 2 or more tiles | **Staggered:** it loses the attack it was about to make this turn |
+| collided with another enemy | both take the damage, both are Staggered and Vulnerable |
+| collided with something solid (rock, keg, the edge) | **Dazed:** it also loses its next turn, and is Vulnerable |
+
+An enemy killed by a hit that pushes still flies as far as it would have alive and collides the same way, then vanishes; it never blocks a tile. Unflinching wind-ups ignore Stagger; only Daze stops them.
+
 ## Combos
 
 - **Dazed:** kicked into a rock, a keg or the edge. Can't act this turn or next, and is left **Vulnerable**: your next hit on it crits.

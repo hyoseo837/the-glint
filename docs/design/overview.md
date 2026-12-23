@@ -31,8 +31,7 @@ In priority order:
 
 | Topic | File |
 |---|---|
-| The target direction: identity, tree, augments (what isn't built yet; the files below describe what is) | `master.md` |
-| The target tree: six directions, capstones, Cross-Hooks, hidden nodes (long: read only the direction you need) | `tree.md` |
+| The target direction (not built yet; the files below describe today's game) | `../plans/redesign/` |
 | Combat rules and feel | `combat.md` |
 | Stats, damage, crits, cooldowns, effect system | `stats.md` |
 | Action keywords, statuses, interrupt rules | `keywords.md` |

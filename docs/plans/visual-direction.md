@@ -61,7 +61,7 @@ Each direction owns one idea that no other uses. It must be recognisable from it
 | **Cleric** | rings around the blade | Healing: a ring that fills up | Karma: a ring hung with beads, one per debuff | Smite: a heavy half ring held above |
 | **Engineer** | frames: right angles and plates | Forging: plates clamped onto the blade | Turrets: small squares joined to it by lines | Barricades: a row of upright bars |
 
-Directions, axes and builds are the ones in the `*-tree.md` files.
+Directions, axes and builds are those of today's placeholder tree (`src/content/tree.ts`).
 
 **Capstones** change one thing on the full shape: what moves, how many, or what it does at rest. For example, Samadhi Fire: the slips burn from one end; Endless Snowfield: they stop dead and grow spikes; Phantom Counter: one copy faces the other way.
 

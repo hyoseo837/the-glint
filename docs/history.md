@@ -1,6 +1,6 @@
 # History
 
-Past playtest results and bot numbers, kept for reference. Read only when a task needs them; the current state is in `open-questions.md`, the reasons in `decisions.md`.
+Past playtest results and bot numbers, kept for reference. Read only when a task needs them; the current state is in `open-questions.md`, what was decided in `decisions.md`.
 
 ## What playtests showed
 

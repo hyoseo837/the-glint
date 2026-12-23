@@ -42,7 +42,7 @@ TypeScript + [PixiJS](https://pixijs.com/), built with Vite. Game rules are plai
 
 ## Design docs
 
-The design is written down as it evolves: start with [`docs/design/overview.md`](docs/design/overview.md). Every decision and its reasoning is logged in [`docs/decisions.md`](docs/decisions.md); open questions are in [`docs/open-questions.md`](docs/open-questions.md). The project is developed with [Claude Code](https://claude.com/claude-code); `CLAUDE.md` holds its project instructions.
+The design is written down as it evolves: start with [`docs/design/overview.md`](docs/design/overview.md). The decisions that hold are in [`docs/decisions.md`](docs/decisions.md); open questions are in [`docs/open-questions.md`](docs/open-questions.md). The project is developed with [Claude Code](https://claude.com/claude-code); `CLAUDE.md` holds its project instructions.
 
 ## License
 
